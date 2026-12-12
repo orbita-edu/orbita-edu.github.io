@@ -37,6 +37,26 @@
    panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 74 constants and the Lee's disc physics ---------- */
 const LAB_LD3={
   K:0.170,           /* accepted conductivity of ebonite, W/(m K) */
@@ -315,8 +335,7 @@ function buildLd3Bench(session){
       :sm.phase==="lift"||sm.phase==="reheat"?T("رفع صندوق البخار بيدك","Lift the steam chest by hand")
       :T("تسجيل صف علامة "+ld3WatchText(sm.coolT),"Record the "+ld3WatchText(sm.coolT)+" mark row");
     const ro=q("#ld3Readout");
-    if(ro)ro.textContent="T brass = "+ld3Fmt1(st.dispT)+" °C · T steam = "
-      +ld3Fmt1(st.steamT)+" °C · Tr = "+ld3Fmt1(st.Tr)+" °C · t = "+ld3WatchText(sm.coolT);
+    if(ro)ro.textContent="t = "+ld3WatchText(sm.coolT)+" · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#ld3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -340,15 +359,14 @@ function buildLd3Bench(session){
           step74=T("الخطوة: ","Step: ")+id74+T(": البخار يتدفق وحرارة النحاس تصعد نحو استقرارها عبر الإبونيت.",": steam is flowing and the brass temperature is climbing toward its steady state through the ebonite.");
           nxt74=T("انتظر استقرار ترمومتر النحاس، ثم اقرأ حرارتي البخار والنحاس وسجّلهما.","Wait for the brass thermometer to settle, then read the steam and brass temperatures and record them.");
         }else if(sm.phase==="heat"){
-          step74=T("الخطوة: ","Step: ")+id74+T(": استقر النحاس عند "+ld3Fmt1(st.dispT)+" °C والبخار عند "+ld3Fmt1(st.steamT)+" °C.",": the brass has settled at "+ld3Fmt1(st.dispT)+" °C and the steam at "+ld3Fmt1(st.steamT)+" °C.");
+          step74=T("الخطوة: ","Step: ")+id74+T(": استقر النحاس والبخار: اقرأ الترمومترين واكتب حرارتي الاستقرار عند التسجيل.",": the brass and steam have settled: read the two thermometers and type the steady temperatures on Record.");
           nxt74=T("اقرأ الترمومترين على شريطيهما المكبرين وسجّل حرارتي الاستقرار.","Read the two thermometers on their magnified strips and record the two steady temperatures.");
         }else if(sm.phase==="lift"){
           step74=T("الخطوة: ","Step: ")+id74+T(": سجّلت الاستقرار "+ld3Fmt1(sm.steady.T1)+"/"+ld3Fmt1(sm.steady.T2)+" °C والصندوق ما زال على الإبونيت.",": you recorded the steady state "+ld3Fmt1(sm.steady.T1)+"/"+ld3Fmt1(sm.steady.T2)+" °C and the chest still stands on the ebonite.");
           nxt74=T("ارفع صندوق البخار وقرص الإبونيت بيدك بلمس الصندوق أو من القائمة الجانبية، فيجلس الصندوق على النحاس مباشرة ويسخّنه فوق الاستقرار.","Lift the steam chest and ebonite disc by hand by tapping the chest or from the side menu, so the chest sits directly on the brass and heats it above the steady temperature.");
         }else if(sm.phase==="reheat"){
           const ready=sm.Tcur>=sm.gen.T2+LAB_LD3.MINSTART;
-          step74=T("الخطوة: ","Step: ")+id74+T(": حرارة النحاس الآن "+ld3Fmt1(st.dispT)+" °C"+(ready?"، فوق الاستقرار بالمقدار الكافي لبدء التبريد.":"، وتصعد فوق الاستقرار "+ld3Fmt1(sm.gen.T2)+" °C."),
-            ": the brass temperature is now "+ld3Fmt1(st.dispT)+" °C"+(ready?", far enough above the steady temperature to start the cooling.":", climbing above the steady temperature of "+ld3Fmt1(sm.gen.T2)+" °C."));
+          step74=T("الخطوة: ","Step: ")+id74+T(": النحاس يسخن فوق الاستقرار"+(ready?" بالمقدار الكافي لبدء التبريد.":"."),": the brass is heating above the steady temperature"+(ready?", enough to start the cooling.":"."));
           nxt74=ready?T("ارفع صندوق البخار بيدك لبدء التبريد وانطلاق ساعة الإيقاف، وسجّل عند علامات 30 s.","Lift the steam chest by hand to start the cooling and the stopwatch, and record at the 30 s marks.")
             :T("انتظر حتى تتجاوز حرارة النحاس الاستقرار بتسع درجات على الأقل، فمنحنى يبدأ أقرب من ذلك لا يعبر الاستقرار بصفوف كافية فوقه.","Wait until the brass temperature exceeds the steady temperature by at least nine degrees, for a curve starting closer than that does not cross the steady temperature with enough rows above it.");
         }else if(ex.ok){
@@ -445,7 +463,7 @@ function buildLd3Bench(session){
     }
     if(sm.phase==="reheat"){
       if(sm.Tcur<sm.gen.T2+LAB_LD3.MINSTART){
-        hint.textContent=T("الرفع مرفوض الآن: حرارة النحاس "+ld3Fmt1(ld3DispT(sm))+" °C لم تتجاوز الاستقرار "+ld3Fmt1(sm.gen.T2)+" °C بالمقدار الكافي بعد، فمنحنى يبدأ أقرب من تسع درجات لا يعبر الاستقرار بصفوف كافية فوقه. انتظر صعودها ثم ارفع الصندوق.",
+        hint.textContent=T("الرفع مرفوض الآن: حرارة النحاس على الترمومتر لم تتجاوز الاستقرار على الترمومتر بالمقدار الكافي بعد، فمنحنى يبدأ أقرب من تسع درجات لا يعبر الاستقرار بصفوف كافية فوقه. انتظر صعودها ثم ارفع الصندوق.",
           "Lifting is refused now: the brass temperature of "+ld3Fmt1(ld3DispT(sm))+" °C has not exceeded the steady temperature of "+ld3Fmt1(sm.gen.T2)+" °C by enough yet, for a curve starting closer than nine degrees does not cross the steady temperature with enough rows above it. Wait for it to climb, then lift the chest.");
         return;
       }
@@ -498,18 +516,34 @@ function buildLd3Bench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp(),g=sm.gen,st=ld3State(b,sm);
     if(sm.phase==="dims1"){
-      sm.dims={m:g.m,d:g.d,L:null,Tr:null};
+      typeRec([
+        {title:"Brass mass m",unit:"g",min:1,max:1000,_true:g.m,
+         hint:T("اقرأ الميزان واكتب كتلة النحاس بنفسك.","Read the balance and type the brass mass yourself.")},
+        {title:"Disc diameter d",unit:"mm",min:1,max:100,_true:g.d,
+         hint:T("اقرأ قطر القرص على المقياس واكتبه بنفسك؛ يتسجل كما كتبته.","Read the disc diameter on the scale and type it yourself; recorded as typed.")}],
+      function(vals){
+      sm.dims={m:vals[0],d:vals[1],L:null,Tr:null};
       sm.phase="dims2";
-      hint.textContent=T("سجّلت كتلة النحاس "+g.m+" g وقطر القرصين "+ld3Fmt2(g.d)+" mm فمساحة الوجه "+(ld3Area(g.d)*1e4).toFixed(2)+" cm². الآن اقرأ سُمك الإبونيت على الميكرومتر وحرارة الغرفة وسجّلهما.",
-        "You recorded the brass mass of "+g.m+" g and the disc diameter of "+ld3Fmt2(g.d)+" mm, so the face area is "+(ld3Area(g.d)*1e4).toFixed(2)+" cm2. Now read the ebonite thickness on the micrometer and the room temperature, and record them.");
-      paintAll();return;
+      hint.textContent=T("سجّلت كما كتبت كتلة النحاس "+vals[0]+" g وقطر القرصين "+ld3Fmt2(vals[1])+" mm فمساحة الوجه "+(ld3Area(vals[1])*1e4).toFixed(2)+" cm². الآن اقرأ سُمك الإبونيت على الميكرومتر وحرارة الغرفة وسجّلهما.",
+        "You recorded as typed the brass mass of "+vals[0]+" g and the disc diameter of "+ld3Fmt2(vals[1])+" mm, so the face area is "+(ld3Area(vals[1])*1e4).toFixed(2)+" cm2. Now read the ebonite thickness on the micrometer and the room temperature, and record them.");
+      paintAll();
+      });
+      return;
     }
     if(sm.phase==="dims2"){
-      sm.dims.L=g.L;sm.dims.Tr=g.Tr;
+      typeRec([
+        {title:"Ebonite thickness L",unit:"mm",min:0.1,max:20,_true:g.L,
+         hint:T("اقرأ الميكرومتر واكتب سُمك الإبونيت بنفسك.","Read the micrometer and type the ebonite thickness yourself.")},
+        {title:"Room temperature Tr",unit:"°C",min:0,max:50,_true:g.Tr,
+         hint:T("اقرأ الترمومتر واكتب حرارة الغرفة بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the room temperature yourself; recorded as typed.")}],
+      function(vals){
+      sm.dims.L=vals[0];sm.dims.Tr=vals[1];
       sm.phase="heat";sm.Tcur=g.Tr;
-      hint.textContent=T("سجّلت سُمك الإبونيت "+ld3Fmt2(g.L)+" mm وحرارة الغرفة "+ld3Fmt1(g.Tr)+" °C. الجهاز مركّب: افتح صمّام البخار بلمس عجلته وانتظر استقرار حرارة النحاس ثم سجّل حرارتي الاستقرار.",
-        "You recorded the ebonite thickness of "+ld3Fmt2(g.L)+" mm and the room temperature of "+ld3Fmt1(g.Tr)+" °C. The apparatus is assembled: open the steam valve by tapping its wheel, wait for the brass temperature to settle, then record the two steady temperatures.");
-      paintAll();return;
+      hint.textContent=T("سجّلت كما كتبت سُمك الإبونيت "+ld3Fmt2(vals[0])+" mm وحرارة الغرفة "+ld3Fmt1(vals[1])+" °C. الجهاز مركّب: افتح صمّام البخار بلمس عجلته وانتظر استقرار حرارة النحاس ثم سجّل حرارتي الاستقرار.",
+        "You recorded as typed the ebonite thickness of "+ld3Fmt2(vals[0])+" mm and the room temperature of "+ld3Fmt1(vals[1])+" °C. The apparatus is assembled: open the steam valve by tapping its wheel, wait for the brass temperature to settle, then record the two steady temperatures.");
+      paintAll();
+      });
+      return;
     }
     if(sm.phase==="heat"){
       if(!sm.valve){
@@ -522,11 +556,20 @@ function buildLd3Bench(session){
           "Recording is refused now: the brass temperature is still climbing toward its steady state, so any reading now is below the true steady temperature. Wait for the thermometer to settle, then record the two steady temperatures.");
         return;
       }
-      sm.steady={T1:st.steamT,T2:st.dispT};
+      typeRec([
+        {title:"Steam temperature T1",unit:"°C",min:0,max:110,_true:st.steamT,
+         hint:T("اقرأ ترمومتر البخار واكتب حرارته بنفسك.","Read the steam thermometer and type its temperature yourself.")},
+        {title:"Brass temperature T2",unit:"°C",min:0,max:110,_true:st.dispT,
+         hint:T("اقرأ ترمومتر النحاس واكتب حرارته بنفسك؛ تتسجل كما كتبتها.","Read the brass thermometer and type its temperature yourself; recorded as typed.")}],
+      function(vals){
+      if(!(vals[0]>vals[1])){hint.textContent=T("قراءة مستحيلة: حرارة البخار التي كتبتها ليست أعلى من حرارة النحاس، فلا فرق يقود الحرارة عبر الإبونيت. اقرأ الترمومترين واكتب قيمتيهما الحقيقيتين.","Impossible reading: the steam temperature you typed is not above the brass temperature, so no difference drives heat through the ebonite. Read the two thermometers and type their true values.");return;}
+      sm.steady={T1:vals[0],T2:vals[1]};
       sm.phase="lift";
-      hint.textContent=T("سجّلت حرارتي الاستقرار: البخار "+ld3Fmt1(sm.steady.T1)+" °C والنحاس "+ld3Fmt1(sm.steady.T2)+" °C. ارفع صندوق البخار وقرص الإبونيت بيدك فيجلس الصندوق على النحاس مباشرة ويسخّنه فوق الاستقرار.",
-        "You recorded the two steady temperatures: steam "+ld3Fmt1(sm.steady.T1)+" °C and brass "+ld3Fmt1(sm.steady.T2)+" °C. Lift the steam chest and ebonite disc by hand so the chest sits directly on the brass and heats it above the steady temperature.");
-      paintAll();return;
+      hint.textContent=T("سجّلت حرارتي الاستقرار كما كتبتهما: البخار "+ld3Fmt1(vals[0])+" °C والنحاس "+ld3Fmt1(vals[1])+" °C. ارفع صندوق البخار وقرص الإبونيت بيدك فيجلس الصندوق على النحاس مباشرة ويسخّنه فوق الاستقرار.",
+        "You recorded the two steady temperatures as typed: steam "+ld3Fmt1(vals[0])+" °C and brass "+ld3Fmt1(vals[1])+" °C. Lift the steam chest and ebonite disc by hand so the chest sits directly on the brass and heats it above the steady temperature.");
+      paintAll();
+      });
+      return;
     }
     if(sm.phase==="lift"||sm.phase==="reheat"){lift();return;}
     /* phase cool */
@@ -540,16 +583,20 @@ function buildLd3Bench(session){
         "Recording is refused now: rows are recorded at the stated 30 s marks only, where the watch and thermometer freeze. Wait for the next mark, then read and record the row.");
       return;
     }
-    sm.rows.push({t:sm.coolT,T:st.dispT,counted:true,cause:null});
+    typeRec([{title:"Brass temperature T",unit:"°C",min:0,max:110,_true:st.dispT,
+      hint:T("اقرأ الترمومتر عند العلامة واكتب حرارة النحاس بنفسك؛ تتسجل كما كتبتها، والزمن من علامة ساعة الإيقاف.","Read the thermometer at the mark and type the brass temperature yourself; recorded as typed, with the time from the stopwatch mark.")}],
+    function(vals){
+    sm.rows.push({t:sm.coolT,T:vals[0],counted:true,cause:null});
     sm.atMark=false;sm.markK++;
     const ex=ld3Extract(sm.rows,sm);
     const beta=ld3BetaTrue(g);
     const nextT=g.Tr+(sm.Tstart-g.Tr)*Math.exp(-beta*LAB_LD3.INT*sm.markK);
     if(sm.markK>LAB_LD3.MAXMARKS||nextT-g.Tr<12)sm.coolDone=true;
-    hint.textContent=T("سجّلت صف علامة "+ld3WatchText(sm.coolT)+": حرارة النحاس "+ld3Fmt1(st.dispT)+" °C، وهو محسوب في الاستخراج. "+(ex.ok?"منحنى التبريد كافٍ والاستخراج مفتوح في لوحة الرسم.":sm.coolDone?"اكتمل التبريد.":"يستأنف التبريد حتى العلامة التالية."),
-      "You recorded the "+ld3WatchText(sm.coolT)+" mark row: brass temperature "+ld3Fmt1(st.dispT)+" °C, and it counts in the extraction. "+(ex.ok?"The cooling curve is sufficient and the extraction is open in the graph panel.":sm.coolDone?"The cooling is complete.":"The cooling resumes until the next mark."));
+    hint.textContent=T("سجّلت صف علامة "+ld3WatchText(sm.coolT)+" كما كتبته: حرارة النحاس "+ld3Fmt1(vals[0])+" °C، وهو محسوب في الاستخراج. "+(ex.ok?"منحنى التبريد كافٍ والاستخراج مفتوح في لوحة الرسم.":sm.coolDone?"اكتمل التبريد.":"يستأنف التبريد حتى العلامة التالية."),
+      "You recorded the "+ld3WatchText(sm.coolT)+" mark row as typed: brass temperature "+ld3Fmt1(vals[0])+" °C, and it counts in the extraction. "+(ex.ok?"The cooling curve is sufficient and the extraction is open in the graph panel.":sm.coolDone?"The cooling is complete.":"The cooling resumes until the next mark."));
     paintAll();
     if(!sm.coolDone)coolLoop();
+    });
   };
   paintAll();
 }
@@ -592,7 +639,7 @@ function paintLd3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow"><span>${T("الصف ","Row ")}${AR(pi+1)}${T(": زمن "," : time ")}${p.t} s${T(" وحرارة نحاس "," and brass temperature ")}${ld3Fmt1(p.T)} °C</span><b dir="ltr">T − Tr = ${ld3Fmt1(p.T-smp.dims.Tr)} K</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("توفيق نيوتن للتبريد على نقاطك: ثابت التبريد وسعة المنحنى","The Newton cooling fit to your points: the cooling constant and curve amplitude")}</span><b dir="ltr">β = ${ex.beta.toFixed(5)} /s, a = ${ld3Fmt1(ex.a)} K</b></div>

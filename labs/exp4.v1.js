@@ -40,13 +40,33 @@
    controls.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 4 constants and the Searle physics ---------- */
 const LAB_SEA3={
   CW:4186,           /* specific heat of water, J/(kg K), stated */
   TS:6,              /* experiment seconds per real second, stated */
   CYL_LC:2,          /* graduated cylinder least count, mL */
   MINVOL:50,         /* stated minimum collection, mL */
-  NEED:5,            /* stated counted stations the extraction needs */
+  NEED:6,            /* stated counted stations the extraction needs */
   MAXROWS:24,
   /* Six steam pressure stations: ratio scales the bar
      temperature difference and the hot point temperature. */
@@ -205,7 +225,7 @@ function sea3SceneInner(b){
      resetLabel:T("تصفير","Reset")})}
    ${HK.plate({x:130,y:478,w:230,h:19,
      label:T(def.nameAr+" · محطة بخار "+(sm.station+1)+" من 6",def.nameEn.toUpperCase()+" BAR · STEAM STATION "+(sm.station+1)+" OF 6"),fs:9.5})}
-   <text x="317" y="478" text-anchor="middle" font-size="10.5" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">T1 = ${sea3Fmt1(st.T1)} °C · T2 = ${sea3Fmt1(st.T2)} °C · ΔTw = ${st.Tout-st.Tin} K</text>`;
+   <text x="317" y="478" text-anchor="middle" font-size="10.5" fill="#d7dee6">T1 · T2 · Tin · Tout — read the magnified strips</text>`;
 }
 /* ---------- Exp 4 bench builder ---------- */
 function buildSea3Bench(session){
@@ -249,8 +269,7 @@ function buildSea3Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :T("تسجيل قياس محطة البخار "+(sm.station+1),"Record the steam station "+(sm.station+1)+" run");
     const ro=q("#sea3Readout");
-    if(ro)ro.textContent="T1 = "+sea3Fmt1(st.T1)+" °C · T2 = "+sea3Fmt1(st.T2)
-      +" °C · V = "+Math.round(st.vol/2)*2+" mL · t = "+sea3Fmt1(st.watchT)+" s";
+    if(ro)ro.textContent="station "+(sm.station+1)+" · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#sea3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -410,32 +429,44 @@ function buildSea3Bench(session){
     }
     if(st.collecting){hint.textContent=T("التسجيل مرفوض الآن: الصنبور ما زال مفتوحًا والماء يُجمع فلا حجم واقف يُختم. أغلق الصنبور بلمس عجلته وأوقف ساعة الإيقاف ثم سجّل.","Recording is refused now: the tap is still open and the water is collecting, so there is no standing volume to stamp. Close the tap by tapping its wheel, stop the stopwatch, then record.");return;}
     if(st.watchRun){hint.textContent=T("التسجيل مرفوض الآن: ساعة الإيقاف ما زالت تعمل فلا زمن واقف يُختم. أوقفها بلمس وسادتها المرسومة ثم سجّل.","Recording is refused now: the stopwatch is still running, so there is no standing time to stamp. Stop it by tapping its drawn pad, then record.");return;}
-    const V=Math.round(st.vol/LAB_SEA3.CYL_LC)*LAB_SEA3.CYL_LC;
-    if(V<LAB_SEA3.MINVOL){
-      hint.textContent=T("التسجيل مرفوض الآن: الحجم المجموع "+V+" مل أصغر من الحد المعلن "+LAB_SEA3.MINVOL+" مل، فأصغر تدريج في الأسطوانة 2 مل يجعل معدل التدفق غير موثوق عند حجم صغير. افتح الصنبور واجمع مزيدًا من الماء مع تشغيل ساعة الإيقاف ثم سجّل.",
-        "Recording is refused now: the collected volume of "+V+" mL is below the stated minimum of "+LAB_SEA3.MINVOL+" mL, for the cylinder least count of 2 mL makes the flow rate unreliable at a small volume. Open the tap, collect more water with the stopwatch running, then record.");
+    const Vtrue=Math.round(st.vol/LAB_SEA3.CYL_LC)*LAB_SEA3.CYL_LC;
+    if(Vtrue<LAB_SEA3.MINVOL){
+      hint.textContent=T("التسجيل مرفوض الآن: الحجم المجموع أصغر من الحد المعلن "+LAB_SEA3.MINVOL+" مل، فأصغر تدريج فأصغر تدريج في الأسطوانة 2 مل يجعل معدل التدفق غير موثوق عند حجم صغير. افتح الصنبور واجمع مزيدًا من الماء مع تشغيل ساعة الإيقاف ثم سجّل.",
+        "Recording is refused now: the collected volume is below the stated minimum of "+LAB_SEA3.MINVOL+" mL, for the cylinder least count of 2 mL makes the flow rate unreliable at a small volume. Open the tap, collect more water with the stopwatch running, then record.");
       return;
     }
     const t=Math.floor(st.watchT*100)/100;
     if(!(t>0)){hint.textContent=T("التسجيل مرفوض الآن: ساعة الإيقاف عند الصفر فلا زمن جمع. شغّلها مع فتح الصنبور وأوقفها مع إغلاقه ثم سجّل.","Recording is refused now: the stopwatch stands at zero, so there is no collection time. Start it as you open the tap and stop it as you close the tap, then record.");return;}
     if(sm.rows.length>=LAB_SEA3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذا القضيب: أكمل من الرسم والاستخراج أو احذف قياسًا من جدوله.","You reached the maximum number of rows for this bar: continue from the graph and extraction, or delete a row from its table.");return;}
-    /* Displayed equals stored equals scored: the row stamps
-       the standing thermometer values, the meniscus volume at
-       the cylinder least count, and the standing watch time;
-       Q is computed from those stamped values alone. */
+    typeRec([
+      {title:"Bar temperature T1",unit:"°C",min:0,max:110,_true:sta.T1,
+       hint:T("اقرأ ترمومتر القضيب الأول على شريطه المكبر واكتبه بنفسك.","Read the first bar thermometer on its magnified strip and type it yourself.")},
+      {title:"Bar temperature T2",unit:"°C",min:0,max:110,_true:sta.T2,
+       hint:T("اقرأ ترمومتر القضيب الثاني على شريطه المكبر واكتبه بنفسك.","Read the second bar thermometer on its magnified strip and type it yourself.")},
+      {title:"Water inlet Tin",unit:"°C",min:0,max:110,_true:sta.Tin,
+       hint:T("اقرأ ترمومتر دخول الماء واكتبه بنفسك.","Read the water inlet thermometer and type it yourself.")},
+      {title:"Water outlet Tout",unit:"°C",min:0,max:110,_true:sta.Tout,
+       hint:T("اقرأ ترمومتر خروج الماء واكتبه بنفسك؛ تتسجل كلها كما كتبتها.","Read the water outlet thermometer and type it yourself; all are recorded as typed.")},
+      {title:"Collected volume V",unit:"mL",min:0,max:500,_true:Vtrue,
+       hint:T("اقرأ مستوى الماء في الأسطوانة المدرجة عند أسفل الهلال واكتب الحجم بنفسك؛ زمن الجمع يُلتقط من ساعة الإيقاف.","Read the water level in the graduated cylinder at the bottom of the meniscus and type the volume yourself; the collection time is captured from the stopwatch.")}],
+    function(vals){
+    const T1=vals[0],T2=vals[1],Tin=vals[2],Tout=vals[3],V=vals[4];
+    if(V<LAB_SEA3.MINVOL){hint.textContent=T("حجم مستحيل لهذا القياس: كتبت حجمًا أصغر من الحد المعلن "+LAB_SEA3.MINVOL+" mL فمعدل التدفق غير موثوق. اقرأ الأسطوانة واكتب الحجم الحقيقي.","Impossible volume for this measurement: you typed below the stated minimum of "+LAB_SEA3.MINVOL+" mL, so the flow rate is unreliable. Read the cylinder and type the true volume.");return;}
+    const dTw=Tout-Tin,dTbar=T1-T2;
     const mdot=V/t/1000; /* kg/s, water density 1 g/mL stated */
-    const Q=mdot*LAB_SEA3.CW*sta.dTw;
+    const Q=mdot*LAB_SEA3.CW*dTw;
     const cause=sm.rows.some(r=>r.counted&&r.station===sm.station)?"repeat":null;
     const rowN=sm.rows.length+1;
-    sm.rows.push({station:sm.station,T1:sta.T1,T2:sta.T2,Tin:sta.Tin,
-      Tout:sta.Tout,dTw:sta.dTw,V:V,t:t,Q:Math.round(Q*100)/100,
-      dTbar:Math.round(sta.dTbar*10)/10,counted:!cause,cause:cause});
+    sm.rows.push({station:sm.station,T1:T1,T2:T2,Tin:Tin,
+      Tout:Tout,dTw:dTw,V:V,t:t,Q:Math.round(Q*100)/100,
+      dTbar:Math.round(dTbar*10)/10,counted:!cause,cause:cause});
     b.vol=0;b.watchT=0;b.watchRun=false;
     if(cause)hint.textContent=T("سجّلت القياس "+rowN+" لهذا القضيب، لكنه مستبعد من الاستخراج: محطة البخار "+(sm.station+1)+" محسوبة في جدولك من قبل وتكرارها لا يضيف نقطة جديدة للخط. المطلوب: اسحب عجلة الصمام إلى محطة أخرى، والمحطة التالية المقترحة "+(sea3NextStation(sm)+1)+"، واجمع عندها وسجّل.",
       "You recorded row "+rowN+" for this bar, but it is excluded from the extraction: steam station "+(sm.station+1)+" is already counted in your table, and repeating it adds no new point to the line. What is required: drag the valve wheel to another station, the next suggested being "+(sea3NextStation(sm)+1)+", collect there, and record.");
-    else hint.textContent=T("سجّلت القياس "+rowN+" لهذا القضيب عند محطة البخار "+(sm.station+1)+": فرق حرارة القضيب "+sea3Fmt1(sta.dTbar)+" K ومعدل الحرارة من جهة الماء Q = "+sea3Fmt1(Q)+" W من حجمك "+V+" مل في زمنك "+sea3Fmt1(t)+" s وارتفاع حرارة الماء "+sta.dTw+" K، وهو محسوب في الاستخراج. المحطة التالية المقترحة "+(sea3NextStation(sm)+1)+".",
-      "You recorded row "+rowN+" for this bar at steam station "+(sm.station+1)+": the bar temperature difference is "+sea3Fmt1(sta.dTbar)+" K and the heat rate from the water side is Q = "+sea3Fmt1(Q)+" W from your volume of "+V+" mL in your time of "+sea3Fmt1(t)+" s and the water rise of "+sta.dTw+" K, and it counts in the extraction. The next station suggested is "+(sea3NextStation(sm)+1)+".");
+    else hint.textContent=T("سجّلت القياس "+rowN+" لهذا القضيب عند محطة البخار "+(sm.station+1)+": فرق حرارة القضيب "+sea3Fmt1(dTbar)+" K ومعدل الحرارة من جهة الماء Q = "+sea3Fmt1(Q)+" W من حجمك "+V+" مل في زمنك "+sea3Fmt1(t)+" s وارتفاع حرارة الماء "+dTw+" K، وهو محسوب في الاستخراج. المحطة التالية المقترحة "+(sea3NextStation(sm)+1)+".",
+      "You recorded row "+rowN+" for this bar at steam station "+(sm.station+1)+": the bar temperature difference is "+sea3Fmt1(dTbar)+" K and the heat rate from the water side is Q = "+sea3Fmt1(Q)+" W from your volume of "+V+" mL in your time of "+sea3Fmt1(t)+" s and the water rise of "+dTw+" K, and it counts in the extraction. The next station suggested is "+(sea3NextStation(sm)+1)+".");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -468,7 +499,7 @@ function paintSea3Data(session){
     yTitle:"Q (W)",xMin:0,yMin:0,xMax:60,yMax:70,fit:fit,
     xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد خمس محطات بخار محسوبة منها أدنى محطة وأعلاها: محطاتك المحسوبة الآن ","The extraction opens after five counted steam stations including the lowest and the highest: your counted stations now are ")}${AR(g.distinct)}${g.hasLow?T(" والأدنى محسوبة"," and the lowest is counted"):T(" والأدنى لم تُحسب بعد"," and the lowest is not counted yet")}${g.hasHigh?T(" والأعلى محسوبة"," and the highest is counted"):T(" والأعلى لم تُحسب بعد"," and the highest is not counted yet")}${T(". أكمل الجمع عند المحطات الناقصة حتى يثبت ميل الخط.",". Complete the collection at the missing stations so the slope of the line is pinned down.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد ست محطات بخار محسوبة منها أدنى محطة وأعلاها: محطاتك المحسوبة الآن ","The extraction opens after six counted steam stations including the lowest and the highest: your counted stations now are ")}${AR(g.distinct)}${g.hasLow?T(" والأدنى محسوبة"," and the lowest is counted"):T(" والأدنى لم تُحسب بعد"," and the lowest is not counted yet")}${g.hasHigh?T(" والأعلى محسوبة"," and the highest is counted"):T(" والأعلى لم تُحسب بعد"," and the highest is not counted yet")}${T(". أكمل الجمع عند المحطات الناقصة حتى يثبت ميل الخط.",". Complete the collection at the missing stations so the slope of the line is pinned down.")}</p>`;
     if(g.repeat)out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد لتكرار محطته، فالمحطة الواحدة تعطي نقطة واحدة على الخط وتكرارها لا يوسّع مدى فرق الحرارة. المطلوب: محطات مختلفة من أدنى ضغط إلى أعلاه.","The honesty gate: your table holds a row excluded for repeating its station, for one station gives one point on the line and repeating it does not widen the temperature difference range. What is required: different stations from the lowest pressure to the highest.")}</p>`;
     pD.innerHTML=out;
     return;
@@ -477,7 +508,7 @@ function paintSea3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": محطة البخار "," : steam station ")}${p.station+1}${T("، فرق حرارة القضيب "," , bar difference ")}${sea3Fmt1(p.dTbar)} K${T(" ومعدل الحرارة من مائك "," and heat rate from your water ")}${sea3Fmt1(p.Q)} W</span><b dir="ltr">ΔT·Q = ${sea3Fmt1(p.dTbar*p.Q)}, ΔT² = ${sea3Fmt1(p.dTbar*p.dTbar)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, ΣΔT = ${sea3Fmt1(ex.sumX)} K, ΣQ = ${sea3Fmt1(ex.sumY)} W, ΣΔT² = ${sea3Fmt1(ex.sumXX)} K², Σ(ΔT·Q) = ${sea3Fmt1(ex.sumXY)} K·W</b></div>

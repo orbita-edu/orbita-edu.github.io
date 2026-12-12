@@ -44,6 +44,26 @@
    instruments, the dock, the menu and the drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 80 constants and the search-coil physics ---------- */
 const LAB_SC3={
   MU0:4*Math.PI*1e-7,
@@ -220,8 +240,7 @@ function buildSc3Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :T("تسجيل قياس I = "+sc3Fmt2(st.I)+" A","Record the I = "+sc3Fmt2(st.I)+" A run");
     const ro=q("#sc3Readout");
-    if(ro)ro.textContent="I = "+sc3Fmt2(st.I)+" A · θ = "
-      +(b.thrown==null?"—":sc3Fmt1(b.thrown))+" div";
+    if(ro)ro.textContent=T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#sc3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -246,13 +265,13 @@ function buildSc3Bench(session){
           step80=T("الخطوة: ","Step: ")+id80+T(": ملف البحث مائل "+LAB_SC3.TILTS[b.tilt]+"° عن محور المجال، فأي صف الآن مستبعد وسببه مسمّى لأن الفيض الفعال يقل بجيب تمام الميل.",": the search coil is tilted "+LAB_SC3.TILTS[b.tilt]+"° off the field axis, so any row now is excluded with its cause named because the effective flux falls by the cosine of the tilt.");
           nxt80=T("أعد مقبض الميل إلى صفر بلمسه أو من القائمة الجانبية، ثم نفّذ الحركة وسجّل.","Return the tilt knob to zero by tapping it or from the side menu, then perform the movement and record.");
         }else if(b.thrown==null){
-          step80=T("الخطوة: ","Step: ")+id80+T(": التيار "+sc3Fmt2(st.I)+" A والحركة المختارة "+(b.mode==="flip"?"قلب الملف 180°":"سحب الملف خارجًا")+"، والجلفانومتر لم يقفز بعد.",": the current is "+sc3Fmt2(st.I)+" A and the chosen movement is "+(b.mode==="flip"?"flipping the coil 180°":"withdrawing the coil")+", and the galvanometer has not thrown yet.");
+          step80=T("الخطوة: ","Step: ")+id80+T(": التيار على الأميتر والحركة المختارة "+(b.mode==="flip"?"قلب الملف 180°":"سحب الملف خارجًا")+"، والجلفانومتر لم يقفز بعد.",": the current on the ammeter and the chosen movement is "+(b.mode==="flip"?"flipping the coil 180°":"withdrawing the coil")+", and the galvanometer has not thrown yet.");
           nxt80=T("اسحب ملف البحث نفسه بيدك في حركة واحدة سريعة حاسمة، وراقب قفزة الجلفانومتر، ثم سجّل قبل تغيير أي إعداد.","Drag the search coil itself by hand in one quick decisive movement, watch the galvanometer throw, then record before changing any setting.");
         }else if(ex.ok){
           step80=T("الخطوة: ","Step: ")+id80+T(": ستة تيارات محسوبة بمدى واسع وقلب وسحب، والاستخراج مفتوح.",": six counted currents over a wide span with a flip and a withdrawal, and the extraction is open.");
           nxt80=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس تيارًا آخر لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another current to strengthen the slope.");
         }else{
-          step80=T("الخطوة: ","Step: ")+id80+T(": قفزة الجلفانومتر واقفة عند "+sc3Fmt1(b.thrown)+" تدريجًا عند تيار "+sc3Fmt2(st.I)+" A.",": the galvanometer throw stands at "+sc3Fmt1(b.thrown)+" divisions at a current of "+sc3Fmt2(st.I)+" A.");
+          step80=T("الخطوة: ","Step: ")+id80+T(": قفزة الجلفانومتر واقفة على تدريجها عند تيار على الأميتر.",": the galvanometer throw stands on its scale at the current on the ammeter.");
           nxt80=T("اقرأ الأميتر والقفزة وسجّل الصف، ثم انتقل إلى التيار التالي المقترح "+LAB_SC3.CURR[st.nextIst]+" A.","Read the ammeter and the throw and record the row, then move to the next suggested current "+LAB_SC3.CURR[st.nextIst]+" A.");
         }
         stx.textContent=step80+"\n"+rec80+"\n"+T("اللي جاي: ","Next: ")+nxt80;
@@ -286,7 +305,7 @@ function buildSc3Bench(session){
     b.power=!b.power;clearThrow();paintAll();
     const st=sc3State(b,smp());
     hint.textContent=b.power
-      ?T("يعمل المصدر: التيار "+sc3Fmt2(st.I)+" A والمجال قائم داخل الملف اللولبي. اسحب ملف البحث بيدك وسجّل القفزة.","The supply is on: the current is "+sc3Fmt2(st.I)+" A and the field stands inside the solenoid. Drag the search coil by hand and record the throw.")
+      ?T("يعمل المصدر: التيار على الأميتر والمجال قائم داخل الملف اللولبي. اسحب ملف البحث بيدك وسجّل القفزة.","The supply is on: the current on the ammeter and the field stands inside the solenoid. Drag the search coil by hand and record the throw.")
       :T("أطفأت المصدر: انهار المجال داخل الملف اللولبي، ولا تسجيل والمصدر مطفأ.","You switched the supply off: the field inside the solenoid collapsed, and there is no recording with the supply off.");
   };
   const toggleMode=()=>{
@@ -340,7 +359,7 @@ function buildSc3Bench(session){
     hint.textContent=!b.power
       ?T("حرّكت ملف البحث والمصدر مطفأ: لا مجال فلا فيض يتغير والقفزة صفر. شغّل المصدر أولًا.","You moved the search coil with the supply off: no field, so no flux changes and the throw is zero. Switch the supply on first.")
       :slow
-      ?T("حركتك أخذت "+sc3Fmt1(dt)+" ثانية، أبطأ من حد الحركة الحاسمة المعلن 0.8 ثانية: تسرّب جزء من الشحنة أثناء الحركة فجاءت القفزة "+sc3Fmt1(b.thrown)+" تدريجًا دون قيمتها، وأي صف الآن مستبعد وسببه مسمّى. أعد الحركة بضربة واحدة سريعة.","Your movement took "+sc3Fmt1(dt)+" seconds, slower than the stated decisive limit of 0.8 seconds: part of the charge leaked during the motion, so the throw "+sc3Fmt1(b.thrown)+" divisions fell short of its true value, and any row now is excluded with its cause named. Repeat the movement in one quick stroke.")
+      ?T("حركتك أخذت "+sc3Fmt1(dt)+" ثانية، أبطأ من حد الحركة الحاسمة المعلن 0.8 ثانية: تسرّب جزء من الشحنة أثناء الحركة فجاءت القفزة دون قيمتها، وأي صف الآن مستبعد وسببه مسمّى. أعد الحركة بضربة واحدة سريعة.","Your movement took "+sc3Fmt1(dt)+" seconds, slower than the stated decisive limit of 0.8 seconds: part of the charge leaked during the motion, so the throw fell short of its true value, and any row now is excluded with its cause named. Repeat the movement in one quick stroke.")
       :T("قفز الجلفانومتر الباليستي إلى "+sc3Fmt1(b.thrown)+" تدريجًا ووقف عندها. اقرأ الأميتر والقفزة وسجّل الصف قبل تغيير أي إعداد.","The ballistic galvanometer threw to "+sc3Fmt1(b.thrown)+" divisions and stands there. Read the ammeter and the throw and record the row before changing any setting.");
   };
   svg.addEventListener("pointerdown",e=>{
@@ -423,24 +442,32 @@ function buildSc3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_SC3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا الملف: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this solenoid: continue from the graph and extraction, or delete a row from its table.");return;}
+    typeRec([
+      {title:"Current I",unit:"A",min:0,max:4,_true:st.I,
+       hint:T("اقرأ الأميتر واكتب التيار بنفسك.","Read the ammeter and type the current yourself.")},
+      {title:"Throw θ",unit:"div",min:0,max:50,_true:b.thrown,
+       hint:T("اقرأ قفزة الجلفانومتر على تدريجه واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the galvanometer throw on its scale and type it yourself; recorded as typed.")}],
+    function(vals){
+    const Iv=vals[0],thv=vals[1];
     const cause=LAB_SC3.TILTS[b.tilt]>0?"tilted"
       :b.thrownSlow?"slow"
       :sm.rows.some(r=>r.counted&&r.ist===b.ist&&r.mode===b.mode)?"repeat":null;
     const rowN=sm.rows.length+1;
-    const Bm=sc3Bof(b.thrown,b.mode);
-    sm.rows.push({ist:b.ist,I:st.I,theta:b.thrown,mode:b.mode,B:Bm,
+    const Bm=sc3Bof(thv,b.mode);
+    sm.rows.push({ist:b.ist,I:Iv,theta:thv,mode:b.mode,B:Bm,
       counted:!cause,cause:cause});
     const moveAr=b.mode==="flip"?"قلب":"سحب",moveEn=b.mode==="flip"?"flip":"withdrawal";
-    if(cause==="tilted")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: ملف البحث مائل "+LAB_SC3.TILTS[b.tilt]+"° فالفيض الفعال مضروب في جيب تمام الميل وقفزتك "+sc3Fmt1(b.thrown)+" تدريجًا دون قيمة المحور. المطلوب: ميل صفر، والتيار التالي المقترح "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.",
-      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the search coil is tilted "+LAB_SC3.TILTS[b.tilt]+"°, so the effective flux is multiplied by the cosine of the tilt and your throw "+sc3Fmt1(b.thrown)+" divisions falls below the axial value. What is required: zero tilt, the next suggested current being "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.");
-    else if(cause==="slow")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: حركتك كانت بطيئة فتسرّبت الشحنة أثناءها وقفزتك "+sc3Fmt1(b.thrown)+" تدريجًا دون قيمتها الحقيقية. المطلوب: حركة واحدة حاسمة أسرع من 0.8 ثانية، والتيار التالي المقترح "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.",
-      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: your movement was slow, so the charge leaked during it and your throw "+sc3Fmt1(b.thrown)+" divisions fell short of its true value. What is required: one decisive movement faster than 0.8 seconds, the next suggested current being "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.");
-    else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: التيار "+sc3Fmt2(st.I)+" A بحركة ال"+moveAr+" محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: تيارات مختلفة بمدى واسع وبالحركتين، والتيار التالي المقترح "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.",
-      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the current "+sc3Fmt2(st.I)+" A with a "+moveEn+" is already counted in your table, and repeating it adds no new point to the line. What is required: different currents over a wide span with both movements, the next suggested being "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.");
-    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف: تيار "+sc3Fmt2(st.I)+" A وحركة "+moveAr+" وقفزة "+sc3Fmt1(b.thrown)+" تدريجًا تعطي B = "+sc3Fmt2(Bm)+" mT، وهو محسوب في الاستخراج. التيار التالي المقترح "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.",
-      "You recorded row "+rowN+" for this solenoid: current "+sc3Fmt2(st.I)+" A, a "+moveEn+" and a throw of "+sc3Fmt1(b.thrown)+" divisions giving B = "+sc3Fmt2(Bm)+" mT, and it counts in the extraction. The next current suggested is "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.");
+    if(cause==="tilted")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: ملف البحث مائل "+LAB_SC3.TILTS[b.tilt]+"° فالفيض الفعال مضروب في جيب تمام الميل وقفزتك "+sc3Fmt1(thv)+" تدريجًا دون قيمة المحور. المطلوب: ميل صفر، والتيار التالي المقترح "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.",
+      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the search coil is tilted "+LAB_SC3.TILTS[b.tilt]+"°, so the effective flux is multiplied by the cosine of the tilt and your throw "+sc3Fmt1(thv)+" divisions falls below the axial value. What is required: zero tilt, the next suggested current being "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.");
+    else if(cause==="slow")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: حركتك كانت بطيئة فتسرّبت الشحنة أثناءها وقفزتك "+sc3Fmt1(thv)+" تدريجًا دون قيمتها الحقيقية. المطلوب: حركة واحدة حاسمة أسرع من 0.8 ثانية، والتيار التالي المقترح "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.",
+      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: your movement was slow, so the charge leaked during it and your throw "+sc3Fmt1(thv)+" divisions fell short of its true value. What is required: one decisive movement faster than 0.8 seconds, the next suggested current being "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.");
+    else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: التيار "+sc3Fmt2(Iv)+" A بحركة ال"+moveAr+" محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: تيارات مختلفة بمدى واسع وبالحركتين، والتيار التالي المقترح "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.",
+      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the current "+sc3Fmt2(Iv)+" A with a "+moveEn+" is already counted in your table, and repeating it adds no new point to the line. What is required: different currents over a wide span with both movements, the next suggested being "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.");
+    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف: تيار "+sc3Fmt2(Iv)+" A وحركة "+moveAr+" وقفزة "+sc3Fmt1(thv)+" تدريجًا تعطي B = "+sc3Fmt2(Bm)+" mT، وهو محسوب في الاستخراج. التيار التالي المقترح "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.",
+      "You recorded row "+rowN+" for this solenoid: current "+sc3Fmt2(Iv)+" A, a "+moveEn+" and a throw of "+sc3Fmt1(thv)+" divisions giving B = "+sc3Fmt2(Bm)+" mT, and it counts in the extraction. The next current suggested is "+LAB_SC3.CURR[sc3NextIst(sm)]+" A.");
     clearThrow();
     paintAll();
+    });
   };
   paintAll();
 }
@@ -487,7 +514,7 @@ function paintSc3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": تيار "," : current ")}${sc3Fmt2(p.I)} A${T(" وقفزة "," and throw ")}${sc3Fmt1(p.theta)} div (${p.mode==="flip"?T("قلب","flip"):T("سحب","withdrawal")})</span><b dir="ltr">B = kθR/(${sc3Factor(p.mode)}NA) = ${sc3Fmt2(p.B)} mT</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">points n = ${ex.n}, ΣI² = ${sc3Fmt2(ex.sumXX)}, Σ(I·B) = ${sc3Fmt2(ex.sumXY)}</b></div>

@@ -16,7 +16,7 @@
    keeping its own setup, rows and extraction, and both are
    required because the unknown J is a universal constant.
    Aim audit (2026-12-11): the shipped procedure already
-   demanded a measured W, at least five then four mark rows
+   demanded a measured W, at least six mark rows in each stage
    and a 10 deg C rise in each run with graph and slope, so
    it stands. Constants honest: J accepted 4.186 J/cal,
    R = 3 ohm. Per-session seeded scatter at instrument
@@ -40,6 +40,26 @@
    scene. No in-scene panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 73 constants and the Joule heating physics ---------- */
 const LAB_JL3={
   J:4.186,           /* accepted mechanical equivalent of heat, J/cal */
@@ -49,7 +69,7 @@ const LAB_JL3={
   MAXR:10,           /* most intervals in one run */
   SPEED:20,          /* stated experiment-time scale */
   GATE:10,           /* minimum total rise per run, deg C */
-  NEED1:5,NEED2:4,   /* stated mark rows per stage */
+  NEED1:6,NEED2:6,   /* stated mark rows per stage */
   CALS:[]
 };
 (function(){
@@ -119,7 +139,7 @@ function jl3Extract(rows,sm){
   const counted=(rows||[]).filter(r=>r.counted);
   const excluded=(rows||[]).filter(r=>!r.counted);
   const gates={counted:counted.length,distinct:counted.length,
-    need:sm?sm.need:5,rise:0,hasSetup:!!(sm&&sm.setup&&sm.W!=null),
+    need:sm?sm.need:6,rise:0,hasSetup:!!(sm&&sm.setup&&sm.W!=null),
     repeat:false};
   if(!sm||!sm.setup||sm.W==null)
     return {ok:false,gates:gates,counted:counted,excluded:excluded,pts:[]};
@@ -131,7 +151,7 @@ function jl3Extract(rows,sm){
   let sxx=0,sxy=0;
   pts.forEach(p=>{sxx+=p.t*p.t;sxy+=p.t*p.dT;});
   const slope=sxy/sxx;                    /* deg C per s */
-  const P=sm.setup.V*(sm.setup.V/LAB_JL3.R);
+  const P=sm.setup.I!=null?sm.setup.V*sm.setup.I:sm.setup.V*(sm.setup.V/LAB_JL3.R);
   const J=P/((sm.setup.mw+sm.W)*slope);
   const err=Math.abs(J-LAB_JL3.J)/LAB_JL3.J*100;
   return {ok:true,gates:gates,counted:counted,excluded:excluded,pts:pts,
@@ -243,9 +263,7 @@ function buildJl3Bench(session){
       :b.phase==="elec"?T("تسجيل إعداد المرحلة "+(b.ix+1),"Record the stage "+(b.ix+1)+" setup")
       :T("تسجيل صف علامة "+jl3WatchText(sm.heatT),"Record the "+jl3WatchText(sm.heatT)+" mark row");
     const ro=q("#jl3Readout");
-    if(ro)ro.textContent="T = "+jl3Fmt1(st.dispT)+" °C · V = "+(sm.V||"·")
-      +" V · I = "+(sm.V?jl3Fmt1(sm.V/LAB_JL3.R):"·")+" A · t = "+jl3WatchText(sm.heatT)
-      +(b.W!=null?" · W = "+b.W+" g":"");
+    if(ro)ro.textContent="t = "+jl3WatchText(sm.heatT)+" · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#jl3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -352,8 +370,8 @@ function buildJl3Bench(session){
       return;
     }
     sm.V=V;paintAll();
-    hint.textContent=T("اخترت جهد المصدر "+V+" V: يقرأ الفولتميتر "+V+" V والأميتر "+jl3Fmt1(V/LAB_JL3.R)+" A على مقاومة السخّان المعلنة 3 Ω. سجّل إعداد المرحلة ثم شغّل التسخين.",
-      "You chose a supply voltage of "+V+" V: the voltmeter reads "+V+" V and the ammeter "+jl3Fmt1(V/LAB_JL3.R)+" A on the stated coil resistance of 3 ohm. Record the stage setup, then start the heating.");
+    hint.textContent=T("اخترت جهد المصدر بقرص الجهد: اقرأ الفولتميتر والأميتر بنفسك عند تسجيل إعداد المرحلة، ثم شغّل التسخين.",
+      "You chose the supply voltage with the knob: read the voltmeter and ammeter yourself when recording the stage setup, then start the heating.");
   };
   const heatLoop=()=>{
     const sm=smp();
@@ -480,29 +498,45 @@ function buildJl3Bench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp(),st=jl3State(b,sm);
     if(b.phase==="calA"){
-      b.cal={T1:st.dispT,T2:null,Tm:null};
+      typeRec([{title:"Cold water T1",unit:"°C",min:0,max:100,_true:st.dispT,
+        hint:T("اقرأ الترمومتر واكتب حرارة الماء البارد بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the cold water temperature yourself; recorded as typed.")}],
+      function(vals){
+      b.cal={T1:vals[0],T2:null,Tm:null};
       b.phase="calB";
-      hint.textContent=T("سجّلت الماء البارد: 100 g عند "+jl3Fmt1(st.dispT)+" °C في المسعر. الآن اقرأ حرارة الماء الدافئ في الكأس وسجّلها ثم اسكبه.",
-        "You recorded the cold water: 100 g at "+jl3Fmt1(st.dispT)+" °C in the calorimeter. Now read the warm water temperature in the beaker, record it, then pour.");
-      paintAll();return;
+      hint.textContent=T("سجّلت الماء البارد كما كتبته: 100 g عند "+jl3Fmt1(vals[0])+" °C في المسعر. الآن اقرأ حرارة الماء الدافئ في الكأس وسجّلها ثم اسكبه.",
+        "You recorded the cold water as typed: 100 g at "+jl3Fmt1(vals[0])+" °C in the calorimeter. Now read the warm water temperature in the beaker, record it, then pour.");
+      paintAll();
+      });
+      return;
     }
     if(b.phase==="calB"){
       if(b.cal&&b.cal.T2!=null){pour();return;}
-      b.cal.T2=b.calTrue.T2;
-      hint.textContent=T("سجّلت حرارة الماء الدافئ في الكأس: "+jl3Fmt1(b.cal.T2)+" °C. اسكبه الآن في المسعر بلمس الكأس أو من القائمة الجانبية، وقلّب وانتظر الاتزان.",
-        "You recorded the warm water temperature in the beaker: "+jl3Fmt1(b.cal.T2)+" °C. Pour it into the calorimeter now by tapping the beaker or from the side menu, stir, and wait for equilibrium.");
-      paintAll();return;
+      typeRec([{title:"Warm water T2",unit:"°C",min:0,max:100,_true:b.calTrue.T2,
+        hint:T("اقرأ ترمومتر الكأس واكتب حرارة الماء الدافئ بنفسك؛ تتسجل كما كتبتها.","Read the beaker thermometer and type the warm water temperature yourself; recorded as typed.")}],
+      function(vals){
+      b.cal.T2=vals[0];
+      hint.textContent=T("سجّلت حرارة الماء الدافئ في الكأس كما كتبتها: "+jl3Fmt1(vals[0])+" °C. اسكبه الآن في المسعر بلمس الكأس أو من القائمة الجانبية، وقلّب وانتظر الاتزان.",
+        "You recorded the warm water temperature in the beaker as typed: "+jl3Fmt1(vals[0])+" °C. Pour it into the calorimeter now by tapping the beaker or from the side menu, stir, and wait for equilibrium.");
+      paintAll();
+      });
+      return;
     }
     if(b.phase==="calMix"){
       if(b.moving){hint.textContent=T("التسجيل مرفوض الآن: حرارة الخليط ما زالت تتحرك نحو اتزانها فلا قراءة واقفة تُختم. قلّب وانتظر استقرار الترمومتر ثم سجّل.","Recording is refused now: the mixture temperature is still moving toward its equilibrium, so there is no standing reading to stamp. Stir, wait for the thermometer to settle, then record.");return;}
       if(b.stirs<3){hint.textContent=T("التسجيل مرفوض الآن: الخليط لم يُقلَّب بما يكفي ("+b.stirs+" من 3) فحرارته غير متجانسة. قلّب بالمقلّب بيدك حتى ثلاث مرات ثم سجّل.","Recording is refused now: the mixture has not been stirred enough ("+b.stirs+" of 3), so its temperature is not uniform. Stir with the stirrer by hand up to three times, then record.");return;}
-      b.cal.Tm=st.dispT;
+      typeRec([{title:"Mixture temperature Tm",unit:"°C",min:0,max:100,_true:st.dispT,
+        hint:T("اقرأ الترمومتر واكتب حرارة الخليط بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the mixture temperature yourself; recorded as typed.")}],
+      function(vals){
+      if(!(vals[0]>b.cal.T1&&vals[0]<b.cal.T2)){hint.textContent=T("قراءة مستحيلة: حرارة الخليط التي كتبتها ليست بين الحرارتين الباردة والدافئة اللتين كتبتهما، فلا مكافئ مائي يخرج منها. اقرأ الترمومتر واكتب قيمته الحقيقية.","Impossible reading: the mixture temperature you typed is not between the cold and warm temperatures you typed, so no water equivalent comes from it. Read the thermometer and type its true value.");return;}
+      b.cal.Tm=vals[0];
       b.W=Math.round(100*(b.cal.T2-b.cal.Tm)/(b.cal.Tm-b.cal.T1)-100);
       b.samples.forEach(s2=>{s2.W=b.W;});
       b.phase="elec";b.Tcur=sm.T0true;
-      hint.textContent=T("سجّلت الخليط عند "+jl3Fmt1(b.cal.Tm)+" °C، ومن أرقامك المكافئ المائي W = "+b.W+" g. اختر جهد المرحلة الأولى بقرص الجهد واقرأ العدّادين وسجّل الإعداد.",
-        "You recorded the mixture at "+jl3Fmt1(b.cal.Tm)+" °C, and from your numbers the water equivalent is W = "+b.W+" g. Choose the stage one voltage with the voltage knob, read the two meters, and record the setup.");
-      paintAll();return;
+      hint.textContent=T("سجّلت الخليط كما كتبته عند "+jl3Fmt1(b.cal.Tm)+" °C، ومن أرقامك المكافئ المائي W = "+b.W+" g. اختر جهد المرحلة الأولى بقرص الجهد واقرأ العدّادين وسجّل الإعداد.",
+        "You recorded the mixture as typed at "+jl3Fmt1(b.cal.Tm)+" °C, and from your numbers the water equivalent is W = "+b.W+" g. Choose the stage one voltage with the voltage knob, read the two meters, and record the setup.");
+      paintAll();
+      });
+      return;
     }
     if(b.phase==="elec"){
       if(sm.V==null){
@@ -516,11 +550,23 @@ function buildJl3Bench(session){
           "Recording is refused now: this stage's voltage of "+sm.V+" V equals the other stage's voltage, and two stages at different voltages are required so their agreement tests Joule's law rather than repeating it. Choose a different voltage, then record the setup.");
         return;
       }
-      sm.setup={mw:sm.mwTrue,T0:st.dispT,V:sm.V};
-      b.phase="run";b.Tcur=sm.setup.T0;
-      hint.textContent=T("سجّلت إعداد المرحلة "+(b.ix+1)+": ماء "+sm.setup.mw+" g عند "+jl3Fmt1(sm.setup.T0)+" °C وجهد "+sm.V+" V وتيار "+jl3Fmt1(sm.V/LAB_JL3.R)+" A. شغّل مصدر القدرة وانتظر علامات 60 s وسجّل صفًا عند كل علامة.",
-        "You recorded the stage "+(b.ix+1)+" setup: water "+sm.setup.mw+" g at "+jl3Fmt1(sm.setup.T0)+" °C, voltage "+sm.V+" V and current "+jl3Fmt1(sm.V/LAB_JL3.R)+" A. Switch the power supply on, wait for the 60 s marks, and record a row at each mark.");
-      paintAll();return;
+      typeRec([
+        {title:"Water mass",unit:"g",min:1,max:1000,_true:sm.mwTrue,
+         hint:T("اقرأ الميزان واكتب كتلة الماء بنفسك.","Read the balance and type the water mass yourself.")},
+        {title:"Initial temperature T0",unit:"°C",min:0,max:100,_true:st.dispT,
+         hint:T("اقرأ الترمومتر واكتب الحرارة الابتدائية بنفسك.","Read the thermometer and type the initial temperature yourself.")},
+        {title:"Voltage V",unit:"V",min:0,max:15,_true:sm.V,
+         hint:T("اقرأ الفولتميتر واكتب الجهد بنفسك.","Read the voltmeter and type the voltage yourself.")},
+        {title:"Current I",unit:"A",min:0,max:5,_true:Math.round(sm.V/LAB_JL3.R*10)/10,
+         hint:T("اقرأ الأميتر واكتب التيار بنفسك؛ تتسجل كلها كما كتبتها.","Read the ammeter and type the current yourself; all recorded as typed.")}],
+      function(vals){
+      sm.setup={mw:vals[0],T0:vals[1],V:vals[2],I:vals[3]};
+      b.phase="run";b.Tcur=sm.T0true;
+      hint.textContent=T("سجّلت إعداد المرحلة "+(b.ix+1)+" كما كتبته: ماء "+vals[0]+" g عند "+jl3Fmt1(vals[1])+" °C وجهد "+vals[2]+" V وتيار "+jl3Fmt1(vals[3])+" A. شغّل مصدر القدرة وانتظر علامات 60 s وسجّل صفًا عند كل علامة.",
+        "You recorded the stage "+(b.ix+1)+" setup as typed: water "+vals[0]+" g at "+jl3Fmt1(vals[1])+" °C, voltage "+vals[2]+" V and current "+jl3Fmt1(vals[3])+" A. Switch the power supply on, wait for the 60 s marks, and record a row at each mark.");
+      paintAll();
+      });
+      return;
     }
     /* phase run */
     if(b.swOn){
@@ -538,12 +584,16 @@ function buildJl3Bench(session){
         "Recording is refused now: the water has not been stirred enough at this mark ("+sm.stirs+" of 3), so its temperature is not uniform around the coil. Stir with the stirrer by hand up to three times, then record the row.");
       return;
     }
-    sm.rows.push({t:sm.heatT,T:st.dispT,counted:true,cause:null});
+    typeRec([{title:"Temperature T",unit:"°C",min:0,max:100,_true:st.dispT,
+      hint:T("اقرأ الترمومتر عند العلامة واكتب الحرارة بنفسك؛ تتسجل كما كتبتها، والزمن من علامة ساعة الإيقاف.","Read the thermometer at the mark and type the temperature yourself; recorded as typed, with the time from the stopwatch mark.")}],
+    function(vals){
+    sm.rows.push({t:sm.heatT,T:vals[0],counted:true,cause:null});
     sm.atMark=false;sm.markK++;sm.stirs=0;
     const ex=jl3Extract(sm.rows,sm);
-    hint.textContent=T("سجّلت صف علامة "+jl3WatchText(sm.heatT)+" للمرحلة "+(b.ix+1)+": الحرارة "+jl3Fmt1(st.dispT)+" °C وارتفاعها "+jl3Fmt1(st.dispT-sm.setup.T0)+" °C، وهو محسوب في الاستخراج. "+(ex.ok?"هذه المرحلة مكتملة.":"استأنف التسخين من مفتاح المصدر حتى العلامة التالية."),
-      "You recorded the "+jl3WatchText(sm.heatT)+" mark row of stage "+(b.ix+1)+": temperature "+jl3Fmt1(st.dispT)+" °C and rise "+jl3Fmt1(st.dispT-sm.setup.T0)+" °C, and it counts in the extraction. "+(ex.ok?"This stage is complete.":"Resume the heating at the supply rocker until the next mark."));
+    hint.textContent=T("سجّلت صف علامة "+jl3WatchText(sm.heatT)+" للمرحلة "+(b.ix+1)+" كما كتبته: الحرارة "+jl3Fmt1(vals[0])+" °C وارتفاعها "+jl3Fmt1(vals[0]-sm.setup.T0)+" °C، وهو محسوب في الاستخراج. "+(ex.ok?"هذه المرحلة مكتملة.":"استأنف التسخين من مفتاح المصدر حتى العلامة التالية."),
+      "You recorded the "+jl3WatchText(sm.heatT)+" mark row of stage "+(b.ix+1)+" as typed: temperature "+jl3Fmt1(vals[0])+" °C and rise "+jl3Fmt1(vals[0]-sm.setup.T0)+" °C, and it counts in the extraction. "+(ex.ok?"This stage is complete.":"Resume the heating at the supply rocker until the next mark."));
     paintAll();
+    });
   };
   paintAll();
 }
@@ -581,7 +631,7 @@ function paintJl3Data(session){
     xMin:0,yMin:0,xMax:620,yMax:36,fit:fit,
     xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   if(!(ex1.ok&&ex2.ok)){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد مرحلتين بجهدين مختلفين: الأولى خمسة صفوف علامات على الأقل والثانية أربعة، وارتفاع كل منهما 10 °C على الأقل. صفوف هذه المرحلة المحسوبة الآن ","The extraction opens after two stages at different voltages: at least five mark rows in the first and four in the second, each with a rise of at least 10 °C. This stage's counted rows now are ")}${AR(g.counted)}${T(" وارتفاعها "," with a rise of ")}${jl3Fmt1(g.rise)} °C${T(". أكمل علامات 60 s والتقليب والتسجيل حتى يثبت ميل الخط، وبدّل المرحلة من قائمة العينات في الدوك.",". Complete the 60 s marks, stirring and recording so the slope of the line is pinned down, and switch stage from the dock sample popover.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد مرحلتين بجهدين مختلفين: ستة صفوف علامات على الأقل في كل مرحلة، وارتفاع كل منهما 10 °C على الأقل. صفوف هذه المرحلة المحسوبة الآن ","The extraction opens after two stages at different voltages: at least six mark rows in each stage, each with a rise of at least 10 °C. This stage's counted rows now are ")}${AR(g.counted)}${T(" وارتفاعها "," with a rise of ")}${jl3Fmt1(g.rise)} °C${T(". أكمل علامات 60 s والتقليب والتسجيل حتى يثبت ميل الخط، وبدّل المرحلة من قائمة العينات في الدوك.",". Complete the 60 s marks, stirring and recording so the slope of the line is pinned down, and switch stage from the dock sample popover.")}</p>`;
     pD.innerHTML=out;
     return;
   }
@@ -596,7 +646,7 @@ function paintJl3Data(session){
   const Jmean=(ex1.J+ex2.J)/2;
   const err=Math.abs(Jmean-LAB_JL3.J)/LAB_JL3.J*100;
   const agree=Math.abs(ex1.J-ex2.J)/Jmean*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-8*err)));
+  const score=orbGradeB(err);
   out+=`<div class="lab-extract">
    ${stageRows(ex1,0)}
    ${stageRows(ex2,1)}

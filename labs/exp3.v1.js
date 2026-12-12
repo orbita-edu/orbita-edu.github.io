@@ -71,6 +71,26 @@
    index.html and labs/*.js, apart from the fs3 shell blocks
    naming this bench's element ids).
    ===================================================================== */
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------------- Experiment 3: specific heat, calorimeter ---------------- */
 const CAL2={
   P:24, /* heater power, W (def.model.power) */
@@ -269,7 +289,7 @@ function cal2StageText(session,b){
     :!b.powerOn?T("المس مفتاح المصدر المتأرجح حتى تضيء لمبته، فما دام مطفأ لا يعمل قرص الزمن ولا السخان ولا التسجيل","tap the rocker switch of the supply until its lamp lights, for while it is off the time knob, the heater and recording do not work")
     :b.heating?T("انتظر حتى يستقر عمود الترمومتر عند الحرارة النهائية","wait until the thermometer column settles at the final temperature")
     :b.heated?T("اضغط تسجيل الصف، ولا يُسجَّل صف بارتفاع حرارة أقل من 15 درجة","press Record row, and no row is recorded with a temperature rise below 15 degrees")
-    :T("اقرأ الكتلة والحرارة الابتدائية، واختر زمنًا مختلفًا عن أزمنتك المسجلة طويلًا بما يكفي لارتفاع 15 درجة على الأقل، ثم المس وسادة التسخين. الناقص: ","read the mass and the initial temperature, choose a time different from your recorded times and long enough for a rise of at least 15 degrees, then tap the heater pad. Still missing: ")+(5-distinct)+T(" طاقات مختلفة"," different energies");
+    :T("اقرأ الكتلة والحرارة الابتدائية، واختر زمنًا مختلفًا عن أزمنتك المسجلة طويلًا بما يكفي لارتفاع 15 درجة على الأقل، ثم المس وسادة التسخين. الناقص: ","read the mass and the initial temperature, choose a time different from your recorded times and long enough for a rise of at least 15 degrees, then tap the heater pad. Still missing: ")+(6-distinct)+T(" طاقات مختلفة"," different energies");
   return T("الخطوة: ","Step: ")+step+"\n"+rec+"\n"+T("التالي: ","Next: ")+next;
 }
 function buildCal2Bench(session){
@@ -471,24 +491,25 @@ function buildCal2Bench(session){
     if(!b.powerOn){hint.textContent=T("مصدر الطاقة مطفأ: شغّله أولًا بلمس مفتاحه المتأرجح المرسوم، فما دام مطفأ لا تسخن العينة ولا يمكن تسجيل أي صف.","The power supply is off: switch it on first by tapping its drawn rocker switch, because while it is off the sample does not heat and no row can be recorded.");return;}
     if(b.heating){hint.textContent=T("انتظر حتى ينتهي التسخين ويستقر الترمومتر.","Wait until the heating finishes and the thermometer settles.");return;}
     if(!b.heated){hint.textContent=T("شغّل السخان أولًا من وسادته المرسومة وانتظر الحرارة النهائية، ثم سجّل الصف.","Run the heater first from its drawn pad and wait for the final temperature, then record the row.");return;}
-    const mG=b.massG,t1=b.T1held,t2=Math.round(b.dispT),dT=t2-t1;
-    if(dT<1){hint.textContent=T("الحرارة النهائية يجب أن تكون أعلى من الابتدائية. راجع قراءتيك، أو سخّن زمنًا أطول.","The final temperature must be higher than the initial one. Check your two readings, or heat for longer.");return;}
-    /* Shipped record gate, unchanged: a recorded rise below 15
-       degrees makes the specific heat unreliable at the
-       thermometer's one degree least count, so the row is
-       refused and the same sample is reset ready to heat longer. */
-    if(dT<15){
-      newCal2Sample(session);paint();
-      hint.textContent=T("ارتفاع الحرارة في هذا التشغيل أصغر من ١٥ درجة، فلم يُسجَّل الصف: الترمومتر يقرأ بدرجات كاملة، وعند ارتفاع صغير يجعل خطأ القراءة وحده الحرارة النوعية غير موثوقة. العينة نفسها جاهزة من جديد: اختر زمن تسخين أطول بسحب قرص الزمن وسخّن مرة أخرى.","The temperature rise in this run is smaller than 15 degrees, so the row was not recorded: the thermometer reads in whole degrees, and at a small rise the reading error alone makes the specific heat unreliable. The same sample is ready again: choose a longer heating time by dragging the time knob and heat once more.");
-      return;
-    }
+    const mTrue=b.massG,t1True=b.T1held,t2True=Math.round(b.dispT);
+    typeRec([
+      {title:"Sample mass m",unit:"g",min:1,max:500,_true:mTrue,
+       hint:T("اقرأ كتلة العينة عند إبرة الميزان القرصي واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the sample mass at the dial balance needle and type it yourself; recorded as typed.")},
+      {title:"Initial temperature T1",unit:"°C",min:0,max:110,_true:t1True,
+       hint:T("اقرأ الحرارة الابتدائية المحفوظة على شاشة المصدر واكتبها بنفسك.","Read the held initial temperature on the supply display and type it yourself.")},
+      {title:"Final temperature T2",unit:"°C",min:0,max:110,_true:t2True,
+       hint:T("اقرأ الحرارة النهائية عند قمة عمود الترمومتر على الشريط المكبر واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the final temperature at the top of the thermometer column on the magnified strip and type it yourself; recorded as typed.")}],
+    function(vals){
+    const mG=vals[0],t1=vals[1],t2=vals[2],dT=t2-t1;
+    if(dT<=0){hint.textContent=T("قراءة مستحيلة: الحرارة النهائية التي كتبتها ليست أعلى من الابتدائية والسخان سلّم طاقة للعينة. اقرأ الترمومتر وشاشة المصدر واكتب القيمتين الحقيقيتين.","Impossible reading: the final temperature you typed is not above the initial one, yet the heater delivered energy to the sample. Read the thermometer and the supply display and type the true values.");return;}
     const Q=P*b.tUsed;
     session.rows.push({mat:b.mat,m:mG/1000,t:b.tUsed,Q:Q,dT:dT});
     const runMat=b.mat;
     newCal2Sample(session);paint();
     const dn=new Set(session.rows.filter(r=>r.mat===runMat).map(r=>r.Q)).size;
     const mn2=LANG==="en"?LAB_MATS[runMat].en:LAB_MATS[runMat].ar;
-    hint.textContent=T("سُجّل الصف في الجدول بالقيم الواقفة نفسها، والعينة نفسها جاهزة لتشغيل جديد. غيّر زمن التسخين بقرص الزمن وكرّر القياس على المعدن نفسه: عندك الآن ","Row recorded in the table with the standing values themselves, and the same sample is ready for a new run. Change the heating time with the time knob and measure again on the same metal: you now have ")+dn+T(" من ٥ طاقات مختلفة لمعدن "," of 5 different energies for ")+mn2+".";
+    hint.textContent=T("سُجّل الصف في الجدول بالقيم التي كتبتها بنفسك، والعينة نفسها جاهزة لتشغيل جديد. غيّر زمن التسخين بقرص الزمن وكرّر القياس على المعدن نفسه: عندك الآن ","Row recorded in the table with the values you typed yourself, and the same sample is ready for a new run. Change the heating time with the time knob and measure again on the same metal: you now have ")+dn+T(" من ٦ طاقات مختلفة لمعدن "," of 6 different energies for ")+mn2+".";
+    });
   };
   paint();
 }
@@ -497,7 +518,7 @@ function paintCal2Data(session){
   const pT=stage.querySelector("#cal2TblPanel"),pD=stage.querySelector("#cal2Data");
   if(!pT||!pD)return;
   const b=session.bench,rows=session.rows;
-  let th=`<p class="small" style="margin:8px 0 0">${T("كل صف يختم كتلة العينة كما وقفت إبرة الميزان المرسوم، وزمن التسخين كما وقف قرص الزمن، والحرارتين الابتدائية (المحفوظة على شاشة المصدر) والنهائية (كما وقف عمود الترمومتر)، وصفوف كل معدن محفوظة وإكمال معدن واحد يكفي. بوابة الصدق المعلنة: لا يُسجَّل صف بارتفاع حرارة أقل من ١٥ درجة.","Every row stamps the sample mass exactly as the needle of the drawn balance stood, the heating time exactly as the time knob stood, the initial temperature (held on the supply screen) and the final temperature (exactly as the thermometer column stood), every metal's rows are kept, and completing one metal is enough. The stated honesty gate: no row is recorded with a temperature rise below 15 degrees.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("كل صف من كتلة وحرارتين كتبتها بنفسك من الميزان والترمومتر وشاشة المصدر، وزمن التسخين من قرص الزمن المضبوط، وصفوف كل معدن محفوظة وإكمال معدن واحد يكفي، والاستخراج بعد ست طاقات مختلفة.","Every row is the mass and two temperatures you typed yourself from the balance, thermometer and supply display, with the heating time from the set time knob; every metal's rows are kept, completing one metal is enough, and extraction opens after six different energies.")}</p>`;
   {
     th+=`<table class="tt"><thead><tr><th>${T("المعدن","Metal")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("زمن التسخين t (ث)","Heating time t (s)")}</th><th>${T("الطاقة Q (جول)","Energy Q (J)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${r.m.toFixed(3)}</td><td dir="ltr">${r.t}</td><td dir="ltr">${r.Q}</td><td dir="ltr">${r.dT.toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcal2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
   }
@@ -507,7 +528,7 @@ function paintCal2Data(session){
   const mats=Object.keys(LAB_MATS).filter(mk=>rows.some(r=>r.mat===mk));
   if(!mats.length){
     out+=labPlot12([],{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة من قياساتك","Graph of the temperature rise against energy from your rows"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),xMin:0,yMin:0,xMax:4800,yMax:60,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد خمس طاقات مختلفة لمعدن واحد: شغّل مصدر الطاقة واختر زمنًا وسخّن وسجّل، وتظهر نقاطك على الرسم مع كل قياس.","The extraction opens after five different energies for one metal: switch the supply on, choose a time, heat and record, and your points appear on the graph with every run.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد ست طاقات مختلفة لمعدن واحد: شغّل مصدر الطاقة واختر زمنًا وسخّن وسجّل، وتظهر نقاطك على الرسم مع كل قياس.","The extraction opens after six different energies for one metal: switch the supply on, choose a time, heat and record, and your points appear on the graph with every run.")}</p>`;
     pD.innerHTML=out;return;
   }
   if(!b.xMat||mats.indexOf(b.xMat)<0){
@@ -519,9 +540,9 @@ function paintCal2Data(session){
   const rs=rows.filter(r=>r.mat===b.xMat);
   const distinct=new Set(rs.map(r=>r.Q)).size;
   const mn=LANG==="en"?LAB_MATS[b.xMat].en:LAB_MATS[b.xMat].ar;
-  if(distinct<5){
+  if(distinct<6){
     out+=labPlot12(rs.map(r=>({x:r.Q,y:r.dT})),{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة من قياساتك","Graph of the temperature rise against energy from your rows"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),xMin:0,yMin:0,xMax:4800,yMax:60,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
-    out+=`<p class="small" style="margin:8px 0 0">${T("سجّل ٥ تشغيلات على الأقل لمعدن واحد بطاقات مختلفة (أزمنة تسخين مختلفة) لفتح الرسم والاستخراج. معدنك المختار «","Record at least 5 runs for one metal at different energies (different heating times) to unlock the graph and extraction. Your selected metal «")}${mn}${T("» له الآن ","» currently has ")}${distinct}${T(" من ٥ طاقات مختلفة."," of 5 different energies.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("سجّل ٦ تشغيلات على الأقل لمعدن واحد بطاقات مختلفة (أزمنة تسخين مختلفة) لفتح الرسم والاستخراج. معدنك المختار «","Record at least 6 runs for one metal at different energies (different heating times) to unlock the graph and extraction. Your selected metal «")}${mn}${T("» له الآن ","» currently has ")}${distinct}${T(" من ٦ طاقات مختلفة."," of 6 different energies.")}</p>`;
     pD.innerHTML=out;
     pD.querySelectorAll("button[data-xmat2]").forEach(x=>x.onclick=()=>{b.xMat=x.dataset.xmat2;paintCal2Data(session);});
     return;
@@ -540,7 +561,7 @@ function paintCal2Data(session){
   let mMode=rs[0].m,mBn=0;Object.keys(mCount).forEach(k=>{if(mCount[k]>mBn){mBn=mCount[k];mMode=parseFloat(k);}});
   const cVal=1/(mMode*slope),acc=LAB_MATS[b.xMat].c;
   const pctErr=Math.abs(cVal-acc)/acc*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const score=orbGradeB(pctErr);
   out+=labPlot12(rs.map(r=>({x:r.Q,y:r.dT})),{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة مع خط أفضل مطابقة يمر بنقطة الأصل","Scatter graph of temperature rise against energy with a best fit line through the origin"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),xMin:0,yMin:0,xMax:4800,yMax:60,fit:{slope:slope,inter:0},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   out+=`<p class="lab-eq" dir="ltr">ΔT = ${slope.toFixed(5)} · Q</p>`;
   let qMin=Infinity,qMax=0;rs.forEach(r=>{qMin=Math.min(qMin,r.Q);qMax=Math.max(qMax,r.Q);});
@@ -601,7 +622,7 @@ function cal2ExtractBench(session){
   const rs=xMat?rows.filter(r=>r.mat===xMat):[];
   const distinct=new Set(rs.map(r=>r.Q)).size;
   const base={ok:false,xMat:xMat,n:rs.length,distinct:distinct,total:rows.length};
-  if(!xMat||distinct<5)return base;
+  if(!xMat||distinct<6)return base;
   let sxx=0,sxy=0;rs.forEach(r=>{sxx+=r.Q*r.Q;sxy+=r.Q*r.dT;});
   const slope=sxx?sxy/sxx:0;
   if(!(slope>0))return base;
@@ -609,7 +630,7 @@ function cal2ExtractBench(session){
   let mMode=rs[0].m,mBn=0;Object.keys(mCount).forEach(k=>{if(mCount[k]>mBn){mBn=mCount[k];mMode=parseFloat(k);}});
   const cVal=1/(mMode*slope),acc=LAB_MATS[xMat].c;
   const pctErr=Math.abs(cVal-acc)/acc*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const score=orbGradeB(pctErr);
   let qMin=Infinity,qMax=0;rs.forEach(r=>{qMin=Math.min(qMin,r.Q);qMax=Math.max(qMax,r.Q);});
   return {ok:true,xMat:xMat,n:rs.length,distinct:distinct,total:rows.length,
     slope:slope,mMode:mMode,c:cVal,cAcc:acc,pctErr:pctErr,score:score,
@@ -627,7 +648,7 @@ function cal2CalcOf(session){
       const r=rows.filter(x=>x.mat===k);
       const d=new Set(r.map(x=>x.Q)).size;
       return {key:k,ar:LAB_MATS[k].ar,en:LAB_MATS[k].en,
-        n:r.length,distinct:d,gateOk:d>=5,current:k===b.mat};
+        n:r.length,distinct:d,gateOk:d>=6,current:k===b.mat};
     }),
     complete:ex.ok,ok:ex.ok,c:ex.ok?ex.c:null,
     slope:ex.ok?ex.slope:null,score:ex.ok?ex.score:null};
@@ -644,7 +665,6 @@ function cal2GateKey(session){
   if(!b.heated)return "notHeated";
   const dT=Math.round(b.dispT)-b.T1held;
   if(dT<1)return "riseTooSmall";
-  if(dT<15)return "riseBelow15";
   return null;
 }
 

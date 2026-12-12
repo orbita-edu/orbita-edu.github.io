@@ -36,6 +36,26 @@
    instruments, the dock, the menu and the drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 28 constants and the transformer physics ---------- */
 const LAB_TR3={
   VOLTS:[2,3,4,5,6,7,8,9,10,11,12],
@@ -187,7 +207,7 @@ function buildTr3Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :T("تسجيل صف Vp = "+tr3Fmt2(st.Vp)+" V","Record the Vp = "+tr3Fmt2(st.Vp)+" V row");
     const ro=q("#tr3Readout");
-    if(ro)ro.textContent="Vp = "+tr3Fmt2(st.Vp)+" V · Vs = "+tr3Fmt2(st.Vs)+" V";
+    if(ro)ro.textContent=T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#tr3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -208,13 +228,13 @@ function buildTr3Bench(session){
           step28=T("الخطوة: ","Step: ")+id28+T(": المصدر مستمر فالفيض في القلب ثابت بعد لحظة التوصيل وجهد الثانوي صفر، والتسجيل مرفوض الآن.",": the source is DC, so the flux in the core is steady after the switch-on moment and the secondary voltage is zero, and recording is refused now.");
           nxt28=T("اقلب جسر الاختيار إلى المتردد AC في المشهد أو من القائمة الجانبية، ثم اقرأ وسجّل.","Flip the selector bridge to AC in the scene or from the side menu, then read and record.");
         }else if(b.load){
-          step28=T("الخطوة: ","Step: ")+id28+T(": مصباح الحمل موصول فجهد الثانوي "+tr3Fmt2(st.Vs)+" V هابط دون نسبة اللفات، وأي صف الآن مستبعد وسببه مسمّى.",": the load lamp is connected, so the secondary voltage "+tr3Fmt2(st.Vs)+" V sags below the turns ratio, and any row now is excluded with its cause named.");
+          step28=T("الخطوة: ","Step: ")+id28+T(": مصباح الحمل موصول فجهد الثانوي هابط دون نسبة اللفات، وأي صف الآن مستبعد وسببه مسمّى.",": the load lamp is connected, so the secondary voltage sags below the turns ratio, and any row now is excluded with its cause named.");
           nxt28=T("افصل الحمل بلمس مصباحه أو من القائمة الجانبية، فنسبة اللفات تُقاس على دائرة مفتوحة.","Disconnect the load by tapping its lamp or from the side menu, for the turns ratio is measured on open circuit.");
         }else if(ex.ok){
           step28=T("الخطوة: ","Step: ")+id28+T(": ستة جهود ابتدائي محسوبة بمدى واسع والاستخراج مفتوح.",": six counted primary voltages over a wide span, and the extraction is open.");
           nxt28=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس جهدًا آخر لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another voltage to strengthen the slope.");
         }else{
-          step28=T("الخطوة: ","Step: ")+id28+T(": جهد الابتدائي "+tr3Fmt2(st.Vp)+" V وجهد الثانوي "+tr3Fmt2(st.Vs)+" V على دائرة مفتوحة.",": the primary voltage is "+tr3Fmt2(st.Vp)+" V and the secondary voltage "+tr3Fmt2(st.Vs)+" V on open circuit.");
+          step28=T("الخطوة: ","Step: ")+id28+T(": جهدا الابتدائي والثانوي على فولتميتريهما على دائرة مفتوحة.",": the primary and secondary voltages on their voltmeters on open circuit.");
           nxt28=T("اقرأ الفولتميترين وسجّل الصف، ثم انتقل إلى الجهد التالي المقترح "+LAB_TR3.VOLTS[st.nextVst]+" V.","Read the two voltmeters and record the row, then move to the next suggested voltage "+LAB_TR3.VOLTS[st.nextVst]+" V.");
         }
         stx.textContent=step28+"\n"+rec28+"\n"+T("اللي جاي: ","Next: ")+nxt28;
@@ -237,7 +257,7 @@ function buildTr3Bench(session){
     hint.textContent=!b.power
       ?T("المصدر مطفأ فلا فيض في القلب بعد. شغّل المصدر لتقرأ الجهدين.","The source is off, so there is no flux in the core yet. Switch the source on to read the two voltages.")
       :b.dc
-      ?T("المصدر مستمر: جهد الابتدائي "+tr3Fmt2(st.Vp)+" V وجهد الثانوي صفر، لأن الفيض الثابت لا يحث شيئًا. اقلب الاختيار إلى المتردد.","The source is DC: the primary voltage is "+tr3Fmt2(st.Vp)+" V and the secondary zero, because a steady flux induces nothing. Flip the selector to AC.")
+      ?T("المصدر مستمر: جهد الابتدائي على الفولتميتر وجهد الثانوي صفر، لأن الفيض الثابت لا يحث شيئًا. اقلب الاختيار إلى المتردد.","The source is DC: the primary voltage stands on its voltmeter and the secondary zero, because a steady flux induces nothing. Flip the selector to AC.")
       :T("جهد الابتدائي "+tr3Fmt2(st.Vp)+" V وجهد الثانوي "+tr3Fmt2(st.Vs)+" V"+(b.load?" والحمل موصول فالثانوي هابط دون النسبة. افصل الحمل قبل التسجيل.":". اقرأ الفولتميترين وسجّل الصف."),
         "The primary voltage is "+tr3Fmt2(st.Vp)+" V and the secondary "+tr3Fmt2(st.Vs)+" V"+(b.load?" with the load connected, so the secondary sags below the ratio. Disconnect the load before recording.":". Read the two voltmeters and record the row."));
   };
@@ -250,21 +270,21 @@ function buildTr3Bench(session){
     b.power=!b.power;paintAll();
     const st=tr3State(b,smp());
     hint.textContent=b.power
-      ?T("يعمل المصدر "+(b.dc?"المستمر":"المتردد")+": جهد الابتدائي "+tr3Fmt2(st.Vp)+" V وجهد الثانوي "+tr3Fmt2(st.Vs)+" V. اقرأ الفولتميترين وسجّل.","The "+(b.dc?"DC":"AC")+" source is on: the primary voltage is "+tr3Fmt2(st.Vp)+" V and the secondary "+tr3Fmt2(st.Vs)+" V. Read the two voltmeters and record.")
+      ?T("يعمل المصدر "+(b.dc?"المستمر":"المتردد")+": جهدا الابتدائي والثانوي على فولتميتريهما. اقرأ الفولتميترين وسجّل.","The "+(b.dc?"DC":"AC")+" source is on: the primary and secondary voltages on their voltmeters. Read the two voltmeters and record.")
       :T("أطفأت المصدر: انقطع الفيض فعاد الفولتميتران إلى الصفر، ولا تسجيل والمصدر مطفأ.","You switched the source off: the flux stopped and both voltmeters returned to zero, and there is no recording with the source off.");
   };
   const toggleDc=()=>{
     b.dc=!b.dc;paintAll();
     const st=tr3State(b,smp());
     hint.textContent=b.dc
-      ?T("قلبت جسر الاختيار إلى المستمر DC بيدك: الفيض في القلب صار ثابتًا فانهار جهد الثانوي إلى الصفر رغم بقاء جهد الابتدائي "+tr3Fmt2(st.Vp)+" V. المحول يحتاج فيضًا متغيرًا.","You flipped the selector bridge to DC by hand: the flux in the core became steady, so the secondary voltage collapsed to zero although the primary stays at "+tr3Fmt2(st.Vp)+" V. A transformer needs a changing flux.")
+      ?T("قلبت جسر الاختيار إلى المستمر DC بيدك: الفيض في القلب صار ثابتًا فانهار جهد الثانوي إلى الصفر رغم بقاء جهد الابتدائي على الفولتميتر. المحول يحتاج فيضًا متغيرًا.","You flipped the selector bridge to DC by hand: the flux in the core became steady, so the secondary voltage collapsed to zero although the primary stays on its voltmeter. A transformer needs a changing flux.")
       :T("قلبت جسر الاختيار إلى المتردد AC بيدك: الفيض يتغير كل دورة فعاد جهد الثانوي إلى "+tr3Fmt2(st.Vs)+" V. اقرأ الفولتميترين وسجّل.","You flipped the selector bridge to AC by hand: the flux changes every cycle, so the secondary voltage returned to "+tr3Fmt2(st.Vs)+" V. Read the two voltmeters and record.");
   };
   const toggleLoad=()=>{
     b.load=!b.load;paintAll();
     const st=tr3State(b,smp());
     hint.textContent=b.load
-      ?T("وصّلت مصباح الحمل بيدك: أضاء المصباح وهبط جهد الثانوي إلى "+tr3Fmt2(st.Vs)+" V دون نسبة اللفات، فأي صف الآن مستبعد وسببه مسمّى. افصل الحمل لقياس النسبة.","You connected the load lamp by hand: the lamp lit and the secondary voltage sagged to "+tr3Fmt2(st.Vs)+" V below the turns ratio, so any row now is excluded with its cause named. Disconnect the load to measure the ratio.")
+      ?T("وصّلت مصباح الحمل بيدك: أضاء المصباح وهبط جهد الثانوي دون نسبة اللفات، فأي صف الآن مستبعد وسببه مسمّى. افصل الحمل لقياس النسبة.","You connected the load lamp by hand: the lamp lit and the secondary voltage sagged below the turns ratio, so any row now is excluded with its cause named. Disconnect the load to measure the ratio.")
       :T("فصلت مصباح الحمل بيدك: عاد الثانوي إلى دائرة مفتوحة وجهده "+tr3Fmt2(st.Vs)+" V على نسبة اللفات. اقرأ الفولتميترين وسجّل.","You disconnected the load lamp by hand: the secondary is back on open circuit and its voltage "+tr3Fmt2(st.Vs)+" V stands on the turns ratio. Read the two voltmeters and record.");
   };
   session._orbMenuControls=()=>{
@@ -348,17 +368,25 @@ function buildTr3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_TR3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا الزوج: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this pair: continue from the graph and extraction, or delete a row from its table.");return;}
+    typeRec([
+      {title:"Primary Vp",unit:"V",min:0,max:15,_true:st.Vp,
+       hint:T("اقرأ فولتميتر الابتدائي الرقمي واكتب جهده بنفسك.","Read the primary digital voltmeter and type its voltage yourself.")},
+      {title:"Secondary Vs",unit:"V",min:0,max:30,_true:st.Vs,
+       hint:T("اقرأ فولتميتر الثانوي الرقمي واكتب جهده بنفسك؛ يتسجل كما كتبته.","Read the secondary digital voltmeter and type its voltage yourself; recorded as typed.")}],
+    function(vals){
+    const Vpv=vals[0],Vsv=vals[1];
     const cause=b.load?"loaded"
       :sm.rows.some(r=>r.counted&&r.vst===b.vst)?"repeat":null;
     const rowN=sm.rows.length+1;
-    sm.rows.push({vst:b.vst,Vp:st.Vp,Vs:st.Vs,counted:!cause,cause:cause});
-    if(cause==="loaded")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الزوج، لكنه مستبعد من الاستخراج: مصباح الحمل موصول فجهد الثانوي "+tr3Fmt2(st.Vs)+" V هابط دون نسبة اللفات، ونقطته تهبط دون الخط. المطلوب: صفوف على دائرة مفتوحة، والجهد التالي المقترح "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V بعد فصل الحمل.",
-      "You recorded row "+rowN+" for this pair, but it is excluded from the extraction: the load lamp is connected, so the secondary voltage "+tr3Fmt2(st.Vs)+" V sags below the turns ratio and its point falls below the line. What is required: open-circuit rows, the next suggested voltage being "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V after disconnecting the load.");
-    else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا الزوج، لكنه مستبعد من الاستخراج: جهد الابتدائي "+tr3Fmt2(st.Vp)+" V محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: جهود مختلفة بمدى واسع، والجهد التالي المقترح "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V.",
-      "You recorded row "+rowN+" for this pair, but it is excluded from the extraction: the primary voltage "+tr3Fmt2(st.Vp)+" V is already counted in your table, and repeating it adds no new point to the line. What is required: different voltages over a wide span, the next suggested being "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V.");
-    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا الزوج: جهد الابتدائي "+tr3Fmt2(st.Vp)+" V وجهد الثانوي "+tr3Fmt2(st.Vs)+" V على دائرة مفتوحة، وهو محسوب في الاستخراج. الجهد التالي المقترح "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V.",
-      "You recorded row "+rowN+" for this pair: primary voltage "+tr3Fmt2(st.Vp)+" V and secondary voltage "+tr3Fmt2(st.Vs)+" V on open circuit, and it counts in the extraction. The next voltage suggested is "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V.");
+    sm.rows.push({vst:b.vst,Vp:Vpv,Vs:Vsv,counted:!cause,cause:cause});
+    if(cause==="loaded")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الزوج، لكنه مستبعد من الاستخراج: مصباح الحمل موصول فجهد الثانوي "+tr3Fmt2(Vsv)+" V هابط دون نسبة اللفات، ونقطته تهبط دون الخط. المطلوب: صفوف على دائرة مفتوحة، والجهد التالي المقترح "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V بعد فصل الحمل.",
+      "You recorded row "+rowN+" for this pair, but it is excluded from the extraction: the load lamp is connected, so the secondary voltage "+tr3Fmt2(Vsv)+" V sags below the turns ratio and its point falls below the line. What is required: open-circuit rows, the next suggested voltage being "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V after disconnecting the load.");
+    else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا الزوج، لكنه مستبعد من الاستخراج: جهد الابتدائي "+tr3Fmt2(Vpv)+" V محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: جهود مختلفة بمدى واسع، والجهد التالي المقترح "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V.",
+      "You recorded row "+rowN+" for this pair, but it is excluded from the extraction: the primary voltage "+tr3Fmt2(Vpv)+" V is already counted in your table, and repeating it adds no new point to the line. What is required: different voltages over a wide span, the next suggested being "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V.");
+    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا الزوج: جهد الابتدائي "+tr3Fmt2(Vpv)+" V وجهد الثانوي "+tr3Fmt2(Vsv)+" V على دائرة مفتوحة، وهو محسوب في الاستخراج. الجهد التالي المقترح "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V.",
+      "You recorded row "+rowN+" for this pair: primary voltage "+tr3Fmt2(Vpv)+" V and secondary voltage "+tr3Fmt2(Vsv)+" V on open circuit, and it counts in the extraction. The next voltage suggested is "+LAB_TR3.VOLTS[tr3NextVst(sm)]+" V.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -403,7 +431,7 @@ function paintTr3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": ابتدائي "," : primary ")}${tr3Fmt2(p.Vp)} V${T(" وثانوي "," and secondary ")}${tr3Fmt2(p.Vs)} V</span><b dir="ltr">Vp·Vs = ${tr3Fmt2(p.Vp*p.Vs)}, Vp² = ${tr3Fmt2(p.Vp*p.Vp)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, ΣVp² = ${tr3Fmt2(ex.sumXX)}, Σ(Vp·Vs) = ${tr3Fmt2(ex.sumXY)}</b></div>

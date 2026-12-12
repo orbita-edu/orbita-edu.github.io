@@ -15,7 +15,7 @@
    calibration) keep their own calibration, rows and
    extraction; completing one setup is enough. Aim audit
    (2026-12-11): the shipped procedure already demanded a
-   measured water equivalent, at least four portions and a
+   measured water equivalent, at least six portions and a
    15 deg C fall with graph and slope, so it stands. Constants
    honest: c water 4.186 J/g/K, L accepted 334 J/g = kJ/kg.
    Per-session seeded scatter at instrument granularity: the
@@ -37,11 +37,31 @@
    permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 72 constants and the mixture physics ---------- */
 const LAB_LH3={
   C:4.186,           /* specific heat of water, J/g/K */
   L:334,             /* accepted latent heat of fusion, J/g = kJ/kg */
-  NEED:4,FALL:15,    /* stated extraction gates: portions, fall deg C */
+  NEED:6,FALL:15,    /* stated extraction gates: portions, fall deg C */
   MAXROWS:12,
   CALS:[]
 };
@@ -63,13 +83,13 @@ function lh3Gen(W){
   for(let guard=0;guard<500;guard++){
     const mw=[160,180,200,220][ri(0,3)];
     const T1=[44,46,48,50,52,54][ri(0,5)];
-    const s=[17,18,19,20,21,22][ri(0,5)];
+    const s=[13,14,15,16,17,18][ri(0,5)];
     const M=mw+W;
-    if(T1-lh3Tf(M,T1,4*s)<15)continue;
-    if(lh3Tf(M,T1,4*s)<12)continue;
-    return {mw:mw,T1:T1,s:s,K:lh3TrayK(M,T1,s)};
+    if(T1-lh3Tf(M,T1,6*s)<15)continue;
+    if(lh3Tf(M,T1,6*s)<9)continue;
+    return {mw:mw,T1:T1,s:s,K:6};
   }
-  return {mw:200,T1:48,s:20,K:5};
+  return {mw:200,T1:48,s:15,K:6};
 }
 function lh3GenSamples(){
   return [10,15,20].map((W,i)=>{
@@ -111,7 +131,7 @@ function lh3State(b,sm){
 /* The extraction, pure: cumulative melting heat against
    cumulative ice mass from the recorded portions, slope
    through the origin and mean of the per-portion values.
-   Opens with a measured W, at least four portions and a
+   Opens with a measured W, at least six portions and a
    total fall of at least 15 deg C. */
 function lh3Extract(rows,sm){
   const counted=(rows||[]).filter(r=>r.counted);
@@ -241,8 +261,7 @@ function buildLh3Bench(session){
       :sm.phase==="setup"?T("تسجيل الماء الدافئ الجاهز","Record the prepared warm water")
       :T("تسجيل حصة الجليد "+(sm.rows.length+1),"Record ice portion "+(sm.rows.length+1));
     const ro=q("#lh3Readout");
-    if(ro)ro.textContent="m = "+st.bal+" g · T = "+lh3Fmt1(st.dispT)+" °C"
-      +(sm.W!=null?" · W = "+sm.W+" g":"");
+    if(ro)ro.textContent=T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record") +(sm.W!=null?" · W = "+sm.W+" g":"");
     const stx=q("#lh3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -397,39 +416,61 @@ function buildLh3Bench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp(),st=lh3State(b,sm);
     if(sm.phase==="calA"){
-      sm.cal={T1:st.dispT,T2:null,Tm:null};
+      typeRec([{title:"Cold water T1",unit:"°C",min:0,max:100,_true:st.dispT,
+        hint:T("اقرأ ترمومتر المسعر واكتب حرارة الماء البارد بنفسك؛ تتسجل كما كتبتها.","Read the calorimeter thermometer and type the cold water temperature yourself; recorded as typed.")}],
+      function(vals){
+      sm.cal={T1:vals[0],T2:null,Tm:null};
       sm.phase="calB";
-      hint.textContent=T("سجّلت الماء البارد: 100 g عند "+lh3Fmt1(st.dispT)+" °C في المسعر. الآن اقرأ حرارة الماء الدافئ في الكأس على ترمومتره وسجّلها ثم اسكبه.",
-        "You recorded the cold water: 100 g at "+lh3Fmt1(st.dispT)+" °C in the calorimeter. Now read the warm water temperature in the beaker on its thermometer, record it, then pour.");
-      paintAll();return;
+      hint.textContent=T("سجّلت الماء البارد كما كتبته: 100 g عند "+lh3Fmt1(vals[0])+" °C في المسعر. الآن اقرأ حرارة الماء الدافئ في الكأس على ترمومتره وسجّلها ثم اسكبه.",
+        "You recorded the cold water as typed: 100 g at "+lh3Fmt1(vals[0])+" °C in the calorimeter. Now read the warm water temperature in the beaker on its thermometer, record it, then pour.");
+      paintAll();
+      });
+      return;
     }
     if(sm.phase==="calB"){
       if(sm.cal&&sm.cal.T2!=null){pour();return;}
-      /* The beaker thermometer stands at the warm temperature;
-         the record stamps it before the pour. */
-      sm.cal.T2=sm.calTrue.T2;
-      hint.textContent=T("سجّلت حرارة الماء الدافئ في الكأس: "+lh3Fmt1(sm.cal.T2)+" °C. اسكبه الآن في المسعر بلمس الكأس أو من القائمة الجانبية، وقلّب وانتظر الاتزان.",
-        "You recorded the warm water temperature in the beaker: "+lh3Fmt1(sm.cal.T2)+" °C. Pour it into the calorimeter now by tapping the beaker or from the side menu, stir, and wait for equilibrium.");
-      paintAll();return;
+      typeRec([{title:"Warm water T2",unit:"°C",min:0,max:100,_true:sm.calTrue.T2,
+        hint:T("اقرأ ترمومتر الكأس واكتب حرارة الماء الدافئ بنفسك؛ تتسجل كما كتبتها.","Read the beaker thermometer and type the warm water temperature yourself; recorded as typed.")}],
+      function(vals){
+      sm.cal.T2=vals[0];
+      hint.textContent=T("سجّلت حرارة الماء الدافئ في الكأس كما كتبتها: "+lh3Fmt1(vals[0])+" °C. اسكبه الآن في المسعر بلمس الكأس أو من القائمة الجانبية، وقلّب وانتظر الاتزان.",
+        "You recorded the warm water temperature in the beaker as typed: "+lh3Fmt1(vals[0])+" °C. Pour it into the calorimeter now by tapping the beaker or from the side menu, stir, and wait for equilibrium.");
+      paintAll();
+      });
+      return;
     }
     if(sm.phase==="calMix"){
       if(b.moving){hint.textContent=T("التسجيل مرفوض الآن: حرارة الخليط ما زالت تتحرك نحو اتزانها فلا قراءة واقفة تُختم. قلّب وانتظر استقرار الترمومتر ثم سجّل.","Recording is refused now: the mixture temperature is still moving toward its equilibrium, so there is no standing reading to stamp. Stir, wait for the thermometer to settle, then record.");return;}
       if(sm.stirs<3){hint.textContent=T("التسجيل مرفوض الآن: الخليط لم يُقلَّب بما يكفي ("+sm.stirs+" من 3) فحرارته غير متجانسة وقراءة الترمومتر لا تمثله كله. قلّب بالمقلّب بيدك حتى ثلاث مرات ثم سجّل.","Recording is refused now: the mixture has not been stirred enough ("+sm.stirs+" of 3), so its temperature is not uniform and the thermometer reading does not represent the whole of it. Stir with the stirrer by hand up to three times, then record.");return;}
-      sm.cal.Tm=st.dispT;
-      /* W from the student's own three readings:
+      typeRec([{title:"Mixture temperature Tm",unit:"°C",min:0,max:100,_true:st.dispT,
+        hint:T("اقرأ ترمومتر المسعر واكتب حرارة الخليط بنفسك؛ تتسجل كما كتبتها.","Read the calorimeter thermometer and type the mixture temperature yourself; recorded as typed.")}],
+      function(vals){
+      if(!(vals[0]>sm.cal.T1&&vals[0]<sm.cal.T2)){hint.textContent=T("قراءة مستحيلة: حرارة الخليط التي كتبتها ليست بين الحرارتين الباردة والدافئة اللتين كتبتهما، فلا مكافئ مائي يخرج منها. اقرأ الترمومتر واكتب قيمته الحقيقية.","Impossible reading: the mixture temperature you typed is not between the cold and warm temperatures you typed, so no water equivalent comes from it. Read the thermometer and type its true value.");return;}
+      sm.cal.Tm=vals[0];
+      /* W from the student's own three typed readings:
          (100+W)(Tm-T1) = 100(T2-Tm). */
       sm.W=Math.round(100*(sm.cal.T2-sm.cal.Tm)/(sm.cal.Tm-sm.cal.T1)-100);
       sm.phase="setup";sm.stirs=0;sm.Tcur=sm.T1true;
-      hint.textContent=T("سجّلت الخليط عند "+lh3Fmt1(sm.cal.Tm)+" °C، ومن أرقامك المكافئ المائي W = "+sm.W+" g. الماء الدافئ الجاهز الآن في المسعر: اقرأ الميزان والترمومتر وسجّله قبل أي جليد.",
-        "You recorded the mixture at "+lh3Fmt1(sm.cal.Tm)+" °C, and from your numbers the water equivalent is W = "+sm.W+" g. The prepared warm water now stands in the calorimeter: read the balance and thermometer and record it before any ice.");
-      paintAll();return;
+      hint.textContent=T("سجّلت الخليط كما كتبته عند "+lh3Fmt1(sm.cal.Tm)+" °C، ومن أرقامك المكافئ المائي W = "+sm.W+" g. الماء الدافئ الجاهز الآن في المسعر: اقرأ الميزان والترمومتر وسجّله قبل أي جليد.",
+        "You recorded the mixture as typed at "+lh3Fmt1(sm.cal.Tm)+" °C, and from your numbers the water equivalent is W = "+sm.W+" g. The prepared warm water now stands in the calorimeter: read the balance and thermometer and record it before any ice.");
+      paintAll();
+      });
+      return;
     }
     if(sm.phase==="setup"){
-      sm.setup={mw:st.bal,T1:st.dispT};
+      typeRec([
+        {title:"Warm water mass",unit:"g",min:1,max:1000,_true:st.bal,
+         hint:T("اقرأ الميزان القرصي واكتب كتلة الماء الدافئ بنفسك.","Read the dial balance and type the warm water mass yourself.")},
+        {title:"Warm water T1",unit:"°C",min:0,max:100,_true:st.dispT,
+         hint:T("اقرأ الترمومتر واكتب حرارة الماء الدافئ بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the warm water temperature yourself; recorded as typed.")}],
+      function(vals){
+      sm.setup={mw:vals[0],T1:vals[1]};
       sm.phase="ice";sm.stirs=0;
-      hint.textContent=T("سجّلت الماء الدافئ الجاهز: "+st.bal+" g عند "+lh3Fmt1(st.dispT)+" °C. أسقط مكعب جليد من الصينية، وقلّب وانتظر الاتزان، واقرأ الميزان والترمومتر وسجّل كل حصة.",
-        "You recorded the prepared warm water: "+st.bal+" g at "+lh3Fmt1(st.dispT)+" °C. Drop an ice cube from the tray, stir, wait for equilibrium, read the balance and thermometer, and record each portion.");
-      paintAll();return;
+      hint.textContent=T("سجّلت الماء الدافئ الجاهز كما كتبته: "+vals[0]+" g عند "+lh3Fmt1(vals[1])+" °C. أسقط مكعب جليد من الصينية، وقلّب وانتظر الاتزان، واقرأ الميزان والترمومتر وسجّل كل حصة.",
+        "You recorded the prepared warm water as typed: "+vals[0]+" g at "+lh3Fmt1(vals[1])+" °C. Drop an ice cube from the tray, stir, wait for equilibrium, read the balance and thermometer, and record each portion.");
+      paintAll();
+      });
+      return;
     }
     /* phase ice */
     if(!sm.pending){
@@ -440,12 +481,19 @@ function buildLh3Bench(session){
     if(b.moving){hint.textContent=T("التسجيل مرفوض الآن: المكعب يذوب والحرارة تنخفض نحو اتزانها فلا قراءة واقفة تُختم. قلّب وانتظر استقرار الترمومتر ثم سجّل الحصة.","Recording is refused now: the cube is melting and the temperature is falling toward its equilibrium, so there is no standing reading to stamp. Stir, wait for the thermometer to settle, then record the portion.");return;}
     if(sm.stirs<3){hint.textContent=T("التسجيل مرفوض الآن: الخليط لم يُقلَّب بما يكفي ("+sm.stirs+" من 3) فحرارته غير متجانسة. قلّب بالمقلّب بيدك حتى ثلاث مرات ثم سجّل الحصة.","Recording is refused now: the mixture has not been stirred enough ("+sm.stirs+" of 3), so its temperature is not uniform. Stir with the stirrer by hand up to three times, then record the portion.");return;}
     if(sm.rows.length>=LAB_LH3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لحصص هذا المسعر: أكمل من الرسم والاستخراج.","You reached the maximum number of portions for this calorimeter: continue from the graph and extraction.");return;}
-    sm.rows.push({bal:st.bal,Tf:st.dispT,counted:true,cause:null});
+    typeRec([
+      {title:"Balance reading",unit:"g",min:1,max:1000,_true:st.bal,
+       hint:T("اقرأ الميزان القرصي واكتب قراءته بنفسك.","Read the dial balance and type its reading yourself.")},
+      {title:"Equilibrium Tf",unit:"°C",min:0,max:100,_true:st.dispT,
+       hint:T("اقرأ الترمومتر واكتب حرارة الاتزان بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the equilibrium temperature yourself; recorded as typed.")}],
+    function(vals){
+    sm.rows.push({bal:vals[0],Tf:vals[1],counted:true,cause:null});
     sm.pending=false;sm.stirs=0;
     const ex=lh3Extract(sm.rows,sm);
-    hint.textContent=T("سجّلت الحصة "+sm.rows.length+": الميزان "+st.bal+" g وحرارة الاتزان "+lh3Fmt1(st.dispT)+" °C، وهي محسوبة في الاستخراج. "+(ex.ok?"الاستخراج مفتوح الآن في لوحة الرسم.":"أسقط مكعبًا آخر وكرر حتى أربع حصص وهبوط 15 °C على الأقل."),
-      "You recorded portion "+sm.rows.length+": balance "+st.bal+" g and equilibrium temperature "+lh3Fmt1(st.dispT)+" °C, and it counts in the extraction. "+(ex.ok?"The extraction is now open in the graph panel.":"Drop another cube and repeat until four portions and a fall of at least 15 °C."));
+    hint.textContent=T("سجّلت الحصة "+sm.rows.length+" كما كتبتها: الميزان "+vals[0]+" g وحرارة الاتزان "+lh3Fmt1(vals[1])+" °C، وهي محسوبة في الاستخراج. "+(ex.ok?"الاستخراج مفتوح الآن في لوحة الرسم.":"أسقط مكعبًا آخر وكرر حتى ست حصص وهبوط 15 °C على الأقل."),
+      "You recorded portion "+sm.rows.length+" as typed: balance "+vals[0]+" g and equilibrium temperature "+lh3Fmt1(vals[1])+" °C, and it counts in the extraction. "+(ex.ok?"The extraction is now open in the graph panel.":"Drop another cube and repeat until six portions and a fall of at least 15 °C."));
     paintAll();
+    });
   };
   paintAll();
 }
@@ -483,7 +531,7 @@ function paintLh3Data(session){
     xMin:0,yMin:0,xMax:140,yMax:48000,fit:fit,
     xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد قياس المكافئ المائي وأربع حصص محسوبة وهبوط حرارة 15 °C على الأقل: حصصك المحسوبة الآن ","The extraction opens after measuring the water equivalent, four counted portions and a temperature fall of at least 15 °C: your counted portions now are ")}${AR(g.counted)}${T(" وهبوطك "," with a fall of ")}${lh3Fmt1(g.fall)} °C${T(". أكمل إسقاط المكعبات والتقليب والتسجيل عند كل اتزان حتى يثبت ميل الخط.",". Complete dropping the cubes, stirring and recording at each equilibrium so the slope of the line is pinned down.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد قياس المكافئ المائي وست حصص محسوبة وهبوط حرارة 15 °C على الأقل: حصصك المحسوبة الآن ","The extraction opens after measuring the water equivalent, six counted portions and a temperature fall of at least 15 °C: your counted portions now are ")}${AR(g.counted)}${T(" وهبوطك "," with a fall of ")}${lh3Fmt1(g.fall)} °C${T(". أكمل إسقاط المكعبات والتقليب والتسجيل عند كل اتزان حتى يثبت ميل الخط.",". Complete dropping the cubes, stirring and recording at each equilibrium so the slope of the line is pinned down.")}</p>`;
     pD.innerHTML=out;
     return;
   }
@@ -491,7 +539,7 @@ function paintLh3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow"><span>${T("الحصة ","Portion ")}${AR(pi+1)}${T(": جليد تراكمي "," : cumulative ice ")}${p.mi} g${T(" واتزان "," and equilibrium ")}${lh3Fmt1(p.Tf)} °C${T(" فحرارة ذوبانها "," so its melting heat is ")}${Math.round(p.Qm)} J</span><b dir="ltr">mi·Qm = ${Math.round(p.mi*p.Qm)}, mi² = ${p.mi*p.mi}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر حصصك كلها","The sums across all your portions")}</span><b dir="ltr">n = ${ex.n}, Σmi² = ${Math.round(ex.sumXX)} g², Σ(mi·Qm) = ${Math.round(ex.sumXY)} g·J</b></div>

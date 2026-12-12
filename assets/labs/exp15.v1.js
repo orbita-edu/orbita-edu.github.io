@@ -36,6 +36,26 @@
    menu and the drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 15 constants and the induction physics ---------- */
 const LAB_IN3={
   TAPS:[100,200,300,400,500],
@@ -186,8 +206,7 @@ function buildIn3Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :T("تسجيل قمة التمرير","Record the pass peak");
     const ro=q("#in3Readout");
-    if(ro)ro.textContent="N = "+st.N+" · v = "+in3Fmt1(st.v)+" m/s · Nv = "+Math.round(st.Nv)
-      +" · ε = "+(b.peak==null?"—":b.peak+" mV");
+    if(ro)ro.textContent="N = "+st.N+" · v = "+in3Fmt1(st.v)+" m/s · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#in3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -209,13 +228,13 @@ function buildIn3Bench(session){
           step15=T("الخطوة: ","Step: ")+id15+T(": العربة تعبر الملف الآن وإبرة الجلفانومتر تقفز مع تغيّر الفيض.",": the carriage is crossing the coil now and the galvanometer needle jumps with the changing flux.");
           nxt15=T("انتظر وقوف علامة القمة الصفراء عند القمة، ثم سجّلها بإشارتها.","Wait for the yellow peak marker to stand at the peak, then record it with its sign.");
         }else if(b.peak==null||b.peakKey!==peakKey()){
-          step15=T("الخطوة: ","Step: ")+id15+T(": اللفات "+st.N+" والسرعة "+in3Fmt1(st.v)+" m/s والقطب الداخل أولًا "+(b.flip?"S":"N")+"، ولا قمة واقفة لهذه الإعدادات بعد.",": the turns are "+st.N+", the speed "+in3Fmt1(st.v)+" m/s and the pole entering first is "+(b.flip?"S":"N")+", and there is no standing peak for these settings yet.");
+          step15=T("الخطوة: ","Step: ")+id15+T(": اللفات "+st.N+" والسرعة على قرصها والقطب الداخل أولًا "+(b.flip?"S":"N")+"، ولا قمة واقفة لهذه الإعدادات بعد.",": the turns are "+st.N+", the speed on its dial and the pole entering first is "+(b.flip?"S":"N")+", and there is no standing peak for these settings yet.");
           nxt15=T("اضغط وسادة التمرير في المشهد لإطلاق العربة عبر الملف، وراقب قفزة الإبرة وعلامة القمة.","Press the launch pad in the scene to send the carriage through the coil, and watch the needle jump and the peak marker.");
         }else if(ex.ok){
           step15=T("الخطوة: ","Step: ")+id15+T(": ست قيم Nv محسوبة بمدى واسع وصف قطب مقلوب والاستخراج مفتوح.",": six counted Nv values over a wide span with a flipped-pole row, and the extraction is open.");
           nxt15=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو مرّر تركيبة أخرى لتقوية الميل.","Open the graph and extraction panel and press the finish button, or pass another combination to strengthen the slope.");
         }else{
-          step15=T("الخطوة: ","Step: ")+id15+T(": قمة التمرير واقفة عند "+b.peak+" mV للفات "+st.N+" وسرعة "+in3Fmt1(st.v)+" m/s.",": the pass peak stands at "+b.peak+" mV for "+st.N+" turns at "+in3Fmt1(st.v)+" m/s.");
+          step15=T("الخطوة: ","Step: ")+id15+T(": قمة التمرير واقفة على الجلفانومتر للفات "+st.N+" وسرعة على قرصها.",": the pass peak stands on the galvanometer for "+st.N+" turns at the speed on its dial.");
           nxt15=T("سجّل القمة بإشارتها، ثم انتقل إلى التركيبة التالية المقترحة N = "+LAB_IN3.TAPS[st.nextTap]+" وv = "+in3Fmt1(LAB_IN3.SPEEDS[st.nextSpd])+" m/s"+(ex.gates.hasFlip?".":" واقلب قطب المغناطيس لصف مقلوب واحد على الأقل."),"Record the peak with its sign, then move to the next suggested combination N = "+LAB_IN3.TAPS[st.nextTap]+" and v = "+in3Fmt1(LAB_IN3.SPEEDS[st.nextSpd])+" m/s"+(ex.gates.hasFlip?".":" and flip the magnet pole for at least one flipped row."));
         }
         stx.textContent=step15+"\n"+rec15+"\n"+T("اللي جاي: ","Next: ")+nxt15;
@@ -242,7 +261,7 @@ function buildIn3Bench(session){
   };
   const announce=extra=>{
     const st=in3State(b,smp());
-    hint.textContent=T("اللفات "+st.N+" والسرعة "+in3Fmt1(st.v)+" m/s فحاصل Nv = "+Math.round(st.Nv)+" والقطب الداخل أولًا "+(b.flip?"S":"N")+". اضغط وسادة التمرير لإطلاق العربة عبر الملف.",
+    hint.textContent=T("اللفات "+st.N+" والسرعة على قرصها فحاصل Nv = "+Math.round(st.Nv)+" والقطب الداخل أولًا "+(b.flip?"S":"N")+". اضغط وسادة التمرير لإطلاق العربة عبر الملف.",
       "The turns are "+st.N+" and the speed "+in3Fmt1(st.v)+" m/s, so Nv = "+Math.round(st.Nv)+" and the pole entering first is "+(b.flip?"S":"N")+". Press the launch pad to send the carriage through the coil.")+(extra||"");
   };
   const setSpd=s=>{
@@ -289,8 +308,8 @@ function buildIn3Bench(session){
       else{
         b.passing=false;b.needle=0;b.peak=peak;b.peakKey=key;b.magX=196;
         paintAll();
-        hint.textContent=T("عبر المغناطيس الملف: قفزت الإبرة ثم عادت إلى الصفر، وعلامة القمة الصفراء واقفة عند "+peak+" mV. سجّل القمة بإشارتها قبل تغيير أي إعداد.",
-          "The magnet crossed the coil: the needle jumped then returned to zero, and the yellow peak marker stands at "+peak+" mV. Record the peak with its sign before changing any setting.");
+        hint.textContent=T("عبر المغناطيس الملف: قفزت الإبرة ثم عادت إلى الصفر، وعلامة القمة على التدريج. سجّل القمة بإشارتها قبل تغيير أي إعداد.",
+          "The magnet crossed the coil: the needle jumped then returned to zero, and the yellow peak marker stands on the scale. Record the peak with its sign before changing any setting.");
       }
     };
     window.__raf=requestAnimationFrame(stepFn);
@@ -388,15 +407,20 @@ function buildIn3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_IN3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا المغناطيس: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this magnet: continue from the graph and extraction, or delete a row from its table.");return;}
+    typeRec([{title:"Peak EMF ε",unit:"mV",min:-400,max:400,_true:b.peak,
+      hint:T("اقرأ علامة القمة على الجلفانومتر واكتب القمة بإشارتها بنفسك؛ تتسجل كما كتبتها.","Read the peak marker on the galvanometer and type the peak with its sign yourself; recorded as typed.")}],
+    function(vals){
+    const epsv=vals[0];
     const cause=sm.rows.some(r=>r.counted&&r.Nv===st.Nv&&r.flip===b.flip)?"repeat":null;
     const rowN=sm.rows.length+1;
-    sm.rows.push({N:st.N,v:st.v,Nv:st.Nv,eps:b.peak,flip:b.flip,counted:!cause,cause:cause});
+    sm.rows.push({N:st.N,v:st.v,Nv:st.Nv,eps:epsv,flip:b.flip,counted:!cause,cause:cause});
     const nc=in3NextCombo(sm);
     if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا المغناطيس، لكنه مستبعد من الاستخراج: قيمة Nv = "+Math.round(st.Nv)+" بالقطب نفسه محسوبة في جدولك من قبل وتكرارها لا يضيف نقطة جديدة للخط. المطلوب: قيم Nv مختلفة بمدى واسع، والتركيبة التالية المقترحة N = "+LAB_IN3.TAPS[nc[0]]+" وv = "+in3Fmt1(LAB_IN3.SPEEDS[nc[1]])+" m/s.",
       "You recorded row "+rowN+" for this magnet, but it is excluded from the extraction: the value Nv = "+Math.round(st.Nv)+" with the same pole is already counted in your table, and repeating it adds no new point to the line. What is required: different Nv values over a wide span, the next suggested combination being N = "+LAB_IN3.TAPS[nc[0]]+" and v = "+in3Fmt1(LAB_IN3.SPEEDS[nc[1]])+" m/s.");
-    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا المغناطيس: اللفات "+st.N+" والسرعة "+in3Fmt1(st.v)+" m/s فحاصل Nv = "+Math.round(st.Nv)+" وقمة الجلفانومتر "+b.peak+" mV، وهو محسوب في الاستخراج. التركيبة التالية المقترحة N = "+LAB_IN3.TAPS[nc[0]]+" وv = "+in3Fmt1(LAB_IN3.SPEEDS[nc[1]])+" m/s.",
-      "You recorded row "+rowN+" for this magnet: turns "+st.N+" and speed "+in3Fmt1(st.v)+" m/s, so Nv = "+Math.round(st.Nv)+" and the galvanometer peak is "+b.peak+" mV, and it counts in the extraction. The next combination suggested is N = "+LAB_IN3.TAPS[nc[0]]+" and v = "+in3Fmt1(LAB_IN3.SPEEDS[nc[1]])+" m/s.");
+    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا المغناطيس: اللفات "+st.N+" والسرعة "+in3Fmt1(st.v)+" m/s فحاصل Nv = "+Math.round(st.Nv)+" وقمة الجلفانومتر "+epsv+" mV، وهو محسوب في الاستخراج. التركيبة التالية المقترحة N = "+LAB_IN3.TAPS[nc[0]]+" وv = "+in3Fmt1(LAB_IN3.SPEEDS[nc[1]])+" m/s.",
+      "You recorded row "+rowN+" for this magnet: turns "+st.N+" and speed "+in3Fmt1(st.v)+" m/s, so Nv = "+Math.round(st.Nv)+" and the galvanometer peak is "+epsv+" mV, and it counts in the extraction. The next combination suggested is N = "+LAB_IN3.TAPS[nc[0]]+" and v = "+in3Fmt1(LAB_IN3.SPEEDS[nc[1]])+" m/s.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -439,7 +463,7 @@ function paintIn3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": حاصل Nv "," : product Nv ")}${Math.round(p.Nv)}${T(" وقمة "," and peak ")}${p.eps} mV</span><b dir="ltr">Nv·|ε| = ${Math.round(p.Nv*Math.abs(p.eps))}, (Nv)² = ${Math.round(p.Nv*p.Nv)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, Σ(Nv)² = ${Math.round(ex.sumXX)}, Σ(Nv·|ε|) = ${Math.round(ex.sumXY)}</b></div>

@@ -36,6 +36,26 @@
    menu and the drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 20 constants and the motor physics ---------- */
 const LAB_MT3={
   VOLTS:[2,3,4,5,6,7,8,9,10,11,12],
@@ -188,7 +208,7 @@ function buildMt3Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :T("تسجيل صف "+mt3Fmt1(st.V)+" V","Record the "+mt3Fmt1(st.V)+" V row");
     const ro=q("#mt3Readout");
-    if(ro)ro.textContent="V = "+mt3Fmt1(st.V)+" V · n = "+st.n+" rpm";
+    if(ro)ro.textContent=T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#mt3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -207,13 +227,13 @@ function buildMt3Bench(session){
           step20=T("الخطوة: ","Step: ")+id20+T(": المصدر مطفأ فالمحرك واقف ومقياس السرعة على الصفر، والتسجيل مرفوض الآن.",": the supply is off, so the motor stands still and the tachometer reads zero, and recording is refused now.");
           nxt20=T("شغّل المصدر من مفاتيح المنصة في القائمة الجانبية أو مفتاحه في المشهد، ثم اقرأ وسجّل.","Switch the supply on at the bench switches in the side menu or its rocker in the scene, then read and record.");
         }else if(!st.running){
-          step20=T("الخطوة: ","Step: ")+id20+T(": الجهد "+mt3Fmt1(st.V)+" V عند عتبة الاحتكاك أو دونها فالمحرك متعثّر لا يدور، والتسجيل مرفوض الآن.",": the voltage "+mt3Fmt1(st.V)+" V is at or below the friction threshold, so the motor is stalled and does not turn, and recording is refused now.");
+          step20=T("الخطوة: ","Step: ")+id20+T(": الجهد على الفولتميتر عند عتبة الاحتكاك أو دونها فالمحرك متعثّر لا يدور، والتسجيل مرفوض الآن.",": the voltage on the voltmeter is at or below the friction threshold, so the motor is stalled and does not turn, and recording is refused now.");
           nxt20=T("ارفع الجهد بمقبضه أو من القائمة الجانبية حتى يدور المحرك، ثم اقرأ وسجّل.","Raise the voltage with its knob or from the side menu until the motor turns, then read and record.");
         }else if(ex.ok){
           step20=T("الخطوة: ","Step: ")+id20+T(": ستة جهود محسوبة بمدى واسع وصف اتجاه عكسي والاستخراج مفتوح.",": six counted voltages over a wide span with a reversed-direction row, and the extraction is open.");
           nxt20=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس جهدًا آخر لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another voltage to strengthen the slope.");
         }else{
-          step20=T("الخطوة: ","Step: ")+id20+T(": الجهد "+mt3Fmt1(st.V)+" V والمحرك يدور "+(b.rev?"عكسيًا":"أماميًا")+" بسرعة "+st.n+" rpm على مقياس السرعة.",": the voltage is "+mt3Fmt1(st.V)+" V and the motor turns "+(b.rev?"in reverse":"forward")+" at "+st.n+" rpm on the tachometer.");
+          step20=T("الخطوة: ","Step: ")+id20+T(": الجهد على الفولتميتر والمحرك يدور "+(b.rev?"عكسيًا":"أماميًا")+" بسرعة على مقياس السرعة على مقياس السرعة.",": the voltage on the voltmeter and the motor turns "+(b.rev?"in reverse":"forward")+" on the tachometer on the tachometer.");
           nxt20=T("اقرأ الفولتميتر ومقياس السرعة وسجّل الصف، ثم انتقل إلى الجهد التالي المقترح "+LAB_MT3.VOLTS[st.nextVst]+" V"+(ex.gates.hasRev?".":" واقلب جسر الاتجاه لصف عكسي واحد على الأقل."),"Read the voltmeter and the tachometer and record the row, then move to the next suggested voltage "+LAB_MT3.VOLTS[st.nextVst]+" V"+(ex.gates.hasRev?".":" and flip the direction bridge for at least one reversed row."));
         }
         stx.textContent=step20+"\n"+rec20+"\n"+T("اللي جاي: ","Next: ")+nxt20;
@@ -256,7 +276,7 @@ function buildMt3Bench(session){
     hint.textContent=!b.power
       ?T("المصدر مطفأ فالمحرك واقف بعد. شغّل المصدر ليدور وتقرأ سرعته.","The supply is off, so the motor still stands. Switch the supply on for it to turn and read its speed.")
       :!st.running
-      ?T("الجهد "+mt3Fmt1(st.V)+" V عند عتبة الاحتكاك أو دونها فالمحرك متعثّر لا يدور. ارفع الجهد حتى يدور.","The voltage "+mt3Fmt1(st.V)+" V is at or below the friction threshold, so the motor is stalled and does not turn. Raise the voltage until it turns.")
+      ?T("الجهد على الفولتميتر عند عتبة الاحتكاك أو دونها فالمحرك متعثّر لا يدور. ارفع الجهد حتى يدور.","The voltage on the voltmeter is at or below the friction threshold, so the motor is stalled and does not turn. Raise the voltage until it turns.")
       :T("الجهد "+mt3Fmt1(st.V)+" V والمحرك يدور بسرعة "+st.n+" rpm. اقرأ الفولتميتر ومقياس السرعة وسجّل الصف.","The voltage is "+mt3Fmt1(st.V)+" V and the motor turns at "+st.n+" rpm. Read the voltmeter and the tachometer and record the row.");
   };
   const setVst=v=>{
@@ -269,7 +289,7 @@ function buildMt3Bench(session){
     const st=mt3State(b,smp());
     hint.textContent=b.power
       ?(st.running
-        ?T("يعمل المصدر: جهد "+mt3Fmt1(st.V)+" V فدار المحرك بسرعة "+st.n+" rpm. اقرأ الفولتميتر ومقياس السرعة وسجّل.","The supply is on: a voltage of "+mt3Fmt1(st.V)+" V turns the motor at "+st.n+" rpm. Read the voltmeter and the tachometer and record.")
+        ?T("يعمل المصدر: جهد على الفولتميتر فدار المحرك بسرعة على مقياس السرعة. اقرأ الفولتميتر ومقياس السرعة وسجّل.","The supply is on: the voltage on the voltmeter turns the motor. Read the voltmeter and the tachometer and record.")
         :T("يعمل المصدر لكن الجهد "+mt3Fmt1(st.V)+" V عند عتبة الاحتكاك أو دونها فالمحرك متعثّر. ارفع الجهد حتى يدور.","The supply is on but the voltage "+mt3Fmt1(st.V)+" V is at or below the friction threshold, so the motor is stalled. Raise the voltage until it turns."))
       :T("أطفأت المصدر: انقطع الجهد فتوقف المحرك وعاد مقياس السرعة إلى الصفر، ولا تسجيل والمصدر مطفأ.","You switched the supply off: the voltage stopped, the motor halted and the tachometer returned to zero, and there is no recording with the supply off.");
   };
@@ -277,7 +297,7 @@ function buildMt3Bench(session){
     b.rev=!b.rev;paintAll();kickSpin();
     const st=mt3State(b,smp());
     hint.textContent=st.running
-      ?T("قلبت جسر الاتجاه بيدك: انعكس التيار في ملف المحرك فانعكس دورانه وبقيت سرعته "+st.n+" rpm عند الجهد نفسه. سجّل صفًا عكسيًا.","You flipped the direction bridge by hand: the current in the motor coil reversed, so its rotation reversed while its speed stayed "+st.n+" rpm at the same voltage. Record a reversed row.")
+      ?T("قلبت جسر الاتجاه بيدك: انعكس التيار في ملف المحرك فانعكس دورانه وبقيت سرعته على مقياس السرعة عند الجهد نفسه. سجّل صفًا عكسيًا.","You flipped the direction bridge by hand: the current in the motor coil reversed, so its rotation reversed while its speed stayed on the tachometer at the same voltage. Record a reversed row.")
       :T("قلبت جسر الاتجاه والمحرك واقف: سيدور عكسيًا عند التشغيل فوق العتبة.","You flipped the direction bridge with the motor standing: it will turn in reverse when run above the threshold.");
   };
   session._orbMenuControls=()=>{
@@ -354,19 +374,27 @@ function buildMt3Bench(session){
       return;
     }
     if(!st.running){
-      hint.textContent=T("التسجيل مرفوض الآن: الجهد "+mt3Fmt1(st.V)+" V عند عتبة الاحتكاك أو دونها فالمحرك متعثّر وسرعته صفر، وصف الصفر لا يقع على خط السرعة. ارفع الجهد بمقبضه حتى يدور المحرك ثم اقرأ وسجّل.",
+      hint.textContent=T("التسجيل مرفوض الآن: الجهد على الفولتميتر عند عتبة الاحتكاك أو دونها فالمحرك متعثّر وسرعته صفر، وصف الصفر لا يقع على خط السرعة. ارفع الجهد بمقبضه حتى يدور المحرك ثم اقرأ وسجّل.",
         "Recording is refused now: the voltage "+mt3Fmt1(st.V)+" V is at or below the friction threshold, so the motor is stalled and its speed is zero, and a zero row does not lie on the speed line. Raise the voltage with its knob until the motor turns, then read and record.");
       return;
     }
     if(sm.rows.length>=LAB_MT3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا المحرك: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this motor: continue from the graph and extraction, or delete a row from its table.");return;}
+    typeRec([
+      {title:"Voltage V",unit:"V",min:0,max:15,_true:st.V,
+       hint:T("اقرأ الفولتميتر واكتب الجهد بنفسك.","Read the voltmeter and type the voltage yourself.")},
+      {title:"Speed n",unit:"rpm",min:0,max:10000,_true:st.n,
+       hint:T("اقرأ مقياس السرعة واكتب السرعة بنفسك؛ تتسجل كما كتبتها.","Read the tachometer and type the speed yourself; recorded as typed.")}],
+    function(vals){
+    const Vv=vals[0],nv=vals[1];
     const cause=sm.rows.some(r=>r.counted&&r.vst===b.vst&&r.rev===b.rev)?"repeat":null;
     const rowN=sm.rows.length+1;
-    sm.rows.push({vst:b.vst,V:st.V,n:st.n,rev:b.rev,counted:!cause,cause:cause});
-    if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا المحرك، لكنه مستبعد من الاستخراج: الجهد "+mt3Fmt1(st.V)+" V في الاتجاه نفسه محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: جهود مختلفة بمدى واسع، والجهد التالي المقترح "+LAB_MT3.VOLTS[mt3NextVst(sm)]+" V.",
-      "You recorded row "+rowN+" for this motor, but it is excluded from the extraction: the voltage "+mt3Fmt1(st.V)+" V in the same direction is already counted in your table, and repeating it adds no new point to the line. What is required: different voltages over a wide span, the next suggested being "+LAB_MT3.VOLTS[mt3NextVst(sm)]+" V.");
-    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا المحرك: الجهد "+mt3Fmt1(st.V)+" V "+(b.rev?"عكسيًا":"أماميًا")+" والسرعة "+st.n+" rpm، وهو محسوب في الاستخراج. الجهد التالي المقترح "+LAB_MT3.VOLTS[mt3NextVst(sm)]+" V.",
-      "You recorded row "+rowN+" for this motor: voltage "+mt3Fmt1(st.V)+" V "+(b.rev?"in reverse":"forward")+" and speed "+st.n+" rpm, and it counts in the extraction. The next voltage suggested is "+LAB_MT3.VOLTS[mt3NextVst(sm)]+" V.");
+    sm.rows.push({vst:b.vst,V:Vv,n:nv,rev:b.rev,counted:!cause,cause:cause});
+    if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا المحرك، لكنه مستبعد من الاستخراج: الجهد "+mt3Fmt1(Vv)+" V في الاتجاه نفسه محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: جهود مختلفة بمدى واسع، والجهد التالي المقترح "+LAB_MT3.VOLTS[mt3NextVst(sm)]+" V.",
+      "You recorded row "+rowN+" for this motor, but it is excluded from the extraction: the voltage "+mt3Fmt1(Vv)+" V in the same direction is already counted in your table, and repeating it adds no new point to the line. What is required: different voltages over a wide span, the next suggested being "+LAB_MT3.VOLTS[mt3NextVst(sm)]+" V.");
+    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا المحرك: الجهد "+mt3Fmt1(Vv)+" V "+(b.rev?"عكسيًا":"أماميًا")+" والسرعة "+nv+" rpm، وهو محسوب في الاستخراج. الجهد التالي المقترح "+LAB_MT3.VOLTS[mt3NextVst(sm)]+" V.",
+      "You recorded row "+rowN+" for this motor: voltage "+mt3Fmt1(Vv)+" V "+(b.rev?"in reverse":"forward")+" and speed "+nv+" rpm, and it counts in the extraction. The next voltage suggested is "+LAB_MT3.VOLTS[mt3NextVst(sm)]+" V.");
     paintAll();
+    });
   };
   paintAll();kickSpin();
 }
@@ -409,7 +437,7 @@ function paintMt3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": جهد "," : voltage ")}${mt3Fmt1(p.V)} V${T(" وسرعة "," and speed ")}${p.n} rpm</span><b dir="ltr">V·n = ${Math.round(p.V*p.n)}, V² = ${mt3Fmt1(p.V*p.V)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, ΣV = ${mt3Fmt1(ex.sumX)}, Σn = ${ex.sumY}, ΣV² = ${mt3Fmt1(ex.sumXX)}, Σ(V·n) = ${Math.round(ex.sumXY)}</b></div>

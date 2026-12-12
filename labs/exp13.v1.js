@@ -34,6 +34,26 @@
    live on the instruments, the dock, the menu and the drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 13 constants and the tangent physics ---------- */
 const LAB_WF3={
   MU0:4*Math.PI*1e-7,
@@ -180,9 +200,9 @@ function buildWf3Bench(session){
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.rows.length+")";
     const rb=q("#wf3Rec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
-      :T("تسجيل قراءة "+wf3Fmt2(st.I)+" A","Record the "+wf3Fmt2(st.I)+" A reading");
+      :T("تسجيل القراءة","Record the reading");
     const ro=q("#wf3Readout");
-    if(ro)ro.textContent="I = "+wf3Fmt2(st.I)+" A · θ = "+st.theta+"° · r = "+(sm.r*100).toFixed(1)+" cm";
+    if(ro)ro.textContent="r = "+(sm.r*100).toFixed(1)+" cm · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#wf3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -203,7 +223,7 @@ function buildWf3Bench(session){
           step13=T("الخطوة: ","Step: ")+id13+T(": ستة تيارات محسوبة بمدى واسع وصف عكسي والاستخراج مفتوح.",": six counted currents over a wide span with a reversed row, and the extraction is open.");
           nxt13=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس تيارًا آخر لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another current to strengthen the slope.");
         }else{
-          step13=T("الخطوة: ","Step: ")+id13+T(": التيار "+wf3Fmt2(st.I)+" A "+(b.rev?"عكسي":"أمامي")+" والإبرة منحرفة "+st.theta+"° عن الشمال نحو "+(b.rev?"الشرق":"الغرب")+".",": the current is "+wf3Fmt2(st.I)+" A "+(b.rev?"reversed":"forward")+" and the needle deflects "+st.theta+"° from north toward the "+(b.rev?"east":"west")+".");
+          step13=T("الخطوة: ","Step: ")+id13+T(": التيار على الأميتر "+(b.rev?"عكسي":"أمامي")+" والإبرة منحرفة على المنقلة عن الشمال نحو "+(b.rev?"الشرق":"الغرب")+".",": the current on the ammeter "+(b.rev?"reversed":"forward")+" and the needle deflects on the protractor from north toward the "+(b.rev?"east":"west")+".");
           nxt13=T("اقرأ الأميتر ومنقلة البوصلة وسجّل الصف، ثم انتقل إلى التيار التالي المقترح "+wf3Fmt2(LAB_WF3.DETENTS[st.nextDet])+" A"+(ex.gates.hasRev?".":" واقلب جسر العكس لصف عكسي واحد على الأقل."),"Read the ammeter and the compass protractor and record the row, then move to the next suggested current "+wf3Fmt2(LAB_WF3.DETENTS[st.nextDet])+" A"+(ex.gates.hasRev?".":" and flip the reversing bridge for at least one reversed row."));
         }
         stx.textContent=step13+"\n"+rec13+"\n"+T("اللي جاي: ","Next: ")+nxt13;
@@ -227,21 +247,21 @@ function buildWf3Bench(session){
     b.det=nd;paintAll();
     const st=wf3State(b,smp());
     hint.textContent=b.power
-      ?T("حرّكت ممسحة الريوستات بيدك: التيار "+wf3Fmt2(st.I)+" A على الأميتر والإبرة منحرفة "+st.theta+"° على المنقلة. اقرأ الأداتين وسجّل الصف.","You moved the rheostat wiper by hand: the current is "+wf3Fmt2(st.I)+" A on the ammeter and the needle deflects "+st.theta+"° on the protractor. Read the two instruments and record the row.")
+      ?T("حرّكت ممسحة الريوستات بيدك: التيار على الأميتر والإبرة منحرفة على المنقلة. اقرأ الأداتين وسجّل الصف.","You moved the rheostat wiper by hand: the current on the ammeter and the needle deflects on the protractor. Read the two instruments and record the row.")
       :T("حرّكت ممسحة الريوستات والمصدر مطفأ: لا تيار في السلك بعد. شغّل المصدر لتقرأ التيار والانحراف.","You moved the rheostat wiper with the supply off: there is no current in the wire yet. Switch the supply on to read the current and the deflection.");
   };
   const togglePower=()=>{
     b.power=!b.power;paintAll();
     const st=wf3State(b,smp());
     hint.textContent=b.power
-      ?T("يعمل المصدر: تيار "+wf3Fmt2(st.I)+" A في السلك فانحرفت الإبرة "+st.theta+"° عن الشمال. اقرأ الأميتر والمنقلة وسجّل.","The supply is on: a current of "+wf3Fmt2(st.I)+" A in the wire deflects the needle "+st.theta+"° from north. Read the ammeter and protractor and record.")
+      ?T("يعمل المصدر: تيار على الأميتر في السلك فانحرفت الإبرة على التدريج عن الشمال. اقرأ الأميتر والمنقلة وسجّل.","The supply is on: the current on the ammeter deflects the needle on the protractor from north. Read the ammeter and protractor and record.")
       :T("أطفأت المصدر: انقطع التيار فعادت الإبرة إلى الشمال والأميتر إلى الصفر، ولا تسجيل والمصدر مطفأ.","You switched the supply off: the current stopped, the needle returned to north and the ammeter to zero, and there is no recording with the supply off.");
   };
   const toggleRev=()=>{
     b.rev=!b.rev;paintAll();
     const st=wf3State(b,smp());
     hint.textContent=b.power
-      ?T("قلبت جسر عكس التيار بيدك: انعكس التيار في السلك فانحرفت الإبرة إلى الجانب المقابل بالزاوية نفسها "+st.theta+"° وبقي الأميتر على "+wf3Fmt2(st.I)+" A. سجّل صفًا عكسيًا يلغي أي خطأ صفري.","You flipped the reversing bridge by hand: the current in the wire reversed, the needle deflects to the opposite side by the same angle "+st.theta+"° and the ammeter stays at "+wf3Fmt2(st.I)+" A. Record a reversed row, which cancels any zero error.")
+      ?T("قلبت جسر عكس التيار بيدك: انعكس التيار في السلك فانحرفت الإبرة إلى الجانب المقابل بالزاوية نفسها على التدريج وبقيت قراءة الأميتر كما هي. سجّل صفًا عكسيًا يلغي أي خطأ صفري.","You flipped the reversing bridge by hand: the current in the wire reversed, the needle deflects to the opposite side by the same angle on the protractor and the ammeter reading unchanged. Record a reversed row, which cancels any zero error.")
       :T("قلبت جسر عكس التيار والمصدر مطفأ: سيجري التيار عكسيًا عند التشغيل وتنحرف الإبرة إلى الجانب المقابل.","You flipped the reversing bridge with the supply off: the current will run reversed when you switch on and the needle will deflect to the opposite side.");
   };
   session._orbMenuControls=()=>{
@@ -310,14 +330,22 @@ function buildWf3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_WF3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا البعد: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this distance: continue from the graph and extraction, or delete a row from its table.");return;}
+    typeRec([
+      {title:"Current I",unit:"A",min:0,max:4,_true:st.I,
+       hint:T("اقرأ الأميتر واكتب التيار بنفسك.","Read the ammeter and type the current yourself.")},
+      {title:"Deflection θ",unit:"°",min:0,max:89,_true:st.theta,
+       hint:T("اقرأ انحراف الإبرة على منقلة البوصلة واكتبه بنفسك؛ يتسجل كما كتبته.","Read the needle deflection on the compass protractor and type it yourself; recorded as typed.")}],
+    function(vals){
+    const Iv=vals[0],thv=vals[1];
     const cause=sm.rows.some(r=>r.counted&&r.det===b.det&&r.rev===b.rev)?"repeat":null;
     const rowN=sm.rows.length+1;
-    sm.rows.push({det:b.det,I:st.I,th:st.theta,rev:b.rev,counted:!cause,cause:cause});
-    if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا البعد، لكنه مستبعد من الاستخراج: التيار "+wf3Fmt2(st.I)+" A في الاتجاه نفسه محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: تيارات مختلفة بمدى واسع، والتيار التالي المقترح "+wf3Fmt2(LAB_WF3.DETENTS[wf3NextDet(sm)])+" A.",
-      "You recorded row "+rowN+" for this distance, but it is excluded from the extraction: the current "+wf3Fmt2(st.I)+" A in the same direction is already counted in your table, and repeating it adds no new point to the line. What is required: different currents over a wide span, the next suggested being "+wf3Fmt2(LAB_WF3.DETENTS[wf3NextDet(sm)])+" A.");
-    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا البعد: التيار "+wf3Fmt2(st.I)+" A "+(b.rev?"عكسي":"أمامي")+" وانحراف الإبرة "+st.theta+"° فظلّها "+wf3Fmt3(Math.tan(st.theta*Math.PI/180))+"، وهو محسوب في الاستخراج. التيار التالي المقترح "+wf3Fmt2(LAB_WF3.DETENTS[wf3NextDet(sm)])+" A.",
-      "You recorded row "+rowN+" for this distance: current "+wf3Fmt2(st.I)+" A "+(b.rev?"reversed":"forward")+" and needle deflection "+st.theta+"°, whose tangent is "+wf3Fmt3(Math.tan(st.theta*Math.PI/180))+", and it counts in the extraction. The next current suggested is "+wf3Fmt2(LAB_WF3.DETENTS[wf3NextDet(sm)])+" A.");
+    sm.rows.push({det:b.det,I:Iv,th:thv,rev:b.rev,counted:!cause,cause:cause});
+    if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا البعد، لكنه مستبعد من الاستخراج: التيار "+wf3Fmt2(Iv)+" A في الاتجاه نفسه محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: تيارات مختلفة بمدى واسع، والتيار التالي المقترح "+wf3Fmt2(LAB_WF3.DETENTS[wf3NextDet(sm)])+" A.",
+      "You recorded row "+rowN+" for this distance, but it is excluded from the extraction: the current "+wf3Fmt2(Iv)+" A in the same direction is already counted in your table, and repeating it adds no new point to the line. What is required: different currents over a wide span, the next suggested being "+wf3Fmt2(LAB_WF3.DETENTS[wf3NextDet(sm)])+" A.");
+    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا البعد: التيار "+wf3Fmt2(Iv)+" A "+(b.rev?"عكسي":"أمامي")+" وانحراف الإبرة "+thv+"° فظلّها "+wf3Fmt3(Math.tan(thv*Math.PI/180))+"، وهو محسوب في الاستخراج. التيار التالي المقترح "+wf3Fmt2(LAB_WF3.DETENTS[wf3NextDet(sm)])+" A.",
+      "You recorded row "+rowN+" for this distance: current "+wf3Fmt2(Iv)+" A "+(b.rev?"reversed":"forward")+" and needle deflection "+thv+"°, whose tangent is "+wf3Fmt3(Math.tan(thv*Math.PI/180))+", and it counts in the extraction. The next current suggested is "+wf3Fmt2(LAB_WF3.DETENTS[wf3NextDet(sm)])+" A.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -360,7 +388,7 @@ function paintWf3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": تيار "," : current ")}${wf3Fmt2(p.I)} A${T(" وانحراف "," and deflection ")}${p.th}°</span><b dir="ltr">I·tanθ = ${wf3Fmt3(p.I*p.tan)}, I² = ${wf3Fmt3(p.I*p.I)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, ΣI² = ${wf3Fmt3(ex.sumXX)}, Σ(I·tanθ) = ${wf3Fmt3(ex.sumXY)}</b></div>

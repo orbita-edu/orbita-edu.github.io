@@ -38,6 +38,26 @@
    drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 14 constants and the electromagnet physics ---------- */
 const LAB_EM3={
   MU0:4*Math.PI*1e-7,L:0.20,
@@ -199,9 +219,9 @@ function buildEm3Bench(session){
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.rows.length+")";
     const rb=q("#em3Rec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
-      :T("تسجيل صف NI = "+Math.round(st.NI),"Record the NI = "+Math.round(st.NI)+" row");
+      :T("تسجيل الصف","Record the row");
     const ro=q("#em3Readout");
-    if(ro)ro.textContent="N = "+st.N+" · I = "+em3Fmt2(st.I)+" A · NI = "+Math.round(st.NI)+" · B = "+em3Fmt1(st.B)+" mT";
+    if(ro)ro.textContent="N = "+st.N+" · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#em3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -219,13 +239,13 @@ function buildEm3Bench(session){
           step14=T("الخطوة: ","Step: ")+id14+T(": المصدر مطفأ فلا تيار في الملف والمجال صفر عند وجه القطب، والتسجيل مرفوض الآن.",": the supply is off, so there is no current in the coil and the field at the pole face is zero, and recording is refused now.");
           nxt14=T("شغّل المصدر من مفاتيح المنصة في القائمة الجانبية أو مفتاحه في المشهد، ثم اقرأ وسجّل.","Switch the supply on at the bench switches in the side menu or its rocker in the scene, then read and record.");
         }else if(st.NI>LAB_EM3.SAT){
-          step14=T("الخطوة: ","Step: ")+id14+T(": NI = "+Math.round(st.NI)+" فوق حد التشبع المعلن "+LAB_EM3.SAT+"، فالقلب لم يعد يجيب خطيًا والمجال "+em3Fmt1(st.B)+" mT أقل مما يعد به الخط.",": NI = "+Math.round(st.NI)+" is beyond the stated saturation limit "+LAB_EM3.SAT+", so the core no longer answers linearly and the field "+em3Fmt1(st.B)+" mT falls short of the line's promise.");
+          step14=T("الخطوة: ","Step: ")+id14+T(": NI فوق حد التشبع المعلن "+LAB_EM3.SAT+"، فالقلب لم يعد يجيب خطيًا والمجال على مجس هول أقل مما يعد به الخط.",": NI is beyond the stated saturation limit "+LAB_EM3.SAT+", so the core no longer answers linearly and the field on the Hall probe falls short of the line's promise.");
           nxt14=T("اخفض التيار أو اللفات حتى NI عند "+LAB_EM3.SAT+" أو أقل، فصفوف التشبع مستبعدة من الاستخراج وسببها مسمّى.","Lower the current or the turns until NI is "+LAB_EM3.SAT+" or less, for saturation rows are excluded from the extraction with their cause named.");
         }else if(ex.ok){
           step14=T("الخطوة: ","Step: ")+id14+T(": ست قيم NI محسوبة بمدى واسع والاستخراج مفتوح.",": six counted NI values over a wide span, and the extraction is open.");
           nxt14=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس قيمة أخرى لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another value to strengthen the slope.");
         }else{
-          step14=T("الخطوة: ","Step: ")+id14+T(": اللفات "+st.N+" والتيار "+em3Fmt2(st.I)+" A فحاصل NI = "+Math.round(st.NI)+" والمجال عند القطب "+em3Fmt1(st.B)+" mT على مجس هول.",": the turns are "+st.N+" and the current "+em3Fmt2(st.I)+" A, so NI = "+Math.round(st.NI)+" and the field at the pole is "+em3Fmt1(st.B)+" mT on the Hall probe.");
+          step14=T("الخطوة: ","Step: ")+id14+T(": اللفات "+st.N+" والتيار على الأميتر والمجال عند القطب على مجس هول.",": the turns are "+st.N+" and the current on the ammeter, and the field at the pole on the Hall probe.");
           nxt14=T("اقرأ الأميتر ومجس هول وسجّل الصف، ثم انتقل إلى التركيبة التالية المقترحة N = "+LAB_EM3.TAPS[st.nextTap]+" وI = "+em3Fmt2(LAB_EM3.CURS[st.nextCur])+" A.","Read the ammeter and the Hall probe and record the row, then move to the next suggested combination N = "+LAB_EM3.TAPS[st.nextTap]+" and I = "+em3Fmt2(LAB_EM3.CURS[st.nextCur])+" A.");
         }
         stx.textContent=step14+"\n"+rec14+"\n"+T("اللي جاي: ","Next: ")+nxt14;
@@ -246,8 +266,8 @@ function buildEm3Bench(session){
   const announce=()=>{
     const st=em3State(b,smp());
     hint.textContent=b.power
-      ?T("اللفات "+st.N+" والتيار "+em3Fmt2(st.I)+" A فحاصل NI = "+Math.round(st.NI)+" والمجال "+em3Fmt1(st.B)+" mT عند وجه القطب"+(st.NI>LAB_EM3.SAT?"، فوق حد التشبع المعلن فأي صف الآن مستبعد وسببه مسمّى.":". اقرأ الأميتر ومجس هول وسجّل الصف."),
-        "The turns are "+st.N+" and the current "+em3Fmt2(st.I)+" A, so NI = "+Math.round(st.NI)+" and the field is "+em3Fmt1(st.B)+" mT at the pole face"+(st.NI>LAB_EM3.SAT?", beyond the stated saturation limit, so any row now is excluded with its cause named.":". Read the ammeter and the Hall probe and record the row."))
+      ?T("اللفات "+st.N+" والتيار على الأميتر والمجال على مجس هول عند وجه القطب"+(st.NI>LAB_EM3.SAT?"، فوق حد التشبع المعلن فأي صف الآن مستبعد وسببه مسمّى.":". اقرأ الأميتر ومجس هول وسجّل الصف."),
+        "The turns are "+st.N+" and the current stands on the ammeter, with the field on the Hall probe at the pole face"+(st.NI>LAB_EM3.SAT?", beyond the stated saturation limit, so any row now is excluded with its cause named.":". Read the ammeter and the Hall probe and record the row."))
       :T("المصدر مطفأ فلا مجال عند القطب بعد. شغّل المصدر لتقرأ التيار والمجال.","The supply is off, so there is no field at the pole yet. Switch the supply on to read the current and the field.");
   };
   const setCur=c=>{
@@ -264,7 +284,7 @@ function buildEm3Bench(session){
     b.power=!b.power;paintAll();
     const st=em3State(b,smp());
     hint.textContent=b.power
-      ?T("يعمل المصدر: تيار "+em3Fmt2(st.I)+" A في "+st.N+" لفة فالمجال "+em3Fmt1(st.B)+" mT عند وجه القطب. اقرأ الأميتر ومجس هول وسجّل.","The supply is on: a current of "+em3Fmt2(st.I)+" A in "+st.N+" turns gives a field of "+em3Fmt1(st.B)+" mT at the pole face. Read the ammeter and the Hall probe and record.")
+      ?T("يعمل المصدر: تيار على الأميتر في "+st.N+" لفة فالمجال على مجس هول عند وجه القطب. اقرأ الأميتر ومجس هول وسجّل.","The supply is on: the current on the ammeter in "+st.N+" turns gives a field on the Hall probe at the pole face. Read the ammeter and the Hall probe and record.")
       :T("أطفأت المصدر: انقطع التيار فانهار المجال إلى الصفر، ولا تسجيل والمصدر مطفأ.","You switched the supply off: the current stopped and the field collapsed to zero, and there is no recording with the supply off.");
   };
   session._orbMenuControls=()=>{
@@ -345,17 +365,25 @@ function buildEm3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_EM3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا القلب: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this core: continue from the graph and extraction, or delete a row from its table.");return;}
-    const cause=st.NI>LAB_EM3.SAT?"saturation"
-      :sm.rows.some(r=>r.counted&&r.NI===st.NI)?"repeat":null;
+    typeRec([
+      {title:"Current I",unit:"A",min:0,max:2,_true:st.I,
+       hint:T("اقرأ الأميتر واكتب التيار بنفسك.","Read the ammeter and type the current yourself.")},
+      {title:"Field B",unit:"mT",min:0,max:300,_true:st.B,
+       hint:T("اقرأ مجس هول عند وجه القطب واكتب المجال بنفسك؛ يتسجل كما كتبته.","Read the Hall probe at the pole face and type the field yourself; recorded as typed.")}],
+    function(vals){
+    const Iv=vals[0],Bv=vals[1],NIv=st.N*Iv;
+    const cause=NIv>LAB_EM3.SAT?"saturation"
+      :sm.rows.some(r=>r.counted&&r.NI===NIv)?"repeat":null;
     const rowN=sm.rows.length+1;
-    sm.rows.push({N:st.N,I:st.I,NI:st.NI,B:st.B,counted:!cause,cause:cause});
-    if(cause==="saturation")hint.textContent=T("سجّلت الصف "+rowN+" لهذا القلب، لكنه مستبعد من الاستخراج: NI = "+Math.round(st.NI)+" فوق حد التشبع المعلن "+LAB_EM3.SAT+" فالقلب مشبع ومجاله "+em3Fmt1(st.B)+" mT دون خط التناسب. المطلوب: قيم NI عند الحد أو أقل، والتركيبة التالية المقترحة N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" وI = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.",
-      "You recorded row "+rowN+" for this core, but it is excluded from the extraction: NI = "+Math.round(st.NI)+" is beyond the stated saturation limit "+LAB_EM3.SAT+", so the core is saturated and its field "+em3Fmt1(st.B)+" mT falls below the proportionality line. What is required: NI values at the limit or below, the next suggested combination being N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" and I = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.");
-    else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا القلب، لكنه مستبعد من الاستخراج: قيمة NI = "+Math.round(st.NI)+" محسوبة في جدولك من قبل وتكرارها لا يضيف نقطة جديدة للخط. المطلوب: قيم NI مختلفة بمدى واسع، والتركيبة التالية المقترحة N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" وI = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.",
-      "You recorded row "+rowN+" for this core, but it is excluded from the extraction: the value NI = "+Math.round(st.NI)+" is already counted in your table, and repeating it adds no new point to the line. What is required: different NI values over a wide span, the next suggested combination being N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" and I = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.");
-    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا القلب: اللفات "+st.N+" والتيار "+em3Fmt2(st.I)+" A فحاصل NI = "+Math.round(st.NI)+" والمجال "+em3Fmt1(st.B)+" mT، وهو محسوب في الاستخراج. التركيبة التالية المقترحة N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" وI = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.",
-      "You recorded row "+rowN+" for this core: turns "+st.N+" and current "+em3Fmt2(st.I)+" A, so NI = "+Math.round(st.NI)+" and the field is "+em3Fmt1(st.B)+" mT, and it counts in the extraction. The next combination suggested is N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" and I = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.");
+    sm.rows.push({N:st.N,I:Iv,NI:NIv,B:Bv,counted:!cause,cause:cause});
+    if(cause==="saturation")hint.textContent=T("سجّلت الصف "+rowN+" لهذا القلب، لكنه مستبعد من الاستخراج: NI = "+Math.round(NIv)+" فوق حد التشبع المعلن "+LAB_EM3.SAT+" فالقلب مشبع ومجاله "+em3Fmt1(Bv)+" mT دون خط التناسب. المطلوب: قيم NI عند الحد أو أقل، والتركيبة التالية المقترحة N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" وI = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.",
+      "You recorded row "+rowN+" for this core, but it is excluded from the extraction: NI = "+Math.round(NIv)+" is beyond the stated saturation limit "+LAB_EM3.SAT+", so the core is saturated and its field "+em3Fmt1(Bv)+" mT falls below the proportionality line. What is required: NI values at the limit or below, the next suggested combination being N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" and I = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.");
+    else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا القلب، لكنه مستبعد من الاستخراج: قيمة NI = "+Math.round(NIv)+" محسوبة في جدولك من قبل وتكرارها لا يضيف نقطة جديدة للخط. المطلوب: قيم NI مختلفة بمدى واسع، والتركيبة التالية المقترحة N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" وI = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.",
+      "You recorded row "+rowN+" for this core, but it is excluded from the extraction: the value NI = "+Math.round(NIv)+" is already counted in your table, and repeating it adds no new point to the line. What is required: different NI values over a wide span, the next suggested combination being N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" and I = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.");
+    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا القلب: اللفات "+st.N+" والتيار "+em3Fmt2(Iv)+" A فحاصل NI = "+Math.round(NIv)+" والمجال "+em3Fmt1(Bv)+" mT، وهو محسوب في الاستخراج. التركيبة التالية المقترحة N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" وI = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.",
+      "You recorded row "+rowN+" for this core: turns "+st.N+" and current "+em3Fmt2(Iv)+" A, so NI = "+Math.round(NIv)+" and the field is "+em3Fmt1(Bv)+" mT, and it counts in the extraction. The next combination suggested is N = "+LAB_EM3.TAPS[em3NextCombo(sm)[0]]+" and I = "+em3Fmt2(LAB_EM3.CURS[em3NextCombo(sm)[1]])+" A.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -400,7 +428,7 @@ function paintEm3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": أمبير-لفات "," : ampere-turns ")}${Math.round(p.NI)}${T(" ومجال "," and field ")}${em3Fmt1(p.B)} mT</span><b dir="ltr">NI·B = ${Math.round(p.NI*p.B)}, (NI)² = ${Math.round(p.NI*p.NI)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, Σ(NI)² = ${Math.round(ex.sumXX)}, Σ(NI·B) = ${Math.round(ex.sumXY)}</b></div>

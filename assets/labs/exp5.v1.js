@@ -32,6 +32,26 @@
    the same hand controls.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 5 constants and the expansion physics ---------- */
 const LAB_ROD3={
   L0:1.000,          /* stated rod length, m */
@@ -172,7 +192,7 @@ function rod3SceneInner(b){
    ${HK.plate({x:520,y:392,w:330,h:19,
      label:T(def.nameAr+" · L0 = 1.000 m · T0 = "+sm.T0+" °C",
        def.nameEn.toUpperCase()+" ROD · L0 = 1.000 m · T0 = "+sm.T0+" °C"),fs:9.5})}
-   <text x="520" y="424" text-anchor="middle" font-size="11" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">ΔT target = ${b.rise} K · T = ${rod3Fmt1(st.on?st.dispT:sm.T0)} °C · ΔL = ${rod3Fmt2(st.on?st.dispL:0)} mm</text>`;
+   <text x="520" y="424" text-anchor="middle" font-size="11" fill="#d7dee6">ΔT target = ${b.rise} K · read the thermometer and dial gauge</text>`;
 }
 /* ---------- Exp 5 bench builder ---------- */
 function buildRod3Bench(session){
@@ -216,8 +236,7 @@ function buildRod3Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :T("تسجيل قياس ارتفاع "+b.rise+" K","Record the "+b.rise+" K rise run");
     const ro=q("#rod3Readout");
-    if(ro)ro.textContent="T = "+rod3Fmt1(st.on?st.dispT:sm.T0)+" °C · ΔL = "
-      +rod3Fmt2(st.on?st.dispL:0)+" mm · ΔT target = "+b.rise+" K";
+    if(ro)ro.textContent="ΔT target = "+b.rise+" K · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#rod3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -381,10 +400,14 @@ function buildRod3Bench(session){
     if(b.heating){hint.textContent=T("التسجيل مرفوض الآن: القضيب ما زال يسخّن والترمومتر والمقياس يتحركان فلا قراءة واقفة تُختم. انتظر الاستقرار ثم سجّل.","Recording is refused now: the rod is still heating and the thermometer and gauge are moving, so there is no standing reading to stamp. Wait for settling, then record.");return;}
     if(!b.heated){hint.textContent=T("التسجيل مرفوض الآن: لم تسخّن القضيب بعد عند هذا الارتفاع. المس وسادة التسخين وانتظر استقرار الترمومتر والمقياس القرصي ثم سجّل.","Recording is refused now: you have not heated the rod at this rise yet. Tap the heat pad, wait for the thermometer and dial gauge to settle, then record.");return;}
     if(sm.rows.length>=LAB_ROD3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذا القضيب: أكمل من الرسم والاستخراج أو احذف قياسًا من جدوله.","You reached the maximum number of rows for this rod: continue from the graph and extraction, or delete a row from its table.");return;}
-    /* Displayed equals stored equals scored: the row stamps
-       the standing final temperature and dial gauge expansion
-       themselves. */
-    const T2=Math.round(b.dispT),dL=Math.round(b.dispL*100)/100;
+    const T2true=Math.round(b.dispT),dLtrue=Math.round(b.dispL*100)/100;
+    typeRec([
+      {title:"Final temperature T",unit:"°C",min:0,max:110,_true:T2true,
+       hint:T("اقرأ الحرارة النهائية على الشريط المكبر للترمومتر واكتبها بنفسك.","Read the final temperature on the thermometer magnified strip and type it yourself.")},
+      {title:"Expansion ΔL",unit:"mm",min:0,max:3,_true:dLtrue,
+       hint:T("اقرأ الاستطالة على المقياس القرصي واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the expansion on the dial gauge and type it yourself; recorded as typed.")}],
+    function(vals){
+    const T2=vals[0],dL=vals[1];
     const cause=sm.rows.some(r=>r.counted&&r.rise===b.rise)?"repeat":null;
     const rowN=sm.rows.length+1;
     sm.rows.push({rise:b.rise,T2:T2,dT:T2-sm.T0,dL:dL,
@@ -395,6 +418,7 @@ function buildRod3Bench(session){
     else hint.textContent=T("سجّلت القياس "+rowN+" لهذا القضيب: ارتفاع الحرارة "+(T2-sm.T0)+" K من حرارتك النهائية "+T2+" °C ناقص T0، والاستطالة "+rod3Fmt2(dL)+" mm من المقياس القرصي، وهو محسوب في الاستخراج. برد القضيب جاهزًا للارتفاع التالي المقترح "+rod3NextRise(sm)+" K.",
       "You recorded row "+rowN+" for this rod: the temperature rise is "+(T2-sm.T0)+" K from your final temperature of "+T2+" °C minus T0, and the expansion is "+rod3Fmt2(dL)+" mm from the dial gauge, and it counts in the extraction. The rod has cooled, ready for the next suggested rise of "+rod3NextRise(sm)+" K.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -437,7 +461,7 @@ function paintRod3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": ارتفاع "," : rise ")}${rod3Fmt1(p.dT)} K${T(" واستطالة من مقياسك "," and expansion from your gauge ")}${rod3Fmt2(p.dL)} mm</span><b dir="ltr">ΔT·ΔL = ${rod3Fmt2(p.dT*p.dL)}, ΔT² = ${rod3Fmt1(p.dT*p.dT)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, ΣΔT = ${rod3Fmt1(ex.sumX)} K, ΣΔL = ${rod3Fmt2(ex.sumY)} mm, ΣΔT² = ${rod3Fmt1(ex.sumXX)} K², Σ(ΔT·ΔL) = ${rod3Fmt2(ex.sumXY)} K·mm</b></div>

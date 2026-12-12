@@ -42,6 +42,26 @@
    live on the instruments, the dock, the menu and the drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 82 constants and the circular-coil physics ---------- */
 const LAB_CA3={
   MU0:4*Math.PI*1e-7,
@@ -246,8 +266,7 @@ function buildCa3Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :T("تسجيل قياس x = "+b.x+" cm","Record the x = "+b.x+" cm run");
     const ro=q("#ca3Readout");
-    if(ro)ro.textContent="x = "+b.x+" cm · I = "+ca3Fmt2(st.I)
-      +" A · B = "+ca3Fmt2(st.B)+" mT";
+    if(ro)ro.textContent=T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#ca3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -276,7 +295,7 @@ function buildCa3Bench(session){
           step82=T("الخطوة: ","Step: ")+id82+T(": تسعة مواضع محسوبة على جانبي المركز والاستخراج مفتوح.",": nine counted positions on both sides of the centre, and the extraction is open.");
           nxt82=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس موضعًا آخر لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another position to strengthen the slope.");
         }else{
-          step82=T("الخطوة: ","Step: ")+id82+T(": المجس عند x = "+b.x+" cm والمجال "+ca3Fmt2(st.B)+" mT عند تيار "+ca3Fmt2(st.I)+" A.",": the probe stands at x = "+b.x+" cm and the field is "+ca3Fmt2(st.B)+" mT at a current of "+ca3Fmt2(st.I)+" A.");
+          step82=T("الخطوة: ","Step: ")+id82+T(": المجس عند x = "+b.x+" cm والمجال على مجس هول عند تيار على الأميتر.",": the probe stands at x = "+b.x+" cm and the field on the Hall probe at the current on the ammeter.");
           nxt82=T("اقرأ المسطرة ومقياس المجس وسجّل الصف، ثم انتقل إلى الموضع التالي المقترح x = "+st.nextX+" cm.","Read the ruler and the probe meter and record the row, then move to the next suggested position x = "+st.nextX+" cm.");
         }
         stx.textContent=step82+"\n"+rec82+"\n"+T("اللي جاي: ","Next: ")+nxt82;
@@ -298,7 +317,7 @@ function buildCa3Bench(session){
     const st=ca3State(b,smp());
     hint.textContent=!b.power
       ?T("المصدر مطفأ فلا مجال على المحور بعد. شغّل المصدر لترسم خريطة المجال.","The supply is off, so there is no field on the axis yet. Switch the supply on to map the field.")
-      :T("المجس عند x = "+b.x+" cm والمجال "+ca3Fmt2(st.B)+" mT عند تيار "+ca3Fmt2(st.I)+" A"+(b.shift?" والمجس منزاح عن المحور فأي صف الآن مستبعد. أعد الإزاحة إلى المحور.":". اقرأ المسطرة والمقياس وسجّل الصف."),
+      :T("المجس عند x = "+b.x+" cm والمجال على مجس هول "+ca3Fmt2(st.B)+" mT عند تيار "+ca3Fmt2(st.I)+" A"+(b.shift?" والمجس منزاح عن المحور فأي صف الآن مستبعد. أعد الإزاحة إلى المحور.":". اقرأ المسطرة والمقياس وسجّل الصف."),
         "The probe stands at x = "+b.x+" cm and the field is "+ca3Fmt2(st.B)+" mT at a current of "+ca3Fmt2(st.I)+" A"+(b.shift?" with the probe shifted off the axis, so any row now is excluded. Return the shift to the axis.":". Read the ruler and the meter and record the row."));
   };
   const setIst=v=>{
@@ -315,21 +334,21 @@ function buildCa3Bench(session){
     b.power=!b.power;paintAll();
     const st=ca3State(b,smp());
     hint.textContent=b.power
-      ?T("يعمل المصدر: التيار "+ca3Fmt2(st.I)+" A والمجال قائم على المحور وقراءته عند المجس "+ca3Fmt2(st.B)+" mT. اقرأ وسجّل.","The supply is on: the current is "+ca3Fmt2(st.I)+" A, the field stands on the axis and its reading at the probe is "+ca3Fmt2(st.B)+" mT. Read and record.")
+      ?T("يعمل المصدر: التيار على الأميتر والمجال قائم على المحور وقراءته عند المجس على مجس هول. اقرأ وسجّل.","The supply is on: the current on the ammeter, the field stands on the axis and its reading stands on the Hall probe. Read and record.")
       :T("أطفأت المصدر: انهار المجال على المحور فعاد مقياس المجس إلى الصفر، ولا تسجيل والمصدر مطفأ.","You switched the supply off: the field on the axis collapsed and the probe meter returned to zero, and there is no recording with the supply off.");
   };
   const cycleTilt=()=>{
     b.tilt=(b.tilt+1)%LAB_CA3.TILTS.length;paintAll();
     const st=ca3State(b,smp());
     hint.textContent=LAB_CA3.TILTS[b.tilt]===0
-      ?T("أعدت ميل مجس هول إلى صفر: المجس على المحور تمامًا وقراءته "+ca3Fmt2(st.B)+" mT هي المجال الكامل. اقرأ وسجّل.","You returned the Hall-probe tilt to zero: the probe lies exactly on the axis and its reading "+ca3Fmt2(st.B)+" mT is the whole field. Read and record.")
+      ?T("أعدت ميل مجس هول إلى صفر: المجس على المحور تمامًا وقراءته على مجس هول هي المجال الكامل. اقرأ وسجّل.","You returned the Hall-probe tilt to zero: the probe lies exactly on the axis and its reading on the Hall probe is the whole field. Read and record.")
       :T("أملت مجس هول "+LAB_CA3.TILTS[b.tilt]+"° بمقبض الميل: القراءة صارت "+ca3Fmt2(st.B)+" mT، مركبة المجال على اتجاه المجس فقط، فأي صف الآن مستبعد وسببه مسمّى. أعد الميل إلى صفر قبل القياس.","You tilted the Hall probe "+LAB_CA3.TILTS[b.tilt]+"° with the tilt knob: the reading became "+ca3Fmt2(st.B)+" mT, only the field component along the probe, so any row now is excluded with its cause named. Return the tilt to zero before measuring.");
   };
   const toggleShift=()=>{
     b.shift=!b.shift;paintAll();
     const st=ca3State(b,smp());
     hint.textContent=b.shift
-      ?T("أزحت مجس هول 2 cm عن خط المحور بجسر الإزاحة: القراءة صارت "+ca3Fmt2(st.B)+" mT، قيمة المجال خارج المحور المختلفة حقًا عن قيمة المحور عند الموضع نفسه، فأي صف الآن مستبعد وسببه مسمّى. أعد المجس إلى خط المحور.","You shifted the Hall probe 2 cm off the axis line with the shift bridge: the reading became "+ca3Fmt2(st.B)+" mT, the off-axis field value genuinely different from the axial value at the same position, so any row now is excluded with its cause named. Return the probe to the axis line.")
+      ?T("أزحت مجس هول 2 cm عن خط المحور بجسر الإزاحة: القراءة صارت على مجس هول، قيمة المجال خارج المحور المختلفة حقًا عن قيمة المحور عند الموضع نفسه، فأي صف الآن مستبعد وسببه مسمّى. أعد المجس إلى خط المحور.","You shifted the Hall probe 2 cm off the axis line with the shift bridge: the reading on the Hall probe became the off-axis value, the off-axis field value genuinely different from the axial value at the same position, so any row now is excluded with its cause named. Return the probe to the axis line.")
       :T("أعدت مجس هول إلى خط المحور بجسر الإزاحة: القراءة "+ca3Fmt2(st.B)+" mT هي قيمة القانون المحوري. اقرأ وسجّل.","You returned the Hall probe to the axis line with the shift bridge: the reading "+ca3Fmt2(st.B)+" mT is the value of the axial law. Read and record.");
   };
   session._orbMenuControls=()=>{
@@ -427,21 +446,31 @@ function buildCa3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_CA3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا الملف: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this coil: continue from the graph and extraction, or delete a row from its table.");return;}
+    typeRec([
+      {title:"Probe position x",unit:"cm",min:-16,max:16,_true:b.x,
+       hint:T("اقرأ موضع المجس على المسطرة واكتبه بنفسك بإشارته.","Read the probe position on the ruler and type it yourself with its sign.")},
+      {title:"Current I",unit:"A",min:0.1,max:4,_true:st.I,
+       hint:T("اقرأ الأميتر واكتب التيار بنفسك.","Read the ammeter and type the current yourself.")},
+      {title:"Field B",unit:"mT",min:0,max:20,_true:st.B,
+       hint:T("اقرأ مجس هول واكتب المجال بنفسك؛ يتسجل كما كتبته.","Read the Hall probe and type the field yourself; recorded as typed.")}],
+    function(vals){
+    const xv=vals[0],Iv=vals[1],Bv=vals[2];
     const cause=LAB_CA3.TILTS[b.tilt]>0?"tilted"
       :b.shift?"shifted"
-      :sm.rows.some(r=>r.counted&&r.x===b.x&&r.ist===b.ist)?"repeat":null;
+      :sm.rows.some(r=>r.counted&&r.x===xv&&r.ist===b.ist)?"repeat":null;
     const rowN=sm.rows.length+1;
-    sm.rows.push({x:b.x,ist:b.ist,I:st.I,B:st.B,boI:st.B/st.I,
+    sm.rows.push({x:xv,ist:b.ist,I:Iv,B:Bv,boI:Bv/Iv,
       counted:!cause,cause:cause});
-    if(cause==="tilted")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: مجس هول مائل "+LAB_CA3.TILTS[b.tilt]+"° فقراءته "+ca3Fmt2(st.B)+" mT مركبة المجال على اتجاهه فقط وتهبط دون الخط. المطلوب: ميل صفر، والموضع التالي المقترح x = "+ca3NextX(sm)+" cm.",
-      "You recorded row "+rowN+" for this coil, but it is excluded from the extraction: the Hall probe is tilted "+LAB_CA3.TILTS[b.tilt]+"°, so its reading "+ca3Fmt2(st.B)+" mT is only the field component along itself and falls below the line. What is required: zero tilt, the next suggested position being x = "+ca3NextX(sm)+" cm.");
-    else if(cause==="shifted")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: المجس منزاح 2 cm عن خط المحور فقراءته "+ca3Fmt2(st.B)+" mT قيمة المجال خارج المحور، مختلفة حقًا عن قيمة القانون المحوري عند الموضع نفسه. المطلوب: المجس على خط المحور، والموضع التالي المقترح x = "+ca3NextX(sm)+" cm.",
-      "You recorded row "+rowN+" for this coil, but it is excluded from the extraction: the probe is shifted 2 cm off the axis line, so its reading "+ca3Fmt2(st.B)+" mT is the off-axis field value, genuinely different from the axial-law value at the same position. What is required: the probe on the axis line, the next suggested position being x = "+ca3NextX(sm)+" cm.");
-    else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: الموضع x = "+b.x+" cm عند هذا التيار محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: مواضع مختلفة على جانبي المركز، والموضع التالي المقترح x = "+ca3NextX(sm)+" cm.",
-      "You recorded row "+rowN+" for this coil, but it is excluded from the extraction: the position x = "+b.x+" cm at this current is already counted in your table, and repeating it adds no new point to the line. What is required: different positions on both sides of the centre, the next suggested being x = "+ca3NextX(sm)+" cm.");
-    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف: المجس عند x = "+b.x+" cm والمجال "+ca3Fmt2(st.B)+" mT عند تيار "+ca3Fmt2(st.I)+" A، وهو محسوب في الاستخراج. الموضع التالي المقترح x = "+ca3NextX(sm)+" cm.",
-      "You recorded row "+rowN+" for this coil: the probe at x = "+b.x+" cm and the field "+ca3Fmt2(st.B)+" mT at a current of "+ca3Fmt2(st.I)+" A, and it counts in the extraction. The next position suggested is x = "+ca3NextX(sm)+" cm.");
+    if(cause==="tilted")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: مجس هول مائل "+LAB_CA3.TILTS[b.tilt]+"° فقراءته "+ca3Fmt2(Bv)+" mT مركبة المجال على اتجاهه فقط وتهبط دون الخط. المطلوب: ميل صفر، والموضع التالي المقترح x = "+ca3NextX(sm)+" cm.",
+      "You recorded row "+rowN+" for this coil, but it is excluded from the extraction: the Hall probe is tilted "+LAB_CA3.TILTS[b.tilt]+"°, so its reading "+ca3Fmt2(Bv)+" mT is only the field component along itself and falls below the line. What is required: zero tilt, the next suggested position being x = "+ca3NextX(sm)+" cm.");
+    else if(cause==="shifted")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: المجس منزاح 2 cm عن خط المحور فقراءته "+ca3Fmt2(Bv)+" mT قيمة المجال خارج المحور، مختلفة حقًا عن قيمة القانون المحوري عند الموضع نفسه. المطلوب: المجس على خط المحور، والموضع التالي المقترح x = "+ca3NextX(sm)+" cm.",
+      "You recorded row "+rowN+" for this coil, but it is excluded from the extraction: the probe is shifted 2 cm off the axis line, so its reading "+ca3Fmt2(Bv)+" mT is the off-axis field value, genuinely different from the axial-law value at the same position. What is required: the probe on the axis line, the next suggested position being x = "+ca3NextX(sm)+" cm.");
+    else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: الموضع x = "+xv+" cm عند هذا التيار محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: مواضع مختلفة على جانبي المركز، والموضع التالي المقترح x = "+ca3NextX(sm)+" cm.",
+      "You recorded row "+rowN+" for this coil, but it is excluded from the extraction: the position x = "+xv+" cm at this current is already counted in your table, and repeating it adds no new point to the line. What is required: different positions on both sides of the centre, the next suggested being x = "+ca3NextX(sm)+" cm.");
+    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف: المجس عند x = "+xv+" cm والمجال على مجس هول "+ca3Fmt2(Bv)+" mT عند تيار "+ca3Fmt2(Iv)+" A، وهو محسوب في الاستخراج. الموضع التالي المقترح x = "+ca3NextX(sm)+" cm.",
+      "You recorded row "+rowN+" for this coil: the probe at x = "+xv+" cm and the field "+ca3Fmt2(Bv)+" mT at a current of "+ca3Fmt2(Iv)+" A, and it counts in the extraction. The next position suggested is x = "+ca3NextX(sm)+" cm.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -493,7 +522,7 @@ function paintCa3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": موضع "," : position ")}x = ${p.x} cm${T(" ومجال "," and field ")}${ca3Fmt2(p.B)} mT</span><b dir="ltr">x² = ${p.x2}, (b₀/b)⅔ = ${p.y.toFixed(3)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("قيمة المركز من صف المركز في جدولك، ضد النظرية μ₀N/2R","The centre value from the centre row of your table, against the theory mu0 N over 2R")}</span><b dir="ltr">b₀ = ${ca3Fmt2(ex.b0)} mT/A vs ${ca3Fmt2(ex.b0Acc)} mT/A (error ${ex.b0Err.toFixed(2)}%)</b></div>

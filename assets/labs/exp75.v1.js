@@ -37,6 +37,26 @@
    panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 75 constants and the wax plateau physics ---------- */
 const LAB_MP3={
   TM:56.0,           /* accepted melting point of paraffin, deg C */
@@ -290,8 +310,7 @@ function buildMp3Bench(session){
       :sm.phase==="cooling"?T("تسجيل صف علامة "+mp3WatchText(sm.t),"Record the "+mp3WatchText(sm.t)+" mark row")
       :T("اكتمل المنحنيان","Both curves complete");
     const ro=q("#mp3Readout");
-    if(ro)ro.textContent="T wax = "+mp3Fmt1(st.dispT)+" °C · t = "+mp3WatchText(sm.t)
-      +" · flame = "+mp3FlameName(sm.flameIx);
+    if(ro)ro.textContent="t = "+mp3WatchText(sm.t)+" · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#mp3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -311,14 +330,14 @@ function buildMp3Bench(session){
           step75=T("الخطوة: ","Step: ")+id75+T(": علامة "+mp3WatchText(sm.t)+" متجمدة وحرارة الشمع واقفة على ترمومترها.",": the "+mp3WatchText(sm.t)+" mark is held and the wax temperature stands on its thermometer.");
           nxt75=T("اقرأ حرارة الشمع على الشريط المكبر وسجّل الصف، فيستأنف التسخين حتى العلامة التالية.","Read the wax temperature on the magnified strip and record the row, and the heating resumes until the next mark.");
         }else if(sm.phase==="heating"){
-          step75=T("الخطوة: ","Step: ")+id75+T(": الموقد مشتعل بلهب ",": the burner is lit with the ")+mp3FlameName(sm.flameIx)+T(" وحرارة الشمع "," flame and the wax temperature is ")+mp3Fmt1(st.dispT)+T(" °C وساعة الإيقاف تمرّ بمقياس ×٨."," °C and the stopwatch runs at the x8 scale.");
+          step75=T("الخطوة: ","Step: ")+id75+T(": الموقد مشتعل بلهب ",": the burner is lit with the ")+mp3FlameName(sm.flameIx)+T(" وساعة الإيقاف تمرّ بمقياس ×٨: اقرأ الترمومتر عند كل علامة واكتبه.", " flame and the stopwatch runs at the x8 scale: read the thermometer at each mark and type it.");
           nxt75=mp3CanEndHeat(sm)?T("تجاوز منحنى التسخين هضبة الانصهار بوضوح: أخرج أنبوب الشمع من الحمّام بلمسه أو من القائمة الجانبية لبدء منحنى التبريد.","The heating curve has clearly passed the melting plateau: remove the wax tube from the bath by tapping it or from the side menu to start the cooling curve.")
             :T("انتظر علامة 30 s التالية حيث تتجمد الساعة والترمومتر، واقرأ وسجّل الصف حتى تتكون هضبة الانصهار ويتجاوزها المنحنى.","Wait for the next 30 s mark, where the watch and thermometer freeze, then read and record the row until the melting plateau forms and the curve passes it.");
         }else if(sm.phase==="cooling"&&sm.atMark){
           step75=T("الخطوة: ","Step: ")+id75+T(": علامة "+mp3WatchText(sm.t)+" متجمدة وحرارة الشمع واقفة على ترمومترها.",": the "+mp3WatchText(sm.t)+" mark is held and the wax temperature stands on its thermometer.");
           nxt75=T("اقرأ حرارة الشمع على الشريط المكبر وسجّل الصف، فيستأنف التبريد حتى العلامة التالية.","Read the wax temperature on the magnified strip and record the row, and the cooling resumes until the next mark.");
         }else if(sm.phase==="cooling"){
-          step75=T("الخطوة: ","Step: ")+id75+T(": الأنبوب خارج الحمّام والشمع يبرد وحرارة الشمع "," : the tube is out of the bath, the wax is cooling, and the wax temperature is ")+mp3Fmt1(st.dispT)+" °C.";
+          step75=T("الخطوة: ","Step: ")+id75+T(": الأنبوب خارج الحمّام والشمع يبرد: اقرأ الترمومتر عند كل علامة واكتبه.",": the tube is out of the bath and the wax is cooling: read the thermometer at each mark and type it.");
           nxt75=T("انتظر علامة 30 s التالية واقرأ وسجّل الصف حتى تتكون هضبة التجمد ويتجاوزها المنحنى نزولًا.","Wait for the next 30 s mark, then read and record the row until the freezing plateau forms and the curve passes it downward.");
         }else{
           step75=T("الخطوة: ","Step: ")+id75+T(": منحنى التسخين ومنحنى التبريد مكتملان.",": the heating curve and cooling curve are complete.");
@@ -492,16 +511,20 @@ function buildMp3Bench(session){
       return;
     }
     const ph=sm.phase;
-    sm.rows.push({t:sm.t,T:st.dispT,phase:ph,counted:true,cause:null});
+    typeRec([{title:"Wax temperature T",unit:"°C",min:0,max:100,_true:st.dispT,
+      hint:T("اقرأ الترمومتر عند العلامة واكتب حرارة الشمع بنفسك؛ تتسجل كما كتبتها، والزمن من علامة ساعة الإيقاف.","Read the thermometer at the mark and type the wax temperature yourself; recorded as typed, with the time from the stopwatch mark.")}],
+    function(vals){
+    sm.rows.push({t:sm.t,T:vals[0],phase:ph,counted:true,cause:null});
     sm.atMark=false;sm.markK++;
     const ex=mp3Extract(sm.rows,sm);
     if(ph==="cooling"&&mp3CanEndCool(sm)){
       sm.phase="done";sm.coolDone=true;
     }
-    hint.textContent=T("سجّلت صف علامة "+mp3WatchText(sm.t)+" من منحنى "+(ph==="heating"?"التسخين":"التبريد")+": حرارة الشمع "+mp3Fmt1(st.dispT)+" °C، وهو محسوب في الاستخراج. "+(ex.ok?"الهضبتان متفقتان والاستخراج مفتوح في لوحة الرسم.":sm.phase==="done"?"اكتمل المنحنيان.":"يستأنف المنحنى حتى العلامة التالية."),
-      "You recorded the "+mp3WatchText(sm.t)+" mark row of the "+ph+" curve: wax temperature "+mp3Fmt1(st.dispT)+" °C, and it counts in the extraction. "+(ex.ok?"The two plateaus agree and the extraction is open in the graph panel.":sm.phase==="done"?"Both curves are complete.":"The curve resumes until the next mark."));
+    hint.textContent=T("سجّلت صف علامة "+mp3WatchText(sm.t)+" من منحنى "+(ph==="heating"?"التسخين":"التبريد")+" كما كتبته: حرارة الشمع "+mp3Fmt1(vals[0])+" °C، وهو محسوب في الاستخراج. "+(ex.ok?"الهضبتان متفقتان والاستخراج مفتوح في لوحة الرسم.":sm.phase==="done"?"اكتمل المنحنيان.":"يستأنف المنحنى حتى العلامة التالية."),
+      "You recorded the "+mp3WatchText(sm.t)+" mark row of the "+ph+" curve as typed: wax temperature "+mp3Fmt1(vals[0])+" °C, and it counts in the extraction. "+(ex.ok?"The two plateaus agree and the extraction is open in the graph panel.":sm.phase==="done"?"Both curves are complete.":"The curve resumes until the next mark."));
     paintAll();
     if(sm.phase==="heating"||sm.phase==="cooling")loop();
+    });
   };
   paintAll();
   const sm0=smp();
@@ -560,7 +583,7 @@ function paintMp3Data(session){
     const inP=pi>=ex.pc.i&&pi<=ex.pc.j;
     rows+=`<div class="lab-xrow"><span>${T("تبريد، الصف ","Cooling, row ")}${AR(pi+1)}${T(": زمن "," : time ")}${p.t} s${T(" وحرارة شمع "," and wax temperature ")}${mp3Fmt1(p.T)} °C${inP?T(" (في هضبة التجمد)"," (in the freezing plateau)"):""}</span><b dir="ltr">T = ${mp3Fmt1(p.T)} °C</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("متوسط هضبة الانصهار في منحنى التسخين وميلها شبه الصفري","The mean of the melting plateau on the heating curve and its near-zero slope")}</span><b dir="ltr">slope = ${ex.ph.slope.toFixed(4)} °C/s, Tm,heat = ${mp3Fmt1(ex.ph.mean)} °C</b></div>

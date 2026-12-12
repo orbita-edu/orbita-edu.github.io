@@ -37,6 +37,26 @@
    panels or permanent text.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 91 constants and the candle physics ---------- */
 const LAB_CND3={
   POWERS:[9,12,15],  /* hidden radiant power of each candle, W */
@@ -46,7 +66,7 @@ const LAB_CND3={
   TAU:2,             /* stated settling time constant, s */
   SPEED:10,          /* stated experiment-time scale */
   DMIN:4.0,DMAX:10.0,DSTEP:0.5,
-  RUNS:4,READINGS:4,SPAN:60,EARLY:10
+  RUNS:6,READINGS:4,SPAN:60,EARLY:10
 };
 function cnd3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function cnd3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
@@ -217,8 +237,7 @@ function buildCnd3Bench(session){
       :sm.running?T("تسجيل قراءة حرارة القرص الآن","Record the disc temperature reading now")
       :T("بدء جولة عند هذه المسافة","Start a run at this distance");
     const ro=q("#cnd3Readout");
-    if(ro)ro.textContent="d = "+cnd3Fmt1(sm.d)+" cm · T disc = "+cnd3Fmt2(st.dispT)
-      +" °C · t = "+cnd3WatchText(sm.t)+" · readings = "+sm.readings.length;
+    if(ro)ro.textContent="d = "+cnd3Fmt1(sm.d)+" cm · t = "+cnd3WatchText(sm.t)+" · readings = "+sm.readings.length;
     const stx=q("#cnd3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -234,7 +253,7 @@ function buildCnd3Bench(session){
           step91=T("الخطوة: ","Step: ")+id91+T(": الجولات كافية والاستخراج مفتوح.",": the runs are sufficient and the extraction is open.");
           nxt91=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else if(sm.running){
-          step91=T("الخطوة: ","Step: ")+id91+T(": الجولة تجري عند مسافة "," : the run is going at a distance of ")+cnd3Fmt1(sm.d)+T(" cm وحرارة القرص "," cm and the disc temperature is ")+cnd3Fmt2(st.dispT)+T(" °C وساعة الإيقاف تمرّ بمقياس ×١٠."," °C and the stopwatch runs at the x10 scale.");
+          step91=T("الخطوة: ","Step: ")+id91+T(": الجولة تجري عند مسافة ",": the run is going at a distance of ")+cnd3Fmt1(sm.d)+T(" cm وساعة الإيقاف تمرّ بمقياس ×١٠: اقرأ ترمومتر القرص واكتب قراءات متباعدة."," cm and the stopwatch runs at the x10 scale: read the disc thermometer and type spaced readings.");
           nxt91=T("سجّل قراءات حرارة القرص على فترات متباعدة حتى تتجاوز الجولة ستين ثانية تجربة بأربع قراءات على الأقل، ثم أنهِ الجولة. لا تحرّك الحامل أثناء الجولة.","Record disc temperature readings at spaced intervals until the run passes sixty experiment seconds with at least four readings, then finish the run. Do not move the stand during the run.");
         }else if(!sm.lit){
           step91=T("الخطوة: ","Step: ")+id91+T(": الحامل عند مسافة "," : the stand is at a distance of ")+cnd3Fmt1(sm.d)+T(" cm من موضع اللهب والشمعة مطفأة."," cm from the flame position and the candle is unlit.");
@@ -416,10 +435,15 @@ function buildCnd3Bench(session){
     const sm=smp();
     if(!sm.running){startRun();return;}
     const st=cnd3State(b,sm);
-    sm.readings.push({t:Math.round(sm.t*10)/10,T:st.dispT});
-    hint.textContent=T("سجّلت قراءة حرارة القرص "+cnd3Fmt2(st.dispT)+" °C عند زمن "+cnd3WatchText(sm.t)+" من الجولة، وهي قراءة رقم "+sm.readings.length+". واصل القراءات المتباعدة حتى ستين ثانية تجربة على الأقل ثم أنهِ الجولة.",
-      "You recorded the disc temperature reading of "+cnd3Fmt2(st.dispT)+" °C at run time "+cnd3WatchText(sm.t)+", reading number "+sm.readings.length+". Continue spaced readings to at least sixty experiment seconds, then finish the run.");
+    const tRec=Math.round(sm.t*10)/10;
+    typeRec([{title:"Disc temperature T",unit:"°C",min:0,max:60,_true:st.dispT,
+      hint:T("اقرأ ترمومتر القرص واكتب حرارته بنفسك؛ تتسجل كما كتبتها، والزمن يُلتقط من ساعة الإيقاف لحظة التسجيل.","Read the disc thermometer and type its temperature yourself; recorded as typed, with the time captured from the stopwatch at the moment of recording.")}],
+    function(vals){
+    sm.readings.push({t:tRec,T:vals[0]});
+    hint.textContent=T("سجّلت قراءة حرارة القرص كما كتبتها "+cnd3Fmt2(vals[0])+" °C عند زمن "+cnd3WatchText(tRec)+" من الجولة، وهي قراءة رقم "+sm.readings.length+". واصل القراءات المتباعدة حتى ستين ثانية تجربة على الأقل ثم أنهِ الجولة.",
+      "You recorded the disc temperature reading as typed, "+cnd3Fmt2(vals[0])+" °C at run time "+cnd3WatchText(tRec)+", reading number "+sm.readings.length+". Continue spaced readings to at least sixty experiment seconds, then finish the run.");
     paintAll();
+    });
   };
   paintAll();
   if(smp().running)loop();
@@ -465,7 +489,7 @@ function paintCnd3Data(session){
       xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد أربع جولات محسوبة عند أربع مسافات مختلفة على الأقل، كل جولة أربع قراءات حرارة على الأقل بمدى ستين ثانية تجربة وحامل ثابت: جولاتك المحسوبة الآن ","The extraction opens after at least four counted runs at four different distances, each run at least four temperature readings spanning sixty experiment seconds with a fixed stand: your counted runs now are ")}${AR(g.counted)}${T(" عند "," at ")}${AR(g.distinct)}${T(" مسافات مختلفة. حرّك الحامل على المسطرة وكرر الجولة عند مسافات جديدة."," different distances. Move the stand along the ruler and repeat the run at new distances.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد ست جولات محسوبة عند ست مسافات مختلفة على الأقل، كل جولة أربع قراءات حرارة على الأقل بمدى ستين ثانية تجربة وحامل ثابت: جولاتك المحسوبة الآن ","The extraction opens after at least six counted runs at six different distances, each run at least four temperature readings spanning sixty experiment seconds with a fixed stand: your counted runs now are ")}${AR(g.counted)}${T(" عند "," at ")}${AR(g.distinct)}${T(" مسافات مختلفة. حرّك الحامل على المسطرة وكرر الجولة عند مسافات جديدة."," different distances. Move the stand along the ruler and repeat the run at new distances.")}</p>`;
     pD.innerHTML=out;
     return;
   }
@@ -473,7 +497,7 @@ function paintCnd3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow"><span>${T("المسافة ","Distance ")}${cnd3Fmt1(p.d)} cm${T(": مقلوب مربعها "," : its inverse square ")}${p.x.toFixed(0)} 1/m²${T(" والقدرة الممتصة من ميل جولتها "," and the absorbed power from its run slope ")}${cnd3Fmt2(p.Pd)} W</span><b dir="ltr">Pd = ${cnd3Fmt2(p.Pd)} W</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("ميل خط القدرة الممتصة ضد مقلوب مربع المسافة عبر الأصل","The slope of the absorbed power against inverse square distance line through the origin")}</span><b dir="ltr">slope = ${ex.slope.toExponential(3)} W·m²</b></div>
@@ -499,8 +523,8 @@ function paintCnd3Data(session){
       graph:{pts:ex.pts.map(p=>[+p.x.toFixed(0),+p.y.toFixed(2)])},
       result:{sym:"P",value:+ex.Prad.toFixed(1),unit:"W",accepted:smp.P,errPct:ex.err}};}catch(e){}
     const explain=T(
-      "قست القدرة الإشعاعية للشمعة "+AR(b.ix+1)+": حرّكت حامل قرص الامتصاص على المسطرة إلى أربع مسافات مختلفة على الأقل، وأشعلت الشمعة وسجّلت قراءات حرارة القرص في كل جولة فجاء ميل كل منحنى حرارة يعطي القدرة الممتصة عند مسافته. رسمت القدرة الممتصة ضد مقلوب مربع المسافة فجاء الميل "+ex.slope.toExponential(3)+" W·m²، وعوّضت بمساحة وجه القرص فخرجت القدرة الإشعاعية "+cnd3Fmt1(ex.Prad)+" W بخطأ "+ex.err.toFixed(2)+" بالمئة عن قدرة الشمعة الحقيقية. الدرس: إشعاع اللهب ينتشر على سطح كرة تكبر مع مربع المسافة، فتضعف الشدة بمقلوب مربعها.",
-      "You measured the radiant power of candle "+(b.ix+1)+": you moved the absorber stand along the ruler to at least four different distances, lit the candle, and recorded disc temperature readings in each run so the slope of each temperature curve gave the absorbed power at its distance. You plotted the absorbed power against the inverse square of the distance and the slope came out "+ex.slope.toExponential(3)+" W m2, and substituting with the disc face area gave the radiant power "+cnd3Fmt1(ex.Prad)+" W, an error of "+ex.err.toFixed(2)+" percent against the true power of the candle. The lesson: the flame radiation spreads over the surface of a sphere that grows with the square of the distance, so the intensity weakens with its inverse square.");
+      "قست القدرة الإشعاعية للشمعة "+AR(b.ix+1)+": حرّكت حامل قرص الامتصاص على المسطرة إلى ست مسافات مختلفة على الأقل، وأشعلت الشمعة وسجّلت قراءات حرارة القرص في كل جولة فجاء ميل كل منحنى حرارة يعطي القدرة الممتصة عند مسافته. رسمت القدرة الممتصة ضد مقلوب مربع المسافة فجاء الميل "+ex.slope.toExponential(3)+" W·m²، وعوّضت بمساحة وجه القرص فخرجت القدرة الإشعاعية "+cnd3Fmt1(ex.Prad)+" W بخطأ "+ex.err.toFixed(2)+" بالمئة عن قدرة الشمعة الحقيقية. الدرس: إشعاع اللهب ينتشر على سطح كرة تكبر مع مربع المسافة، فتضعف الشدة بمقلوب مربعها.",
+      "You measured the radiant power of candle "+(b.ix+1)+": you moved the absorber stand along the ruler to at least six different distances, lit the candle, and recorded disc temperature readings in each run so the slope of each temperature curve gave the absorbed power at its distance. You plotted the absorbed power against the inverse square of the distance and the slope came out "+ex.slope.toExponential(3)+" W m2, and substituting with the disc face area gave the radiant power "+cnd3Fmt1(ex.Prad)+" W, an error of "+ex.err.toFixed(2)+" percent against the true power of the candle. The lesson: the flame radiation spreads over the surface of a sphere that grows with the square of the distance, so the intensity weakens with its inverse square.");
     completeExp(session.exp,score,explain);
     if(session._cnd3Paint)session._cnd3Paint();
   };

@@ -61,6 +61,26 @@
    paintCool2Data or any cl2 function outside this module
    across index.html and labs/*.js).
    ===================================================================== */
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------------- Experiment 2: Newton's law of cooling ---------------- */
 const CL2={
   TS:8, /* experiment seconds per real second (def.model.timeScale) */
@@ -274,7 +294,7 @@ function buildCool2Bench(session){
     const rd=q("#cl2Read");
     if(rd){
       if(!b.immersed)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الترمومتر في حامله خارج السائل: عموده يقرأ حرارة الوسط على مقياسه المرسوم وعلى شريطه المكبر، والتسجيل مرفوض ما دام خارجًا. المس الترمومتر نفسه لإنزاله في السائل عبر الغطاء.","The thermometer stands out of the liquid in its stand: its column reads the ambient temperature on its drawn scale and on its magnified strip, and recording is refused while it is out. Tap the thermometer itself to lower it into the liquid through the lid.")}</p>`;
-      else rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الترمومتر مغمور: اقرأ قمة عموده الأحمر على مقياسه المرسوم، ودقّق في الشريط المكبر بجانبه (تدريجه درجة واحدة)، ثم اضغط «تسجيل الصف» فيُختم زمن الساعة الواقف وقراءتك الواقفة نفسيهما.","The thermometer is immersed: read the top of its red column on its drawn scale, checking on the magnified strip beside it (its graduations are one degree), then press Record row and the standing watch time and your standing reading themselves will be stamped.")}</p>`;
+      else rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الترمومتر مغمور: اقرأ قمة عموده الأحمر على مقياسه المرسوم، ودقّق في الشريط المكبر بجانبه (تدريجه درجة واحدة)، ثم اضغط «تسجيل الصف» فتكتب قراءتك بنفسك على لوحة مفاتيح أوربيتا وتتسجل كما كتبتها.","The thermometer is immersed: read the top of its red column on its drawn scale, checking on the magnified strip beside it (its graduations are one degree), then press Record row and type your reading yourself on the Orbita keypad, recorded exactly as typed.")}</p>`;
     }
     const tb=q("#cl2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+rows.length+")";
   };
@@ -372,12 +392,17 @@ function buildCool2Bench(session){
     if(!(t>0.05)){hint.textContent=T("ابدأ التشغيل أولًا من زر ساعة الإيقاف المرسوم واترك السائل يبرد قليلًا، ثم سجّل الصف.","Start the run first from the drawn stopwatch button and let the liquid cool a little, then record the row.");return;}
     const rows=cl2Rows(b);
     if(rows.length&&t<=rows[rows.length-1].t+0.05){hint.textContent=T("زمن هذا الصف يجب أن يكون بعد زمن الصف السابق: اترك التبريد يتقدم ثم سجّل.","This row's time must be later than the previous row's time: let the cooling advance, then record.");return;}
-    const Tv=Math.round(cl2DispT(b));
-    if(Tv<=b.Tamb+0.5){hint.textContent=T("حرارة السائل وصلت إلى حرارة الوسط: لا صفوف جديدة ممكنة في هذا التشغيل.","The liquid has reached the ambient temperature: no new rows are possible in this run.");return;}
-    if(Tv>b.T0+0.5){hint.textContent=T("قراءة الترمومتر أعلى من الحرارة الابتدائية المعلنة: راجع موضع الترمومتر.","The thermometer reading is above the stated initial temperature: check the thermometer position.");return;}
+    const TvTrue=Math.round(cl2DispT(b));
+    if(TvTrue<=b.Tamb+0.5){hint.textContent=T("حرارة السائل وصلت إلى حرارة الوسط: لا صفوف جديدة ممكنة في هذا التشغيل.","The liquid has reached the ambient temperature: no new rows are possible in this run.");return;}
+    typeRec([{title:"Temperature T",unit:"°C",min:0,max:110,_true:TvTrue,
+      hint:T("اقرأ قمة عمود الترمومتر على الشريط المكبر واكتب الحرارة بنفسك؛ تتسجل كما كتبتها، وزمن ساعة الإيقاف يُلتقط من الساعة.","Read the top of the thermometer column on the magnified strip and type the temperature yourself; it is recorded as typed, and the stopwatch time is captured from the watch.")}],
+    function(vals){
+    const Tv=vals[0];
+    if(Tv<=b.Tamb){hint.textContent=T("قراءة مستحيلة لهذا السائل: كتبت حرارة عند حرارة الوسط أو دونها والسائل ما زال أسخن منها، فلا لوغاريتم لفرق صفر أو سالب. اقرأ الترمومتر واكتب قيمته الحقيقية.","Impossible reading for this liquid: you typed a temperature at or below ambient while the liquid is still hotter, and the logarithm of a zero or negative excess does not exist. Read the thermometer and type its true value.");return;}
     rows.push({t:t,T:Tv,lnV:Math.log(Tv-b.Tamb)});
     paint();
-    hint.textContent=T("سُجّل الصف في جدول وعاء «","Row recorded in the table of the vessel «")+(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar)+T("»: الزمن ","»: time ")+t.toFixed(1)+" s"+T(" والحرارة "," and temperature ")+Tv+" °C"+T(" كما وقفا على الساعة والترمومتر لحظة التسجيل. اترك السائل يبرد أكثر ثم سجّل صفًا آخر."," exactly as they stood on the watch and the thermometer at the moment of recording. Let the liquid cool further, then record another row.");
+    hint.textContent=T("سُجّل الصف في جدول وعاء «","Row recorded in the table of the vessel «")+(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar)+T("»: الزمن ","»: time ")+t.toFixed(1)+" s"+T(" والحرارة "," and temperature ")+Tv+" °C"+T(" كما وقفا على الساعة والترمومتر لحظة التسجيل. اترك السائل يبرد أكثر ثم سجّل صفًا آخر."," as you typed it from the thermometer. Let the liquid cool further, then record another row.");
+    });
   };
   paint();
   /* One time base: this loop advances the bench clock, and the
@@ -428,7 +453,7 @@ function paintCool2Data(session){
   }
   const kAcc=LAB_COOL_VESSELS[b.vessel].k;
   const pctErr=Math.abs(ex.k-kAcc)/kAcc*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const score=orbGradeB(pctErr);
   out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the temperature excess against experiment time with the best fit line"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:750,yMin:2.4,yMax:4.3,fit:{slope:ex.slope,inter:ex.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   out+=`<p class="lab-eq" dir="ltr">ln(T − Ta) = ${ex.inter.toFixed(3)} − ${ex.k.toFixed(4)} · t</p>`;
   const tSpan=rows[rows.length-1].t-rows[0].t,dLn=ex.slope*tSpan;
@@ -477,7 +502,7 @@ function cl2ExtractBench(b){
   if(!ex.ok)return base;
   const kAcc=LAB_COOL_VESSELS[b.vessel].k;
   const pctErr=Math.abs(ex.k-kAcc)/kAcc*100;
-  const score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  const score=orbGradeB(pctErr);
   return {ok:true,vessel:b.vessel,n:rows.length,gate:gate,
     slope:ex.slope,inter:ex.inter,k:ex.k,kAcc:kAcc,pctErr:pctErr,score:score};
 }

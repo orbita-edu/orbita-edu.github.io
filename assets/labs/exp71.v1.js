@@ -37,6 +37,26 @@
    the dock, the menu and the drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 71 constants and the radiation physics ---------- */
 const LAB_SB3={
   SIG:5.67e-8,       /* accepted Stefan-Boltzmann constant, W/m2/K4 */
@@ -250,8 +270,7 @@ function buildSb3Bench(session){
       :!sm.base?T("تسجيل قراءة الأساس (السخّان مطفأ)","Record the baseline (heater off)")
       :T("تسجيل صف الدرجة "+b.setting,"Record the setting "+b.setting+" row");
     const ro=q("#sb3Readout");
-    if(ro)ro.textContent="T = "+Math.round(b.dispT)+" °C · V = "+sb3Fmt1(st.V)
-      +" mV · T0 = "+sb3Fmt1(sm.T0)+" °C · d = "+(sm.d*100).toFixed(1)+" cm";
+    if(ro)ro.textContent="d = "+(sm.d*100).toFixed(1)+" cm · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#sb3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -285,7 +304,7 @@ function buildSb3Bench(session){
           step71=T("الخطوة: ","Step: ")+id71+T(": سجّلت الأساس والسخّان مطفأ، والدرجة التالية المقترحة "+st.nextSetting+".",": you recorded the baseline and the heater is off, and the next setting suggested is "+st.nextSetting+".");
           nxt71=T("شغّل السخّان وأدر قرص الدرجة بيدك إلى "+st.nextSetting+" أو اخترها من القائمة الجانبية، وانتظر الاستقرار وسجّل.","Switch the heater on and turn the setting knob by hand to "+st.nextSetting+" or choose it in the side menu, wait for settling, and record.");
         }else{
-          step71=T("الخطوة: ","Step: ")+id71+T(": القرص مستقر عند "+Math.round(b.dispT)+" °C على الدرجة "+b.setting+" وخرج العمود "+sb3Fmt1(st.V)+" mV.",": the disc has settled at "+Math.round(b.dispT)+" °C on setting "+b.setting+" and the thermopile output is "+sb3Fmt1(st.V)+" mV.");
+          step71=T("الخطوة: ","Step: ")+id71+T(": القرص مستقر على الدرجة "+b.setting+": اقرأ البيرومتر والمللي فولتميتر واكتب قراءتيهما عند التسجيل.",": the disc has settled on setting "+b.setting+": read the pyrometer and millivoltmeter and type both readings on Record.");
           nxt71=T("اقرأ البيرومتر والمللي فولتميتر وسجّل الصف، ثم انتقل إلى الدرجة التالية المقترحة "+st.nextSetting+".","Read the pyrometer and millivoltmeter and record the row, then move to the next suggested setting "+st.nextSetting+".");
         }
         stx.textContent=step71+"\n"+rec71+"\n"+T("اللي جاي: ","Next: ")+nxt71;
@@ -339,7 +358,7 @@ function buildSb3Bench(session){
     b.shutter=!b.shutter;paintAll();
     const sm=smp(),st=sb3State(b,sm);
     hint.textContent=b.shutter
-      ?T("فتحت الغالق بيدك: إشعاع القرص يصل إلى العمود من جديد فصعدت القراءة إلى "+sb3Fmt1(st.V)+" mV.","You opened the shutter by hand: the disc radiation reaches the thermopile again and the reading rose to "+sb3Fmt1(st.V)+" mV.")
+      ?T("فتحت الغالق بيدك: إشعاع القرص يصل إلى العمود من جديد فصعدت القراءة إلى على الميلي فولتميتر.","You opened the shutter by hand: the disc radiation reaches the thermopile again and the reading rose on the millivoltmeter.")
       :T("أغلقت الغالق بيدك: انقطع إشعاع القرص عن العمود فهبطت القراءة إلى الأساس وحده رغم أن القرص ما زال ساخنًا، ولا تسجيل والغالق مغلق.","You closed the shutter by hand: the disc radiation is cut off from the thermopile and the reading fell to the baseline alone although the disc is still hot, and there is no recording with the shutter closed.");
   };
   session._orbMenuControls=()=>{
@@ -436,10 +455,18 @@ function buildSb3Bench(session){
           "Recording is refused now: the shutter is closed, and the baseline is what the open thermopile sees of the room with the heater off. Open the shutter by dragging its plate up, then record the baseline.");
         return;
       }
-      sm.base={Tc:sm.T0,V:st.V};
-      hint.textContent=T("سجّلت قراءة الأساس: حرارة الغرفة "+sb3Fmt1(sm.T0)+" °C وقراءة العمود "+sb3Fmt1(st.V)+" mV والسخّان مطفأ، وستُطرح من كل صف تسخين. شغّل السخّان واختر درجة وسجّل صفوفك.",
-        "You recorded the baseline: room temperature "+sb3Fmt1(sm.T0)+" °C and a thermopile reading of "+sb3Fmt1(st.V)+" mV with the heater off, and it will be subtracted from every heating row. Switch the heater on, choose a setting, and record your rows.");
-      paintAll();return;
+      typeRec([
+        {title:"Room temperature T0",unit:"°C",min:0,max:60,_true:sm.T0,
+         hint:T("اقرأ البيرومتر على القرص البارد واكتب حرارة الغرفة بنفسك.","Read the pyrometer on the cold disc and type the room temperature yourself.")},
+        {title:"Baseline thermopile V",unit:"mV",min:0,max:100,_true:st.V,
+         hint:T("اقرأ المللي فولتميتر واكتب قراءة الأساس بنفسك؛ تتسجل كما كتبتها.","Read the millivoltmeter and type the baseline reading yourself; recorded as typed.")}],
+      function(vals){
+      sm.base={Tc:vals[0],V:vals[1]};
+      hint.textContent=T("سجّلت قراءة الأساس كما كتبتها: حرارة الغرفة "+sb3Fmt1(vals[0])+" °C وقراءة العمود "+sb3Fmt1(vals[1])+" mV والسخّان مطفأ، وستُطرح من كل صف تسخين. شغّل السخّان واختر درجة وسجّل صفوفك.",
+        "You recorded the baseline as typed: room temperature "+sb3Fmt1(vals[0])+" °C and a thermopile reading of "+sb3Fmt1(vals[1])+" mV with the heater off, and it will be subtracted from every heating row. Switch the heater on, choose a setting, and record your rows.");
+      paintAll();
+      });
+      return;
     }
     if(!b.shutter){
       hint.textContent=T("التسجيل مرفوض الآن: الغالق مغلق فالعمود يقرأ الأساس وحده مهما سخن القرص، وأي صف الآن بلا إشارة قرص ويُفسد خطك. افتح الغالق بسحب لوحه لأعلى أو من القائمة الجانبية ثم اقرأ وسجّل.",
@@ -457,7 +484,14 @@ function buildSb3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_SB3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذه المسافة: أكمل من الرسم والاستخراج أو احذف صفًا من جدولها.","You reached the maximum number of rows for this distance: continue from the graph and extraction, or delete a row from its table.");return;}
-    const Tc=Math.round(b.dispT),V=st.V;
+    const TcTrue=Math.round(b.dispT),Vtrue=st.V;
+    typeRec([
+      {title:"Disc temperature T",unit:"°C",min:0,max:400,_true:TcTrue,
+       hint:T("اقرأ البيرومتر واكتب حرارة القرص بنفسك.","Read the pyrometer and type the disc temperature yourself.")},
+      {title:"Thermopile reading V",unit:"mV",min:0,max:100,_true:Vtrue,
+       hint:T("اقرأ المللي فولتميتر واكتب قراءته بنفسك؛ تتسجل كما كتبتها.","Read the millivoltmeter and type its reading yourself; recorded as typed.")}],
+    function(vals){
+    const Tc=vals[0],V=vals[1];
     const cause=sm.rows.some(r=>r.counted&&r.set===b.setting)?"repeat":null;
     const rowN=sm.rows.length+1;
     sm.rows.push({set:b.setting,Tc:Tc,V:V,counted:!cause,cause:cause});
@@ -466,6 +500,7 @@ function buildSb3Bench(session){
     else hint.textContent=T("سجّلت الصف "+rowN+" لهذه المسافة: الدرجة "+b.setting+" وحرارة القرص "+Tc+" °C وقراءة العمود "+sb3Fmt1(V)+" mV فإشارتها الصافية "+sb3Fmt1(V-sm.base.V)+" mV بعد طرح أساسك، وهو محسوب في الاستخراج. الدرجة التالية المقترحة "+sb3NextSetting(sm)+".",
       "You recorded row "+rowN+" for this distance: setting "+b.setting+", disc temperature "+Tc+" °C and thermopile reading "+sb3Fmt1(V)+" mV, so its net signal is "+sb3Fmt1(V-sm.base.V)+" mV after subtracting your baseline, and it counts in the extraction. The next setting suggested is "+sb3NextSetting(sm)+".");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -511,7 +546,7 @@ function paintSb3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": درجة "," : setting ")}${p.set}${T(" وحرارة "," and temperature ")}${p.Tc} °C${T(" وإشارة صافية "," and net signal ")}${sb3Fmt1(p.net)} mV</span><b dir="ltr">dx·net = ${sb3Fmt2(p.dx*p.net)}, dx² = ${sb3Fmt2(p.dx*p.dx)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, Σdx² = ${sb3Fmt2(ex.sumXX)}, Σ(dx·net) = ${sb3Fmt2(ex.sumXY)}</b></div>

@@ -59,6 +59,26 @@
    and the drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 49 constants and the Earth-field physics ---------- */
 const LAB_EF3={
   BSET:[40,42,44],DIPSET:[41,42,43,44,45],SCALE:2,
@@ -238,7 +258,7 @@ function buildEf3Bench(session){
     if(now-lastPaint>50){lastPaint=now;paintScene();
       const ro=q("#ef3Readout");
       if(ro&&b.stage==="time")ro.textContent="N = "+LAB_EF3.COUNTS[b.nIx]
-        +" · t = "+ef3Fmt1(b.watchT||0)+" s";}
+        +" · "+T("اقرأ ساعة الإيقاف واكتب عند التسجيل","Read the stopwatch · type on Record");}
     rafId=requestAnimationFrame(tickClock);
   };
   rafId=requestAnimationFrame(tickClock);
@@ -255,8 +275,8 @@ function buildEf3Bench(session){
       :T("تسجيل زمن "+st.N+" ذبذبة","Record the time of "+st.N+" oscillations");
     const ro=q("#ef3Readout");
     if(ro)ro.textContent=b.stage==="dip"
-      ?"φ = "+st.phi+"° · δ′ = "+ef3Fmt1(st.dipDisp)+"°"
-      :"N = "+st.N+" · t = "+ef3Fmt1(b.watchT||0)+" s";
+      ?"φ = "+st.phi+"° · "+T("اقرأ المنقلة واكتب عند التسجيل","Read the protractor · type on Record")
+      :"N = "+st.N+" · "+T("اقرأ ساعة الإيقاف واكتب عند التسجيل","Read the stopwatch · type on Record");
     const stx=q("#ef3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -273,7 +293,7 @@ function buildEf3Bench(session){
           +T(" · مغناطيسات مكتملة "," · completed magnets ")+done+"/3.";
         let step49,nxt49;
         if(b.stage==="dip"){
-          step49=T("الخطوة: ","Step: ")+id49+T(": مرحلة الميل، القاعدة عند سمت "+st.phi+"° من خط الزوال والإبرة مستقرة عند ميل ظاهري "+ef3Fmt1(st.dipDisp)+"°.",": the dip stage, the base at azimuth "+st.phi+"° from the meridian and the needle at rest at an apparent dip of "+ef3Fmt1(st.dipDisp)+"°.");
+          step49=T("الخطوة: ","Step: ")+id49+T(": مرحلة الميل، القاعدة عند سمت "+st.phi+"° من خط الزوال والإبرة مستقرة عند ميل ظاهري على التدريج.",": the dip stage, the base at azimuth "+st.phi+"° from the meridian and the needle at rest at an apparent dip on the scale.");
           nxt49=ex.dipOk
             ?T("رسم الميل اكتمل. انتقل إلى مرحلة التوقيت بلمس المغناطيس المعلّق أو من القائمة الجانبية.","The dip graph is complete. Move to the timing stage by tapping the suspended magnet or from the side menu.")
             :T("اقرأ طرف الإبرة على التدريج وسجّل الصف، ثم أدر القاعدة إلى السمت التالي المقترح "+st.nextPhi+"°.","Read the needle tip on the scale and record the row, then rotate the base to the next suggested azimuth "+st.nextPhi+"°.");
@@ -316,7 +336,7 @@ function buildEf3Bench(session){
     if(nv===b.azIx){paintAll();return;}
     b.azIx=nv;b.dipSettleT=Date.now();paintAll();
     const st=ef3State(b,smp());
-    hint.textContent=T("أدرت قاعدة دائرة الميل بيدك إلى سمت "+st.phi+"° من خط الزوال: استقرت الإبرة عند ميل ظاهري "+ef3Fmt1(st.dipDisp)+"°. اقرأ طرفها على التدريج وسجّل الصف.",
+    hint.textContent=T("أدرت قاعدة دائرة الميل بيدك إلى سمت "+st.phi+"° من خط الزوال: استقرت الإبرة عند ميل ظاهري على التدريج. اقرأ طرفها على التدريج وسجّل الصف.",
       "You rotated the dip-circle base by hand to azimuth "+st.phi+"° from the meridian: the needle settled at an apparent dip of "+ef3Fmt1(st.dipDisp)+"°. Read its tip on the scale and record the row.");
   };
   const setNIx=v=>{
@@ -406,7 +426,7 @@ function buildEf3Bench(session){
     if(!drag||e.pointerId!==drag.id)return;
     drag=null;paintAll();
     const st=ef3State(b,smp());
-    hint.textContent=T("أدرت قاعدة دائرة الميل بيدك إلى سمت "+st.phi+"° من خط الزوال: استقرت الإبرة عند ميل ظاهري "+ef3Fmt1(st.dipDisp)+"°. اقرأ طرفها على التدريج وسجّل الصف.",
+    hint.textContent=T("أدرت قاعدة دائرة الميل بيدك إلى سمت "+st.phi+"° من خط الزوال: استقرت الإبرة عند ميل ظاهري على التدريج. اقرأ طرفها على التدريج وسجّل الصف.",
       "You rotated the dip-circle base by hand to azimuth "+st.phi+"° from the meridian: the needle settled at an apparent dip of "+ef3Fmt1(st.dipDisp)+"°. Read its tip on the scale and record the row.");
   };
   svg.addEventListener("pointerup",endDrag);
@@ -431,17 +451,22 @@ function buildEf3Bench(session){
     const sm=smp(),st=ef3State(b,sm);
     if(b.stage==="dip"){
       if(b.dipRows.length>=LAB_EF3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف الميل: أكمل من الرسم والاستخراج أو احذف صفًا من الجدول.","You reached the maximum number of dip rows: continue from the graph and extraction, or delete a row from the table.");return;}
+      typeRec([{title:"Apparent dip δ′",unit:"°",min:1,max:89,_true:st.dipDisp,
+        hint:T("اقرأ طرف الإبرة على تدريج دائرة الميل واكتب الميل الظاهري بنفسك؛ يتسجل كما كتبته.","Read the needle tip on the dip circle scale and type the apparent dip yourself; recorded as typed.")}],
+      function(vals){
+      const dipv=vals[0];
       const cause=b.dipRows.some(r=>r.counted&&r.phi===st.phi)?"repeat":null;
       const rowN=b.dipRows.length+1;
-      b.dipRows.push({phi:st.phi,dip:st.dipDisp,
+      b.dipRows.push({phi:st.phi,dip:dipv,
         cos:Math.cos(st.phi*Math.PI/180),
-        cot:1/Math.tan(st.dipDisp*Math.PI/180),
+        cot:1/Math.tan(dipv*Math.PI/180),
         counted:!cause,cause:cause});
       if(cause)hint.textContent=T("سجّلت صف الميل "+rowN+"، لكنه مستبعد من الاستخراج: السمت "+st.phi+"° محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: سمتات مختلفة بينها خط الزوال وسمت بعيد، والسمت التالي المقترح "+ef3NextAz(b)+"°.",
         "You recorded dip row "+rowN+", but it is excluded from the extraction: the azimuth "+st.phi+"° is already counted in your table, and repeating it adds no new point to the line. What is required: different azimuths including the meridian and a far azimuth, the next suggested being "+ef3NextAz(b)+"°.");
-      else hint.textContent=T("سجّلت صف الميل "+rowN+": سمت "+st.phi+"° وميل ظاهري "+ef3Fmt1(st.dipDisp)+"°، وهو محسوب في الاستخراج. السمت التالي المقترح "+ef3NextAz(b)+"°.",
-        "You recorded dip row "+rowN+": azimuth "+st.phi+"° and apparent dip "+ef3Fmt1(st.dipDisp)+"°, and it counts in the extraction. The next azimuth suggested is "+ef3NextAz(b)+"°.");
+      else hint.textContent=T("سجّلت صف الميل "+rowN+": سمت "+st.phi+"° وميل ظاهري "+ef3Fmt1(dipv)+"°، وهو محسوب في الاستخراج. السمت التالي المقترح "+ef3NextAz(b)+"°.",
+        "You recorded dip row "+rowN+": azimuth "+st.phi+"° and apparent dip "+ef3Fmt1(dipv)+"°, and it counts in the extraction. The next azimuth suggested is "+ef3NextAz(b)+"°.");
       paintAll();
+      });
       return;
     }
     if(b.watchRun){
@@ -455,7 +480,11 @@ function buildEf3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_EF3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا المغناطيس: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this magnet: continue from the graph and extraction, or delete a row from its table.");return;}
-    const tRec=Math.round(b.watchT*10)/10;
+    const tTrue=Math.round(b.watchT*10)/10;
+    typeRec([{title:"Time t",unit:"s",min:0.1,max:200,_true:tTrue,
+      hint:T("اقرأ ساعة الإيقاف الواقفة واكتب الزمن بنفسك؛ يتسجل كما كتبته.","Read the stopped stopwatch and type the time yourself; recorded as typed.")}],
+    function(vals){
+    const tRec=vals[0];
     const Ttrue=ef3Period(b,sm);
     const cause=Math.abs(tRec-st.N*Ttrue)>0.45*Ttrue?"miscount"
       :sm.rows.some(r=>r.counted&&r.N===st.N)?"repeat":null;
@@ -469,6 +498,7 @@ function buildEf3Bench(session){
       "You recorded timing row "+rowN+" for this magnet: "+st.N+" oscillations in "+ef3Fmt1(tRec)+" experiment seconds, and it counts in the extraction. The next count suggested is "+ef3NextCount(sm)+".");
     b.watchT=0;
     paintAll();
+    });
   };
   paintAll();
 }
@@ -529,7 +559,7 @@ function paintEf3Data(session){
   ex.tpts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("نقطة التوقيت ","Timing point ")}${AR(pi+1)}${T(": عدد "," : count ")}${p.N}${T(" وزمن "," and time ")}${ef3Fmt1(p.t)} s</span><b dir="ltr">t/N = ${ef3Fmt2(p.t/p.N)} s</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-8*ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("ميل خط الميل من نقطة الأصل، وهو cot δ نفسه","The slope of the dip line through the origin, cot delta itself")}</span><b dir="ltr">slope = Σ(cos φ·cot δ′) / Σcos²φ = ${ex.cotSlope.toFixed(4)}</b></div>

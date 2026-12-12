@@ -32,6 +32,26 @@
    drawers.
    ===================================================================== */
 "use strict";
+/* Typed readings (keypad campaign, heat and magnetism batch):
+   Record opens the Orbita keypad; the student reads the scale,
+   thermometer, meter or display and types the value, recorded
+   exactly as typed into table, graph, extraction and the
+   score out of 100 by deviation bands. Only impossible
+   entries outside the instrument range are rejected, named
+   by the pad. _true is only the no-keypad fallback. Timer
+   marks and set stations remain instrument capture, named. */
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
+var orbGradeTextB=function(e){
+  return typeof orbGradeText==="function"?orbGradeText(e):
+    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
+    orbGradeB(e)+"/100";};
+var typeRec=function(fields,fn){
+  if(typeof orbKeypad==="function")
+    orbKeypad({fields:fields,onDone:fn});
+  else fn(fields.map(function(f){return f._true;}));};
 /* ---------- Exp 10 constants and the gas law ---------- */
 const LAB_BOY3={
   TEMP:298,          /* stated gas temperature, K */
@@ -183,7 +203,7 @@ function buildBoy3Bench(session){
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
       :T("تسجيل حجم "+b.V+" mL","Record the "+b.V+" mL volume");
     const ro=q("#boy3Readout");
-    if(ro)ro.textContent="V = "+b.V+" mL · P = "+st.P+" kPa · 1000/V = "+boy3Fmt2(1000/b.V)+" 1/L";
+    if(ro)ro.textContent="V = "+b.V+" mL · "+T("اقرأ التدريج واكتب عند التسجيل","Read the scale · type on Record");
     const stx=q("#boy3State");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -203,7 +223,7 @@ function buildBoy3Bench(session){
           step10=T("الخطوة: ","Step: ")+id10+T(": ستة أحجام محسوبة بمدى واسع والاستخراج مفتوح.",": six counted volumes over a wide span, and the extraction is open.");
           nxt10=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس حجمًا آخر لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another volume to strengthen the slope.");
         }else{
-          step10=T("الخطوة: ","Step: ")+id10+T(": المحبس مغلق والمكبس عند "+b.V+" mL ومقياس الضغط يقرأ "+st.P+" kPa والحجم التالي المقترح "+st.nextV+" mL.",": the tap is closed, the piston stands at "+b.V+" mL, the pressure gauge reads "+st.P+" kPa, and the next volume suggested is "+st.nextV+" mL.");
+          step10=T("الخطوة: ","Step: ")+id10+T(": المحبس مغلق والمكبس عند "+b.V+" mL: اقرأ مقياس الضغط واكتب قراءته عند التسجيل، والحجم التالي المقترح "+st.nextV+" mL.",": the tap is closed and the piston stands at "+b.V+" mL: read the pressure gauge and type its reading on Record; the next volume suggested is "+st.nextV+" mL.");
           nxt10=T("اسحب مقبض المكبس بيدك إلى "+st.nextV+" mL أو اختره من القائمة الجانبية، واقرأ الضغط على المقياس وسجّل.","Drag the piston handle by hand to "+st.nextV+" mL or choose it in the side menu, read the pressure on the gauge, and record.");
         }
         stx.textContent=step10+"\n"+rec10+"\n"+T("اللي جاي: ","Next: ")+nxt10;
@@ -293,9 +313,11 @@ function buildBoy3Bench(session){
       return;
     }
     if(sm.rows.length>=LAB_BOY3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه الشحنة: أكمل من الرسم والاستخراج أو احذف قياسًا من جدولها.","You reached the maximum number of rows for this charge: continue from the graph and extraction, or delete a row from its table.");return;}
-    /* Displayed equals stored equals scored: the row stamps
-       the standing gauge pressure at the standing volume. */
-    const P=boy3Pressure(b,b.ix,b.V);
+    const Ptrue=boy3Pressure(b,b.ix,b.V);
+    typeRec([{title:"Pressure P",unit:"kPa",min:0,max:150,_true:Ptrue,
+      hint:T("اقرأ إبرة مقياس الضغط على تدريجه واكتب الضغط بنفسك؛ يتسجل كما كتبته.","Read the pressure gauge needle on its scale and type the pressure yourself; recorded as typed.")}],
+    function(vals){
+    const P=vals[0];
     const cause=sm.rows.some(r=>r.counted&&r.V===b.V)?"repeat":null;
     const rowN=sm.rows.length+1;
     sm.rows.push({V:b.V,P:P,inv:+(1000/b.V).toFixed(3),PV:P*b.V,
@@ -305,6 +327,7 @@ function buildBoy3Bench(session){
     else hint.textContent=T("سجّلت القياس "+rowN+" لهذه الشحنة: الحجم "+b.V+" mL وضغطك المقروء "+P+" kPa وحاصل ضربهما "+(P*b.V)+" kPa·mL، وهو محسوب في الاستخراج. الحجم التالي المقترح "+boy3NextV(sm)+" mL.",
       "You recorded row "+rowN+" for this charge: the volume is "+b.V+" mL, your read pressure "+P+" kPa, and their product "+(P*b.V)+" kPa·mL, and it counts in the extraction. The next volume suggested is "+boy3NextV(sm)+" mL.");
     paintAll();
+    });
   };
   paintAll();
 }
@@ -347,7 +370,7 @@ function paintBoy3Data(session){
   ex.pts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow"><span>${T("النقطة ","Point ")}${AR(pi+1)}${T(": حجم "," : volume ")}${p.V} mL${T(" وضغطك المقروء "," and your read pressure ")}${boy3Fmt1(p.P)} kPa${T(" وحاصل ضربهما "," and their product ")}${Math.round(p.PV)} kPa·mL</span><b dir="ltr">(1000/V)·P = ${boy3Fmt2(p.inv*p.P)}, (1000/V)² = ${boy3Fmt2(p.inv*p.inv)}</b></div>`;
   });
-  const score=Math.max(0,Math.min(100,Math.round(100-ex.err)));
+  const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">n = ${ex.n}, Σ(1000/V)² = ${boy3Fmt2(ex.sumXX)} 1/L², Σ(1000/V · P) = ${boy3Fmt2(ex.sumXY)} kPa/L</b></div>
