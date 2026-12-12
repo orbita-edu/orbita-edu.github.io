@@ -1,0 +1,247 @@
+
+"use strict";
+(function(){
+var W2=window.__ORB_W2,L=W2.L;
+var WORLDS=[
+{n:1,scr:"scr-serway",cls:"bk-serway",book:"Physics for Scientists and Engineers",author:"Serway & Jewett",
+ t:L("أساسيات الفيزياء","Physics Fundamentals"),
+ d:L("ميكانيكا وكهرباء وضوء وفيزياء حديثة: ٨ وحدات و٣٢ درسًا وتجارب المنصة مربوطة بكل وحدة وامتحان قصير لكل وحدة.",
+     "Mechanics, electricity, light and modern physics: 8 units, 32 lessons, linked experiments and a short exam per unit."),
+ meta:[L("٨ وحدات","8 units"),L("امتحان لكل وحدة","Exam per unit")]},
+{n:2,scr:"scr-floyd",cls:"bk-floyd",book:"Electronic Devices",author:"Thomas L. Floyd",
+ t:L("الدوائر والإلكترونيات","Circuits and Electronics"),
+ d:L("منضدة بناء دوائر بمحرك فيزيائي مثل SPICE: ١٧ مكونًا وأوسيلوسكوب قناتان و١١ مختبرًا موجهًا من وحدات فلويد وGrob's.",
+     "A circuit bench with a SPICE-like physics engine: 17 components, dual-channel scope and 11 guided Floyd/Grob's labs."),
+ meta:[L("بناء وقياس حي","Build and measure live"),L("قدرة ورقمية","Power and digital")]},
+{n:3,scr:"scr-arduino",cls:"bk-arduino",book:"Programming Arduino",author:"Simon Monk",
+ t:L("أردوينو والروبوتات","Arduino and Robotics"),
+ d:L("لوحة افتراضية ومحرر كود بمفسر حقيقي وحساسات ومحركات وروبوت متتبع خط: من أول وميض إلى الروبوت.",
+     "Virtual board, real code interpreter, sensors, motors and a line-follower robot."),
+ meta:[L("كود يعمل فعليًا","Code that really runs"),L("روبوت تفاعلي","Interactive robot")]},
+{n:4,scr:"scr-hecht",cls:"bk-measure",book:"Optics",author:"Eugene Hecht",
+ t:L("البصريات","Optics"),
+ d:L("سنيل والعدسات والتداخل والحيود والاستقطاب والليزر: أكثر من ٢٠ تجربة بصريات مرتبة كفصول هخت.",
+     "Snell, lenses, interference, diffraction, polarization and lasers: 20+ optics experiments as Hecht chapters."),
+ meta:[L("٦ وحدات","6 units"),L("مختبر عدسة وشق مزدوج","Lens and double-slit lab")]},
+{n:5,scr:"scr-cengel",cls:"bk-rashid",book:"Thermodynamics",author:"Cengel & Boles",
+ t:L("الديناميكا الحرارية","Thermodynamics"),
+ d:L("القانونان الأول والثاني وكارنو والتبريد: تجارب حرارة المنصة مربوطة بفصول جنغل ومختبر غاز مثالي تفاعلي.",
+     "First and second laws, Carnot and refrigeration: heat experiments tied to Cengel chapters with an interactive gas lab."),
+ meta:[L("٦ وحدات","6 units"),L("غاز مثالي وكارنو","Ideal gas and Carnot")]}
+];
+var ROADMAP=[
+[101,L("القوة المركزية والحركة الدائرية","Centripetal force and circular motion")],
+[102,L("دوائر التيار المتردد: الممانعة والطور","AC circuits: impedance and phase")],
+[103,L("مرشح التمرير المنخفض RC وتردد القطع","RC low-pass filter and cutoff frequency")],
+[104,L("مضخم الترانزستور أحادي المرحلة","Single-stage transistor amplifier")],
+[105,L("مضخم العمليات العاكس والأرض الافتراضية","Inverting op-amp and the virtual earth")],
+[106,L("بوابات منطقية وجداول حقيقة","Logic gates and truth tables")],
+[107,L("العدادات والقلابات الرقمية","Counters and flip-flops")],
+[108,L("محرك خطوي وتحكم بالموضع","Stepper motor and position control")],
+[109,L("روبوت تجنب عوائق بالموجات فوق الصوتية","Ultrasonic obstacle-avoidance robot")],
+[110,L("معايرة حساس حرارة في حمام مائي","Calibrating a temperature sensor in a water bath")],
+[111,L("بصريات الألياف: الفتحة العددية والتوهين","Fibre optics: numerical aperture and attenuation")],
+[112,L("مطيافية الامتصاص وقانون بير-لامبرت","Absorption spectroscopy and Beer–Lambert")],
+[113,L("دورة رانكين ومحطة قوى بخارية","Rankine cycle and steam power plant")],
+[114,L("دورة تبريد بضغط البخار عمليًا","Vapour-compression refrigeration in practice")],
+[115,L("انتقال حرارة بالإشعاع: قانون فين","Radiation heat transfer: Wien's law")],
+[116,L("حركة مقذوفات بمقاومة هواء","Projectile motion with air drag")],
+[117,L("تصادمات ومركز كتلة","Collisions and centre of mass")],
+[118,L("رنين ميكانيكي واهتزاز قسري","Mechanical resonance and forced vibration")],
+[119,L("موجات واقفة في أنابيب مفتوحة ومغلقة","Standing waves in open and closed pipes")],
+[120,L("مشروع ختامي: من الكتاب إلى منتج","Capstone: from book to product")]
+];
+function buildHub(){
+ var scr=W2.makeScreen("scr-worlds");
+ scr.innerHTML='<div class="w2-wrap">'+W2.head(
+  L("العوالم الافتراضية الخمسة","The Five Virtual Worlds"),
+  L("خمسة عوالم متكاملة، كل عالم مبني على كتاب أصلي عالمي: تقرأ الوحدة، تطبق في تجارب المنصة والمختبرات الموجهة، وتمتحن نفسك — بنفس نظام الكورسات داخل قسم الكورسات.",
+    "Five integrated worlds, each built on a world-class original book: read the unit, apply in experiments and guided labs, and test yourself."),"scr-home")+
+ '<div class="w2-grid">'+WORLDS.map(function(w){
+   return '<button type="button" class="w2-card" data-world="'+w.scr+'">'+
+    '<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>'+
+    '<h3>'+L("العالم ","World ")+w.n+": "+w.t+'</h3><p><b dir="ltr">'+w.book+'</b> — '+w.author+'</p><p>'+w.d+'</p>'+
+    '<div class="meta">'+w.meta.map(function(m){return '<span class="w2-chip">'+m+'</span>';}).join("")+'</div></button>';
+ }).join("")+
+ '<button type="button" class="w2-card" data-world="scr-measure">'+
+  '<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-5"/><path d="M3 20h18"/></svg></div>'+
+  '<h3>'+L("أكاديمية أدوات القياس","Measurement Academy")+'</h3><p>'+
+  L("تناظري ورقمي وملتيميتر ومعايرة أوسيلوسكوب ومطياف وقدمة وميكرومتر — امتداد تجربة ١ إلى كل أدوات المنصة.",
+    "Analog and digital meters, multimeter, scope calibration, spectrometer, vernier and micrometer.")+'</p>'+
+  '<div class="meta"><span class="w2-chip">'+L("معايرة عملية","Hands-on calibration")+'</span></div></button></div>'+
+ '<div class="w2-sec"><h3>'+L("نظام العوالم: من الكتاب إلى الإتقان","The worlds system: from book to mastery")+'</h3>'+
+ '<p>'+L("كل عالم مقسم وحدات كتابه الأصلي، وكل وحدة دروس وقراءة مركزة وتجارب منصة مربوطة ومختبر موجه أو امتحان قصير. وأي دكتور عنده كتابه الخاص يستطيع أن يبني عليه عالمًا بنفس النظام: وحدات ودروس وتجارب وامتحانات بهوية أوربيتا.",
+   "Each world is divided into its book's units; every unit has lessons, focused reading, linked experiments and a guided lab or short exam. Any lecturer with their own book can build a world on it in the same system.")+'</p>'+
+ '<div class="flowsteps"><span>'+L("اقرأ الوحدة","Read")+'</span><span class="flowarrow">←</span><span>'+L("طبّق في التجربة","Apply")+'</span><span class="flowarrow">←</span>'+
+ '<span>'+L("قِس بنفسك","Measure")+'</span><span class="flowarrow">←</span><span>'+L("امتحن وانتقل","Test and advance")+'</span></div></div>'+
+ '<div class="w2-sec"><h3>'+L("خارطة الطريق إلى ١٢٠ تجربة","Roadmap to 120 experiments")+'</h3>'+
+ '<p>'+L("تجارب المنصة المائة الحالية مربوطة بوحدات الكتب الخمسة، وهذه العشرون التالية تكملها إلى ١٢٠ تجربة موزعة على العوالم بحسب التخصص.",
+   "The current 100 experiments are tied to the five books' units; these next twenty complete them to 120, distributed by specialty.")+'</p>'+
+ '<div class="w2-road">'+ROADMAP.map(function(r){
+   return '<div><b>'+L("تجربة ","Experiment ")+r[0]+'</b><br>'+r[1]+'</div>';}).join("")+'</div></div></div>';
+ W2.wireBack(scr);
+ scr.querySelectorAll("[data-world]").forEach(function(b){
+   b.onclick=function(){if(typeof showScreen==="function")showScreen(b.dataset.world);};});
+}
+/* ----- book courses inside Courses section, under current courses ----- */
+function injectBookCourses(){
+ var wrap=document.querySelector("#scr-courses .wrap");
+ if(!wrap||document.getElementById("bookCourses"))return;
+ var sec=document.createElement("div");
+ sec.id="bookCourses";
+ sec.innerHTML='<h2 style="margin:26px 0 6px;color:var(--teal-d)">'+
+  L("كورسات الكتب: العوالم الخمسة","Book courses: the five worlds")+'</h2>'+
+  '<p class="small" style="line-height:1.9;margin:0 0 16px">'+
+  L("كورسات مبنية على كتب أصلية عالمية، مقسمة وحدات ودروسًا وتجارب وامتحانات. افتح أي كتاب وابدأ من وحدته الأولى.",
+    "Courses built on world-class original books, divided into units, lessons, experiments and exams. Open any book and start from its first unit.")+'</p>'+
+  WORLDS.map(function(w){
+    return '<button type="button" class="bookcourse" data-world="'+w.scr+'">'+
+     W2.bookCover(w.cls,"Orbita Book "+w.n,w.book,"",w.author)+
+     '<span><h3>'+L("العالم ","World ")+w.n+": "+w.t+'</h3><p>'+w.d+'</p>'+
+     '<span class="w2-chip" style="margin-top:10px;display:inline-block">'+
+     L("افتح الكورس","Open course")+'</span></span></button>';
+  }).join("");
+ wrap.appendChild(sec);
+ sec.querySelectorAll("[data-world]").forEach(function(b){
+   b.onclick=function(){if(typeof showScreen==="function")showScreen(b.dataset.world);};});
+}
+/* ----- Orbi: suggested questions on every page ----- */
+var ORBI_Q={
+ "scr-login":[L("إيه هي أوربيتا؟","What is Orbita?"),L("إمتى الإطلاق الرسمي؟","When is the official launch?"),
+   L("إيه العوالم الخمسة؟","What are the five worlds?")],
+ "scr-home":[L("أبدأ منين النهاردة؟","Where do I start today?"),L("إيه العوالم الخمسة؟","What are the five worlds?"),
+   L("ازاي أكسب XP وجواهر؟","How do I earn XP and gems?")],
+ "scr-exps":[L("رشح لي تجربة في البصريات","Recommend an optics experiment"),
+   L("إيه أصعب تجربة في المنصة؟","What is the hardest experiment?"),
+   L("ازاي أستخرج النتيجة من الرسم؟","How do I extract results from the graph?")],
+ "scr-courses":[L("إيه كورسات الكتب الخمسة؟","What are the five book courses?"),
+   L("أبدأ بكتاب سير واي ولا فلويد؟","Start with Serway or Floyd?"),
+   L("ازاي آخد شهادة كورس؟","How do I get a course certificate?")],
+ "scr-worlds":[L("اشرح لي نظام العوالم الخمسة","Explain the five-worlds system"),
+   L("أي عالم يناسب تخصصي؟","Which world fits my specialty?"),
+   L("إيه خارطة الطريق لـ١٢٠ تجربة؟","What is the 120-experiment roadmap?")],
+ "scr-serway":[L("لخص وحدة قوانين نيوتن","Summarize the Newton unit"),
+   L("ازاي أقيس g بالبندول؟","How do I measure g with a pendulum?"),
+   L("إيه الفرق بين الزخم والطاقة الحركية؟","Momentum vs kinetic energy?")],
+ "scr-floyd":[L("ازاي أوصل سلك بين مكونين؟","How do I wire two components?"),
+   L("ليه الليد محتاج مقاومة حماية؟","Why does an LED need a protection resistor?"),
+   L("ازاي أقرأ الأوسيلوسكوب؟","How do I read the oscilloscope?")],
+ "scr-arduino":[L("اشرح setup وloop","Explain setup and loop"),
+   L("إيه الفرق بين digitalWrite وanalogWrite؟","digitalWrite vs analogWrite?"),
+   L("ازاي الروبوت بيتبع الخط؟","How does the robot follow the line?")],
+ "scr-hecht":[L("اشرح قانون سنيل بمثال","Explain Snell's law with an example"),
+   L("إيه الفرق بين التداخل والحيود؟","Interference vs diffraction?"),
+   L("ازاي أعاير المطياف؟","How do I calibrate the spectrometer?")],
+ "scr-cengel":[L("اشرح كفاءة كارنو","Explain Carnot efficiency"),
+   L("إيه الفرق بين الحرارة ودرجة الحرارة؟","Heat vs temperature?"),
+   L("ازاي الثلاجة بتنقل الحرارة للساخن؟","How does a fridge move heat to hot?")],
+ "scr-measure":[L("تناظري ولا رقمي: أيهما أدق؟","Analog or digital: which is more accurate?"),
+   L("ازاي أعاير مجس الأوسيلوسكوب؟","How do I compensate a scope probe?"),
+   L("إيه تحميل الفولتميتر؟","What is voltmeter loading?")],
+ "scr-settings":[L("ازاي أغير اللغة والمظهر؟","How do I change language and theme?"),
+   L("فين ألاقي شهاداتي؟","Where are my certificates?"),
+   L("ازاي أعدل بيانات حسابي؟","How do I edit my account?")],
+ "scr-store":[L("إيه اللي أقدر أشتريه بالجواهر؟","What can I buy with gems?"),
+   L("ازاي أكسب جواهر أكتر؟","How do I earn more gems?"),
+   L("إيه باقة العوالم المدفوعة؟","What is the paid worlds bundle?")],
+ "scr-rank":[L("ازاي أطلع في الترتيب؟","How do I climb the leaderboard?"),
+   L("إيه نظام النقاط؟","How does scoring work?")],
+ "scr-info":[L("إيه هي أوربيتا؟","What is Orbita?"),L("مين عمل المنصة؟","Who made the platform?"),
+   L("إيه العوالم الخمسة؟","What are the five worlds?")],
+ "scr-teacher":[L("ازاي أنشئ كورس لطلابي؟","How do I create a course for my students?"),
+   L("ازاي أبني عالم على كتابي؟","How do I build a world on my book?")]
+};
+function currentScr(){
+ var on=document.querySelector(".screen.on");
+ return on?on.id:"scr-home";
+}
+function injectOrbiSuggest(){
+ [["orbiInput","orbiSend"],["orbiInputP","orbiSendP"]].forEach(function(pair){
+   var input=document.getElementById(pair[0]);
+   if(!input||input.dataset.suggestWired)return;
+   var row=input.closest(".orbi-inputrow");
+   if(!row)return;
+   input.dataset.suggestWired="1";
+   var bar=document.createElement("div");
+   bar.className="orbi-suggest";
+   row.parentNode.insertBefore(bar,row);
+   var lastScr="";
+   function refresh(){
+     var scr=currentScr();
+     if(scr===lastScr&&bar.children.length)return;
+     lastScr=scr;
+     var qs=ORBI_Q[scr]||ORBI_Q["scr-home"];
+     bar.innerHTML="";
+     qs.forEach(function(q){
+       var b=document.createElement("button");
+       b.type="button";b.textContent=q;
+       b.onclick=function(){
+         input.value=q;
+         var send=document.getElementById(pair[1]);
+         if(send)send.click();
+       };
+       bar.appendChild(b);
+     });
+   }
+   refresh();
+   setInterval(refresh,1200);
+ });
+}
+/* ----- launch gate: entry suspended for new people until launch ----- */
+function launchGate(){
+ var card=document.querySelector("#scr-login .card");
+ if(!card||document.getElementById("launchNote"))return;
+ var note=document.createElement("div");
+ note.className="launch-note";note.id="launchNote";
+ note.innerHTML="<b>"+L("الدخول معلّق مؤقتًا حتى الإطلاق الرسمي","Entry is temporarily suspended until the official launch")+"</b><br>"+
+  L("أوربيتا في مرحلة الإعداد النهائي للإطلاق. إنشاء الحسابات الجديدة والدخول كزائر متوقفان مؤقتًا، وحسابات المالك وفريق الاختبار تعمل كالمعتاد من تسجيل الدخول بالأسفل. نراكم في الإطلاق الرسمي قريبًا بإذن الله.",
+    "Orbita is in final launch preparation. New accounts and guest entry are temporarily paused; owner and test-team accounts work as usual from sign-in below. See you at the official launch soon.");
+ card.parentNode.insertBefore(note,card);
+ var tab=document.getElementById("tabRegister");
+ if(tab){tab.disabled=true;tab.style.opacity=".45";tab.style.pointerEvents="none";
+   tab.title=L("متوقف حتى الإطلاق","Paused until launch");}
+ var guest=document.getElementById("btnGuest");
+ if(guest){guest.disabled=true;guest.style.opacity=".45";guest.style.pointerEvents="none";
+   guest.textContent=L("الدخول كزائر متوقف حتى الإطلاق","Guest entry paused until launch");}
+ var pane=document.getElementById("paneRegister");
+ if(pane)pane.style.display="none";
+}
+/* ----- home cards + init ----- */
+function homeCards(){
+ var qa=document.querySelector(".home-quick-access");
+ if(qa&&!document.getElementById("qaWorldsCard")){
+   var b=document.createElement("button");
+   b.className="qa-card";b.type="button";b.id="qaWorldsCard";
+   b.innerHTML='<span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><path d="M3 12h18"/></svg></span>'+
+     '<span><b>'+L("العوالم الخمسة","The Five Worlds")+'</b><span class="small" style="display:block">'+
+     L("Serway · Floyd · Arduino · Hecht · Cengel","Serway · Floyd · Arduino · Hecht · Cengel")+'</span></span>';
+   b.onclick=function(){if(typeof showScreen==="function")showScreen("scr-worlds");};
+   qa.appendChild(b);
+ }
+ var old=document.getElementById("qaCircuitCard");
+ if(old&&!old.dataset.worldsWired){
+   old.dataset.worldsWired="1";
+   old.onclick=function(){if(typeof showScreen==="function")showScreen("scr-floyd");};
+   var sub=old.querySelector(".small");
+   if(sub)sub.textContent=L("ابنِ ووصّل وقِس — عالم فلويد","Build, wire and measure — Floyd world");
+ }
+}
+function init(){
+ try{W2.buildSerway();}catch(e){console.error("serway",e);}
+ try{W2.buildFloyd();}catch(e){console.error("floyd",e);}
+ try{W2.buildArduino();}catch(e){console.error("arduino",e);}
+ try{W2.buildHecht();}catch(e){console.error("hecht",e);}
+ try{W2.buildCengel();}catch(e){console.error("cengel",e);}
+ try{W2.buildMeasure();}catch(e){console.error("measure",e);}
+ try{buildHub();}catch(e){console.error("hub",e);}
+ injectBookCourses();injectOrbiSuggest();launchGate();homeCards();
+ new MutationObserver(function(){
+   injectBookCourses();injectOrbiSuggest();homeCards();
+ }).observe(document.body,{childList:true,subtree:true});
+ W2.buildHub=buildHub;W2.injectBookCourses=injectBookCourses;W2.launchGate=launchGate;W2.homeCards=homeCards;W2.WORLDS=WORLDS;
+ window.__ORB_WORLDS={open:function(id){if(typeof showScreen==="function")showScreen(id);},
+   worlds:WORLDS.map(function(w){return w.scr;})};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();

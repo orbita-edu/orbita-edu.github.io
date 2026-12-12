@@ -1,0 +1,1 @@
+/* KaTeX self-hosted (2026-12-12): equations must typeset on every load, never raw TeX; the CDN is only a second chance if the local copy somehow fails. */if(!window.katex){var _ks=document.createElement("script");_ks.src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js";document.head.appendChild(_ks);}
