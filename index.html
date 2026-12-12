@@ -186836,6 +186836,16 @@ W2.buildFloyd=function(){
    b.onclick=function(){if(typeof showScreen==="function")showScreen(b.dataset.goto);};});
  var bench=W2.createBench(scr.querySelector("#floydBench"),{id:"floyd"});
  W2.floydBench=bench;
+ /* free world at the very end of the book: units and exams first,
+    then the open bench where the learner designs anything */
+ (function(){var wrap=scr.querySelector(".w2-wrap");if(!wrap)return;
+   var fh=document.createElement("div");fh.className="w2-sec";
+   fh.innerHTML="<h3>"+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+"</h3><p>"+
+     L("بعد وحدات الكتاب ومختبراتها الموجهة، هذه منضدتك الحرة: صمّم أي دائرة، وصّل الأوسيلوسكوب، واقرأ الخطأ لحظيًا من محرك الفيزياء نفسه.",
+       "After the book units and their guided labs, this is your free bench: design any circuit, attach the oscilloscope, and read errors live from the physics engine itself.")+"</p>";
+   wrap.appendChild(fh);
+   wrap.appendChild(scr.querySelector("#floydBench"));
+   wrap.appendChild(scr.querySelector("#floydTask"));})();
  var currentLab=null,done={};
  function openLab(id){
    currentLab=LABS.find(function(x){return x.id===id;});
@@ -187100,6 +187110,16 @@ W2.buildArduino=function(){
     '<button type="button" data-ex="'+u.ex+'">'+L("افتح مثال الوحدة","Open unit example")+'</button></div>';
  }).join("")+'</div></div></div>';
  W2.wireBack(scr);
+ /* free world at the very end of the book: units first, then the
+    open board, code editor and robot */
+ (function(){var wrap=scr.querySelector(".w2-wrap");if(!wrap)return;
+   var units=wrap.querySelector(".w2-sec"),bench=wrap.querySelector(".bench");
+   if(units&&bench)wrap.insertBefore(units,bench);
+   var fh=document.createElement("div");fh.className="w2-sec";
+   fh.innerHTML="<h3>"+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+"</h3><p>"+
+     L("بعد وحدات الكتاب، اللوحة والكود والروبوت لك: وصّل أي مكون، اكتب أي اسكتش، وشاهد النتيجة تعمل أو تخطئ أمامك.",
+       "After the book units, the board, code and robot are yours: connect any component, write any sketch, and watch it work or fail in front of you.")+"</p>";
+   if(bench)wrap.insertBefore(fh,bench);})();
  /* ----- state ----- */
  var comps=[],pinState={},running=false,gen=null,virtualMs=0,waitUntil=0,lastFrame=0;
  function pinKey(p){return String(p);}
@@ -187725,14 +187745,14 @@ var WORLDS=[
 var ROADMAP=[
 [101,L("القوة المركزية والحركة الدائرية","Centripetal force and circular motion")],
 [102,L("دوائر التيار المتردد: الممانعة والطور","AC circuits: impedance and phase")],
-[103,L("مرشحات RC وRL وRLC","RC, RL and RLC filters")],
+[103,L("مرشح التمرير المنخفض RC وتردد القطع","RC low-pass filter and cutoff frequency")],
 [104,L("مضخم الترانزستور أحادي المرحلة","Single-stage transistor amplifier")],
-[105,L("مضخم العمليات: العاكس وغير العاكس","Op-amp: inverting and non-inverting")],
+[105,L("مضخم العمليات العاكس والأرض الافتراضية","Inverting op-amp and the virtual earth")],
 [106,L("بوابات منطقية وجداول حقيقة","Logic gates and truth tables")],
 [107,L("العدادات والقلابات الرقمية","Counters and flip-flops")],
 [108,L("محرك خطوي وتحكم بالموضع","Stepper motor and position control")],
 [109,L("روبوت تجنب عوائق بالموجات فوق الصوتية","Ultrasonic obstacle-avoidance robot")],
-[110,L("حساسات حرارة وضغط ورطوبة","Temperature, pressure and humidity sensors")],
+[110,L("معايرة حساس حرارة في حمام مائي","Calibrating a temperature sensor in a water bath")],
 [111,L("بصريات الألياف: الفتحة العددية والتوهين","Fibre optics: numerical aperture and attenuation")],
 [112,L("مطيافية الامتصاص وقانون بير-لامبرت","Absorption spectroscopy and Beer–Lambert")],
 [113,L("دورة رانكين ومحطة قوى بخارية","Rankine cycle and steam power plant")],
@@ -188983,8 +189003,8 @@ EXPS.push({
 /* ================= 103: RC, RL and RLC filters ================= */
 EXPS.push({
  n:103,lab:"كهربية ومغناطيسية",lvl:1,spec:"elec",bookTag:"Floyd · Filters",
- titleAr:"مرشحات RC وRL وRLC",
- titleEn:"RC, RL and RLC Filters",
+ titleAr:"مرشح التمرير المنخفض RC وتردد القطع",
+ titleEn:"RC Low-Pass Filter and Cutoff Frequency",
  goalAr:"تمرّر إشارة مولد سعتها المعلنة 5000 mV عبر مرشح تمرير منخفض RC مقاومته المعلنة 1.0 kΩ ومكثفه مخفي السعة، وتغيّر التردد على درجات متباعدة وتقرأ سعة الخرج وتكتبها بنفسك. ترسم مربع نسبة الدخل إلى الخرج ناقص واحد مقابل مربع التردد فيخرج ميل الخط بتردد القطع، ومنه سعة المكثف.",
  goalEn:"Pass a generator signal of stated amplitude 5000 mV through an RC low-pass filter of stated resistance 1.0 kohm and hidden capacitance, step the frequency over well-spread values, read the output amplitude and type it yourself. Plot squared input-to-output ratio minus one against squared frequency so the slope gives the cutoff frequency, and from it the capacitance.",
  topicsAr:["مرشح التمرير المنخفض RC","تردد القطع ونقطة نصف القدرة","نسبة الخرج إلى الدخل مع التردد","استخراج السعة من ميل خط"],
@@ -189299,8 +189319,8 @@ EXPS.push({
 /* ================= 105: Op-amp inverting and non-inverting ================= */
 EXPS.push({
  n:105,lab:"كهربية ومغناطيسية",lvl:1,spec:"electronics",bookTag:"Floyd · Op-Amps",
- titleAr:"مضخم العمليات: العاكس وغير العاكس",
- titleEn:"Op-Amp: Inverting and Non-Inverting",
+ titleAr:"مضخم العمليات العاكس والأرض الافتراضية",
+ titleEn:"Inverting Op-Amp and the Virtual Earth",
  goalAr:"توصّل مضخم عمليات بتوصيلة عاكسة دخلها المعلن +0.50 V ومقاومة دخلها مخفية، وتبدّل مقاومة التغذية الراجعة على قيم معلنة متباعدة وتقرأ جهد الخرج السالب وتكتبه بنفسك. ترسم جهد الخرج مقابل مقاومة التغذية الراجعة فيخرج ميل الخط بمقاومة الدخل المخفية، وتنتبه لتشبع الخرج عند حد التغذية.",
  goalEn:"Wire an op-amp in inverting connection with stated input +0.50 V and hidden input resistor, step the feedback resistor over well-spread stated values, read the negative output voltage and type it yourself. Plot output voltage against feedback resistance so the slope gives the hidden input resistance, noting output saturation at the supply limit.",
  topicsAr:["الأرض الافتراضية في مضخم العمليات","كسب التوصيلة العاكسة −Rf/R1","كسب غير العاكسة 1+Rf/R1","التشبع عند حد التغذية"],
@@ -190090,8 +190110,8 @@ EXPS.push({
 /* ================= 110: Temperature, pressure and humidity sensors ================= */
 EXPS.push({
  n:110,lab:"أساسيات إضافية",lvl:1,spec:"electronics",bookTag:"Arduino · Sensors",
- titleAr:"حساسات حرارة وضغط ورطوبة",
- titleEn:"Temperature, Pressure and Humidity Sensors",
+ titleAr:"معايرة حساس حرارة في حمام مائي",
+ titleEn:"Calibrating a Temperature Sensor in a Water Bath",
  goalAr:"تغمر حساس حرارة تناظريًا مخفي الحساسية في حمام ماء تضبط حرارته المعلنة على درجات متباعدة، وتقرأ جهد خرج الحساس وتكتبه بنفسك. ترسم جهد الخرج مقابل الحرارة فيخرج ميل الخط بحساسية الحساس بالميللي فولت لكل درجة ومقطعه بإزاحته، وهي معايرة كل حساس تناظري قبل استعماله.",
  goalEn:"Immerse an analogue temperature sensor of hidden sensitivity in a water bath whose stated temperature you step over well-spread values, read the sensor output voltage and type it yourself. Plot output voltage against temperature so the slope gives the sensor sensitivity in millivolts per degree and the intercept its offset, the calibration of every analogue sensor before use.",
  topicsAr:["حساسية الحساس التناظري وإزاحته","معايرة حساس حرارة في حمام مائي","حساسات الضغط والرطوبة التناظرية","استخراج حساسية من ميل خط"],
@@ -190412,7 +190432,7 @@ EXPS.push({
  formula:"A = \\varepsilon\\,l\\,c \\qquad A = -\\log_{10} T",
  settings:[10,20,30,40,50,60,70,80],setShort:"c",fmtX:function(x){return x+" µM";},
  setTitleAr:"تركيز المحلول",setTitleEn:"Solution concentration",
- readTitle:"Absorbance",readUnit:"AU",readMin:0,readMax:2,res:0.005,scatterAbs:0.004,
+ readTitle:"Absorbance",readUnit:"AU",readMin:0,readMax:2,res:0.005,scatterAbs:0.002,
  samples:[
   {key:"a",eps:8500,nameAr:"الصبغة أ",nameEn:"Dye A"},
   {key:"b",eps:12000,nameAr:"الصبغة ب",nameEn:"Dye B"},
@@ -191434,8 +191454,8 @@ EXPS.push({
   guideExAr:"افتح لوحة الرسم والاستخراج لترى نقاطك وقمة الرنين وخطوات ملاءمة المنحنى للتردد الطبيعي ومعامل الجودة.",
   guideExEn:"Open the graph and extraction panel to see your points, the resonance peak and the curve-fitting steps for natural frequency and quality factor."},
  theory:{
-  sAr:"ادفع أرجوحة بدفعات صغيرة في لحظة صعودها نفسها كل دورة فتكبر سعتها بلا جهد يذكر، وادفعها بتردد آخر فتتصارع دفعاتك مع حركتها وتبقى صغيرة. هذا هو الرنين، أخطر ظواهر الاهتزاز وأفيدها: هدم جسر تاكوما حين طابقت الريح تردده الطبيعي، وضبط كل جهاز استقبال راديو حين يطابق تردد المحطة. معامل الجودة يقيس كم دورة يحتفظ النظام بطاقته قبل أن تبددها الخسائر، فكلما قلّت الخسائر علت القمة وضاقت.",
-  sEn:"Push a swing with small pushes at the same moment of its rise each cycle and its amplitude grows with hardly any effort; push at another frequency and your pushes fight its motion and it stays small. This is resonance, the most dangerous and most useful vibration phenomenon: it collapsed the Tacoma bridge when wind matched its natural frequency, and it tunes every radio receiver when it matches the station frequency. Quality factor measures how many cycles a system keeps its energy before losses dissipate it; the smaller the losses, the higher and narrower the peak.",
+  sAr:"ادفع أرجوحة بدفعات صغيرة في لحظة صعودها نفسها كل دورة فتكبر سعتها بلا جهد يذكر، وادفعها بتردد آخر فتتصارع دفعاتك مع حركتها وتبقى صغيرة. هذا هو الرنين، أخطر ظواهر الاهتزاز وأفيدها: اهتزاز جسر تاكوما المدمر حين غذّت الريح حركته الالتوائية بتغذية راجعة هوائية مرنة، وضبط كل جهاز استقبال راديو حين يطابق تردد المحطة. معامل الجودة يقيس كم دورة يحتفظ النظام بطاقته قبل أن تبددها الخسائر، فكلما قلّت الخسائر علت القمة وضاقت.",
+  sEn:"Push a swing with small pushes at the same moment of its rise each cycle and its amplitude grows with hardly any effort; push at another frequency and your pushes fight its motion and it stays small. This is resonance, the most dangerous and most useful vibration phenomenon: it drove the destructive torsional oscillation of the Tacoma Narrows Bridge through aeroelastic feedback from the wind, and it tunes every radio receiver when it matches the station frequency. Quality factor measures how many cycles a system keeps its energy before losses dissipate it; the smaller the losses, the higher and narrower the peak.",
   fx:"A(f) = \\dfrac{A_0}{\\sqrt{(1-(f/f_0)^2)^2+(f/(Qf_0))^2}} \\qquad f_0 = \\dfrac{1}{2\\pi}\\sqrt{\\dfrac{k}{m}}",
   fpAr:"السعة سعة الأساس مقسومة على جذر مجموع مربعي حد البعد عن الرنين وحد الخسائر، والتردد الطبيعي مقلوب اثنين باي في جذر ثابت الزنبرك على الكتلة",
   fpEn:"Amplitude is base amplitude divided by the square root of the sum of squares of the off-resonance and loss terms, and natural frequency is one over two pi times the square root of spring constant over mass",
@@ -192615,7 +192635,7 @@ SCENES[101]=function(p,b,sm,st){
     +txt(bx+(cx-bx)*0.52,by+(cy-by)*0.52-8,"F","#ff9a8a",16);
   s+=txt(cx,cy+R+30,L(sm.nameAr,sm.nameEn)+" · v = "+st.x.toFixed(1)+" m/s","#c9d4de",13);
   s+=disp(p,500,250,180,104,"FORCE SENSOR",st.on?st.read.toFixed(2):"— —","N · LC 0.01 N");
-  s+=txt(360,404,L("السرعة مماسية والقوة نحو المركز: F = m v² / r","Velocity is tangent, force is toward the centre: F = m v² / r"),"#9fb0bd",12.5);
+  s+=txt(405,390,L("السرعة مماسية والقوة نحو المركز: F = m v² / r","Velocity is tangent, force is toward the centre: F = m v² / r"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
 
@@ -192640,7 +192660,7 @@ SCENES[102]=function(p,b,sm,st){
     st.on?function(t){return Math.sin(t*Math.PI*4);} :null,"#5ef2c0",
     st.on?function(t){return 0.82*Math.sin(t*Math.PI*4-phi);} :null,"#f0b93e");
   s+=disp(p,52,252,210,104,"AMMETER · I",st.on?st.read.toFixed(1):"— —","mA · LC 0.1 mA");
-  s+=txt(510,404,st.on?("φ = "+(phi*180/Math.PI).toFixed(0)+"° · "+L("التيار يتأخر عن الجهد","current lags the voltage"))
+  s+=txt(510,390,st.on?("φ = "+(phi*180/Math.PI).toFixed(0)+"° · "+L("التيار يتأخر عن الجهد","current lags the voltage"))
                        :L("شغّل الطاقة لترى الطور","Switch the power on to see the phase"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
@@ -192665,7 +192685,7 @@ SCENES[103]=function(p,b,sm,st){
     st.on?function(t){return Math.sin(t*Math.PI*4);} :null,"#5ef2c0",
     st.on?function(t){return ratio*Math.sin(t*Math.PI*4-ph);} :null,"#f0b93e");
   s+=disp(p,52,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(0):"— —","mV · LC 1 mV");
-  s+=txt(510,404,st.on?("Vout/Vin = "+ratio.toFixed(3)+" · "+L("عند القطع تساوي 0.707","at cutoff it is 0.707"))
+  s+=txt(510,390,st.on?("Vout/Vin = "+ratio.toFixed(3)+" · "+L("عند القطع تساوي 0.707","at cutoff it is 0.707"))
                        :L("شغّل الطاقة لترى الخرج","Switch the power on to see the output"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
@@ -192680,7 +192700,7 @@ SCENES[104]=function(p,b,sm,st){
   s+=circ(372,150,54,"#10181f","#9fb0bd",2.2);
   s+=wire(348,112,348,188,"#e8eef4",5);
   s+=wire(318,140,348,140,"#e8eef4",3.4);
-  s+=wire(348,122,398,92,"#e8eef4",3.4)+wire(398,92,398,64,"#e8eef4",3.4);
+  s+=wire(348,122,390,92,"#e8eef4",3.4)+wire(398,92,390,64,"#e8eef4",3.4);
   s+='<rect x="382" y="34" width="32" height="30" rx="4" fill="#8a5a1d" stroke="#0b0e11"/>';
   s+=txt(376,52,"Rc → +Vcc","#f0b93e",12,"end");
   s+=arrow(348,178,402,208,"#5ef2c0",3.4);
@@ -192689,13 +192709,13 @@ SCENES[104]=function(p,b,sm,st){
     +wire(402,264,402,282,"#9fb0bd",3)+wire(378,282,426,282,"#9fb0bd",3)+wire(390,290,414,290,"#9fb0bd",3);
   s+=txt(372,226,L(sm.nameAr,sm.nameEn)+" · Av = ?","#c9d4de",12.5);
   s+=wire(398,92,452,92)+circ(452,92,5,"#f0b93e","#f0b93e",1)+txt(466,96,"Vout","#f0b93e",14,"start");
-  var sat=st.on&&st.read>=8.99;
+  var sat=st.on&&sm.gain*st.x/1000>8.5;
   s+=H.scope(p,452,232,228,150,"SCOPE · Vin / Vout",
     st.on?function(t){return 0.35*Math.sin(t*Math.PI*4);} :null,"#5ef2c0",
     st.on?function(t){var v=-0.92*Math.sin(t*Math.PI*4);
       return sat?Math.max(-0.78,Math.min(0.78,v)):v;} :null,"#f0b93e");
   s+=disp(p,42,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"— —","V · LC 0.01 V");
-  s+=txt(360,404,sat?L("الخرج مشبّع مقصوص عند حد التغذية — مستبعد وسببه مسمّى","Output saturated and clipped at the supply limit — excluded, cause named")
+  s+=txt(405,390,sat?L("الخرج مشبّع مقصوص عند حد التغذية — مستبعد وسببه مسمّى","Output saturated and clipped at the supply limit — excluded, cause named")
                      :L("الخرج معكوس الطور عن الدخل","The output is inverted against the input"),
          sat?"#ff9a8a":"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
@@ -192720,11 +192740,12 @@ SCENES[105]=function(p,b,sm,st){
   s+=circ(512,160,5,"#f0b93e","#f0b93e",1)+txt(512,140,"Vout","#f0b93e",14);
   s+=wire(352,188,352,252)+wire(326,252,378,252,"#9fb0bd",3)+wire(336,260,368,260,"#9fb0bd",3)
     +txt(352,282,"GND","#9fb0bd",11.5);
-  s+=txt(492,116,"+12 V","#9fb0bd",11,"start")+txt(492,224,"−12 V","#9fb0bd",11,"start");
+  s+=wire(414,132,414,104)+txt(422,100,"+12 V","#9fb0bd",11,"start")
+    +wire(414,188,414,220)+txt(422,238,"−12 V","#9fb0bd",11,"start");
   s+=txt(430,306,L(sm.nameAr,sm.nameEn)+" · R1 = ?","#c9d4de",13);
-  var sat=st.on&&st.read<=-9.99;
+  var sat=st.on&&0.50*st.x/sm.R1>9.5;
   s+=disp(p,42,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"— —","V · LC 0.01 V");
-  s+=txt(430,404,sat?L("الخرج مشبّع عند حد التغذية — مستبعد وسببه مسمّى","Output saturated at the supply limit — excluded, cause named")
+  s+=txt(430,390,sat?L("الخرج مشبّع عند حد التغذية — مستبعد وسببه مسمّى","Output saturated at the supply limit — excluded, cause named")
                      :L("الكسب نسبة مقاومتين فقط وبإشارة سالبة","Gain is a ratio of two resistors only, with a negative sign"),
          sat?"#ff9a8a":"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
@@ -192733,7 +192754,7 @@ SCENES[105]=function(p,b,sm,st){
 /* 106 logic gate: straight wiring, DIP box, lamp */
 SCENES[106]=function(p,b,sm,st){
   var s="",A=Math.floor(st.x/2),B=st.x%2,Y=st.on?st.read:0;
-  [["A",A,86],["B",B,196]].forEach(function(r){
+  [["A",A,72],["B",B,202]].forEach(function(r){
     s+=H.box(p,64,r[2],104,84,r[0],"");
     s+='<rect x="96" y="'+(r[2]+34)+'" width="40" height="34" rx="7" fill="'
       +(r[1]?"#14532d":"#1b242c")+'" stroke="#5ef2c0" stroke-width="2"/>'
@@ -192742,10 +192763,10 @@ SCENES[106]=function(p,b,sm,st){
   });
   s+=H.chip(p,286,96,170,170,"? ? ?");
   s+=txt(371,292,L(sm.nameAr,sm.nameEn)+" · 5 V","#c9d4de",13);
-  s+=wire(456,181,516,181,Y?"#ffcf5e":"#5b6a76",3.4);
-  s+=H.led(540,181,!!Y);
-  s+=txt(540,222,"Y = "+(st.on?Y:"—"),Y?"#ffcf5e":"#9fb0bd",15);
-  s+=txt(360,404,"A = "+A+" · B = "+B+" · "
+  s+=wire(456,201,516,201,Y?"#ffcf5e":"#5b6a76",3.4);
+  s+=H.led(540,201,!!Y);
+  s+=txt(540,242,"Y = "+(st.on?Y:"—"),Y?"#ffcf5e":"#9fb0bd",15);
+  s+=txt(405,390,"A = "+A+" · B = "+B+" · "
     +(st.on?(Y?L("المصباح مضيء","lamp lit"):L("المصباح مظلم","lamp dark")):L("شغّل الطاقة","switch the power on")),
     "#9fb0bd",13);
   s+=psuBox(p,st.on);return s;
@@ -192768,7 +192789,7 @@ SCENES[107]=function(p,b,sm,st){
     st.on?function(t){return Math.sin(t*Math.PI*8)>0?0.8:-0.8;} :null,"#5ef2c0",
     st.on?function(t){return Math.sin(t*Math.PI*8/(sm.div||2))>0?0.62:-0.62;} :null,"#f0b93e");
   s+=disp(p,42,252,210,104,"FREQ COUNTER · fout",st.on?st.read.toFixed(1):"— —","Hz · LC 0.1 Hz");
-  s+=txt(510,404,L("كل مرحلة تقسم التردد على اثنين بالضبط","Each stage divides the frequency by exactly two"),"#9fb0bd",12.5);
+  s+=txt(510,390,L("كل مرحلة تقسم التردد على اثنين بالضبط","Each stage divides the frequency by exactly two"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
 
@@ -192788,7 +192809,7 @@ SCENES[108]=function(p,b,sm,st){
   s+=arrow(cx,cy,cx+(R-24)*Math.cos(pa),cy+(R-24)*Math.sin(pa),"#ff7a6e",4);
   s+=circ(cx,cy,34,"#1b242c","#5ef2c0",2.4)+txt(cx,cy+5,"STEP","#e8eef4",11);
   s+=txt(cx,cy+R+34,L(sm.nameAr,sm.nameEn)+" · θstep = ?","#c9d4de",13);
-  s+=txt(360,404,"N = "+st.x+" · θ = "+(st.on?th.toFixed(1)+"°":"—"),"#9fb0bd",13);
+  s+=txt(405,390,"N = "+st.x+" · θ = "+(st.on?th.toFixed(1)+"°":"—"),"#9fb0bd",13);
   s+=psuBox(p,st.on);return s;
 };
 
@@ -192810,12 +192831,12 @@ SCENES[109]=function(p,b,sm,st){
   }
   s+='<rect x="'+wallX+'" y="186" width="26" height="196" rx="4" fill="#8a5a1d" stroke="#0b0e11"/>'
     +txt(wallX+13,172,"d = "+st.x+" cm","#f0b93e",13);
-  s+=wire(x0,398,x0+220*scale,398,"#9fb0bd",2.4);
+  s+=wire(x0,392,x0+220*scale,392,"#9fb0bd",2.4);
   for(var d=0;d<=220;d+=20){
-    s+=wire(x0+d*scale,398,x0+d*scale,388,"#9fb0bd",2)
-      +txt(x0+d*scale,416,String(d),"#9fb0bd",10);
+    s+=wire(x0+d*scale,392,x0+d*scale,382,"#9fb0bd",2)
+      +txt(x0+d*scale,410,String(d),"#9fb0bd",10);
   }
-  s+=txt(x0+220*scale+14,416,"cm","#9fb0bd",10.5,"start");
+  s+=txt(x0+220*scale+14,410,"cm","#9fb0bd",10.5,"start");
   s+=psuBox(p,st.on);return s;
 };
 
@@ -192829,13 +192850,14 @@ SCENES[110]=function(p,b,sm,st){
   s+='<rect x="304" y="168" width="252" height="204" fill="#1d4e79" opacity="0.55"/>';
   s+=wire(304,168,556,168,"#7ec8ff",3);
   s+='<rect x="344" y="128" width="14" height="196" rx="7" fill="#e8eef4"/>'
+    +'<rect x="348" y="'+(324-Math.max(0,Math.min(90,st.x))*1.9).toFixed(0)+'" width="6" height="'+(14+Math.max(0,Math.min(90,st.x))*1.9).toFixed(0)+'" rx="3" fill="#ff7a6e"/>'
     +circ(351,338,17,"#ff7a6e","#ff7a6e",1)
     +txt(351,112,L("ترمومتر","thermometer"),"#9fb0bd",11.5);
   s+='<rect x="478" y="128" width="26" height="150" rx="8" fill="#10181f" stroke="#5ef2c0" stroke-width="2.4"/>'
     +'<rect x="485" y="238" width="12" height="34" rx="5" fill="#c9d4de"/>'
     +txt(491,112,L("حساس","sensor"),"#5ef2c0",11.5);
   s+=wire(491,128,491,96,"#5b6a76",3)+wire(491,96,252,96,"#5b6a76",3);
-  s+=txt(360,404,L("الحساس والترمومتر في الحمام نفسه حتى تتساوى حرارتهما","Sensor and thermometer share the bath so their temperatures match"),"#9fb0bd",12.5);
+  s+=txt(405,390,L("الحساس والترمومتر في الحمام نفسه حتى تتساوى حرارتهما","Sensor and thermometer share the bath so their temperatures match"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
 
@@ -192845,11 +192867,11 @@ SCENES[111]=function(p,b,sm,st){
   s+=H.box(p,36,118,138,96,"LASER","P0 = 10.00 mW");
   s+=circ(105,172,17,st.on?"#ff7a6e":"#39414a","#0b0e11",2);
   if(st.on){
-    s+='<path d="M174 166 L252 128 L252 204 Z" fill="#ff7a6e" opacity="0.30"/>';
+    s+='<path d="M174 166 L252 121 L252 211 Z" fill="#ff7a6e" opacity="0.30"/>';
     s+=wire(174,166,252,166,"#ff9a8a",2.4);
   }
   s+=txt(214,112,"NA = 0.50 · θa = 30°","#f0b93e",12.5);
-  s+=txt(214,228,L("مخروط القبول","acceptance cone"),"#9fb0bd",11.5);
+  s+=txt(196,232,L("مخروط القبول","acceptance cone"),"#9fb0bd",11.5);
   /* fibre face: core and cladding */
   s+='<rect x="252" y="118" width="16" height="96" fill="#14532d" stroke="#5ef2c0" stroke-width="2"/>'
     +'<rect x="258" y="140" width="4" height="52" fill="#5ef2c0"/>';
@@ -192866,9 +192888,9 @@ SCENES[111]=function(p,b,sm,st){
   s+=wire(endX,166,575,166,st.on?"#5ef2c0":"#3d5a66",4)+wire(575,166,575,252,st.on?"#5ef2c0":"#3d5a66",4);
   s+=txt(392,258,L(sm.nameAr,sm.nameEn)+" · L = "+st.x+" m","#c9d4de",13.5);
   s+=disp(p,470,252,210,104,"POWER METER · Pout",st.on?st.read.toFixed(2):"— —","mW · LC 0.01 mW");
-  s+=H.box(p,52,268,250,76,L("داخل المخروط: انعكاس كلي","INSIDE CONE: TOTAL REFLECTION"),
+  s+=H.box(p,52,268,250,76,L("داخل المخروط: انعكاس كلي","INSIDE: TOTAL REFLECTION"),
            L("خارجه: يتسرب الضوء","outside: light leaks away"));
-  s+=txt(360,404,L("كل متر يخصم نسبة ثابتة من القدرة: التوهين بالديسيبل لكل متر","Each metre takes a fixed fraction of the power: attenuation in dB per metre"),"#9fb0bd",12.5);
+  s+=txt(405,390,L("كل متر يخصم نسبة ثابتة من القدرة: التوهين بالديسيبل لكل متر","Each metre takes a fixed fraction of the power: attenuation in dB per metre"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
 
@@ -192880,19 +192902,19 @@ SCENES[112]=function(p,b,sm,st){
   var A=st.on?st.read:0,T=Math.pow(10,-A);
   if(st.on){
     s+=wire(192,162,318,162,"#7ec8ff",5);
-    s+=wire(382,162,486,162,"#7ec8ff",5).replace('stroke-width="5"','stroke-width="5" opacity="'+Math.max(0.12,T).toFixed(2)+'"');
+    s+=wire(382,162,452,162,"#7ec8ff",5).replace('stroke-width="5"','stroke-width="5" opacity="'+Math.max(0.12,T).toFixed(2)+'"');
   }
   s+='<rect x="318" y="92" width="64" height="150" rx="5" fill="none" stroke="#9fb0bd" stroke-width="2.6"/>';
   var depth=Math.min(1,A/1.3);
-  s+='<rect x="322" y="'+(238-118*(0.35+0.6*depth)).toFixed(0)+'" width="56" height="'
-    +(118*(0.35+0.6*depth)).toFixed(0)+'" fill="#7b2d8b" opacity="'+(0.35+0.55*depth).toFixed(2)+'"/>';
+  s+='<rect x="322" y="118" width="56" height="120" fill="#7b2d8b" opacity="'+(0.30+0.60*depth).toFixed(2)+'"/>'
+    +wire(322,118,378,118,"#c9a0dc",2.4);
   s+=txt(350,76,L(sm.nameAr,sm.nameEn)+" · c = "+st.x+" µM","#f0b93e",13);
   s+=txt(350,268,L("كوفيت","cuvette")+" · l = 1.00 cm","#9fb0bd",12);
-  s+=H.box(p,486,110,132,96,"DETECTOR",st.on?("T = "+(T*100).toFixed(0)+" %"):"T = —");
+  s+=H.box(p,452,110,118,96,"DETECTOR",st.on?("T = "+(T*100).toFixed(0)+" %"):"T = —");
   s+=H.box(p,52,268,250,76,L("اللون يعمق مع التركيز","COLOUR DEEPENS WITH c"),
            L("النفاذية تهبط أسيًا","transmittance falls exponentially"));
   s+=disp(p,380,282,210,104,"ABSORBANCE · A",st.on?st.read.toFixed(3):"— —","AU · LC 0.005");
-  s+=txt(360,404,"A = ε l c = −log₁₀ T","#9fb0bd",13);
+  s+=txt(405,390,"A = ε l c = −log₁₀ T","#9fb0bd",13);
   s+=psuBox(p,st.on);return s;
 };
 
@@ -192916,7 +192938,7 @@ SCENES[113]=function(p,b,sm,st){
   s+=arrow(28,142,62,142,"#ff7a6e",4);
   s+=txt(139,80,"Qin = "+st.x+" kW","#ff9a8a",13);
   s+=arrow(405,356,405,392,"#7ec8ff",4);
-  s+=txt(405,404,L("حرارة مطرودة Qout","heat rejected Qout"),"#7ec8ff",12);
+  s+=txt(405,390,L("حرارة مطرودة Qout","heat rejected Qout"),"#7ec8ff",12);
   s+=disp(p,508,240,172,104,"OUTPUT · W",st.on?st.read.toFixed(1):"— —","kW · LC 0.1 kW");
   s+=txt(594,196,L(sm.nameAr,sm.nameEn),"#c9d4de",12.5);
   s+=txt(594,220,"η Carnot = 62 %","#9fb0bd",12);
@@ -192943,7 +192965,7 @@ SCENES[114]=function(p,b,sm,st){
   s+=arrow(28,142,62,142,"#7ec8ff",4);
   s+=txt(144,80,"QL = "+st.x.toFixed(1)+" kW","#7ec8ff",13);
   s+=arrow(410,356,410,392,"#ff9a8a",4);
-  s+=txt(410,404,L("حرارة مطرودة QH = QL + W","heat rejected QH = QL + W"),"#ff9a8a",12);
+  s+=txt(410,390,L("حرارة مطرودة QH = QL + W","heat rejected QH = QL + W"),"#ff9a8a",12);
   s+=disp(p,508,240,172,104,"COMPRESSOR · W",st.on?st.read.toFixed(2):"— —","kW · LC 0.01 kW");
   s+=txt(594,196,L(sm.nameAr,sm.nameEn),"#c9d4de",12.5);
   s+=txt(594,220,"COP Carnot = 9.9","#9fb0bd",12);
@@ -192972,7 +192994,7 @@ SCENES[115]=function(p,b,sm,st){
   var peakX=gx+gw*(lam-300)/4200;
   if(st.on){
     s+=wire(peakX,gy+18,peakX,gy+gh-8,"#5ef2c0",2).replace('stroke-width="2"','stroke-width="2" stroke-dasharray="5 4"');
-    s+=txt(peakX,gy+16,"λmax = "+lam.toFixed(0)+" nm","#5ef2c0",12.5);
+    s+=txt(Math.max(gx+74,Math.min(gx+gw-74,peakX)),gy+16,"λmax = "+lam.toFixed(0)+" nm","#5ef2c0",12.5);
   }
   [500,1500,2500,3500].forEach(function(v){
     var px=gx+gw*(v-300)/4200;
@@ -192981,7 +193003,7 @@ SCENES[115]=function(p,b,sm,st){
   s+=H.box(p,42,292,220,72,L("أحمر ثم برتقالي ثم أبيض","RED, ORANGE, THEN WHITE"),
            L("القمة تنزلق نحو الأزرق","peak slides toward blue"));
   s+=disp(p,330,292,210,104,"PEAK · λmax",st.on?st.read.toFixed(0):"— —","nm · LC 5 nm");
-  s+=txt(360,404,"λmax × T = 2898 µm·K","#9fb0bd",13);
+  s+=txt(405,390,"λmax × T = 2898 µm·K","#9fb0bd",13);
   s+=psuBox(p,st.on);return s;
 };
 
@@ -193027,7 +193049,7 @@ SCENES[116]=function(p,b,sm,st){
       +txt(x0+d*sc,y0+34,String(d),"#9fb0bd",10);
   }
   s+=txt(x0+tapeMax*sc+16,y0+34,"m","#9fb0bd",10.5,"start");
-  s+=txt(360,404,st.on?("v0 = "+v0+" m/s · R = "+R.toFixed(1)+" m · "
+  s+=txt(405,390,st.on?("v0 = "+v0+" m/s · R = "+R.toFixed(1)+" m · "
       +L("المتصل مع الهواء والمتقطع فراغ","solid with air, dashed vacuum"))
     :L("شغّل الطاقة لإطلاق الكرة","Switch the power on to launch"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
@@ -193054,7 +193076,7 @@ SCENES[117]=function(p,b,sm,st){
   s+=txt(616,200,L("بوابة ضوئية","photogate"),"#5ef2c0",11.5);
   if(st.on)s+=arrow(430,176,566,176,"#5ef2c0",3.6)
     +txt(498,162,"v = "+st.read.toFixed(3)+" m/s","#5ef2c0",13);
-  s+=txt(360,404,L("يلتصقان بعد التصادم ومركز الكتلة يتحرك بالسرعة نفسها قبل وبعد",
+  s+=txt(405,390,L("يلتصقان بعد التصادم ومركز الكتلة يتحرك بالسرعة نفسها قبل وبعد",
                     "They stick after impact; the centre of mass moves at the same speed before and after"),
          "#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
@@ -193062,8 +193084,8 @@ SCENES[117]=function(p,b,sm,st){
 
 /* 118 resonance: shaker-driven support, spring, mass, amplitude ruler */
 SCENES[118]=function(p,b,sm,st){
-  var s="",A=st.on?st.read:0,off=Math.min(46,A*2.2);
-  s+=H.box(p,42,268,180,84,"DRIVE MOTOR","f = "+st.x+" Hz");
+  var s="",A=st.on?st.read:0,off=Math.min(100,A*4.2);
+  s+=H.box(p,42,268,180,84,"DRIVE MOTOR","")+txt(132,370,"f = "+st.x+" Hz","#9fb0bd",12.5);
   s+=circ(132,322,22,"none","#5ef2c0",3)+wire(132,300,132,344,"#5ef2c0",2.6)+wire(110,322,154,322,"#5ef2c0",2.6);
   /* eccentric rod from motor to the moving support */
   s+=wire(154,310,300,104,"#9fb0bd",3.4);
@@ -193083,17 +193105,21 @@ SCENES[118]=function(p,b,sm,st){
     s+=arrow(566,252-off,566,252+off,"#f0b93e",2.6);
     s+=txt(584,256,"2A","#f0b93e",13,"start");
   }
+  if(st.on&&A>0){
+    s+='<rect x="288" y="'+(224-off).toFixed(0)+'" width="150" height="58" rx="10" fill="none" stroke="#f0b93e" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.65"/>'
+      +'<rect x="288" y="'+(224+off).toFixed(0)+'" width="150" height="58" rx="10" fill="none" stroke="#f0b93e" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.65"/>';
+  }
   s+=H.box(p,288,224,150,58,L(sm.nameAr,sm.nameEn),"");
   s+=wire(438,253,452,253,"#ff7a6e",3.4);
   /* ruler */
-  s+='<rect x="452" y="150" width="46" height="204" rx="4" fill="#e8e2d0"/>';
+  s+='<rect x="452" y="140" width="46" height="214" rx="4" fill="#e8e2d0"/>';
   for(var v=0;v<=24;v+=2){
     var ry=252-v*4.2;
     s+=wire(452,ry,452+(v%6===0?20:12),ry,"#333333",1.6);
     if(v%6===0)s+=txt(492,ry+4,String(v),"#333333",10,"end");
   }
-  s+=txt(475,140,"mm","#9fb0bd",11);
-  s+=txt(360,404,"f = "+st.x+" Hz · A = "+(st.on?A.toFixed(1)+" mm":"—")
+  s+=txt(475,130,"mm","#9fb0bd",11);
+  s+=txt(405,390,"f = "+st.x+" Hz · A = "+(st.on?A.toFixed(1)+" mm":"—")
     +" · "+L("القمة عند التردد الطبيعي","the peak stands at the natural frequency"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
@@ -193106,6 +193132,7 @@ SCENES[119]=function(p,b,sm,st){
   s+=disp(p,386,44,196,96,"RESONANCE · f1",st.on?st.read.toFixed(0):"— —","Hz · LC 1 Hz");
   s+=H.box(p,52,196,110,110,L("مكبر صوت","SPEAKER"),"");
   s+=circ(107,251,30,"#10181f","#9fb0bd",2.6)+circ(107,251,12,"#c9d4de","#c9d4de",1);
+  s+=wire(162,252,196,252,"#5ef2c0",4);
   /* tube */
   s+='<rect x="'+x0+'" y="206" width="'+(84*sc)+'" height="92" fill="#10181f" stroke="#9fb0bd" stroke-width="2.6"/>';
   if(st.on){
@@ -193124,7 +193151,7 @@ SCENES[119]=function(p,b,sm,st){
   }
   s+='<rect x="'+pistonX+'" y="198" width="20" height="108" rx="4" fill="#8a5a1d" stroke="#0b0e11"/>';
   s+=txt(x0+6,190,L("بطن عند الفوهة","antinode at mouth"),"#5ef2c0",11.5,"start");
-  s+=txt(pistonX+10,190,L("عقدة عند المكبس","node at piston"),"#f0b93e",11.5,"start");
+  s+=txt(Math.min(pistonX+10,636),190,L("عقدة عند المكبس","node at piston"),"#f0b93e",11.5,"middle");
   /* scale */
   s+='<rect x="'+x0+'" y="322" width="'+(84*sc)+'" height="26" rx="4" fill="#e8e2d0"/>';
   for(var d=0;d<=80;d+=10){
@@ -193132,7 +193159,7 @@ SCENES[119]=function(p,b,sm,st){
       +txt(x0+d*sc,344,String(d),"#333333",10.5);
   }
   s+=txt(x0+84*sc+14,340,"cm","#9fb0bd",11,"start");
-  s+=txt(360,404,L("الأساسي: ربع طول موجي داخل العمود، L + e = λ/4",
+  s+=txt(405,390,L("الأساسي: ربع طول موجي داخل العمود، L + e = λ/4",
                     "Fundamental: a quarter wavelength in the column, L + e = λ/4"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
@@ -193152,11 +193179,14 @@ SCENES[120]=function(p,b,sm,st){
   s+=H.box(p,300,86,190,150,"ORBITA SENSE",L(sm.nameAr,sm.nameEn));
   s+=circ(395,152,38,st.on&&E>0?"#8a6d2d":"#2a2f36","#f0b93e",2.6);
   s+=txt(395,158,L("حساس","sensor"),"#ffffff",12);
-  s+=wire(490,161,540,161)+wire(540,161,540,268)+txt(515,146,L("مضخّم","amplifier"),"#9fb0bd",11);
+  s+=wire(490,161,508,161)
+    +'<path d="M508 134 L508 188 L550 161 Z" fill="#10181f" stroke="#5ef2c0" stroke-width="2.4"/>'
+    +wire(550,161,560,161)+wire(560,161,560,268)
+    +txt(529,122,L("مضخّم","amplifier"),"#9fb0bd",11);
   s+=H.box(p,42,268,220,76,L("بطاقة المواصفات","SPECIFICATION CARD"),
            L("الحساسية مخفية حتى الاستخراج","sensitivity hidden until extraction"));
-  s+=disp(p,330,268,210,104,"OUTPUT · Vout",st.on?st.read.toFixed(0):"— —","mV · LC 1 mV");
-  s+=txt(360,404,E===0?L("في الظلام يبقى جهد الظلام وحده","In darkness only the dark voltage remains")
+  s+=disp(p,350,268,210,104,"OUTPUT · Vout",st.on?st.read.toFixed(0):"— —","mV · LC 1 mV");
+  s+=txt(405,390,E===0?L("في الظلام يبقى جهد الظلام وحده","In darkness only the dark voltage remains")
                        :L("الخرج يتناسب مع الإضاءة فوق جهد الظلام","Output grows with illuminance above the dark voltage"),
          "#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
