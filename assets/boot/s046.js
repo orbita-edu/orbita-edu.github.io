@@ -16,7 +16,7 @@ function renderInfo(){
   `<h1 style="margin-bottom:2px">${T("عن أوربيتا","About Orbita")}</h1>
    <p class="small" style="margin-bottom:14px">${T("ما هي أوربيتا، وكيف تتعلّم فيها خطوة بخطوة، وما الذي تجده في أقسامها.","What Orbita is, how you learn in it step by step, and what you will find in its sections.")}</p>`
   +sec(T("ما هي أوربيتا؟","What is Orbita?"),
-      `<div class="row" style="gap:12px;align-items:center;margin-bottom:12px"><img class="lg-l" src="${ORB_LOGO_L}" alt="" style="width:64px;height:64px;object-fit:contain"><img class="lg-d" src="${ORB_LOGO_D}" alt="" style="width:64px;height:64px;object-fit:contain"><div><b style="font-size:1.1rem">${T("أوربيتا","Orbita")}</b><div class="small">${T("منصة تعليمية للفيزياء، بالعربية والإنجليزية، وبمظهرين فاتح وداكن","A physics learning platform, in Arabic and English, with light and dark themes")}</div></div></div>
+      `<div class="row" style="gap:12px;align-items:center;margin-bottom:12px"><img class="lg-l" data-logo="l" alt="" style="width:64px;height:64px;object-fit:contain"><img class="lg-d" data-logo="d" alt="" style="width:64px;height:64px;object-fit:contain"><div><b style="font-size:1.1rem">${T("أوربيتا","Orbita")}</b><div class="small">${T("منصة تعليمية للفيزياء، بالعربية والإنجليزية، وبمظهرين فاتح وداكن","A physics learning platform, in Arabic and English, with light and dark themes")}</div></div></div>
        <p>${T("أوربيتا منصة تعليمية تجمع بين كورسات منظمة ومختبر فيزياء افتراضي تفاعلي يضم ١٢٠ تجربة عملية بمستوى جامعي. الفرق الجوهري هنا أنك لا تكتفي بمشاهدة التجربة أو قراءة نتيجتها جاهزة، بل تنفّذها بنفسك من أول خطوة إلى آخر خطوة: تضبط الأجهزة، وتقرأ الأدوات، وتسجّل قياساتك، وترسم المنحنى، وتستخرج النتيجة، تمامًا كما تعمل في المعمل الحقيقي.","Orbita is a learning platform that brings together structured courses and an interactive virtual physics laboratory holding 120 hands-on, university-level experiments. The essential difference is that you do not just watch an experiment or read its result ready-made: you perform it yourself from the first step to the last, setting up the apparatus, reading the instruments, recording your measurements, plotting the graph and extracting the result, exactly as you would in a real laboratory.")}</p>`)
   +sec(T("ركيزتا المنصة","The two pillars"),
       `<div class="pillars" style="margin-top:2px">
@@ -69,3 +69,4 @@ if(_ifab)_ifab.onclick=()=>showScreen("scr-info");
 })();
 const _ibk=document.getElementById("infoBack");
 if(_ibk)_ibk.onclick=()=>showScreen((typeof SESSION!=="undefined"&&SESSION.mode!=="none")?"scr-home":"scr-login");
+try{if(typeof orbLogoHydrate==="function")orbLogoHydrate();}catch(e){}

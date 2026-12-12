@@ -6,6 +6,12 @@
 (function(){
 var O=window.__ORB101,L=O.L;
 var EXPS=window.__ORB101_EXPS||[];
+/* LAZY: configs arrive one experiment at a time (assets/exp/cfgN.js);
+   registration is idempotent per experiment and re-runnable through
+   window.__orb101Register after each config lands. */
+window.__orb101Registered=window.__orb101Registered||{};
+function register101(){
+EXPS=window.__ORB101_EXPS||[];
 var TOPICS_EN_101={
 101:["Centripetal acceleration toward the centre","Centripetal force F = mv²/r","Why force grows with speed squared","Extracting a hidden mass from a line slope"],
 102:["Inductive reactance XL = 2πfL","Total impedance in an RL circuit","Current phase lagging the voltage","Extracting inductance from a line slope"],
@@ -29,9 +35,17 @@ var TOPICS_EN_101={
 120:["From a physical law to a product specification","Sensor sensitivity and dark voltage","Calibration and the uncertainty budget","The launch decision by a measured criterion"]};
 
 EXPS.forEach(function(cfg){
-  if(typeof CATALOG!=="undefined"&&!CATALOG.find(function(e){return e.n===cfg.n;})){
-    CATALOG.push(E(cfg.n,cfg.titleAr,cfg.lab,cfg.lvl,"choice",null,cfg.goalAr,
-      cfg.topicsAr,cfg.choice));
+  if(window.__orb101Registered[cfg.n])return;
+  window.__orb101Registered[cfg.n]=1;
+  if(typeof CATALOG!=="undefined"){
+    var _catEntry=CATALOG.find(function(e){return e.n===cfg.n;});
+    if(!_catEntry){
+      CATALOG.push(E(cfg.n,cfg.titleAr,cfg.lab,cfg.lvl,"choice",null,cfg.goalAr,
+        cfg.topicsAr,cfg.choice));
+    }else if(cfg.choice){
+      /* lazy catalogue stub registered the entry first; complete it */
+      Object.assign(_catEntry,cfg.choice);
+    }
   }
   if(typeof EN_T!=="undefined")EN_T[cfg.n]=cfg.titleEn;
   if(typeof EN_G!=="undefined")EN_G[cfg.n]=cfg.goalEn;
@@ -79,6 +93,9 @@ EXPS.forEach(function(cfg){
   if(typeof window.ORB_WAVE_ENGINE==="function")
     window.ORB_WAVE_ENGINE(O.makeSpec(cfg));
 });
+}
+window.__orb101Register=register101;
+register101();
 /* catalogue counts: 100 -> 120 in the visible doors */
 try{
   if(typeof I18N!=="undefined"){

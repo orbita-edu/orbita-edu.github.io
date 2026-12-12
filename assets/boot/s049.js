@@ -128,7 +128,9 @@ function orbiLookApply(){
   try{document.body.setAttribute("data-orbi-fx",ORBI_LOOK.fx||"");}catch(e){}
   document.querySelectorAll("img.orbi-pose").forEach(im=>{
     const m=/pose-([a-z]+)/.exec(im.className||"");if(!m)return;
-    const src=orbiPoseSrc(m[1]);if(im.getAttribute("src")!==src)im.setAttribute("src",src);
+    const src=orbiPoseSrc(m[1]);
+    if(im.hasAttribute("data-lazy-src"))im.setAttribute("data-lazy-src",src);
+    else if(im.getAttribute("src")!==src)im.setAttribute("src",src);
   });
   const hero=document.getElementById("orbiHeroImg");
   if(hero){const hs=orbiPoseSrc("greeting");if(hero.getAttribute("src")!==hs)hero.setAttribute("src",hs);}

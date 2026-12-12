@@ -1,0 +1,77 @@
+/* Experiment 33 theory document, split from s605.js for per-experiment lazy loading. */
+window.__PILOT_TH[33]={fig:"photo",graph:{kind:"cross",xAr:"التردد f (10¹⁴ Hz)",xEn:"Frequency f (10¹⁴ Hz)",yAr:"جهد الإيقاف Vs (V)",yEn:"Stopping voltage Vs (V)"},
+brandAr:"أوربيتا — الفيزياء الحديثة",brandEn:"Orbita — Modern Physics",
+ar:{aim:"قياس ثابت بلانك $h$ ودالة شغل معدن من التأثير الكهروضوئي، بدراسة العلاقة بين جهد إيقاف الإلكترونات المنبعثة وتردد الضوء الساقط.",
+tools:["خلية ضوئية مفرّغة بكاثود معدن دالة شغله مخفية ومجمّع.","عجلة مرشحات بثمانية مصادر معلنة التردد من $5.00$ إلى $8.85$ في $10^{14}\\ \\mathrm{Hz}$ تُدار باليد.","بكرة جهد إعاقة وفولتميتر لقراءة جهد الإيقاف.","عداد تيار ضوئي يصفر عند إيقاف أسرع الإلكترونات."],
+steps:["اختر عينة المعدن؛ دالة شغلها مخفية.","أدر عجلة المرشحات باليد إلى مصدر معلن التردد.","ارفع جهد الإعاقة ببكرته حتى يصفر عداد التيار الضوئي.","اقرأ الفولتميتر واكتب جهد الإيقاف $V_s$ كما رأيته.","كرر حتى ستة مصادر باعثة محسوبة على الأقل؛ المصدر تحت العتبة لا انبعاث منه وصفّه مستبعد بسببه.","ارسم الرسم البياني بجهد الإيقاف $V_s$ على المحور الرأسي والتردد $f$ على المحور الأفقي."],
+figcap:"جهاز التجربة. ضوء معلوم التردد يسقط على كاثود معدني داخل خلية مفرّغة فينبعث منه إلكترونات نحو المجمّع. جهد إعاقة يُرفع بالبكرة حتى يصفر التيار الضوئي، فيكون جهد الإيقاف مقياسًا لطاقة أسرع الإلكترونات المنبعثة.",
+secs:[
+["التأثير الكهروضوئي وفشل نظرية الموجة",[
+"حين يسقط ضوء على سطح معدن نظيف، تنبعث منه إلكترونات. هذا هو **التأثير الكهروضوئي**. نظرية الموجة الكلاسيكية تتنبأ بثلاثة أشياء: أن ينبعث إلكترونات بأي تردد إذا اشتد الضوء وانتظرنا زمنًا كافيًا لتجميع الطاقة، وأن تزداد طاقة الإلكترونات المنبعثة مع شدة الضوء، وأن يتأخر الانبعاث زمنًا حتى تتراكم الطاقة على الإلكترون الواحد.",
+"المشاهدة تناقض الثلاثة. تحت تردد معين، **تردد العتبة**، لا ينبعث إلكترون واحد مهما اشتد الضوء ومهما طال التعريض. وفوق العتبة تزداد طاقة أسرع الإلكترونات مع التردد، لا مع الشدة: الشدة الأكبر تزيد عدد الإلكترونات المنبعثة ولا تزيد طاقة الواحد منها. والانبعاث فوري، لا تأخير فيه حتى عند أضعف شدة. هذه الحقائق الثلاث هي التي أسقطت صورة الموجة المستمرة لطاقة الضوء."]],
+["فوتونات أينشتاين",[
+"فسّر أينشتاين التأثير بفرض أن طاقة الضوء ليست موزعة باستمرار على جبهة الموجة، بل محزومة في كمّات تسمى **فوتونات**. طاقة الفوتون الواحد تتناسب مع تردد الضوء، وثابت التناسب هو **ثابت بلانك** $h$:",
+["eq","E_{\\text{photon}} = h f."],
+"في التصادم الواحد يمتص إلكترون واحد فوتونًا واحدًا كاملًا، ويأخذ طاقته كلها دفعة واحدة. لهذا لا يوجد تأخير: الطاقة تصل في حزمة واحدة. ولهذا لا تنفع الشدة تحت العتبة: الشدة الأكبر تعني فوتونات أكثر، لكن طاقة كل فوتون ما زالت أصغر من اللازم لتحرير إلكترون واحد.",
+["fig","photon","كل فوتون يعطي طاقته كلها لإلكترون واحد. إذا كانت طاقة الفوتون $hf$ أصغر من دالة الشغل $\\phi$ لم ينبعث شيء، والفائض فوقها يظهر طاقة حركية للإلكترون المنبعث."]]],
+["دالة الشغل ومعادلة أينشتاين",[
+"الإلكترون داخل المعدن مقيد. تحريره إلى خارج السطح يحتاج طاقة دنيا تسمى **دالة الشغل** $\\phi$، وهي خاصية للمعدن وسطحه. طاقة الفوتون تُنفق أولًا في دفع دالة الشغل، والباقي يظهر طاقة حركية للإلكترون المنبعث. أسرع الإلكترونات هي التي لم تخسر شيئًا في طريقها إلى السطح، وطاقتها القصوى من حفظ الطاقة:",
+["eq","h f = \\phi + K_{\\max}."],
+"هذه **معادلة أينشتاين الكهروضوئية**. عند تردد العتبة $f_0$ تكون الطاقة الحركية صفرًا بالضبط، فيكون $h f_0 = \\phi$: العتبة هي التردد الذي تساوي طاقة فوتونه دالة الشغل تمامًا. تحتها لا انبعاث، وفوقها كل زيادة في التردد تذهب كلها إلى الطاقة الحركية."]],
+["جهد الإيقاف: قياس الطاقة القصوى",[
+"الطاقة الحركية القصوى لا تُقاس مباشرة، بل بجهد معاكس. يُطبَّق على المجمّع جهد سالب بالنسبة إلى الكاثود، فيصدّ الإلكترونات المنبعثة. كلما زاد جهد الإعاقة قلّ التيار الضوئي، لأن الإلكترونات الأبطأ تتوقف أولًا. عند جهد معين يصفر التيار تمامًا: حتى أسرع الإلكترونات لم تعد تصل. هذا الجهد يسمى **جهد الإيقاف** $V_s$، وطاقته على شحنة الإلكترون تساوي الطاقة الحركية القصوى:",
+["eq","e V_s = K_{\\max} = h f - \\phi."],
+"جهد الإيقاف إذن مقياس مباشر لطاقة أسرع الإلكترونات، يُقرأ على فولتميتر. ورفعه حتى صفر التيار بالضبط هو مهارة القياس هنا: صفر حقيقي لا قراءة صغيرة، لأن آخر إلكترونات تصل هي الأسرع التي تحمل المعلومة."]],
+["معادلة العمل: الميل ثابت بلانك",[
+"بقسمة معادلة جهد الإيقاف على شحنة الإلكترون $e$:",
+["eq","V_s = \\frac{h}{e}\\,f - \\frac{\\phi}{e}."],
+"جهد الإيقاف إذن يزيد خطيًا مع التردد. رسم $V_s$ ضد $f$ خط مستقيم ميله $h/e$، ومقطعه السالب $-\\phi/e$، وعبوره محور التردد هو تردد العتبة $f_0 = \\phi/h$. ثابت بلانك يأتي من الميل وحده:",
+["eq","h = e \\times \\text{slope}."],
+"لاحظ ما لا يدخل في الخط: شدة الضوء. تغيير الشدة يغيّر عدد الإلكترونات والتيار، ولا يحرّك جهد الإيقاف ولا الخط. ولاحظ أن الميل واحد لكل المعادن، لأن $h$ ثابت طبيعي، بينما المقطع والعتبة يختلفان من معدن لآخر باختلاف دالة الشغل. ثلاث عينات معادن على المنصة، وإكمال أي واحدة يحقق الهدف: الميل نفسه يجب أن يخرج منها كلها."]]],
+expIntro:"قِيس جهد الإيقاف عند ستة مصادر باعثة على الأقل من المصادر الثمانية المعلنة التردد. القراءات تُسجَّل في جدول 1.",
+tabs:[{cap:"تردد المصدر المعلن وجهد الإيقاف المقروء عند كل مصدر باعث.",
+cols:["تردد المصدر $f$ (10¹⁴ Hz)","جهد الإيقاف $V_s$ (V)"],rows:8,
+note:"الخلايا فارغة لقراءاتك أنت على الفولتميتر عند صفر التيار الضوئي. المصدر تحت العتبة لا انبعاث منه وصفّه مستبعد بسببه."}],
+expAfter:["كلما زاد التردد زاد جهد الإيقاف بمعدل ثابت. رسم $V_s$ ضد $f$ خط مستقيم يعبر محور التردد عند العتبة، كما في شكل 3. الميل يُحسب من نقطتين بعيدتين على الخط نفسه، وثابت بلانك هو الميل في شحنة الإلكترون."],
+gcap:"رسم جهد الإيقاف $V_s$ ضد التردد $f$ من القراءات المسجلة. النقاط تتبع خطًا مستقيمًا يعبر محور التردد عند تردد العتبة، وميله $h/e$ ومقطعه السالب يعطي دالة الشغل.",
+gnote:["عبور الخط محور التردد ليس نقطة مقاسة بل استقراء: تحت العتبة لا توجد قراءات أصلًا، لأن لا انبعاث. موضع العبور مع ذلك معلوم بدقة من امتداد الخط، وهو تردد العتبة للمعدن."],
+concl:["قِيس ثابت بلانك من ميل خط جهد الإيقاف ضد التردد، ودالة شغل المعدن من مقطع الخط وعتبته، وقورن ثابت بلانك بقيمته المقبولة.",
+"هناك ثلاثة مصادر رئيسية للخطأ. أولًا، الحكم على صفر التيار: إيقاف الرفع عند تيار صغير لا صفر حقيقي ينقص جهد الإيقاف عند كل مصدر. ثانيًا، سطح الكاثود إذا تلوث تغيرت دالة شغله الفعلية، فينزاح المقطع والعتبة ولا يتغير الميل. ثالثًا، مصادر متقاربة التردد تحصر الخط في مدى ضيق فلا يثبت ميله، ولهذا تُختار مصادر متباعدة عبر المدى كله.",
+"دقة هذه التجربة إذن تتوقف أساسًا على أمرين: صفر تيار حقيقي عند كل مصدر، ومدى تردد واسع يثبّت ميل الخط. جهد الإيقاف زاد خطيًا مع التردد ولم يتأثر بالشدة، وهذا هو السلوك المتوقع من فوتونات أينشتاين، لا من موجة كلاسيكية."]},
+en:{aim:"To measure Planck's constant $h$ and the work function of a metal from the photoelectric effect, by investigating the relationship between the stopping voltage of the emitted electrons and the frequency of the incident light.",
+tools:["An evacuated photocell with a metal cathode of hidden work function and a collector.","A filter wheel with eight sources of stated frequency from $5.00$ to $8.85$ in $10^{14}\\ \\mathrm{Hz}$, turned by hand.","A retarding-voltage knob and a voltmeter for reading the stopping voltage.","A photocurrent meter that reads zero when the fastest electrons are stopped."],
+steps:["Choose the metal sample; its work function is hidden.","Turn the filter wheel by hand to a source of stated frequency.","Raise the retarding voltage with its knob until the photocurrent meter reads zero.","Read the voltmeter and write the stopping voltage $V_s$ as you saw it.","Repeat until at least six emitting sources are counted; a source below threshold emits nothing and its row is excluded with its cause.","Plot the graph with the stopping voltage $V_s$ on the Y-axis and the frequency $f$ on the X-axis."],
+figcap:"The apparatus. Light of known frequency falls on a metal cathode inside an evacuated cell and electrons are emitted from it towards the collector. A retarding voltage is raised with the knob until the photocurrent reads zero, so the stopping voltage measures the energy of the fastest emitted electrons.",
+secs:[
+["The photoelectric effect and the failure of the wave theory",[
+"When light falls on a clean metal surface, electrons are emitted from it. This is the **photoelectric effect**. The classical wave theory predicts three things: that electrons are emitted at any frequency if the light is strong enough and we wait long enough for the energy to accumulate, that the energy of the emitted electrons increases with the intensity of the light, and that the emission is delayed while the energy accumulates on a single electron.",
+"Observation contradicts all three. Below a definite frequency, the **threshold frequency**, not one electron is emitted, however strong the light and however long the exposure. Above the threshold, the energy of the fastest electrons increases with the frequency, not with the intensity: greater intensity increases the number of emitted electrons and does not increase the energy of one of them. And the emission is immediate, with no delay even at the weakest intensity. These three facts are what brought down the picture of light energy as a continuous wave."]],
+["Einstein's photons",[
+"Einstein explained the effect by supposing that the energy of light is not spread continuously over the wavefront, but packaged in quanta called **photons**. The energy of one photon is proportional to the frequency of the light, and the constant of proportionality is **Planck's constant** $h$:",
+["eq","E_{\\text{photon}} = h f."],
+"In a single collision, one electron absorbs one whole photon and takes all its energy at once. This is why there is no delay: the energy arrives in one package. And this is why intensity does not help below the threshold: greater intensity means more photons, but the energy of each photon is still smaller than what is needed to free one electron.",
+["fig","photon","Each photon gives all its energy to one electron. If the photon energy $hf$ is smaller than the work function $\\phi$, nothing is emitted, and the excess above it appears as kinetic energy of the emitted electron."]]],
+["The work function and Einstein's equation",[
+"The electron inside the metal is bound. Freeing it to outside the surface needs a minimum energy called the **work function** $\\phi$, a property of the metal and its surface. The photon energy is spent first in paying the work function, and the remainder appears as kinetic energy of the emitted electron. The fastest electrons are those that lost nothing on their way to the surface, and their maximum energy, from conservation of energy, is",
+["eq","h f = \\phi + K_{\\max}."],
+"This is **Einstein's photoelectric equation**. At the threshold frequency $f_0$ the kinetic energy is exactly zero, so $h f_0 = \\phi$: the threshold is the frequency whose photon energy exactly equals the work function. Below it no emission, and above it every increase in frequency goes entirely into kinetic energy."]],
+["The stopping voltage: measuring the maximum energy",[
+"The maximum kinetic energy is not measured directly, but with an opposing voltage. A negative voltage is applied to the collector relative to the cathode, repelling the emitted electrons. As the retarding voltage increases, the photocurrent decreases, because the slower electrons stop first. At a definite voltage the current reads exactly zero: even the fastest electrons no longer arrive. This voltage is called the **stopping voltage** $V_s$, and its energy on the electron charge equals the maximum kinetic energy:",
+["eq","e V_s = K_{\\max} = h f - \\phi."],
+"The stopping voltage is therefore a direct measure of the energy of the fastest electrons, read on a voltmeter. Raising it to exactly zero current is the measuring skill here: a true zero, not a small reading, because the last electrons to arrive are the fastest ones carrying the information."]],
+["The working equation: the slope is Planck's constant",[
+"Dividing the stopping-voltage equation by the electron charge $e$:",
+["eq","V_s = \\frac{h}{e}\\,f - \\frac{\\phi}{e}."],
+"The stopping voltage therefore increases linearly with the frequency. The graph of $V_s$ against $f$ is a straight line of slope $h/e$, with negative intercept $-\\phi/e$, crossing the frequency axis at the threshold frequency $f_0 = \\phi/h$. Planck's constant comes from the slope alone:",
+["eq","h = e \\times \\text{slope}."],
+"Note what does not enter the line: the intensity of the light. Changing the intensity changes the number of electrons and the current, and moves neither the stopping voltage nor the line. Note also that the slope is the same for all metals, because $h$ is a natural constant, while the intercept and the threshold differ from metal to metal with the work function. Three metal samples stand on the bench, and completing any one meets the goal: the same slope must come out of all of them."]]],
+expIntro:"The stopping voltage was measured at at least six emitting sources of the eight stated-frequency sources. The readings are recorded in Table 1.",
+tabs:[{cap:"Stated source frequency and stopping voltage read at each emitting source.",
+cols:["Source frequency $f$ (10¹⁴ Hz)","Stopping voltage $V_s$ (V)"],rows:8,
+note:"The cells are empty for your own voltmeter readings at zero photocurrent. A source below threshold emits nothing and its row is excluded with its cause."}],
+expAfter:["As the frequency increases, the stopping voltage grows at a constant rate. The graph of $V_s$ against $f$ is a straight line crossing the frequency axis at the threshold, as shown in Figure 3. The slope is calculated from two distant points on the line itself, and Planck's constant is the slope times the electron charge."],
+gcap:"The graph of stopping voltage $V_s$ against frequency $f$ from the recorded readings. The points follow a straight line crossing the frequency axis at the threshold frequency, with slope $h/e$ and negative intercept giving the work function.",
+gnote:["The line crossing the frequency axis is not a measured point but an extrapolation: below the threshold there are no readings at all, because there is no emission. The crossing position is nevertheless known accurately from extending the line, and it is the threshold frequency of the metal."],
+concl:["Planck's constant was measured from the slope of the stopping voltage against frequency line, and the work function of the metal from the intercept of the line and its threshold, and Planck's constant was compared with its accepted value.",
+"There are three main sources of error. First, judging the zero of current: stopping the rise at a small current instead of a true zero lowers the stopping voltage at every source. Second, if the cathode surface is contaminated, its actual work function changes, shifting the intercept and the threshold but not the slope. Third, sources close in frequency confine the line to a narrow range so its slope is not fixed, which is why sources spread over the whole range are chosen.",
+"The accuracy of this experiment therefore depends mainly on two things: a true zero of current at every source, and a wide frequency range to fix the slope of the line. The stopping voltage increased linearly with frequency and was unaffected by intensity. This is the behaviour expected from Einstein's photons, not from a classical wave."]}};

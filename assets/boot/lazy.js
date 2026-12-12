@@ -1,0 +1,333 @@
+"use strict";
+/* ============================================================
+   LAZY LOADER (2026-12-12) — radical performance split.
+   Boot used to download and execute 631 scripts (18.2 MB)
+   before the platform was whole: every experiment's theory,
+   prep, workspace, Orbi guide, free play, sound, descriptor
+   and bench texts, plus Orbi chat and the book worlds.
+   Now boot loads only the core (sign-in, home, catalogue,
+   accounts, settings). Each experiment's theory + bench
+   pack loads on demand the first time that experiment is
+   opened (openExp gate below), the shared lab engine loads
+   once with the first experiment, Orbi loads when its
+   screen opens, and the book worlds load with Courses.
+   Chunk order inside every pack is the original boot order,
+   so every wrapper chain behaves exactly as before.
+   ============================================================ */
+(function(){
+var MANIFEST={"benchFirst":[54,"labplot",123,124,125,127,161,213,598,604],"benchEntry":[595,596,601,606],"orbi":[156],"courses":[179,607,608,609,610,611,612,613,614,615,616,617,618,619,627],"exp":{"1":[31,590,592,593,"cfg593-1",594,603,"th603-1"],"2":[173,414,415,416,417,418,599,"th599-2"],"3":[173,419,420,421,422,423,599,"th599-3"],"4":[174,426,427,428,429,430,599,"th599-4"],"5":[174,431,432,433,434,435,599,"th599-5"],"6":[176,585,586,587,588,"cfg588-6",589,602,"th602-6"],"7":["s175-7",585,586,587,588,"cfg588-7",589,602,"th602-7"],"8":["s175-8",585,586,587,588,"cfg588-8",589,602,"th602-8"],"9":["s175-9",585,586,587,588,"cfg588-9",589,602,"th602-9"],"10":["s175-10",436,437,438,439,440,599,"th599-10"],"11":[284,285,286,287,288,590,592,593,"cfg593-11",594,603,"th603-11",605,"th605-11"],"12":[289,290,291,292,293,590,592,593,"cfg593-12",594,603,"th603-12"],"13":["s175-13",532,533,534,535,536,599,"th599-13"],"14":["s175-14",537,538,539,540,541,599,"th599-14"],"15":[55,"s175-15",542,543,544,545,546,599,"th599-15"],"16":[55,294,295,296,297,298,590,592,593,"cfg593-16",594,603,"th603-16"],"17":[299,300,301,302,303,590,592,593,"cfg593-17",594,603,"th603-17"],"18":[56,304,305,306,307,308,590,592,593,"cfg593-18",594,603,"th603-18"],"19":[309,310,311,312,313,590,592,593,"cfg593-19",594,603,"th603-19"],"20":[56,"s175-20",547,548,549,550,551,599,"th599-20"],"21":[254,255,256,257,258,602,"th602-21"],"22":[259,260,261,262,263,602,"th602-22"],"23":[264,265,266,267,268,602,"th602-23"],"24":["s175-24",585,586,587,588,"cfg588-24",589,602,"th602-24"],"25":[581,582,583,"cfg583-25",584,600,"th600-25"],"26":[56,314,315,316,317,318,590,592,593,"cfg593-26",594,603,"th603-26"],"27":[56,319,320,321,322,323,590,592,593,"cfg593-27",594,603,"th603-27"],"28":[56,"s175-28",552,553,554,555,556,599,"th599-28"],"29":[56,590,592,593,"cfg593-29",594,603,"th603-29"],"30":[57,590,592,593,"cfg593-30",594,603,"th603-30"],"31":[58,214,215,216,217,218,597,"th597-31"],"32":[58,219,220,221,222,223,597,"th597-32"],"33":[354,355,356,357,358,590,591,592,593,"cfg593-33",594,603,"th603-33",605,"th605-33"],"34":[58,359,360,361,362,363,590,591,592,593,"cfg593-34",594,603,"th603-34"],"35":[59,364,365,366,367,368,590,591,592,593,"cfg593-35",594,603,"th603-35"],"36":[59,164,165,166,577,578,579,"cfg579-36",580,600,"th600-36"],"37":[59,369,370,371,372,373,590,591,592,593,"cfg593-37",594,603,"th603-37"],"38":[57,590,592,593,"cfg593-38",594,603,"th603-38"],"39":[57,590,592,593,"cfg593-39",594,603,"th603-39"],"40":[58,193,194,195,196,197,597,"th597-40"],"41":[60,164,165,166,577,578,579,"cfg579-41",580,600,"th600-41"],"42":[60,167,168,169,577,578,579,"cfg579-42",580,600,"th600-42"],"43":[60,167,168,169,577,578,579,"cfg579-43",580,600,"th600-43"],"44":[61,170,577,578,579,"cfg579-44",580,600,"th600-44"],"45":[58,224,225,226,227,228,597,"th597-45",605,"th605-45"],"46":[58,234,235,236,237,238,597,"th597-46"],"47":[58,239,240,241,242,243,597,"th597-47"],"48":[58,249,250,251,252,253,597,"th597-48"],"49":[61,"s175-49",557,558,559,560,561,599,"th599-49"],"50":[55,324,325,326,327,328,590,592,593,"cfg593-50",594,603,"th603-50"],"51":[61,374,375,376,377,378,590,591,592,593,"cfg593-51",594,603,"th603-51"],"52":[62,170,577,578,579,"cfg579-52",580,600,"th600-52"],"53":[62,379,380,381,382,383,590,591,592,593,"cfg593-53",594,603,"th603-53"],"54":[62,384,385,386,387,388,590,591,592,593,"cfg593-54",594,603,"th603-54"],"55":[63,389,390,391,392,393,590,591,592,593,"cfg593-55",594,603,"th603-55"],"56":[63,394,395,396,397,398,590,591,592,593,"cfg593-56",594,603,"th603-56"],"57":[63,399,400,401,402,403,590,591,592,593,"cfg593-57",594,603,"th603-57"],"58":[64,404,405,406,407,408,590,591,592,593,"cfg593-58",594,603,"th603-58"],"59":[64,577,578,579,"cfg579-59",580,600,"th600-59"],"60":[64,409,410,411,412,413,590,591,592,593,"cfg593-60",594,603,"th603-60"],"61":[65,66,329,330,331,332,333,590,592,593,"cfg593-61",594,603,"th603-61"],"62":[67,68,188,189,190,191,192,597,"th597-62"],"63":[69,70,71,581,582,583,"cfg583-63",584,600,"th600-63",605,"th605-63"],"64":[72,73,74,171,581,582,583,"cfg583-64",584,600,"th600-64"],"65":[75,76,269,270,271,272,273,602,"th602-65"],"66":[77,178,274,275,276,277,278,602,"th602-66"],"67":[78,79,80,81,176,585,586,587,588,"cfg588-67",589,602,"th602-67"],"68":[82,83,84,85,177,585,586,587,588,"cfg588-68",589,602,"th602-68",605,"th605-68"],"69":[86,87,88,89,177,585,586,587,588,"cfg588-69",589,602,"th602-69"],"70":[90,91,178,279,280,281,282,283,602,"th602-70"],"71":[92,"s175-71",441,442,443,444,445,599,"th599-71",605,"th605-71"],"72":[93,"s175-72",446,447,448,449,450,599,"th599-72"],"73":[94,"s175-73",451,452,453,454,455,599,"th599-73"],"74":[95,"s175-74",456,457,458,459,460,599,"th599-74"],"75":[96,"s175-75",461,462,463,464,465,599,"th599-75"],"76":[97,98,334,335,336,337,338,590,592,593,"cfg593-76",594,603,"th603-76"],"77":[99,100,339,340,341,342,343,590,592,593,"cfg593-77",594,603,"th603-77"],"78":[101,102,344,345,346,347,348,590,592,593,"cfg593-78",594,603,"th603-78"],"79":[103,104,349,350,351,352,353,590,592,593,"cfg593-79",594,603,"th603-79"],"80":[105,106,107,108,109,110,"s175-80",562,563,564,565,566,599,"th599-80"],"81":[111,112,113,114,115,116,"s175-81",567,568,569,570,571,599,"th599-81"],"82":[117,118,119,120,121,122,"s175-82",572,573,574,575,576,599,"th599-82",605,"th605-82"],"83":[126,128,182,183,184,185,186,597,"th597-83"],"84":[129,130,203,204,205,206,207,597,"th597-84"],"85":[131,132,208,209,210,211,212,597,"th597-85"],"86":[133,134,198,199,200,201,202,597,"th597-86"],"87":[135,136,244,245,246,247,248,597,"th597-87"],"88":[137,138,229,230,231,232,233,597,"th597-88"],"89":[139,140,141,142,143,144,171,581,582,583,"cfg583-89",584,600,"th600-89"],"90":[145,146,147,148,149,150,172,581,582,583,"cfg583-90",584,600,"th600-90"],"91":[151,152,"s175-91",466,467,468,469,470,599,"th599-91"],"92":[424,425,471,472,473,474,475,597,"th597-92"],"93":[483,484,485,486,487,488,489,597,"th597-93"],"94":[476,477,478,479,480,481,482,597,"th597-94"],"95":[490,491,492,493,494,495,496,597,"th597-95"],"96":[497,498,499,500,501,502,503,597,"th597-96"],"97":[504,505,508,509,510,511,512,597,"th597-97"],"98":[506,507,517,518,519,520,521,522,523,524,525,526,597,"th597-98"],"99":[513,514,597,"th597-99"],"100":[515,516,527,528,529,530,531,597,"th597-100"],"101":[581,582,583,584,621,"cfg101",626,628,"scene101"],"102":[581,582,583,584,621,"cfg102",626,628,"scene102"],"103":[581,582,583,584,621,"cfg103",626,628,"scene103"],"104":[581,582,583,584,621,"cfg104",626,628,"scene104"],"105":[581,582,583,584,621,"cfg105",626,628,"scene105"],"106":[581,582,583,584,621,"cfg106",626,628,"scene106"],"107":[581,582,583,584,621,"cfg107",626,628,"scene107"],"108":[581,582,583,584,621,"cfg108",626,628,"scene108"],"109":[581,582,583,584,621,"cfg109",626,628,"scene109"],"110":[581,582,583,584,621,"cfg110",626,628,"scene110"],"111":[581,582,583,584,621,"cfg111",626,628,"scene111"],"112":[581,582,583,584,621,"cfg112",626,628,"scene112"],"113":[581,582,583,584,621,"cfg113",626,628,"scene113"],"114":[581,582,583,584,621,"cfg114",626,628,"scene114"],"115":[581,582,583,584,621,"cfg115",626,628,"scene115"],"116":[581,582,583,584,621,"cfg116",626,628,"scene116"],"117":[581,582,583,584,621,"cfg117",626,628,"scene117"],"118":[581,582,583,584,621,"cfg118",626,628,"scene118"],"119":[581,582,583,584,621,"cfg119",626,628,"scene119"],"120":[581,582,583,584,621,"cfg120",626,628,"scene120"]}};
+var loaded={},loading={},waiters={};
+function urlOf(it){
+  if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js";
+  if(it.indexOf("http")===0)return it;
+  return "assets/exp/"+it+".js";
+}
+function keyOf(it){return typeof it==="number"?"s"+it:it;}
+function isLoaded(items){return items.every(function(it){return loaded[keyOf(it)];});}
+function loadItems(items){
+  var todo=items.filter(function(it){return !loaded[keyOf(it)];});
+  if(!todo.length)return Promise.resolve(true);
+  return new Promise(function(resolve){
+    var left=todo.length,failed=false;
+    todo.forEach(function(it){
+      var k=keyOf(it);
+      if(loading[k]){waiters[k].push(done);return;}
+      loading[k]=true;waiters[k]=[done];
+      attempt(it,0);
+      function done(ok){if(!ok)failed=true;if(--left===0)resolve(!failed);}
+    });
+    function attempt(it,tries){
+      var k=keyOf(it),sc=document.createElement("script");
+      sc.src=urlOf(it)+(tries?"?retry="+tries:"");
+      sc.async=false; /* parallel download, ordered execution */
+      sc.onload=function(){
+        loaded[k]=true;loading[k]=false;
+        (waiters[k]||[]).forEach(function(f){f(true);});waiters[k]=[];
+      };
+      sc.onerror=function(){
+        if(tries<1){attempt(it,tries+1);return;}
+        loading[k]=false;
+        (waiters[k]||[]).forEach(function(f){f(false);});waiters[k]=[];
+      };
+      document.head.appendChild(sc);
+    }
+  });
+}
+function EN(){return typeof LANG!=="undefined"&&LANG==="en";}
+function L(ar,en){return EN()?en:ar;}
+/* loading card: one shared overlay, never stacked buttons */
+var card=null;
+function showCard(msg){
+  if(!card){
+    card=document.createElement("div");
+    card.id="orbLazyCard";
+    card.setAttribute("role","status");
+    card.style.cssText="position:fixed;inset:0;z-index:2900;display:flex;align-items:center;justify-content:center;background:rgba(10,18,24,.45);backdrop-filter:blur(3px)";
+    card.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#14202b);border-radius:18px;padding:26px 30px;max-width:min(420px,88vw);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)">'
+      +'<div style="width:44px;height:44px;margin:0 auto 14px;border-radius:50%;border:4px solid rgba(23,118,46,.25);border-top-color:#17762e;animation:orbLazySpin .8s linear infinite"></div>'
+      +'<p id="orbLazyMsg" style="margin:0;font-weight:700;font-size:1.02rem"></p>'
+      +'<p style="margin:8px 0 0;opacity:.75;font-size:.92rem" id="orbLazySub"></p></div>'
+      +'<style>@keyframes orbLazySpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#orbLazyCard div div{animation:none}}</style>';
+    document.body.appendChild(card);
+  }
+  card.style.display="flex";
+  document.getElementById("orbLazyMsg").textContent=msg;
+  document.getElementById("orbLazySub").textContent=
+    L("لحظة واحدة، تُجلب وحدة التجربة عند الطلب بدل تحميل المنصة كلها.",
+      "One moment — this unit is fetched on demand instead of loading the whole platform.");
+}
+function hideCard(){if(card)card.style.display="none";}
+function failCard(retry){
+  if(!card)return;
+  card.style.display="flex";
+  document.getElementById("orbLazyMsg").textContent=
+    L("تعذّر تحميل الوحدة","The unit could not be loaded");
+  var sub=document.getElementById("orbLazySub");
+  sub.textContent=L("يبدو أن الاتصال انقطع. بقية المنصة تعمل كالمعتاد.",
+                    "The connection seems to have dropped. The rest of the platform works as usual.");
+  var old=document.getElementById("orbLazyRetry");if(old)old.remove();
+  var b=document.createElement("button");
+  b.id="orbLazyRetry";b.type="button";b.className="btn primary";
+  b.style.cssText="margin-top:16px;min-height:52px;padding:10px 26px";
+  b.textContent=L("إعادة المحاولة","Retry");
+  b.onclick=function(){b.remove();retry();};
+  sub.parentNode.appendChild(b);
+}
+/* descriptor sync: specialty shells replace LAB_DEFS from their
+   CFG registry in a one-time loop; with per-experiment texts the
+   entry can arrive after the shell, so re-apply it here. */
+function syncDescriptor(n){
+  try{
+    if(typeof LAB_DEFS==="undefined")return;
+    var regs=[window.ORB_NUC_CFG,window.ORB_WAVE_CFG,window.ORB_FM_CFG,window.ORB_ELEC_CFG];
+    for(var i=0;i<regs.length;i++){
+      var c=regs[i]&&regs[i][n];
+      if(c&&c.instructions&&(!LAB_DEFS[n]||LAB_DEFS[n].instructions!==c.instructions)){
+        if(n>=101)continue; /* s626 registration owns 101-120 */
+        LAB_DEFS[n]={n:n,kind:"bench",formula:c.formula,model:{},
+          init:function(session){session.bench={};session.rows=[];},
+          instructions:c.instructions};
+      }
+    }
+  }catch(e){}
+}
+var expReady={},expLoading={};
+function ensureExp(n){
+  if(expReady[n])return Promise.resolve(true);
+  if(expLoading[n])return expLoading[n];
+  var items=MANIFEST.benchFirst.concat(MANIFEST.exp[String(n)]||[]);
+  expLoading[n]=loadItems(items).then(function(ok){
+    expLoading[n]=null;
+    if(ok){
+      expReady[n]=true;
+      if(n>=101&&typeof window.__orb101Register==="function"){
+        try{window.__orb101Register();}catch(e){}
+      }
+      syncDescriptor(n);
+      /* bench-entry layers load quietly while the theory is read */
+      loadItems(MANIFEST.benchEntry);
+    }
+    return ok;
+  });
+  return expLoading[n];
+}
+window.__orbEnsureExp=ensureExp;
+window.__orbLazyLoaded=function(){return Object.keys(loaded).length;};
+
+/* ---------- catalogue stub for 101-120 ----------
+   Titles, goals, topics and specialty only, so the catalogue,
+   search, home and book worlds are complete at boot; theory,
+   quiz, descriptor and bench arrive with the experiment pack
+   and registration (s626) fills the rest without duplicating. */
+var STUB101=[{"n":101,"lab":"ميكانيكا","lvl":1,"spec":"mech","titleAr":"القوة المركزية والحركة الدائرية","titleEn":"Centripetal Force and Circular Motion","goalAr":"تدير كتلة مخفية القيمة على ذراع نصف قطرها المعلن 0.60 m، وتضبط سرعة الدوران المماسية على درجات متباعدة وتقرأ القوة المركزية على حساس القوة وتكتبها بنفسك. ترسم القوة مقابل مربع السرعة فيخرج ميل الخط بالكتلة مقسومة على نصف القطر، فتستخرج الكتلة المخفية وتقارنها بالمقبولة لهذا الجسم.","goalEn":"Rotate a mass of hidden value on an arm of stated radius 0.60 m, set the tangential speed at well-spread steps, read the centripetal force on the force sensor and type it yourself. Plot force against speed squared so the slope gives mass over radius, extracting the hidden mass and comparing it with the accepted value for this body.","topicsAr":["التسارع المركزي نحو المركز","القوة المركزية F = mv²/r","لماذا تتناسب القوة مع مربع السرعة","استخراج كتلة مخفية من ميل خط"]},{"n":102,"lab":"كهربية ومغناطيسية","lvl":1,"spec":"elec","titleAr":"دوائر التيار المتردد: الممانعة والطور","titleEn":"AC Circuits: Impedance and Phase","goalAr":"تغذّي ملفًا مخفي الحث على التوالي مع مقاومة معلنة 100 Ω من مولد سعته المعلنة 5.0 V، وتغيّر التردد على درجات متباعدة وتقرأ سعة التيار على الأميتر وتكتبها بنفسك. ترسم مربع الممانعة الكلية مقابل مربع التردد فيخرج ميل الخط بحت الملف، وتلاحظ على الأوسيلوسكوب طور التيار متأخرًا عن الجهد.","goalEn":"Feed a coil of hidden inductance in series with a stated 100 ohm resistor from a generator of stated amplitude 5.0 V, step the frequency over well-spread values, read the current amplitude on the ammeter and type it yourself. Plot squared total impedance against squared frequency so the slope gives the coil inductance, watching on the oscilloscope the current phase lagging the voltage.","topicsAr":["المفاعلة الحثية XL = 2πfL","الممانعة الكلية في دائرة RL","طور التيار المتأخر عن الجهد","استخراج الحث من ميل خط"]},{"n":103,"lab":"كهربية ومغناطيسية","lvl":1,"spec":"elec","titleAr":"مرشح التمرير المنخفض RC وتردد القطع","titleEn":"RC Low-Pass Filter and Cutoff Frequency","goalAr":"تمرّر إشارة مولد سعتها المعلنة 5000 mV عبر مرشح تمرير منخفض RC مقاومته المعلنة 1.0 kΩ ومكثفه مخفي السعة، وتغيّر التردد على درجات متباعدة وتقرأ سعة الخرج وتكتبها بنفسك. ترسم مربع نسبة الدخل إلى الخرج ناقص واحد مقابل مربع التردد فيخرج ميل الخط بتردد القطع، ومنه سعة المكثف.","goalEn":"Pass a generator signal of stated amplitude 5000 mV through an RC low-pass filter of stated resistance 1.0 kohm and hidden capacitance, step the frequency over well-spread values, read the output amplitude and type it yourself. Plot squared input-to-output ratio minus one against squared frequency so the slope gives the cutoff frequency, and from it the capacitance.","topicsAr":["مرشح التمرير المنخفض RC","تردد القطع ونقطة نصف القدرة","نسبة الخرج إلى الدخل مع التردد","استخراج السعة من ميل خط"]},{"n":104,"lab":"كهربية ومغناطيسية","lvl":1,"spec":"electronics","titleAr":"مضخم الترانزستور أحادي المرحلة","titleEn":"Single-Stage Transistor Amplifier","goalAr":"تغذّي مرحلة مضخم باعث مشترك مخفية الكسب بإشارة دخل صغيرة تضبط سعتها على درجات متباعدة، وتقرأ سعة الخرج على الفولتميتر وتكتبها بنفسك. ترسم سعة الخرج مقابل سعة الدخل فيخرج ميل الخط بكسب الجهد، وتنتبه أن الخرج يتشبع ويُقصّ إذا كبر الدخل عن حد المرحلة فتُستبعد تلك القراءة بسببها المسمّى.","goalEn":"Feed a common-emitter amplifier stage of hidden gain with a small input signal whose amplitude you step over well-spread values, read the output amplitude on the voltmeter and type it yourself. Plot output amplitude against input amplitude so the slope gives the voltage gain, noting that the output saturates and clips if the input exceeds the stage limit, that reading excluded with its cause named.","topicsAr":["كسب الجهد في الباعث المشترك","الخطية والتشبع والقصّ","انعكاس الطور في المضخم","استخراج الكسب من ميل خط"]},{"n":105,"lab":"كهربية ومغناطيسية","lvl":1,"spec":"electronics","titleAr":"مضخم العمليات العاكس والأرض الافتراضية","titleEn":"Inverting Op-Amp and the Virtual Earth","goalAr":"توصّل مضخم عمليات بتوصيلة عاكسة دخلها المعلن +0.50 V ومقاومة دخلها مخفية، وتبدّل مقاومة التغذية الراجعة على قيم معلنة متباعدة وتقرأ جهد الخرج السالب وتكتبه بنفسك. ترسم جهد الخرج مقابل مقاومة التغذية الراجعة فيخرج ميل الخط بمقاومة الدخل المخفية، وتنتبه لتشبع الخرج عند حد التغذية.","goalEn":"Wire an op-amp in inverting connection with stated input +0.50 V and hidden input resistor, step the feedback resistor over well-spread stated values, read the negative output voltage and type it yourself. Plot output voltage against feedback resistance so the slope gives the hidden input resistance, noting output saturation at the supply limit.","topicsAr":["الأرض الافتراضية في مضخم العمليات","كسب التوصيلة العاكسة −Rf/R1","كسب غير العاكسة 1+Rf/R1","التشبع عند حد التغذية"]},{"n":106,"lab":"كهربية ومغناطيسية","lvl":0,"spec":"electronics","titleAr":"بوابات منطقية وجداول حقيقة","titleEn":"Logic Gates and Truth Tables","goalAr":"أمامك صندوق بوابة مخفية النوع على تغذية معلنة 5 V: تضبط مفتاحي الدخل A وB على التركيبات الأربع كلها، وتقرأ خرج المصباح وتكتبه بنفسك 0 أو 1 في كل تركيبة، ثم تبني جدول الحقيقة كاملًا وتعرّف البوابة من بصمة جدولها وتتحقق من تعريفك.","goalEn":"Before you is a gate box of hidden type on a stated 5 V supply: set input switches A and B through all four combinations, read the lamp output and type it yourself as 0 or 1 for each combination, then build the complete truth table and identify the gate from its table fingerprint and verify your identification.","topicsAr":["جدول الحقيقة للبوابات الخمس","AND وOR وXOR ونفياهما","تعريف بوابة مخفية من بصمتها","المستويان المنطقيان 0 و1"]},{"n":107,"lab":"كهربية ومغناطيسية","lvl":1,"spec":"electronics","titleAr":"العدادات والقلابات الرقمية","titleEn":"Counters and Flip-Flops","goalAr":"تغذّي سلسلة قلابات مخفية نسبة القسمة بإشارة ساعة تضبط ترددها على درجات متباعدة، وتقرأ تردد الخرج على عداد التردد وتكتبه بنفسك. ترسم تردد الخرج مقابل تردد الدخل فيخرج ميل الخط بمقلوب نسبة القسمة، فتعرف كم قلابًا في السلسلة.","goalEn":"Feed a flip-flop chain of hidden division ratio with a clock signal whose frequency you step over well-spread values, read the output frequency on the frequency counter and type it yourself. Plot output frequency against input frequency so the slope gives the reciprocal division ratio, telling you how many flip-flops the chain holds.","topicsAr":["القلاب يقسم التردد على اثنين","سلاسل القلابات ونسبة القسمة","العداد الثنائي وخرجه","استخراج نسبة قسمة من ميل خط"]},{"n":108,"lab":"أساسيات إضافية","lvl":1,"spec":"electronics","titleAr":"محرك خطوي وتحكم بالموضع","titleEn":"Stepper Motor and Position Control","goalAr":"تأمر محركًا خطويًا مخفي زاوية الخطوة بعدد نبضات تضبطه على درجات متباعدة، وتقرأ زاوية عموده على منقلة مدرجة وتكتبها بنفسك. ترسم الزاوية مقابل عدد النبضات فيخرج ميل الخط بزاوية الخطوة الواحدة، وهي بصمة المحرك التي يُبنى عليها كل تحكم بالموضع.","goalEn":"Command a stepper motor of hidden step angle with a pulse count you step over well-spread values, read its shaft angle on a graduated protractor and type it yourself. Plot angle against pulse count so the slope gives the single step angle, the motor fingerprint on which all position control is built.","topicsAr":["زاوية خطوة المحرك الخطوي","التحكم بالموضع بعدّ النبضات","الخطوات لكل دورة كاملة","استخراج زاوية خطوة من ميل خط"]},{"n":109,"lab":"أساسيات إضافية","lvl":1,"spec":"electronics","titleAr":"روبوت تجنب عوائق بالموجات فوق الصوتية","titleEn":"Ultrasonic Obstacle-Avoidance Robot","goalAr":"تضع عائقًا أمام روبوت على مسافات معلنة متباعدة على مسطرة المنصة، فيرسل حساسه نبضة فوق صوتية ويعرض زمن رجوع صداها، وتقرأ الزمن وتكتبه بنفسك. ترسم زمن الصدى مقابل المسافة فيخرج ميل الخط بسرعة الصوت في هواء المنصة، وهي المعايرة التي يقيس بها الروبوت مسافاته.","goalEn":"Place an obstacle before a robot at well-spread stated distances on the bench ruler; its sensor sends an ultrasonic pulse and shows the echo return time, which you read and type yourself. Plot echo time against distance so the slope gives the speed of sound in the bench air, the calibration by which the robot measures its distances.","topicsAr":["زمن الصدى وقياس المسافة","سرعة الصوت واعتمادها على الحرارة","حساس HC-SR04 ومبدأ عمله","استخراج سرعة صوت من ميل خط"]},{"n":110,"lab":"أساسيات إضافية","lvl":1,"spec":"electronics","titleAr":"معايرة حساس حرارة في حمام مائي","titleEn":"Calibrating a Temperature Sensor in a Water Bath","goalAr":"تغمر حساس حرارة تناظريًا مخفي الحساسية في حمام ماء تضبط حرارته المعلنة على درجات متباعدة، وتقرأ جهد خرج الحساس وتكتبه بنفسك. ترسم جهد الخرج مقابل الحرارة فيخرج ميل الخط بحساسية الحساس بالميللي فولت لكل درجة ومقطعه بإزاحته، وهي معايرة كل حساس تناظري قبل استعماله.","goalEn":"Immerse an analogue temperature sensor of hidden sensitivity in a water bath whose stated temperature you step over well-spread values, read the sensor output voltage and type it yourself. Plot output voltage against temperature so the slope gives the sensor sensitivity in millivolts per degree and the intercept its offset, the calibration of every analogue sensor before use.","topicsAr":["حساسية الحساس التناظري وإزاحته","معايرة حساس حرارة في حمام مائي","حساسات الضغط والرطوبة التناظرية","استخراج حساسية من ميل خط"]},{"n":111,"lab":"بصريات","lvl":1,"spec":"optics","titleAr":"بصريات الألياف: الفتحة العددية والتوهين","titleEn":"Fibre Optics: Numerical Aperture and Attenuation","goalAr":"تطلق ليزرًا قدرته المعلنة 10.00 mW داخل ليف بلاستيكي فتحته العددية المعلنة NA = 0.50، وتغيّر طول الليف على درجات متباعدة وتقرأ قدرة الخرج على مقياس القدرة وتكتبها بنفسك. ترسم ln P مقابل الطول L فيخرج خط مستقيم ميله −α·ln10/10، فتستخرج معامل التوهين α = −الميل×10/ln10 بالديسيبل لكل متر، وتقارنه بالمقبول لهذا الليف.","goalEn":"Launch a laser of stated power 10.00 mW into a plastic fibre of stated numerical aperture NA = 0.50, step the fibre length over well-spread values, read the output power on the power meter and type it yourself. Plot ln P against length L: the straight line has slope −alpha·ln10/10, so you extract the attenuation coefficient alpha = −slope×10/ln10 in decibels per metre and compare it with the accepted value for this fibre.","topicsAr":["الانعكاس الكلي داخل الليف والفتحة العددية","زاوية القبول ومخروط الإطلاق","التوهين بالديسيبل لكل متر","استخراج معامل التوهين من ميل خط"]},{"n":112,"lab":"بصريات","lvl":1,"spec":"optics","titleAr":"مطيافية الامتصاص وقانون بير-لامبرت","titleEn":"Absorption Spectroscopy and the Beer–Lambert Law","goalAr":"تمرّر شعاعًا أحادي اللون عبر كوفيت طول مساره المعلن 1.00 cm فيه محلول صبغة، وتغيّر تركيز المحلول على درجات متباعدة وتقرأ الامتصاصية على المطياف وتكتبها بنفسك. ترسم الامتصاصية مقابل التركيز فيخرج ميل الخط بمعامل الامتصاص المولاري للصبغة، وتقارنه بالمقبول لها.","goalEn":"Pass a monochromatic beam through a cuvette of stated path length 1.00 cm holding a dye solution, step the concentration over well-spread values, read the absorbance on the spectrophotometer and type it yourself. Plot absorbance against concentration so the slope gives the dye molar absorptivity, compared with the accepted value for it.","topicsAr":["الامتصاصية والعبورية وعلاقتهما اللوغاريتمية","قانون بير-لامبرت وطول المسار","معامل الامتصاص المولاري بصمة الصبغة","استخراج المعامل من ميل خط"]},{"n":113,"lab":"حرارة وخواص المادة","lvl":2,"spec":"heat","titleAr":"دورة رانكين ومحطة قوى بخارية","titleEn":"Rankine Cycle and Steam Power Plant","goalAr":"تشغّل محطة بخارية مصغرة: تغيّر معدل الحرارة الداخلة إلى الغلاية على درجات متباعدة وتقرأ قدرة الخرج الكهربائية على العداد وتكتبها بنفسك. ترسم قدرة الخرج مقابل الحرارة الداخلة فيخرج ميل الخط بكفاءة المحطة الحرارية، وتقارنها بالمقبولة لهذه المحطة وبحد كارنو بين حرارتي الغلاية والمكثف المعلنتين.","goalEn":"Run a miniature steam plant: step the heat input rate to the boiler over well-spread values, read the electric output power on the meter and type it yourself. Plot output power against heat input so the slope gives the plant thermal efficiency, compared with the accepted value for this plant and with the Carnot limit between the stated boiler and condenser temperatures.","topicsAr":["مكونات دورة رانكين الأربعة","الكفاءة الحرارية وميل خط القدرة","حد كارنو بين مصدرين حراريين","خسائر المحطة ومقطع الخط"]},{"n":114,"lab":"حرارة وخواص المادة","lvl":1,"spec":"heat","titleAr":"دورة تبريد بضغط البخار عمليًا","titleEn":"Vapour-Compression Refrigeration in Practice","goalAr":"تشغّل وحدة تبريد: تغيّر حمل التبريد المطلوب سحبه من الحيز البارد على درجات متباعدة وتقرأ قدرة الضاغط الكهربائية على العداد وتكتبها بنفسك. ترسم قدرة الضاغط مقابل حمل التبريد فيخرج مقلوب ميل الخط بمعامل أداء الوحدة COP، وتقارنه بالمقبول لها وبحد كارنو للثلاجة بين حرارتي الحيز والوسط المعلنتين.","goalEn":"Run a refrigeration unit: step the cooling load to be removed from the cold space over well-spread values, read the compressor electric power on the meter and type it yourself. Plot compressor power against cooling load so the reciprocal of the slope gives the unit coefficient of performance COP, compared with the accepted value and the Carnot refrigerator limit between the stated cold-space and surroundings temperatures.","topicsAr":["مكونات دورة ضغط البخار الأربعة","معامل الأداء COP ولماذا يتجاوز واحدًا","حد كارنو للثلاجة","الخنق في صمام التمدد"]},{"n":115,"lab":"حرارة وخواص المادة","lvl":1,"spec":"heat","titleAr":"انتقال حرارة بالإشعاع: قانون فين","titleEn":"Radiation Heat Transfer: Wien's Law","goalAr":"تسخّن تجويف جسم أسود إلى درجات متباعدة وتقرأ الطول الموجي لقمة طيف إشعاعه على المطياف وتكتبه بنفسك. ترسم الطول الموجي للقمة مقابل مقلوب الحرارة المطلقة فيخرج ميل الخط بثابت فين، وتقارنه بالقيمة المقبولة 2898 µm·K، وتلاحظ لون التوهج ينتقل من الأحمر إلى الأبيض مع الحرارة.","goalEn":"Heat a blackbody cavity to well-spread temperatures, read the peak wavelength of its radiation spectrum on the spectrometer and type it yourself. Plot peak wavelength against reciprocal absolute temperature so the slope gives Wien's constant, compared with the accepted 2898 µm K, watching the glow colour move from red to white with temperature.","topicsAr":["طيف الجسم الأسود وقمته","قانون فين للإزاحة","لون التوهج ودرجة الحرارة","استخراج ثابت فين من ميل خط"]},{"n":116,"lab":"ميكانيكا","lvl":1,"spec":"mech","titleAr":"حركة مقذوفات بمقاومة هواء","titleEn":"Projectile Motion with Air Drag","goalAr":"تطلق كرة بمدفع زنبركي بزاوية معلنة 45 درجة وسرعات إطلاق متباعدة، وتقرأ مدى سقوطها على شريط القياس وتكتبه بنفسك. تقارن مداك بالمدى الفراغي v0²/g فتراه أقصر منه دائمًا، وتستخرج معامل مقاومة الهواء التربيعية k بملاءمة نموذج السحب لمداك المقاس، وتقارنه بالمقبول لهذه الكرة.","goalEn":"Launch a ball from a spring cannon at a stated 45 degree angle and well-spread launch speeds, read its landing range on the measuring tape and type it yourself. Compare your range with the vacuum range v0 squared over g, always shorter, and extract the quadratic air-drag coefficient k by fitting the drag model to your measured ranges, compared with the accepted value for this ball.","topicsAr":["المدى الفراغي وزاوية 45 درجة","مقاومة الهواء التربيعية ومعاملها","لماذا يقصر المدى مع السرعة نسبيًا","استخراج معامل السحب بملاءمة نموذج"]},{"n":117,"lab":"ميكانيكا","lvl":1,"spec":"mech","titleAr":"تصادمات ومركز كتلة","titleEn":"Collisions and Centre of Mass","goalAr":"على مسار هوائي شبه عديم الاحتكاك تصدم عربة مخفية الكتلة سرعتها المعلنة 1.20 m/s بعربة ساكنة كتلتها تضبطها على درجات متباعدة، فتلتصقان وتتحركان معًا بسرعة مركز الكتلة. تقرأ السرعة المشتركة على بوابة ضوئية وتكتبها بنفسك، وترسم مقلوب السرعة مقابل كتلة العربة الساكنة فيخرج ميل الخط بكتلة العربة المتحركة، وتقارنها بالمقبولة.","goalEn":"On a near-frictionless air track, a cart of hidden mass at stated speed 1.20 m/s collides with a stationary cart whose mass you set over well-spread values; they stick and move together at the centre-of-mass speed. Read the common speed on a photogate and type it yourself, plot reciprocal speed against stationary cart mass so the slope gives the moving cart mass, compared with the accepted value.","topicsAr":["حفظ الزخم في التصادم","سرعة مركز الكتلة لا تتغير بالتصادم","التصادم غير المرن وفقد الطاقة الحركية","استخراج كتلة مخفية من ميل خط"]},{"n":118,"lab":"ميكانيكا","lvl":1,"spec":"mech","titleAr":"رنين ميكانيكي واهتزاز قسري","titleEn":"Mechanical Resonance and Forced Vibration","goalAr":"تهزّ نظام كتلة وزنبرك بمحرك تردده تضبطه على درجات متباعدة، وتقرأ سعة اهتزاز الكتلة على مسطرة السعة وتكتبها بنفسك. ترسم السعة مقابل تردد القيادة فترى قمة الرنين، وتستخرج تردد الرنين الطبيعي f0 ومعامل الجودة Q بملاءمة منحنى الرنين لسعاتك المقاسة، وتقارن f0 بالمقبول لهذا النظام.","goalEn":"Shake a mass-spring system with a motor whose frequency you set over well-spread values, read the mass vibration amplitude on the amplitude ruler and type it yourself. Plot amplitude against driving frequency to see the resonance peak, and extract the natural resonant frequency f0 and quality factor Q by fitting the resonance curve to your measured amplitudes, comparing f0 with the accepted value for this system.","topicsAr":["الاهتزاز القسري وتردد القيادة","قمة الرنين والتردد الطبيعي","معامل الجودة Q وحدة القمة","استخراج f0 بملاءمة منحنى الرنين"]},{"n":119,"lab":"الموجات والصوت","lvl":1,"spec":"waves","titleAr":"موجات واقفة في أنابيب مفتوحة ومغلقة","titleEn":"Standing Waves in Open and Closed Pipes","goalAr":"تغيّر طول عمود هواء في أنبوبة مغلقة الطرف على درجات متباعدة، وتقرأ تردد الرنين الأساسي على مولد الصوت ومقياس التردد وتكتبه بنفسك. ترسم مقلوب التردد مقابل طول العمود فيخرج ميل الخط بسرعة الصوت في هواء الغرفة، ومقطعه بتصحيح الطرف، وتقارن السرعة بالمقبولة لحرارة غرفتك.","goalEn":"Change the air column length in a closed-end pipe over well-spread values, read the fundamental resonance frequency on the sound generator frequency meter and type it yourself. Plot reciprocal frequency against column length so the slope gives the speed of sound in room air and the intercept the end correction, comparing the speed with the accepted value for your room temperature.","topicsAr":["عقدة وبطن في عمود الهواء","رنين الأنبوبة المغلقة والمفتوحة","تصحيح الطرف وسرعة الصوت","استخراج سرعة الصوت من ميل خط"]},{"n":120,"lab":"أساسيات إضافية","lvl":2,"spec":"measure","titleAr":"مشروع ختامي: من الكتاب إلى منتج","titleEn":"Capstone: From Book to Product","goalAr":"تبني منتجك الأول وتعيّره كمهندس: حساس ضوء نموذجي أولي تضبط إضاءته المعلنة على درجات متباعدة وتقرأ جهد خرجه وتكتبه بنفسك. ترسم جهد الخرج مقابل الإضاءة فيخرج ميل الخط بحساسية المنتج ومقطعه بجهد الظلام، وتقارن الحساسية بمواصفة التصميم المقبولة، فتقرر هل منتجك جاهز للإطلاق.","goalEn":"Build your first product and calibrate it as an engineer: a prototype light sensor whose stated illuminance you set over well-spread values, reading its output voltage and typing it yourself. Plot output voltage against illuminance so the slope gives product sensitivity and the intercept dark voltage, comparing sensitivity with the accepted design specification to decide whether your product is ready to launch.","topicsAr":["من قانون فيزيائي إلى مواصفة منتج","حساسية الحساس وجهد الظلام","المعايرة وميزانية عدم اليقين","قرار الإطلاق بمعيار مقاس"]}];
+try{
+  if(typeof CATALOG!=="undefined"){
+    STUB101.forEach(function(c){
+      if(!CATALOG.find(function(e){return e.n===c.n;})){
+        CATALOG.push(E(c.n,c.titleAr,c.lab,c.lvl,"choice",null,c.goalAr,c.topicsAr,null));
+      }
+      if(typeof EN_T!=="undefined")EN_T[c.n]=c.titleEn;
+      if(typeof EN_G!=="undefined")EN_G[c.n]=c.goalEn;
+      if(typeof SPECIALTIES!=="undefined"){
+        var sp=SPECIALTIES.find(function(s){return s.id===c.spec;});
+        if(sp&&sp.exps.indexOf(c.n)<0){sp.exps.push(c.n);
+          if(typeof EXP_SPEC!=="undefined")EXP_SPEC[c.n]=sp;}
+      }
+    });
+    if(typeof I18N!=="undefined"){
+      if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">120 تجربة عملية</span>",
+        "Virtual laboratory<br><span class=\"small\">120 hands-on experiments</span>"];
+      if(I18N.exps_sub)I18N.exps_sub=["120 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
+        "120 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
+      if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٢٠ تجربة تنفّذها بنفسك: قِس بأدوات حقيقية، سجّل قراءاتك، ارسم المنحنى، واستخرج الثوابت بنفسك.",
+        "120 experiments you perform yourself: measure with real instruments, record your readings, plot your graph, and extract the constants yourself."];
+    }
+    document.querySelectorAll('[data-i18n="quick_exps"],[data-i18n="exps_sub"],[data-i18n="pillar_lab_d"]')
+      .forEach(function(el){
+        el.innerHTML=el.innerHTML.replace("100 تجربة","120 تجربة")
+          .replace("100 hands-on","120 hands-on").replace("١٠٠ تجربة","١٢٠ تجربة")
+          .replace("100 experiments","120 experiments");
+      });
+    if(typeof renderExps==="function")try{renderExps();}catch(e){}
+    if(typeof renderHome==="function")try{renderHome();}catch(e){}
+  }
+}catch(e){if(window.console)console.error("stub101",e);}
+
+/* ---------- openExp gate ---------- */
+if(typeof openExp==="function"){
+  var prevOpenExp=openExp,pendingOpen=null;
+  openExp=function(n){
+    n=+n;
+    if(expReady[n]||!(n>=1&&n<=120))return prevOpenExp.apply(this,arguments);
+    if(pendingOpen===n)return;
+    pendingOpen=n;
+    showCard(L("جارٍ تحميل تجربة "+n+"…","Loading Experiment "+n+"…"));
+    var self=this,args=arguments;
+    ensureExp(n).then(function(ok){
+      pendingOpen=null;
+      if(!ok){failCard(function(){openExp(n);});return;}
+      hideCard();
+      /* pack wrappers now sit on top of this gate; calling the
+         global openExp runs the full chain exactly once */
+      openExp.apply(self,args);
+    });
+  };
+}
+/* ---------- enterLab gate (bench-entry layers) ---------- */
+if(typeof enterLab==="function"){
+  var prevEnterLab=enterLab;
+  enterLab=function(){
+    if(isLoaded(MANIFEST.benchEntry))return prevEnterLab.apply(this,arguments);
+    var self=this,args=arguments;
+    showCard(L("جارٍ تجهيز منصة التجربة…","Preparing the bench…"));
+    loadItems(MANIFEST.benchEntry).then(function(ok){
+      if(!ok){failCard(function(){enterLab.apply(self,args);});return;}
+      hideCard();
+      enterLab.apply(self,args);
+    });
+  };
+}
+/* Bench builders call shared table/graph/keypad helpers from the
+   bench-entry pack during render; the enter button reaches
+   startBenchLab directly, so gate it as well as enterLab. */
+if(typeof startBenchLab==="function"){
+  var prevStartBenchLab=startBenchLab;
+  startBenchLab=function(){
+    if(isLoaded(MANIFEST.benchEntry))return prevStartBenchLab.apply(this,arguments);
+    var self=this,args=arguments;
+    showCard(L("جارٍ تجهيز منصة التجربة…","Preparing the bench…"));
+    loadItems(MANIFEST.benchEntry).then(function(ok){
+      if(!ok){failCard(function(){startBenchLab.apply(self,args);});return;}
+      hideCard();
+      startBenchLab.apply(self,args);
+    });
+  };
+}
+/* ---------- theory catalogue: bodies on expand ----------
+   Building all 120 theory documents at pane open was ~91k DOM
+   nodes; summaries render instantly, each body loads its
+   experiment pack when its card is first expanded. */
+if(typeof theoryHTML==="function"){
+  theoryHTML=function(list){
+    return list.map(function(e){
+      return '<details class="th" data-lazy-th="'+e.n+'"><summary><span>'
+        +L("تجربة ","Experiment ")+(typeof AR==="function"?AR(e.n):e.n)+": "
+        +(EN()?(EN_T[e.n]||e.t):e.t)+'</span><span class="chip l'+e.lvl+'">'+LVL[e.lvl]+'</span>'
+        +'<svg class="thchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>'
+        +'<div class="body" data-lazy-body="'+e.n+'"><p class="small">'
+        +L("جارٍ تحميل النظرية…","Loading the theory…")+'</p></div></details>';
+    }).join("");
+  };
+  document.addEventListener("toggle",function(ev){
+    var d=ev.target;
+    if(!d||!d.dataset||!d.dataset.lazyTh||!d.open)return;
+    var n=+d.dataset.lazyTh,body=d.querySelector("[data-lazy-body]");
+    if(!body||body.dataset.done)return;
+    ensureExp(n).then(function(ok){
+      if(!ok){body.innerHTML='<p class="small">'+L("تعذّر التحميل، أغلق البطاقة وافتحها للمحاولة مرة أخرى.",
+        "Loading failed — close and reopen this card to retry.")+'</p>';return;}
+      var e=CATALOG.find(function(x){return x.n===n;});
+      if(!e)return;
+      body.dataset.done="1";
+      body.innerHTML=theoryBlock(e,false)
+        +"<b>"+L("مواضيع النظرية:","Theory topics:")+"</b><ul>"
+        +e.theory.map(function(t){return "<li>"+(typeof topicL==="function"?topicL(t):t)+"</li>";}).join("")
+        +'</ul><button class="btn sm" data-lazy-print="'+n+'">'
+        +L("تنزيل PDF","Download PDF")+"</button>";
+      if(typeof typesetMath==="function")try{typesetMath(body);}catch(err){}
+    });
+  },true);
+  document.addEventListener("click",function(ev){
+    var b=ev.target&&ev.target.closest?ev.target.closest("[data-lazy-print]"):null;
+    if(!b)return;
+    var n=+b.dataset.lazyPrint;
+    if(typeof openPrint==="function")
+      openPrint(CATALOG.filter(function(e){return e.n===n;}));
+  });
+}
+/* ---------- print / PDF gate ---------- */
+if(typeof openPrint==="function"){
+  var prevOpenPrint=openPrint;
+  openPrint=function(list){
+    var ns=(list||[]).map(function(e){return e.n;})
+      .filter(function(n){return n>=1&&n<=120&&!expReady[n];});
+    var needPdf=typeof window.html2pdf==="undefined";
+    if(!ns.length&&!needPdf)return prevOpenPrint.apply(this,arguments);
+    var self=this,args=arguments;
+    showCard(L("جارٍ تحميل النظرية…","Loading the theory…"));
+    var jobs=ns.map(ensureExp);
+    if(needPdf)jobs.push(loadItems(
+      ["https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"]));
+    Promise.all(jobs).then(function(oks){
+      if(oks.indexOf(false)>=0){failCard(function(){openPrint.apply(self,args);});return;}
+      hideCard();
+      openPrint.apply(self,args);
+    });
+  };
+}
+/* ---------- screen gates: Orbi + Courses/worlds ---------- */
+if(typeof showScreen==="function"){
+  var prevShowScreen=showScreen;
+  var screenPacks={"scr-orbi":MANIFEST.orbi,
+    "scr-courses":MANIFEST.courses,"scr-course":MANIFEST.courses,
+    "scr-teacher":MANIFEST.courses};
+  function hydrateImgs(){
+    document.querySelectorAll("img[data-lazy-src]").forEach(function(im){
+      im.src=im.getAttribute("data-lazy-src");
+      im.removeAttribute("data-lazy-src");
+    });
+  }
+  window.__orbHydrateImgs=hydrateImgs;
+  showScreen=function(id){
+    if(id==="scr-home"||id==="scr-orbi")hydrateImgs();
+    var pack=screenPacks[id];
+    if(!pack||isLoaded(pack))return prevShowScreen.apply(this,arguments);
+    var self=this,args=arguments;
+    showCard(id==="scr-orbi"?L("جارٍ تحميل أوربي…","Loading Orbi…")
+                            :L("جارٍ تحميل الكورسات والعوالم…","Loading courses and worlds…"));
+    loadItems(pack).then(function(ok){
+      if(!ok){failCard(function(){showScreen.apply(self,args);});return;}
+      hideCard();
+      showScreen.apply(self,args);
+    });
+  };
+}
+/* ---------- prefetch on intent: catalogue card hover/touch ---------- */
+try{
+  var prefetched={};
+  function intent(ev){
+    var el=ev.target&&ev.target.closest?ev.target.closest("[data-exp],[data-openexp],[data-openexp101]"):null;
+    if(!el)return;
+    var n=+(el.dataset.exp||el.dataset.openexp||el.dataset.openexp101||0);
+    if(n>=1&&n<=120&&!expReady[n]&&!prefetched[n]){
+      prefetched[n]=true;
+      /* quiet: no card, just warm the pack */
+      loadItems(MANIFEST.benchFirst.concat(MANIFEST.exp[String(n)]||[]))
+        .then(function(ok){if(ok){expReady[n]=true;syncDescriptor(n);
+          if(n>=101&&window.__orb101Register)try{window.__orb101Register();}catch(e){}}});
+    }
+  }
+  document.addEventListener("pointerover",intent,{passive:true});
+  document.addEventListener("touchstart",intent,{passive:true});
+}catch(e){}
+})();
