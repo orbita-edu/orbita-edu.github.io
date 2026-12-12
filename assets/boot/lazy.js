@@ -201,25 +201,25 @@ try{
       }
       if(typeof EN_T!=="undefined")EN_T[c.n]=c.titleEn;
       if(typeof EN_G!=="undefined")EN_G[c.n]=c.goalEn;
-      if(typeof SPECIALTIES!=="undefined"){
+      if(c.n<=120&&typeof SPECIALTIES!=="undefined"){
         var sp=SPECIALTIES.find(function(s){return s.id===c.spec;});
         if(sp&&sp.exps.indexOf(c.n)<0){sp.exps.push(c.n);
           if(typeof EXP_SPEC!=="undefined")EXP_SPEC[c.n]=sp;}
       }
     });
     if(typeof I18N!=="undefined"){
-      if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">130 تجربة عملية</span>",
-        "Virtual laboratory<br><span class=\"small\">130 hands-on experiments</span>"];
-      if(I18N.exps_sub)I18N.exps_sub=["130 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
-        "130 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
+      if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">120 تجربة عملية</span>",
+        "Virtual laboratory<br><span class=\"small\">120 hands-on experiments</span>"];
+      if(I18N.exps_sub)I18N.exps_sub=["120 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
+        "120 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
       if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٢٠ تجربة تنفّذها بنفسك: قِس بأدوات حقيقية، سجّل قراءاتك، ارسم المنحنى، واستخرج الثوابت بنفسك.",
-        "130 experiments you perform yourself: measure with real instruments, record your readings, plot your graph, and extract the constants yourself."];
+        "120 experiments you perform yourself: measure with real instruments, record your readings, plot your graph, and extract the constants yourself."];
     }
     document.querySelectorAll('[data-i18n="quick_exps"],[data-i18n="exps_sub"],[data-i18n="pillar_lab_d"]')
       .forEach(function(el){
-        el.innerHTML=el.innerHTML.replace("100 تجربة","130 تجربة")
-          .replace("100 hands-on","130 hands-on").replace("١٠٠ تجربة","١٣٠ تجربة")
-          .replace("100 experiments","130 experiments");
+        el.innerHTML=el.innerHTML.replace("100 تجربة","120 تجربة")
+          .replace("100 hands-on","120 hands-on").replace("١٠٠ تجربة","١٢٠ تجربة")
+          .replace("100 experiments","120 experiments");
       });
     if(typeof renderExps==="function")try{renderExps();}catch(e){}
     if(typeof renderHome==="function")try{renderHome();}catch(e){}

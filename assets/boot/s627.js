@@ -222,7 +222,7 @@ function inject(){
     if((p.textContent||"").indexOf("المائة")>=0||(p.textContent||"").indexOf("current 100")>=0){
       p.dataset.roadTxt101="1";
       p.textContent=L("تجارب المنصة المائة والعشرون مربوطة بوحدات الكتب الخمسة، والتجارب 101 إلى 120 مبنية الآن وتفتح من بطاقاتها تحت، موزعة على العوالم بحسب التخصص.",
-        "The platform's 130 experiments are tied to the five books' units; experiments 101 to 130 are built now and open from their cards below, distributed by specialty.");
+        "The platform's 120 experiments are tied to the five books' units; experiments 101 to 120 are built now and open from their cards below, distributed by specialty.");
     }
   });
 }

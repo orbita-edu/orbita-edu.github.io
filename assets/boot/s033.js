@@ -351,7 +351,7 @@ function fillOwnerPanel(){
   const totXP=accs.reduce((s,a)=>s+((a.progress&&a.progress.xp)||0),0);
   const stats=document.getElementById("owStats");
   if(stats)stats.innerHTML=
-    `<div class="stat"><b>${AR(CATALOG.length-ADMIN.hidden.size)}</b><span>${T("تجربة ظاهرة للطلاب","Experiments visible to students")}</span></div>`+
+    `<div class="stat"><b>${AR(CATALOG.filter(e=>e.n<=120&&!ADMIN.hidden.has(e.n)).length)}</b><span>${T("تجربة ظاهرة للطلاب","Experiments visible to students")}</span></div>`+
     `<div class="stat"><b>${AR(ADMIN.hidden.size)}</b><span>${T("تجربة مخفية","Hidden experiments")}</span></div>`+
     `<div class="stat"><b>${AR(accs.length)}</b><span>${T("حساب مسجّل في الجلسة","Accounts registered this session")}</span></div>`+
     `<div class="stat"><b>${AR(totXP)} XP</b><span>${T("إجمالي XP لكل الحسابات","Total XP across all accounts")}</span></div>`+

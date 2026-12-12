@@ -74,7 +74,7 @@ EXPS.forEach(function(cfg){
   if(typeof QUIZ!=="undefined")QUIZ[cfg.n]=cfg.quiz;
   if(typeof QUIZ_EN!=="undefined")QUIZ_EN[cfg.n]=cfg.quizEn;
   if(typeof CHOICE_EN!=="undefined")CHOICE_EN[cfg.n]=cfg.choiceEn;
-  if(typeof SPECIALTIES!=="undefined"){
+  if(cfg.n<=120&&typeof SPECIALTIES!=="undefined"){
     var sp=SPECIALTIES.find(function(s){return s.id===cfg.spec;});
     if(sp&&sp.exps.indexOf(cfg.n)<0){sp.exps.push(cfg.n);
       if(typeof EXP_SPEC!=="undefined")EXP_SPEC[cfg.n]=sp;}
@@ -109,10 +109,10 @@ register101();
 /* catalogue counts: 100 -> 120 in the visible doors */
 try{
   if(typeof I18N!=="undefined"){
-    if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">130 تجربة عملية</span>",
-      "Virtual laboratory<br><span class=\"small\">130 hands-on experiments</span>"];
-    if(I18N.exps_sub)I18N.exps_sub=["130 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
-      "130 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
+    if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">120 تجربة عملية</span>",
+      "Virtual laboratory<br><span class=\"small\">120 hands-on experiments</span>"];
+    if(I18N.exps_sub)I18N.exps_sub=["120 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
+      "120 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
     if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٢٠ تجربة تنفّذها بنفسك: قِس بأدوات حقيقية، سجّل قراءاتك، ارسم المنحنى، واستخرج الثوابت بنفسك.",
       "120 experiments you perform yourself: measure with real instruments, record your readings, plot your graph, and extract the constants yourself."];
   }

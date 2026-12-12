@@ -19,7 +19,12 @@ function accuracy(){/* ONE population for every accuracy figure on every screen:
    fully visible to the owner session. All progress denominators use visible counts. */
 function expHidden(n){try{return (typeof ADMIN!=="undefined")&&!!(ADMIN.hidden&&ADMIN.hidden.has(n));}catch(e){return false;}}
 function expVisible(n){if(!expHidden(n))return true;try{return (typeof isOwnerSession==="function")&&isOwnerSession();}catch(e){return false;}}
-function visibleExps(){return CATALOG.filter(e=>expVisible(e.n));}
+/* CORE catalogue = experiments 1-120 (Mohamed's fixed count). 121-130 are
+   book-course experiments: they open from their book units only and never
+   enter the catalogue, specialty totals, theory index or progress counts. */
+const CORE_MAX=120;
+function isCoreExp(n){return n>=1&&n<=CORE_MAX;}
+function visibleExps(){return CATALOG.filter(e=>isCoreExp(e.n)&&expVisible(e.n));}
 /* ================= XP LEDGER — the single funnel for every XP gain =================
    EVERY XP gain in the app goes through gainXP(): it adds to the balance AND appends
    one dated entry {t, amt, why} to S.xpLog, which is saved with the progress.
@@ -275,7 +280,7 @@ function checkLoginStreak(){
 function weekStartMs(now){return (now||Date.now())-7*24*3600*1000;}
 function monthStartMs(now){const d=new Date(now||Date.now());return new Date(d.getFullYear(),d.getMonth(),1).getTime();}
 function xpEarnedSince(ms){if(!Array.isArray(S.xpLog))return 0;let s=0;for(const e of S.xpLog)if(e&&e.t>=ms)s+=e.amt||0;return s;}
-function doneVisibleCount(){let c=0;if(S.done&&S.done.forEach)S.done.forEach(n=>{if(expVisible(n))c++;});return c;}
+function doneVisibleCount(){let c=0;if(S.done&&S.done.forEach)S.done.forEach(n=>{if(isCoreExp(n)&&expVisible(n))c++;});return c;}
 function nextVisibleExp(exp){for(let n=exp.n+1;n<=61;n++){const e=CATALOG.find(x=>x.n===n);if(e&&expVisible(n))return e;}return null;}
 function rankOf(xp){let ri2=0;for(let i=0;i<RANKS.length;i++){if(xp>=RANKS[i][1])ri2=i;}const nx=RANKS[ri2+1]||null;return{cur:[LANG==="en"?RANK_EN[ri2]:RANKS[ri2][0],RANKS[ri2][1]],next:nx?[LANG==="en"?RANK_EN[ri2+1]:nx[0],nx[1]]:null};}
 function fmtVal(v,unit){const d=(unit==="مم"||unit==="بيكومتر"||unit==="أنجستروم"||unit==="ثانية"||unit==="درجة (2θ)")?1:0;if(d)return v.toFixed(1)+" "+unit;if(v!==0&&Math.abs(v)<1)return (Math.round(v*1000)/1000)+" "+unit;/* integers print as integers; anything else keeps the decimals the axis
@@ -383,7 +388,7 @@ function renderHome(){
     +(dailyDone?T(" أنجزت تحدي اليوم ✓. عد غدًا لتحدٍّ جديد."," You completed today's challenge ✓. Come back tomorrow for a new one."):T(" ابدأها اليوم واكسب XP إضافيًا."," Play it today and earn bonus XP."));
   $("#dailyBtn").onclick=()=>openExp(daily.n);
   $("#homeLevels").innerHTML=safeMap([0,1,2],l=>{
-    const tot=CATALOG.filter(e=>e.lvl===l&&expVisible(e.n)).length;
+    const tot=CATALOG.filter(e=>isCoreExp(e.n)&&e.lvl===l&&expVisible(e.n)).length;
     const dn=CATALOG.filter(e=>e.lvl===l&&expVisible(e.n)&&S.done.has(e.n)).length;
     const names=LANG==="en"?["Basics: heat & properties of matter + electricity & magnetism","Deeper: electronics, thin films, atomic & nuclear","Rare & advanced: quantum, nano & accelerators"]:["الأساسيات: حرارة وخواص مادة + كهربية ومغناطيسية","تعمّق: إلكترونيات، أغشية رقيقة، ذرية ونووية","نادر ومتقدم: كمومية ونانو ومسرّعات"];
     return `<button class="lvlcard" data-lvl="${l}"><span class="n chip l${l}" style="border:none">${AR(tot)}</span>
@@ -458,7 +463,7 @@ function renderExps(){
        specialties, each labelled with its name and experiment count */
     const sfEl=$("#specFilters");
     if(sfEl){
-      sfEl.innerHTML=`<button type="button" class="fchip${expSpec==="all"?" on":""}" data-spec="all">${T("الكل","All")} (${AR(CATALOG.length)})</button>`
+      sfEl.innerHTML=`<button type="button" class="fchip${expSpec==="all"?" on":""}" data-spec="all">${T("الكل","All")} (${AR(visibleExps().length)})</button>`
         +SPECIALTIES.map(sp=>`<button type="button" class="fchip${expSpec===sp.id?" on":""}" data-spec="${sp.id}" aria-label="${specName(sp)} (${AR(sp.exps.length)})"><span class="specnm">${specName(sp)}</span><span class="speccount-n">(${AR(sp.exps.length)})</span></button>`).join("");
       $$("#specFilters .fchip").forEach(c=>c.onclick=()=>setSpecFilter(c.dataset.spec));
     }
@@ -507,7 +512,7 @@ function renderExps(){
   /* catalog header count = VISIBLE experiments (total minus owner-hidden),
      never a fixed total — it follows the site config the moment it applies */
   try{
-    const visN=CATALOG.length-((typeof ADMIN!=="undefined"&&ADMIN.hidden)?ADMIN.hidden.size:0);
+    const visN=visibleExps().length;
     const sub=document.querySelector('#scr-exps [data-i18n="exps_sub"]');
     if(sub)sub.textContent=(LANG==="en"?(visN+" hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."):(AR(visN)+" تجربة عملية — كل واحدة بتفتح على خطوتين: الأول الهدف والنظرية كاملة، وبعدين منصة التجربة في شاشة لوحدها تنفّذ فيها القياس بيدك."));
     const fall=document.querySelector('#specFilters [data-spec="all"]');
@@ -532,9 +537,9 @@ function renderTheory(q){
   const listEl=$("#theoryList");
   if(sig!==_thSig){
     _thSig=sig;
-    listEl.innerHTML=theoryHTML(CATALOG)+`<div class="card" id="thEmpty" style="display:none">${T("مفيش مواضيع مطابقة.","No matching topics.")}</div>`;
+    listEl.innerHTML=theoryHTML(CATALOG.filter(e=>isCoreExp(e.n)))+`<div class="card" id="thEmpty" style="display:none">${T("مفيش مواضيع مطابقة.","No matching topics.")}</div>`;
     $$("#theoryList [data-print]").forEach(b=>b.onclick=()=>openPrint(CATALOG.filter(e=>e.n===+b.dataset.print)));
-    $$("#theoryList details.th").forEach((d,i)=>{d.dataset.q=normSearch(CATALOG[i].t+" "+CATALOG[i].theory.join(" "));});
+    const _coreTh=CATALOG.filter(e=>isCoreExp(e.n));$$("#theoryList details.th").forEach((d,i)=>{if(_coreTh[i])d.dataset.q=normSearch(_coreTh[i].t+" "+_coreTh[i].theory.join(" "));});
   }
   let shown=0;
   $$("#theoryList details.th").forEach(d=>{
@@ -564,7 +569,7 @@ function renderRank(){
   $("#playedNum2").textContent=AR(S.attempts);
   $("#doneNum2").textContent=AR(doneVisibleCount())+" / "+AR(visibleExps().length);
   $("#lvlProgress").innerHTML=safeMap([0,1,2],l=>{
-    const tot=CATALOG.filter(e=>e.lvl===l&&expVisible(e.n)).length,dn=CATALOG.filter(e=>e.lvl===l&&expVisible(e.n)&&S.done.has(e.n)).length;
+    const tot=CATALOG.filter(e=>isCoreExp(e.n)&&e.lvl===l&&expVisible(e.n)).length,dn=CATALOG.filter(e=>e.lvl===l&&expVisible(e.n)&&S.done.has(e.n)).length;
     return `<div style="margin-bottom:10px"><div class="row between"><b>${LVL[l]}</b><span class="small">${AR(dn)} / ${AR(tot)}</span></div><div class="pbar"><i style="width:${tot?dn/tot*100:0}%"></i></div></div>`;
   }).join("");
   $("#ladder").innerHTML=safeMap(RANKS,(r,i)=>{

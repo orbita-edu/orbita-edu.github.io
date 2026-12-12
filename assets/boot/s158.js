@@ -190,7 +190,7 @@ function visProgressPaint(){
       </div>`;
       host.insertBefore(wrap,host.firstChild);
     }
-    const total=(typeof CATALOG!=="undefined"&&CATALOG.length)?CATALOG.length:74;
+    const total=(typeof CATALOG!=="undefined"&&CATALOG.length)?CATALOG.filter(e=>e.n<=120).length:74;
     const doneN=(typeof S!=="undefined"&&S.done)?S.done.size:0;
     const pct=total?Math.round(100*doneN/total):0;
     const C=2*Math.PI*38,fg=document.getElementById("visRingFg");
