@@ -11734,6 +11734,16 @@ async function sbEnsureInviteRow(){
     if(!code)return;
     if(SB_INV_CODES&&SB_INV_CODES.has(code)){SB_PCODE_ON_SERVER=true;return;}
     try{
+      /* existence before insertion, same discipline as
+         sbPersistPersonalCode: a code the server already holds for
+         this account is the persisted state, and re-posting it
+         only earns a duplicate-key 409 on every sign-in */
+      const ex=await sbCall(SB.from("invites").select("inviter").eq("code",code).limit(1));
+      if(ex&&!ex.error&&ex.data&&ex.data.length&&ex.data[0].inviter===SESSION.uid){
+        SB_PCODE_ON_SERVER=true;try{if(SB_INV_CODES)SB_INV_CODES.add(code);}catch(e){}
+        return;
+      }
+      if(ex&&!ex.error&&ex.data&&ex.data.length)return; /* held by someone else */
       const r=await sbCall(SB.from("invites").insert({code:code,inviter:SESSION.uid}));
       if(r&&!r.error){SB_PCODE_ON_SERVER=true;try{if(SB_INV_CODES)SB_INV_CODES.add(code);}catch(e){}}
       /* an error here — duplicate key included — means the row is already
@@ -57684,6 +57694,325 @@ function composeCompare(e1,e2){
 }
 
 /* ---------- the answer engine ---------- */
+/* ---------- element guide: Orbi explains every element ----------
+   Two doors to the same knowledge. (1) Typed: "ايه زرار الجدول؟",
+   "اشرح زر التسليم", "what does the graph button do" — matched
+   locally against the element families below and answered with the
+   live context of the screen the learner is standing on, never by
+   the server brain. (2) Tap-to-explain: the "اشرح عنصر" button in
+   the panel and on Orbi's page arms a picking mode; the next tap
+   anywhere (home, room dock, table, graph, exam, courses,
+   settings, bottom bar) is intercepted instead of executed, the
+   element is highlighted, and Orbi explains that exact element in
+   depth. Every entry says what the element is, what happens when
+   it is used, and the one caution that matters; an element with no
+   specific entry still gets a composed explanation from its own
+   label, kind and screen, so no button is ever unexplained.
+   Exam integrity: while an experiment exam is locked Orbi gives
+   no element help inside the room (the standing exam rule); in a
+   course MCQ the guide explains only the exam controls (timer,
+   next, submit), never the question or its answer. */
+var EL_GUIDE=[
+{k:"nav-home",nav:"scr-home",keys:["الرئيسيه","home"],ar:["ده باب الرئيسية: أول شاشة بعد الدخول، فيها تحدي اليوم وكمل من حيث وقفت ومؤشر تقدمك ومداخل الكورسات والمختبر.","الضغط عليه بيوديك للرئيسية من أي مكان من غير ما يضيع شغلك؛ تقدمك محفوظ على حسابك.","لو كنت جوه تجربة، الرجوع للرئيسية بيخرجك من الغرفة؛ قراءاتك المسجلة في الجدول بتفضل زي ما هي لما ترجع."],en:["This is the Home door: the first screen after sign-in, with the daily challenge, continue-where-you-left-off, your progress index and the entrances to courses and the lab.","Tapping it takes you Home from anywhere without losing work; your progress is saved on your account.","From inside an experiment it leaves the room; readings already recorded in the table stay exactly as they are when you return."]},
+{k:"nav-lab",nav:"scr-exps",keys:["المختبر","laboratory","lab"],ar:["ده باب المختبر الافتراضي: الـ١٠٠ تجربة كلهم، تقدر تبحث بالاسم أو تفلتر بالمستوى (سهل ومتوسط ومتقدم) أو بالتخصص.","كل بطاقة تجربة بتفتح خطوة الهدف والنظرية الأول، وبعدها تدخل المعمل التفاعلي وتنفذ بيدك.","النظرية قبل المعمل مقصودة: اقرأ الهدف والقانون الأول عشان قياساتك تبقى فاهمة هي بتثبت إيه."],en:["This is the virtual laboratory door: all 100 experiments, searchable by name and filterable by level (easy, medium, advanced) or specialty.","Each experiment card opens the aim-and-theory step first, then you enter the interactive lab and run it by hand.","Theory before the lab is deliberate: read the aim and the law first so your measurements know what they are proving."]},
+{k:"nav-courses",nav:"scr-courses",keys:["الكورسات","courses"],ar:["ده باب الكورسات: كورسات بيعدها معلمون ومنظمات، فيها محاضرات مرتبة واختبارات وشهادات، وبتنضم بكود خاص من معلمك.","في الصفحة دي خانة كود الكورس للبحث والانضمام، وقائمة الكورسات اللي انضممت ليها عشان تكمل من حيث وقفت.","الكورسات محتاجة حساب مسجل؛ تقدمك ونتيجتك وشهادتك بيتحفظوا على السيرفر وبيوصلوا لمعلمك."],en:["This is the Courses door: courses prepared by teachers and organizations, with ordered lectures, quizzes and certificates, joined with a special code from your teacher.","The page holds the course-code box for searching and joining, and the list of courses you already joined so you continue where you stopped.","Courses need a registered account; your progress, result and certificate are saved on the server and reach your teacher."]},
+{k:"nav-orbi",nav:"scr-orbi",keys:["صفحه اوربي","orbi page"],ar:["دي صفحتي أنا، أوربي: محادثة كاملة معايا وإعداداتي (الصوت ونطاق الأسئلة وتفصيل الإجابة وأسلوب الشرح) خلف زر الترس.","اسألني عن أي تجربة أو قانون أو أداة أو أي عنصر في المنصة، أو دوس «اشرح عنصر» والمس أي زرار في أي شاشة وأنا أشرحه لك.","أنا بجاوب من محتوى المنصة نفسه أولًا؛ الأسئلة المفتوحة بره المنصة بتروح لمخي الذكي لو نطاق الأسئلة مفتوح في إعداداتي."],en:["This is my own page, Orbi: a full conversation with me and my settings (voice, question scope, answer detail, explanation style) behind the gear button.","Ask me about any experiment, law, instrument or any element on the platform, or tap Explain an element and touch any button on any screen and I will explain it.","I answer from the platform content itself first; open questions beyond the platform go to my smart brain when the scope setting allows it."]},
+{k:"nav-account",nav:"scr-settings",keys:["حسابي","account","الاعدادات","settings"],ar:["ده باب حسابي: مركز كل حاجة تخصك — الملف الشخصي والمتجر والشهادات والأصدقاء والدعوات والمظهر واللغة وتثبيت التطبيق.","منه كمان تسجيل الخروج، ولو حسابك معلم أو مالك هتلاقي مداخل إضافية حسب دورك.","تغيير اللغة أو المظهر من هنا بيطبق على المنصة كلها فورًا وبيتحفظ لجلستك الجاية."],en:["This is the My Account door: the hub for everything yours — profile, store, certificates, friends, invites, appearance, language and app installation.","Sign-out lives here too, and teacher or owner accounts see extra entrances according to their role.","Language and appearance changes here apply across the whole platform at once and persist to your next session."]},
+{k:"daily",id:/dailyBtn/,keys:["تحدي اليوم","daily challenge"],ar:["ده زر تحدي اليوم: تجربة واحدة مختارة كل يوم مع تعديل خاص واحد، زي إخفاء المعطيات أو دقة مضاعفة، وليك محاولة واحدة في اليوم.","جائزته ١٠٠ XP، و٥٠ زيادة لو دقتك فوق ٨٠٪. التعديل الخاص بيظهر لك قبل ما تبدأ عشان تبقى عارف شرط اليوم.","المحاولة الواحدة حقيقية: لو خرجت في النص بتتحسب المحاولة، فادخل وانت جاهز تخلصها."],en:["This is the daily challenge button: one experiment chosen every day with one special modifier, such as hidden givens or double precision, and one attempt per day.","Its reward is 100 XP, plus 50 more above 80 percent accuracy. The day's modifier is shown before you start so you know the condition.","The single attempt is real: leaving midway counts as the attempt, so enter ready to finish it."]},
+{k:"continue",id:/continueBtn/,keys:["اكمل","كمل من حيث","continue"],ar:["ده زر «كمّل من حيث وقفت»: بيفتح آخر تجربة كنت شغال فيها على طول، من غير ما تدور عليها في الكتالوج.","بيظهر بس لما يكون عندك تجربة بدأتها ولسه ما كملتهاش، وبيختفي لما تخلصها.","قراءاتك اللي سجلتها قبل كده موجودة في جدول التجربة زي ما سبتها."],en:["This is the continue-where-you-left-off button: it opens the last experiment you were working on directly, no catalog searching.","It appears only when you have an experiment started and unfinished, and disappears once you complete it.","Readings you recorded earlier are still in the experiment's table exactly as you left them."]},
+{k:"progress-index",id:/qaProgressCard/,keys:["مؤشر تقدم","progress index"],ar:["دي بطاقة مؤشر تقدم التعلم: رقم واحد من ١٠٠ بيقيس تقدمك الحقيقي، وبيفتح صفحة تقدمي بمنحنى قبل وبعد.","مكوناته معلنة: ٥٠٪ دقة مرجحة زمنيًا (أحدث محاولاتك تزن أكتر)، و٣٠٪ تغطية التجارب المنجزة، و٢٠٪ انتظام أيام النشاط.","بيتحسب بعد ٥ محاولات على الأقل؛ قبل كده الرقم لسه مش معبر فبيظهر صفر أو ناقص."],en:["This is the Learning Progress Index card: one number out of 100 measuring your real progress, opening your Progress page with the before-and-after curve.","Its components are declared: 50 percent time-weighted accuracy (latest attempts weigh more), 30 percent experiment coverage, 20 percent activity regularity.","It is computed after at least 5 attempts; before that the number is not meaningful yet."]},
+{k:"rank",id:/qaRankCard/,keys:["الترتيب","المتصدرين","leaderboard"],ar:["ده مدخل الترتيب والرتب: ترتيبك بين المتعلمين وترتيب الأسبوع ورتبتك من البرونزي لحد الأسطوري.","نقاط خبرتك XP هي اللي بتحرك ترتيبك: قراءة النظرية وتنفيذ التجارب بدقة وتحدي اليوم.","الترقية لرتبة أعلى ليها مكافأة جواهر بتوصلك على حسابك تلقائيًا."],en:["This is the leaderboard and tiers entrance: your rank among learners, the weekly standings, and your tier from Bronze to Legendary.","Your XP moves your rank: reading theory, running experiments accurately, and the daily challenge.","Promoting to a higher tier pays a gem reward to your account automatically."]},
+{k:"streak",keys:["سلسله الدخول","streak"],ar:["دي سلسلة الدخول اليومية: دورة ٧ أيام للمسجلين، كل يوم دخول بيكسبك XP واليوم السابع بيكسبك جواهر.","النافذة اللي بتظهر أول ما تدخل بتوريك إنت في اليوم الكام من الدورة ومكافأة النهاردة.","لو فاتك يوم، درع السلسلة من المتجر بيحمي سلسلتك مرة واحدة بدل ما تبدأ من الأول."],en:["This is the daily login streak: a 7-day cycle for registered users, each login day earns XP and day seven earns gems.","The popup on entry shows which day of the cycle you are on and today's reward.","If you miss a day, a streak shield from the store protects your streak once instead of restarting."]},
+{k:"gems",keys:["الجواهر","رصيد الجواهر","gems"],ar:["ده رصيد جواهرك: عملة المنصة اللي بتشتري بيها من المتجر حزم وإطارات وألقاب وثيمات وأساسيات زي درع السلسلة.","بتكسب الجواهر من سلسلة الدخول وترقيات الرتب ودعوات الأصدقاء وهدايا المالك.","رصيدك محفوظ على السيرفر، فهو نفسه على أي جهاز تدخل منه بحسابك."],en:["This is your gem balance: the platform currency for store bundles, frames, titles, themes and essentials like the streak shield.","You earn gems from the login streak, tier promotions, friend invites and owner gifts.","Your balance is saved on the server, so it is the same on any device you sign in from."]},
+{k:"catalog-filter",keys:["فلتر المستوي","سهل متوسط متقدم","filter"],ar:["دي فلاتر كتالوج المختبر: بتقسم الـ١٠٠ تجربة بالمستوى أو التخصص عشان توصل للي يناسبك بسرعة.","الفلتر بيخفي اللي بره اختيارك بس، ومش بيغير تقدمك ولا بيقفل أي تجربة.","ارجع لاختيار «الكل» عشان تشوف الكتالوج كامل تاني."],en:["These are the lab catalog filters: they split the 100 experiments by level or specialty so you reach the right one fast.","A filter only hides what is outside your choice; it never changes your progress or locks any experiment.","Choose All again to see the full catalog."]},
+{k:"theory-pdf",id:/expTheoryBtn|printAllBtn/,keys:["نزّل النظريه","pdf النظريه","theory pdf"],ar:["ده زر تنزيل نظرية التجربة PDF: ملف كامل بالمعادلات والرسوم تقدر تقراه أو تطبعه بره المنصة.","الملف هو نفس نظرية التجربة المكتوبة في خطوة الهدف والنظرية، مرتبة للطباعة.","لو التجربة ملهاش ملف مسجل، النظرية الكاملة مكتوبة جوه التطبيق نفسه في نفس الخطوة."],en:["This downloads the experiment theory as a PDF: the complete file with equations and figures to read or print outside the platform.","The file is the same theory written in the aim-and-theory step, laid out for printing.","When an experiment has no registered file, its full theory is written inside the app in that same step."]},
+{k:"enter-lab",id:/enterLabBtn/,keys:["ادخل المعمل","enter the lab","فهمت النظريه"],ar:["ده زر دخول المعمل التفاعلي: بينقلك من خطوة الهدف والنظرية لغرفة التجربة نفسها، الجهاز قدامك بملء الشاشة.","جوه الغرفة: حرّك الجهاز بيدك، اقرأ الأدوات، سجّل قراءاتك بلوحة الكتابة، وبعدين الجدول والرسم والاستخراج.","دخول المعمل بعد قراءة النظرية بيحسب لك XP أول قراءة كاملة للتجربة."],en:["This enters the interactive lab: it moves you from the aim-and-theory step into the experiment room itself, the apparatus filling the screen.","Inside: move the apparatus by hand, read the instruments, type your readings on the keypad, then table, graph and extraction.","Entering the lab after reading the theory earns the first-full-read XP for the experiment."]},
+{k:"exp-exam",id:/orbExamBtn/,keys:["امتحان التجربه","experiment exam"],ar:["ده زر امتحان التجربة: نفس التجربة بس في وضع امتحان مؤقت ٣٠ دقيقة، بعدّاد ظاهر طول المحاولة.","في الامتحان: أوربي مقفول ومش هيساعد، اللعب الحر مقفول، العينة ثابتة زي ما هي، والمغادرة بتنهي المحاولة.","بتخلص من جوه درج الرسم والاستخراج بزر الإنهاء قبل ما الوقت يخلص، ونتيجتك بتتحفظ على حسابك زي أي تنفيذ."],en:["This is the experiment exam button: the same experiment in a timed 30-minute exam mode, with a countdown visible throughout the attempt.","In the exam: Orbi is locked and will not help, free play is locked, the sample stays fixed, and leaving ends the attempt.","You finish from inside the graph and extraction drawer with the finish button before time runs out, and your result is saved to your account like any run."]},
+{k:"room-exit",ww:"exit",keys:["خروج من المعمل","exit the lab","زر الخروج"],ar:["ده زر الخروج من غرفة التجربة: بيرجعك لخطوة الهدف والنظرية.","قراءاتك المسجلة في الجدول مش بتضيع بالخروج؛ ترجع تلاقيها وتكمل عليها.","في وضع الامتحان الخروج بيطلب تأكيد لأن المغادرة بتنهي المحاولة ومفيش رجوع ليها."],en:["This exits the experiment room back to the aim-and-theory step.","Readings recorded in the table are not lost by leaving; you return and continue on them.","In exam mode exiting asks for confirmation because leaving ends the attempt with no way back."]},
+{k:"room-menu",cls:/ww-burger/,keys:["قائمه الغرفه","الهامبرجر","workspace menu","زر القائمه"],ar:["ده زر قائمة الغرفة: بيفتح قائمة جانبية فيها كل أدوات الغرفة بأسمائها — العينة والجدول والرسم وحالة التجربة واللعب الحر والصوت وأوربي.","القائمة هي نفس أدوات الشريط السفلي، بس موسعة وبأسماء واضحة، وبتقفل بلمسة براها.","في الامتحان عناصر العينة وأوربي في القائمة بتتقفل وبيبان عليها إنها مقفولة."],en:["This is the room menu button: it opens a side menu with every room tool named — sample, table, graph, experiment state, free play, sound and Orbi.","The menu is the same tools as the bottom dock, expanded with clear names, and closes with a tap outside it.","In an exam the sample and Orbi menu items are locked and marked as locked."]},
+{k:"room-sample",ww:"sample",keys:["العينه","اختيار العينه","sample"],ar:["ده زر العينة: بيفتح اختيار عينة التجربة — المادة أو الهدف أو الإعداد اللي هتقيس عليه — من مكان واحد بس في الغرفة.","تغيير العينة بيبدل الجهاز قدامك، وجدولك بيكمل بقراءات العينة الجديدة حسب قواعد التجربة.","في اللعب الحر وفي الامتحان التبديل مقفول عشان شغلك المسجل ما يتلخبطش."],en:["This is the Sample button: it opens the choice of the experiment's sample — the material, target or setup you measure — from one place only in the room.","Changing the sample swaps the apparatus in front of you, and your table continues under the experiment's rules.","In free play and in an exam switching is locked so your recorded work is never mixed up."]},
+{k:"room-table",ww:"table",keys:["زرار الجدول","زر الجدول","table button","الجدول"],ar:["ده زر الجدول: بيفتح درج جدول قراءاتك، كل صف قياس سجلته بنفسك، والأعمدة هي متغيرات التجربة بوحداتها.","الرقم اللي على الزر هو عدد قراءاتك المسجلة لحد دلوقتي. من الدرج تقدر تراجع الصفوف وتحذف صف غلط قبل الإنهاء.","الجدول هو مصدر الرسم والاستخراج: النقط والخط والميل بيتحسبوا من صفوفه، فأي قراءة غلط فيه هتظهر في نتيجتك."],en:["This is the Table button: it opens the drawer of your readings table, every row a measurement you recorded yourself, columns the experiment's variables with units.","The number on the button is how many readings you have recorded so far. In the drawer you review rows and delete a wrong row before finishing.","The table feeds the graph and extraction: points, line and slope are computed from its rows, so a wrong reading shows in your result."]},
+{k:"room-graph",ww:"graph",keys:["زرار الرسم","زر الرسم","graph button","الرسم والاستخراج","الاستخراج"],ar:["ده زر الرسم والاستخراج: بيفتح درج الرسم البياني لقراءاتك، المحاور بعناوينها ووحداتها وتدريجها مرسومة دايمًا حتى قبل أي نقطة.","النقط بتظهر على قد ما تسجل، وخط التوفيق والميل بيظهروا لما يبقى عندك قراءات كفاية، ومن الميل بتستخرج الكمية المطلوبة.","زر الإنهاء جوه الدرج ده: هو اللي بيثبت نتيجتك ويقارنها بالقيمة المقبولة ونسبة الخطأ ويديك درجتك."],en:["This is the Graph and extraction button: it opens the graph drawer for your readings, axes with titles, units and ticks always drawn even before any point.","Points appear as you record, and the fit line and slope appear once you have enough readings; from the slope you extract the required quantity.","The finish button lives in this drawer: it fixes your result, compares it with the accepted value and percentage error, and gives your score."]},
+{k:"room-free",ww:"fp",keys:["اللعب الحر","free play"],ar:["ده زر اللعب الحر: وضع استكشاف تجرب فيه الجهاز براحتك من غير ما أي قياس يتسجل أو جدولك يتغير.","عند الخروج منه كل حاجة بترجع زي ما كانت بالظبط قبل الدخول، وتسجل قياساتك الحقيقية بعدها.","في الامتحان اللعب الحر مقفول تمامًا."],en:["This is Free play: an exploration mode where you try the apparatus freely with nothing recorded and your table unchanged.","On exit everything returns exactly as it was before entering, and then you record your real measurements.","In an exam free play is completely locked."]},
+{k:"room-sound",ww:"snd",keys:["زرار الصوت","زر الصوت","sound button"],ar:["ده زر صوت الغرفة: بيشغل أو يكتم أصوات الجهاز والتسجيل والتنبيهات جوه التجربة دي بس.","كتمه مش بيأثر على صوت أوربي ولا على أي تجربة تانية.","الصوت هنا إشارة مساعدة: صوت التسجيل الناجح غير صوت الرفض، فتقدر تعرف نتيجة قياسك من غير ما تبص."],en:["This is the room sound button: it turns the apparatus, recording and alert sounds of this experiment on or off.","Muting it does not affect Orbi's voice or any other experiment.","Sound here is a helping signal: a successful record sounds different from a refusal, so you know your measurement's fate without looking."]},
+{k:"room-orbi",ww:"orbi",keys:["اوربي في الغرفه","ارشاد اوربي","orbi in the room"],ar:["ده زر أوربي جوه الغرفة: إرشاد خطوة بخطوة بيقرأ حالة منصتك الحالية — إنت فين، سجلت كام قراءة، وآخر قياس اترفض ليه.","تقدر تسألني بحرية من نفس الإرشاد، وأنا أجاوبك بسياق تجربتك دي مش كلام عام.","في الامتحان أنا مقفول ومش هساعد أثناء المحاولة؛ ده شرط الامتحان نفسه."],en:["This is the Orbi button inside the room: step-by-step guidance that reads your bench's current state — where you are, how many readings you recorded, and why the last one was refused.","You can ask me freely from the same guidance, and I answer with this experiment's context, not generic words.","In an exam I am locked and will not help during the attempt; that is the exam's own rule."]},
+{k:"room-step",cls:/ww-step/,keys:["خطوه الحاليه","سطر الخطوه","current step"],ar:["ده سطر الخطوة الحالية: بيقولك إنت في أي مرحلة من مراحل التجربة الست — إعداد، قياس وتسجيل، جدول، رسم، استخراج، إنهاء.","الضغط عليه بيفتح ورقة حالة التجربة: المرحلة والبوابات والتنبيهات اللي كانت بتزحم الغرفة.","النقط اللي جنبه هي خريطة المراحل: اللي خلص واللي إنت فيه واللي جاي."],en:["This is the current-step line: it tells you which of the six experiment stages you are in — set up, measure, table, graph, extract, finish.","Tapping it opens the experiment-state sheet: stage, gates and the notices that used to crowd the room.","The dots beside it are the stage map: done, current, and what comes next."]},
+{k:"room-record",keys:["زرار التسجيل","زر التسجيل","تسجيل القراءه","record button"],ar:["ده زر تسجيل القراءة: بيختم قياسك الحالي في جدول التجربة بعد ما تكتبه بلوحة الكتابة أو تقراه من الأداة.","التسجيل بيمر ببوابات صدق التجربة: قراءة قبل ما الجهاز يستقر أو بره المدى بتترفض وسبب الرفض بيظهر لك لحظتها.","مفيش تسجيل تلقائي: كل صف في جدولك إنت اللي قسته وكتبته وسجلته بيدك، وأقل عدد قراءات ستة في أغلب التجارب."],en:["This is the record-reading button: it stamps your current measurement into the experiment table after you type it on the keypad or read it from the instrument.","Recording passes the experiment's honesty gates: a reading before the apparatus settles or out of range is refused, with the reason shown at once.","There is no automatic recording: every row in your table is one you measured, typed and recorded by hand, six readings minimum in most experiments."]},
+{k:"keypad",keys:["لوحه الكتابه","لوحه المفاتيح","keypad"],ar:["دي لوحة الكتابة: بيها بتكتب قراءتك الرقمية زي ما قريتها من المقياس بالظبط، والأرقام ١ ٢ ٣ من الشمال لليمين في العربي والإنجليزي.","اللوحة بتتسحب بيدك لأي مكان يمين أو شمال عشان المقياس يفضل ظاهر قدامك وانت بتكتب.","اكتب الرقم زي ما هو حتى لو شاكك فيه: الغلط المعقول بيتسجل زي ما اتكتب وبيدخل نتيجتك ودرجتك، وده جزء من صدق التجربة."],en:["This is the writing keypad: you type your numeric reading exactly as you read it from the scale, digits 1 2 3 left to right in Arabic and English.","The board drags by hand to either side so the scale stays visible while you type.","Type the number as it is even if you doubt it: a plausible wrong value is recorded as written and enters your result and score; that is part of the experiment's honesty."]},
+{k:"drawer-close",cls:/ww-drawer-close|nuc-dock-close/,keys:["اغلاق الدرج","قفل الدرج","close the drawer"],ar:["ده زر إغلاق الدرج: بيقفل درج الجدول أو الرسم ويرجعك للجهاز بملء الشاشة.","قفل الدرج مش بيحذف حاجة: قراءاتك ونقط رسمك محفوظة وترجع تفتح الدرج تلاقيها.","تقدر تبدل بين الجدول والرسم بلمسة واحدة من زريهما من غير ما تقفل الأول."],en:["This closes the drawer: it shuts the table or graph drawer and returns you to the full-screen apparatus.","Closing deletes nothing: your readings and graph points are kept and there when you reopen.","You can switch between table and graph with one tap on their buttons without closing first."]},
+{k:"finish",keys:["زرار الانهاء","زر الانهاء","انهاء التجربه","finish button"],ar:["ده زر إنهاء التجربة: بيثبت نتيجتك المستخرجة ويقارنها بالقيمة المقبولة ويحسب نسبة خطئك ودرجتك من ١٠٠.","قبل ما تدوسه راجع جدولك ورسمك: أي صف غلط تقدر تحذفه، وبعد الإنهاء النتيجة بتتحفظ على حسابك وبتدخل تقدمك.","لو قراءاتك أقل من الحد الأدنى أو بوابة استخراج ناقصة، الإنهاء هيقولك إيه الناقص بالاسم بدل ما يديك درجة ظالمة."],en:["This is the finish button: it fixes your extracted result, compares it with the accepted value, and computes your percentage error and score out of 100.","Before pressing it, review your table and graph: a wrong row can still be deleted; after finishing, the result is saved to your account and progress.","If readings are below the minimum or an extraction gate is unmet, finishing names what is missing instead of giving an unfair score."]},
+{k:"delete-row",keys:["حذف صف","حذف القراءه","delete row"],ar:["ده زر حذف الصف: بيشيل قراءة واحدة من جدولك قبل الإنهاء، والنقطة بتاعتها بتختفي من الرسم والميل بيتحسب من جديد.","الحذف لتصحيح غلطة كتابة أو قراءة بايظة، مش لمسح قراءات مش عاجباك: تشتت القراءات الحقيقي جزء من النتيجة.","بعد الإنهاء مفيش حذف؛ النتيجة اتثبتت."],en:["This deletes a row: it removes one reading from your table before finishing, its graph point disappears and the slope is recomputed.","Deletion is for fixing a typing mistake or a spoiled reading, not erasing readings you dislike: real scatter is part of the result.","After finishing there is no deletion; the result is fixed."]},
+{k:"quiz-start",keys:["ابدأ الاختبار","اعاده الاختبار","start the quiz","retake"],ar:["ده زر بدء اختبار الكورس: بيفتح الامتحان سؤال سؤال، ولو ليه مدة فالعدّاد بيبدأ من لحظة الضغط.","عدد الأسئلة والمدة وآخر نتيجة ليك وعدد محاولاتك باينين على بطاقة الاختبار قبل ما تبدأ.","لو المعلم حاطط حد أقصى للمحاولات، الزر بيقفل لما تستنفدها وبيقولك الحد."],en:["This starts the course quiz: it opens the exam question by question, and if it has a duration the countdown starts at the tap.","Question count, duration, your latest result and attempts show on the quiz card before you start.","If the teacher set a maximum number of attempts, the button locks when you use them up and says the limit."]},
+{k:"quiz-option",cls:/qzopt/,keys:["اختيارات السؤال","اختيار الاجابه","answer option"],ar:["دي اختيارات السؤال: دوس على إجابة واحدة بس، واختيارك بيتلون وتقدر تغيره قبل التسليم.","التنقل بين الأسئلة بزر التالي والسابق مش بيمسح إجاباتك؛ كل سؤال بيحتفظ باختياره.","أنا أشرح لك أزرار الامتحان بس، لكن مش هقولك الإجابة الصحيحة أثناء الامتحان."],en:["These are the question's choices: tap one answer only; your pick is highlighted and you can change it before submitting.","Moving with Next and Previous never erases answers; each question keeps its pick.","I explain the exam controls only; I will not tell you the correct answer during the exam."]},
+{k:"quiz-next",id:/qzNext/,keys:["زرار التالي","زر التالي","next button"],ar:["ده زر التالي في الامتحان: بينقلك للسؤال اللي بعده وإجابتك الحالية محفوظة.","شريط التقدم فوق بيوريك إنت في السؤال الكام من الكل.","في آخر سؤال الزر ده بيتحول لزر التسليم."],en:["This is the exam Next button: it moves to the next question with your current answer kept.","The progress bar above shows which question of the total you are on.","On the last question this button becomes Submit."]},
+{k:"quiz-prev",id:/qzPrev/,keys:["زرار السابق","زر السابق","previous button"],ar:["ده زر السابق في الامتحان: بيرجعك سؤال لورا عشان تراجع أو تغير إجابتك.","بيتعطل في أول سؤال لأنه مفيش قبله.","الرجوع مش بيخصم وقت ولا محاولات؛ العدّاد بس هو اللي شغال."],en:["This is the exam Previous button: it takes you one question back to review or change your answer.","It is disabled on the first question because there is nothing before it.","Going back costs no attempts; only the countdown keeps running."]},
+{k:"quiz-submit",id:/qzSubmit/,keys:["زرار التسليم","زر التسليم","تسليم الامتحان","submit"],ar:["ده زر تسليم الامتحان: بيحسب درجتك فورًا وبيحفظ نتيجتك على السيرفر وبيوصلها لمعلمك.","لو فيه أسئلة فاضية هيحذرك بعددها الأول، ولازم تدوس تسليم مرة كمان للتأكيد لأن الفاضي بيتحسب غلط.","بعد التسليم بتظهر مراجعة إجاباتك سؤال سؤال بالإجابة الصحيحة وإجابتك."],en:["This submits the exam: it scores you at once, saves your result on the server and sends it to your teacher.","With unanswered questions it first warns you with their count; press Submit again to confirm, because blanks count as wrong.","After submitting, a review shows every question with the correct answer and yours."]},
+{k:"quiz-timer",id:/qzTimer/,keys:["مؤقت الامتحان","عدّاد الامتحان","exam timer"],ar:["ده عدّاد وقت الامتحان: الوقت الباقي بالدقائق والثواني، وبيحمر في آخر دقيقة.","لما يوصل صفر الامتحان بيتسلم تلقائيًا بإجاباتك الحالية زي ما هي.","المدة حاططها معلمك في منشئ الاختبار، والمقترح دقيقتان لكل سؤال."],en:["This is the exam countdown: time left in minutes and seconds, turning red in the last minute.","At zero the exam submits automatically with your current answers as they are.","The duration is set by your teacher in the quiz builder; the suggestion is two minutes per question."]},
+{k:"quiz-quit",id:/qzQuit/,keys:["الغاء المحاوله","cancel this attempt"],ar:["ده زر إلغاء المحاولة: بيخرجك من الامتحان ويرجعك لصفحة الكورس من غير ما تتسجل نتيجة.","الإلغاء مش بيستهلك محاولة من حد المحاولات لأنه مفيش تسليم حصل.","إجاباتك في المحاولة الملغية بتضيع؛ لو بدأت تاني هتبدأ من أول سؤال."],en:["This cancels the attempt: it leaves the exam back to the course page with no result recorded.","Cancelling does not consume one of your allowed attempts because nothing was submitted.","Your answers in the cancelled attempt are lost; starting again begins at question one."]},
+{k:"course-join",id:/jcSearch|jcJoin/,keys:["كود الكورس","انضم للكورس","join code","join the course"],ar:["دي خانة كود الكورس وزر البحث والانضمام: اكتب الكود اللي اداهولك معلمك، هيظهر الكورس ببياناته الأول قبل ما تنضم.","لو الكورس مقفول بكلمة سر هتظهر خانته، ومش هتدخل غير بيها صح.","بعد الانضمام الكورس بيظهر في كورساتك وتقدمك فيه بيتحفظ على حسابك على السيرفر."],en:["This is the course-code box with search and join: type the code your teacher gave you and the course appears with its details before you join.","If the course is password-locked its field appears, and you enter only with the right password.","After joining, the course appears in your courses and your progress in it is saved on the server."]},
+{k:"course-open",keys:["افتح الكورس","open the course"],ar:["ده زر فتح الكورس: بيدخلك صفحة الكورس — محاضراته أو تجاربه بالترتيب، واختباراته، وتقدمك فيه.","الزر بيقولك «كمّل من حيث وقفت» لو بدأت الكورس قبل كده.","من صفحة الكورس تقدر كمان تغادر الكورس لو انضممت بالغلط."],en:["This opens the course page: its lectures or experiments in order, its quizzes, and your progress in it.","The button says continue where you left off if you started the course before.","From the course page you can also leave the course if you joined by mistake."]},
+{k:"lesson",keys:["محاضره الكورس","فيديو المحاضره","lesson video"],ar:["دي محاضرة الكورس: فيديو أو نظرية مكتوبة، وتقدم مشاهدتك بيتحفظ فتكمل من حيث وقفت.","المحاضرات مرتبة، وخلاص كل محاضرة بيفتح اللي بعدها لحد اختبارات الكورس وشهادته.","إتمام الكورس كله بيولد شهادة كورس باسمك في صفحة شهاداتي."],en:["This is a course lecture: a video or written theory, with your watching progress saved so you continue where you stopped.","Lectures are ordered; finishing each unlocks the next toward the course quizzes and certificate.","Completing the whole course issues a course certificate in your name on the My Certificates page."]},
+{k:"teacher-create",id:/tcCreate|tcCCreate|tcModePlatform|tcModeCustom/,keys:["انشاء كورس","كورس من تجارب المنصه","كورس متكامل","create course"],ar:["ده إنشاء كورس للمعلم: يا كورس من تجارب المنصة الـ١٠٠ بالترتيب اللي تختاره، يا كورس متكامل بمحاضرات فيديو ونظريات واختبار نهائي وشهادة.","بعد الإنشاء بيتولد كود انضمام خاص بالكورس تبعته لطلابك، وتقدر تحط كلمة سر أو تشيلها من إدارة الكورس.","مساحة المعلم للمعلمين والمنظمات بس؛ دور المعلم بيمنحه مالك المنصة بعد طلب ترقية."],en:["This creates a teacher course: either a course from the platform's 100 experiments in your chosen order, or an integrated course with video lectures, theories, a final exam and a certificate.","Creation generates the course's join code to send your students, and you can set or remove a password from course management.","The teacher space is for teachers and organizations only; the teacher role is granted by the platform owner after an upgrade request."]},
+{k:"quiz-builder",id:/qzBAddQ|qzBSave/,keys:["منشئ الاختبار","سؤال جديد","حفظ الاختبار","quiz builder"],ar:["ده منشئ اختبار الكورس: عنوان، واختبار نهاية كورس أو لا، ومدة بالدقائق، وأسئلة اختيار من متعدد من اختيارين لستة.","علّم الدائرة جنب الإجابة الصحيحة الوحيدة في كل سؤال؛ الحفظ بيرفض أي سؤال ناقص وبيسميه برقمه.","المدة المقترحة دقيقتان لكل سؤال، ومسحها خالص يعني امتحان من غير عدّاد."],en:["This is the course quiz builder: title, end-of-course flag, duration in minutes, and multiple-choice questions with two to six choices.","Mark the circle beside the single correct answer in each question; saving refuses any incomplete question and names it by number.","The suggested duration is two minutes per question; clearing it means an exam with no countdown."]},
+{k:"promo",id:/promoSend/,keys:["طلب ترقيه","ترقيه لمعلم","upgrade request"],ar:["ده زر إرسال طلب الترقية للمالك: لو إنت معلم فعلًا وعايز حساب معلم، أو عندك منظمة وعايز حساب منظمة.","طلب المعلم مجاني، وطلب المنظمة مدفوع. الطلب بيوصل للمالك في لوحته وبيرد بالموافقة أو الرفض.","نتيجة الطلب بتظهر لك هنا وبتوصلك كإشعار، وبعد الموافقة مساحة المنظمات بتتفتح لحسابك."],en:["This sends an upgrade request to the owner: a teacher account if you really teach, or an organization account for your organization.","The teacher request is free; the organization one is paid. The request reaches the owner in his dashboard and he approves or rejects.","The result appears here and arrives as a notification; after approval the organizations workspace opens for your account."]},
+{k:"hub-profile",nav:"scr-profile",keys:["الملف الشخصي","profile"],ar:["ده مدخل الملف الشخصي: صورتك واسمك المستعار ونبذتك، وهي اللي بتظهر لأصدقائك وفي الترتيب.","تعديل الملف بيتحفظ على حسابك على السيرفر وبيظهر على أي جهاز.","الاسم المستعار هو اللي بيبان للناس؛ بريدك مش بيظهر في ملفك العام."],en:["This is the profile entrance: your photo, nickname and about text, shown to friends and on the leaderboard.","Profile edits save to your server account and appear on any device.","Your nickname is what people see; your email does not appear on your public profile."]},
+{k:"hub-store",nav:"scr-store",keys:["المتجر","store"],ar:["ده مدخل المتجر: حزم مواضيعية وأساسيات بتتشترى بالجواهر — إطارات وألقاب وثيمات، ودرع سلسلة ومحاولة إضافية لتحدي اليوم.","تقدر تهدي أي حزمة لصديق بنفس سعرها، وهتوصله على حسابه.","الشراء بيخصم من رصيد جواهرك على السيرفر فورًا وبيتسجل في مشترياتك."],en:["This is the store entrance: themed bundles and essentials bought with gems — frames, titles, themes, a streak shield and an extra daily attempt.","You can gift any bundle to a friend at the same price, landing on their account.","Buying debits your server gem balance at once and is recorded in your purchases."]},
+{k:"hub-certs",nav:"scr-certs",keys:["شهاداتي","my certificates"],ar:["ده مدخل شهاداتي: شهادات إنجاز مجموعات التجارب وشهادات الكورسات اللي خلصتها.","تقدر تنزل أي شهادة وتتحقق منها بكودها اللي بيبدأ بـ CERT.","التحقق متاح لأي شخص حتى من غير حساب، وبيوري صاحب الشهادة وتاريخها وصحتها."],en:["This is My Certificates: achievement certificates for experiment groups and certificates for courses you finished.","You can download any certificate and verify it by its code, which starts with CERT.","Verification is open to anyone even without an account, showing the owner, date and validity."]},
+{k:"hub-friends",nav:"scr-friends",keys:["الاصدقاء","friends"],ar:["ده مدخل الأصدقاء: بتضيف أصحابك بمعرفهم الشخصي، وكل متعلم ليه معرف خاص بيه في صفحته.","الأصدقاء بيظهروا معاك في الترتيب وتقدر تهديهم حزم من المتجر.","إضافة صديق مش بتدي له أي صلاحية على حسابك؛ هي للترتيب والإهداء بس."],en:["This is the Friends entrance: you add friends by their personal ID; every learner has one on their page.","Friends appear with you on the leaderboard and you can gift them store bundles.","Adding a friend grants them no power over your account; it is for ranking and gifting only."]},
+{k:"hub-invites",nav:"scr-invites",keys:["الدعوات","كودي الشخصي","invites"],ar:["ده مدخل الدعوات: كودك الشخصي ورابط دعوتك، ابعتهم لأي حد ولما يسجل بيهم بتكسب جواهر.","الكود بيتحط في خانة كود الدعوة وقت إنشاء الحساب، وبيبان عندك مين سجل بكودك.","الدعوات ليها حد أقصى محسوب لحسابك، والمكافأة بتوصلك بعد تسجيل صديقك وإكماله أول تجربة."],en:["This is the Invites entrance: your personal code and invite link; share them and earn gems when someone registers with them.","The code goes in the invite field at sign-up, and you can see who registered with yours.","Invites have a counted cap for your account, and the reward arrives after your friend registers and completes a first experiment."]},
+{k:"hub-feedback",nav:"scr-feedback",keys:["قيّمنا","قيمنا","تقييم المنصه","rate us"],ar:["ده مدخل «قيّمنا»: بتقيّم المنصة بالنجوم وبتكتب رأيك وأفكارك.","تقييمك بيوصل لفريق المنصة مباشرة وبيساعد في تطويرها.","النجوم لوحدها مش كفاية؛ جملة واحدة عن اللي عجبك أو ضايقك بتفرق أكتر."],en:["This is Rate Us: you rate the platform with stars and write your opinion and ideas.","Your feedback reaches the platform team directly and helps improve it.","Stars alone are not enough; one sentence about what pleased or annoyed you matters more."]},
+{k:"appearance",nav:"scr-appearance",keys:["المظهر واللغه","الثيم","appearance"],ar:["ده مدخل المظهر واللغة: الثيم الفاتح والداكن، واللغة عربي أو إنجليزي، للمنصة كلها.","التغيير بيطبق فورًا وبيتحفظ، وكل النصوص والمعادلات والأزرار بتتبع اختيارك.","أسماء أزرار غرفة التجربة بتفضل إنجليزية في الوضعين، وجمل الإرشاد بتتبع لغتك."],en:["This is Appearance and language: light and dark theme, Arabic or English, for the whole platform.","Changes apply at once and persist; all texts, equations and buttons follow your choice.","Experiment-room button names stay English in both modes, while guidance sentences follow your language."]},
+{k:"install",nav:"scr-install",keys:["تثبيت التطبيق","install the app"],ar:["ده مدخل تثبيت التطبيق: أيقونة أوربيتا على شاشة جهازك تفتح المنصة زي تطبيق مستقل.","التثبيت مش بينزل نسخة تانية من حسابك؛ هو نفس حسابك وتقدمك على السيرفر.","لو زر التثبيت مش ظاهر، متصفحك بيضيف الأيقونة من قائمته: «إضافة إلى الشاشة الرئيسية»."],en:["This is app installation: an Orbita icon on your device screen opening the platform like a standalone app.","Installing does not create another copy of your account; it is the same account and server progress.","If the install button is absent, your browser adds the icon from its menu: Add to Home Screen."]},
+{k:"theme-toggle",id:/lgThemeToggle|stThemeToggle|apprTh/,keys:["الوضع الليلي","الثيم الفاتح","dark mode","light mode"],ar:["ده مبدل المظهر: بيقلب المنصة بين الفاتح والداكن فورًا.","اختيارك بيتحفظ وبيفضل بعد ما تقفل وتفتح، وعلى الشاشات كلها بما فيها غرف التجارب.","الداكن أريح للعين بالليل، والفاتح أوضح في إضاءة قوية؛ المحتوى نفسه في الاتنين."],en:["This is the appearance toggle: it flips the platform between light and dark at once.","Your choice persists across sessions and applies on every screen including experiment rooms.","Dark is easier on the eyes at night, light clearer in bright light; the content is identical."]},
+{k:"lang-toggle",id:/lgLangToggle|stLangToggle|apprLang/,keys:["تغيير اللغه","language toggle","english arabic"],ar:["ده مبدل اللغة: بيقلب واجهة المنصة كلها بين العربية والإنجليزية، بما فيها النظريات والتعليمات وأنا أوربي.","الاتجاه بيتبدل مع اللغة: العربي من اليمين والإنجليزي من الشمال، والأرقام والمعادلات بتفضل مقروءة صح.","اختيارك بيتحفظ لحسابك وجلستك الجاية."],en:["This is the language toggle: it flips the whole platform interface between Arabic and English, including theories, instructions and me, Orbi.","Direction flips with language: Arabic right-to-left, English left-to-right, with numbers and equations staying readable.","Your choice persists for your account and next session."]},
+{k:"logout",id:/openLoginBtn/,keys:["تسجيل الخروج","sign out","log out"],ar:["ده زر تسجيل الخروج: بيقفل جلستك على الجهاز ده ويرجعك لصفحة الدخول.","تقدمك وجواهرك وشهاداتك محفوظة على السيرفر وترجع تلاقيها لما تدخل تاني.","اخرج دايمًا لو الجهاز مشترك مع حد تاني."],en:["This signs you out: it ends your session on this device and returns to the sign-in page.","Your progress, gems and certificates stay saved on the server for your next sign-in.","Always sign out on a shared device."]},
+{k:"orbi-fab",id:/orbiFab/,keys:["زرار اوربي العائم","الزر العائم","floating orbi"],ar:["ده زري العائم أنا أوربي: دوسه بيفتح محادثتي فوق الشاشة اللي إنت فيها، وقفلها بيرجعك لنفس الشاشة ونفس مكان التمرير.","الزر نفسه بيتحرك: اسحبه لأي مكان يعجبك ومكانه بيتحفظ، وتقدر تخفيه أو ترجع مكانه من إعداداتي.","أنا عارف إنت واقف فين: اسألني «أعمل إيه دلوقتي؟» وأنا أجاوبك من حالة شاشتك الحالية."],en:["This is my floating Orbi button: tapping it opens my chat over your current screen, and closing returns you to the same screen and scroll place.","The button itself drags: move it anywhere and its place is saved; you can hide it or reset its place in my settings.","I know where you are standing: ask me what do I do now and I answer from your current screen's state."]},
+{k:"orbi-mic",id:/orbiMic/,keys:["الادخال الصوتي","الميكروفون","voice input"],ar:["ده زر الإدخال الصوتي: اتكلم وأنا أكتب كلامك في خانة السؤال وبعدين أجاوبك.","المتصفح هيطلب إذن الميكروفون أول مرة؛ من غير الإذن الزر مش هيشتغل.","الكلام الواضح القصير بيتعرف عليه أحسن، خصوصًا أسماء التجارب والقوانين."],en:["This is voice input: speak and I write your words into the question box, then answer.","The browser asks microphone permission the first time; without it the button cannot work.","Short clear speech is recognized best, especially experiment and law names."]},
+{k:"orbi-attach",id:/orbiAttach/,keys:["ارفاق صوره","attach an image"],ar:["ده زر إرفاق صورة: ابعت لي صورة مسألة أو جهاز أو شاشة وأنا أشرحها لك.","الصورة بتتصغر تلقائيًا قبل الإرسال، وبتروح لمخي الذكي مع سؤالك.","اكتب سؤالك مع الصورة عشان إجابتي تبقى على قد اللي إنت عايزه بالظبط."],en:["This attaches an image: send me a photo of a problem, apparatus or screen and I explain it.","The image is downscaled automatically before sending, and goes to my smart brain with your question.","Write your question with the image so my answer matches exactly what you want."]},
+{k:"orbi-send",id:/orbiSend/,keys:["زرار الارسال","زر الارسال","send button"],ar:["ده زر إرسال سؤالك ليّا: بيبعت اللي كتبته في الخانة وأنا أرد في نفس المحادثة.","تقدر كمان تدوس Enter من لوحة المفاتيح لنفس النتيجة.","الأسئلة عن المنصة بجاوبها محليًا فورًا من محتواها، والمفتوحة بتروح لمخي الذكي."],en:["This sends your question to me: it posts what you typed and I reply in the same conversation.","Pressing Enter on the keyboard does the same.","Platform questions I answer locally at once from its content; open ones go to my smart brain."]},
+{k:"orbi-explain-btn",id:/orbiExplain/,keys:["اشرح عنصر","explain an element"],ar:["ده زر «اشرح عنصر» بتاعي: دوسه وبعدين المس أي زرار أو عنصر في أي شاشة — الرئيسية أو الغرفة أو الجدول أو الرسم أو الامتحان أو الكورسات أو الإعدادات — وأنا أشرحه لك بعمق وبسياق شاشتك.","اللمسة في وضع الشرح مش بتنفذ الزر؛ هي بتختاره للشرح بس، والعنصر بيتنور لحظة عشان تعرف أنا بشرح إيه.","للإلغاء دوس زر الإلغاء في الشريط اللي بيظهر أو دوس Esc. وفي امتحان تجربة مقفل أنا مش هشرح عناصر الغرفة، ده شرط الامتحان."],en:["This is my Explain an element button: tap it, then touch any button or element on any screen — home, room, table, graph, exam, courses or settings — and I explain it in depth with your screen's context.","The tap in explain mode does not execute the button; it only selects it for explanation, and the element lights up briefly so you know what I am explaining.","Cancel from the bar that appears or press Esc. In a locked experiment exam I will not explain room elements; that is the exam's rule."]},
+{k:"orbi-settings",id:/orbiPageSetBtn/,keys:["اعدادات اوربي","orbi settings"],ar:["ده زر إعداداتي أنا أوربي: الردود الصوتية وصوتها، ونطاق الأسئلة، وتفصيل الإجابة، وأسلوب الشرح، وإظهار زري العائم ومكانه.","نطاق «المنصة فقط» بيخليني أجاوب من محتوى أوربيتا بس ومبعتش حاجة لمخي الذكي.","الإعدادات بتتحفظ وبتفضل بعد ما تقفل وتفتح."],en:["This is my Orbi settings button: voice replies and their voice, question scope, answer detail, explanation style, and showing my floating button and its place.","Platform-only scope keeps me answering from Orbita content only, sending nothing to my smart brain.","Settings persist across sessions."]},
+{k:"auth-signin",id:/btnSignin|tabSignin/,keys:["تسجيل الدخول","sign in"],ar:["ده تسجيل الدخول: بريدك وكلمة سرك وترجع لحسابك بتقدمك وجواهرك وكورساتك زي ما سبتها.","لو نسيت كلمة السر، «نسيت كلمة السر؟» بيبعت لك كود تحقق على بريدك تعيّن بيه واحدة جديدة.","الدخول محتاج حساب مؤكد البريد؛ الكود اللي وصلك وقت التسجيل هو اللي بيأكده."],en:["This is sign-in: your email and password return you to your account with progress, gems and courses as you left them.","Forgot your password? The forgot link sends a verification code to your email to set a new one.","Sign-in needs an email-confirmed account; the code sent at registration is what confirms it."]},
+{k:"auth-register",id:/btnRegister|tabRegister/,keys:["انشاء حساب","create account","register"],ar:["ده إنشاء حساب جديد: اسم وبريد وكلمة سر، وبيوصلك كود تحقق من ٦ أرقام على بريدك لإتمام التسجيل.","لو عندك كود دعوة من صديق حطه في خانته وقت التسجيل عشان مكافأته تتحسب.","الحساب المسجل هو اللي بيحفظ تقدمك وشهاداتك وكورساتك على السيرفر؛ الزائر ما بيتحفظلوش حاجة."],en:["This creates a new account: name, email and password, with a 6-digit verification code sent to your email to finish.","If a friend gave you an invite code, put it in its field at registration so their reward counts.","A registered account is what saves your progress, certificates and courses on the server; a guest saves nothing."]},
+{k:"auth-guest",id:/btnGuest/,keys:["الدخول كزائر","guest"],ar:["ده الدخول كزائر: بتتفرج على المنصة ٥ دقائق من غير حساب، والعدّاد ظاهر على الشاشة.","الزائر ما بيتحفظلوش تقدم ولا جواهر ولا شهادات ولا كورسات.","عجبك اللي شفته؟ أنشئ حساب وكمل بجد من نفس المكان."],en:["This is guest entry: you browse the platform for 5 minutes without an account, with the countdown on screen.","A guest saves no progress, gems, certificates or courses.","Like what you see? Create an account and continue for real from the same place."]},
+{k:"auth-verify",id:/btnVerify|linkResend/,keys:["كود التحقق","verification code"],ar:["دي خانة كود التحقق: اكتب أحدث كود من ٦ أرقام وصلك على بريدك لإتمام التسجيل أو تعيين كلمة سر جديدة.","صلاحية الكود ساعة من وقت إرساله؛ لو انتهى دوس «إعادة إرسال الكود» واكتب أحدث كود يوصلك.","بص في مجلد الرسائل المزعجة لو الكود ما ظهرش في صندوق الوارد."],en:["This is the verification-code field: enter the latest 6-digit code sent to your email to finish registration or set a new password.","A code stays valid one hour from sending; if it expired, resend and enter the newest code that arrives.","Check the spam folder if the code is not in your inbox."]},
+{k:"about",id:/infoFab/,keys:["عن اوربيتا","about orbita"],ar:["ده زر «عن أوربيتا»: بيعرّفك بالمنصة — إيه هي، ولمين، وإزاي المختبر والكورسات وأوربي بيشتغلوا مع بعض.","مكانه فوق في صفحة الدخول عشان اللي لسه ما سجلش يعرف هو داخل على إيه.","سطر Made by تحت في نفس الصفحة هو توقيع صاحب المنصة."],en:["This is About Orbita: it introduces the platform — what it is, who it is for, and how the lab, courses and Orbi work together.","It sits at the top of the sign-in page so a newcomer knows what they are entering.","The Made by line at the bottom of the same page is the platform maker's signature."]},
+{k:"cert-verify",id:/cvBtn/,keys:["التحقق من شهاده","verify certificate"],ar:["ده زر التحقق من شهادة: اكتب كود الشهادة اللي بيبدأ بـ CERT وهيظهر صاحبها وتاريخ إصدارها وصحتها.","التحقق متاح لأي شخص حتى من غير حساب، فأي جهة تقدر تتأكد من شهادتك.","شهادة ملغية أو كود غلط بيبانوا فورًا في نتيجة التحقق."],en:["This verifies a certificate: type the code starting with CERT and its owner, issue date and validity appear.","Verification is open to anyone even without an account, so any party can confirm your certificate.","A revoked certificate or wrong code shows at once in the result."]},
+{k:"store-buy",keys:["شراء من المتجر","اهداء حزمه","buy","gift bundle"],ar:["ده زر الشراء أو الإهداء في المتجر: بيخصم سعر العنصر بالجواهر من رصيدك وبيضيفه لحسابك أو لحساب الصديق اللي اخترته.","قبل التأكيد بيظهر لك السعر والرصيد بعد الشراء عشان ما تتفاجئش.","المشتريات بتتسجل على السيرفر؛ العنصر اللي اشتريته بيبقى بتاعك على أي جهاز."],en:["This is the store buy or gift button: it debits the item's gem price from your balance and adds it to your account or your chosen friend's.","Before confirming, the price and your balance after buying are shown so there are no surprises.","Purchases are recorded on the server; what you bought is yours on any device."]}
+];
+function elNormLabel(el){
+  var t="";
+  try{t=el.getAttribute("aria-label")||el.getAttribute("title")||"";}catch(e){}
+  if(!t){try{t=(el.innerText||el.textContent||"");}catch(e){}}
+  t=String(t).replace(/\s+/g," ").trim();
+  if(t.length>90)t=t.slice(0,90).trim()+"…";
+  return t;
+}
+function elScreenName(scr){
+  var M={"scr-home":["الرئيسية","Home"],"scr-exps":["المختبر","the Laboratory"],"scr-exp":["صفحة التجربة","the experiment page"],
+  "scr-courses":["الكورسات","Courses"],"scr-course":["صفحة الكورس","the course page"],"scr-orbi":["صفحة أوربي","Orbi's page"],
+  "scr-settings":["حسابي","My Account"],"scr-profile":["الملف الشخصي","Profile"],"scr-store":["المتجر","the Store"],
+  "scr-certs":["شهاداتي","My Certificates"],"scr-friends":["الأصدقاء","Friends"],"scr-invites":["الدعوات","Invites"],
+  "scr-feedback":["قيّمنا","Rate Us"],"scr-appearance":["المظهر واللغة","Appearance and language"],"scr-install":["تثبيت التطبيق","Install"],
+  "scr-login":["تسجيل الدخول","Sign in"],"scr-teacher":["مساحة المعلم","the Teacher Space"],"scr-rank":["الترتيب","the Leaderboard"],
+  "scr-progress":["تقدمي","My Progress"],"scr-instruments":["الأدوات","the Instruments"],"scr-tasks":["المهام اليومية","Daily Tasks"]};
+  var m=M[scr];return m?L(m[0],m[1]):L("الشاشة الحالية","the current screen");
+}
+function elMatch(el){
+  if(!el||!el.getAttribute)return null;
+  var id=el.id||"",ww=el.getAttribute("data-ww")||"",nav=el.getAttribute("data-nav")||"",
+      cls=(typeof el.className==="string")?el.className:"",label=norm(elNormLabel(el));
+  var i,e;
+  for(i=0;i<EL_GUIDE.length;i++){e=EL_GUIDE[i];
+    if(e.ww&&ww===e.ww)return e;
+    if(e.id&&id&&e.id.test(id))return e;
+  }
+  if(nav)for(i=0;i<EL_GUIDE.length;i++){e=EL_GUIDE[i];if(e.nav===nav)return e;}
+  for(i=0;i<EL_GUIDE.length;i++){e=EL_GUIDE[i];if(e.cls&&e.cls.test(cls))return e;}
+  if(label)for(i=0;i<EL_GUIDE.length;i++){e=EL_GUIDE[i];
+    for(var j=0;j<e.keys.length;j++){var kk=norm(e.keys[j]);if(kk&&label.indexOf(kk)>=0)return e;}}
+  return null;
+}
+function elContextLines(entry){
+  var out=[];
+  try{
+    var scr=(typeof currentScreen!=="undefined")?currentScreen:"";
+    var eff=(scr==="scr-orbi")?ctxScreen:scr;
+    out.push(L("إنت دلوقتي في ","You are now on ")+elScreenName(eff)+".");
+    var snap=null;try{snap=harvestBench();}catch(e){}
+    if(snap){
+      var ce=null;try{if(typeof CATALOG!=="undefined")CATALOG.forEach(function(x){if(x.n===snap.n)ce=x;});}catch(e){}
+      if(ce)out.push(L("التجربة المفتوحة: ","Open experiment: ")+expTitle(ce)+L(" (تجربة "," (experiment ")+num(snap.n)+").");
+      if(snap.inLab){
+        out.push(L("قراءاتك المسجلة لحد دلوقتي: ","Readings recorded so far: ")+num(snap.rowTotal)+".");
+        if(snap.stateText)out.push(L("حالة المنصة دلوقتي: ","Bench state now: ")+snap.stateText.slice(0,180));
+        if(snap.finished)out.push(L("إنت أنهيت التجربة دي خلاص ونتيجتها اتثبتت.","You already finished this experiment and its result is fixed."));
+      }else{
+        out.push(L("إنت لسه في خطوة الهدف والنظرية، ما دخلتش المعمل بعد.","You are still on the aim-and-theory step; you have not entered the lab yet."));
+      }
+    }
+    var timer=document.getElementById("qzTimer");
+    if(timer&&timer.offsetParent!==null){
+      var head=(document.body.innerText||"").match(/(?:سؤال|Question)\s*[٠-٩0-9]+\s*(?:من|of)\s*[٠-٩0-9]+/);
+      out.push(L("الامتحان شغال دلوقتي، الوقت الباقي ","The exam is running now, time left ")+timer.textContent.replace("⏱","").trim()+(head?L("، وإنت في ","; you are on ")+head[0]+".":"."));
+    }
+    var exT=document.getElementById("orbExamTimer");
+    if(exT&&exT.style.display!=="none"&&exT.textContent){
+      out.push(L("امتحان التجربة شغال، الوقت الباقي ","The experiment exam is running, time left ")+exT.textContent.trim()+".");
+    }
+    if(eff==="scr-settings"||eff==="scr-appearance"){
+      out.push(L("لغتك الحالية: ","Your current language: ")+(isEn()?"English":"العربية")+
+        L("، والمظهر: ","; appearance: ")+(document.documentElement.getAttribute("data-theme")==="dark"||document.body.classList.contains("dark")?L("داكن","dark"):L("فاتح","light"))+".");
+    }
+    if(eff==="scr-home"){
+      var g=document.getElementById("hubGems"),x=document.getElementById("hubXp");
+      if(g&&g.textContent)out.push(L("رصيدك الظاهر: ","Your shown balance: ")+g.textContent.trim()+L(" جوهرة"," gems")+(x&&x.textContent?L(" و"," and ")+x.textContent.trim()+" XP":"")+".");
+    }
+  }catch(e){}
+  return out;
+}
+function elCompose(entry,label){
+  var parts=isEn()?entry.en:entry.ar;
+  var head=label?("«"+label+"»\n"):"";
+  var ctx=elContextLines(entry);
+  var text=head+parts.join("\n");
+  if(ctx.length)text+="\n"+L("بسياق شاشتك: ","In your screen's context: ")+ctx.join(" ");
+  return {text:text,state:"talking",
+    source:L("المصدر: دليل عناصر المنصة وحالة شاشتك الحالية","Source: the platform element guide and your current screen state"),
+    sugg:[{label:L("اشرح لي عنصر تاني باللمس","Explain another element by touch"),q:L("اشرح عنصر باللمس","explain an element by touch")},
+          {label:L("أعمل إيه دلوقتي؟","What do I do now?"),q:L("اعمل ايه دلوقتي","what do I do now")}]};
+}
+function elGeneric(el,label){
+  var kind=L("عنصر","element");
+  try{
+    var tag=(el.tagName||"").toLowerCase();
+    if(tag==="button"||el.getAttribute("role")==="button")kind=L("زر","button");
+    else if(tag==="input")kind=(el.type==="checkbox")?L("مفتاح تشغيل وإيقاف","on/off switch"):L("خانة كتابة","input field");
+    else if(tag==="select")kind=L("قائمة اختيار","choice list");
+    else if(tag==="a")kind=L("رابط","link");
+    else if(tag==="canvas"||tag==="svg")kind=L("رسم","drawing");
+    else if(tag==="table")kind=L("جدول","table");
+  }catch(e){}
+  var scr=(typeof currentScreen!=="undefined")?currentScreen:"";
+  var eff=(scr==="scr-orbi")?ctxScreen:scr;
+  var ar="ده "+kind+(label?(" اسمه «"+label+"»"):"")+" في "+elScreenName(eff)+". وظيفته باينة من اسمه ومكانه: هو جزء من شغل الشاشة دي، والضغط عليه بينفذ اللي اسمه بيقوله أو بيفتح القسم اللي بيشاور عليه، من غير ما يمس تقدمك المحفوظ.";
+  var en="This is a "+kind+(label?(" named \""+label+"\""):"")+" on "+elScreenName(eff)+". Its job follows from its name and place: it is part of this screen's work, and tapping it does what its name says or opens the section it points to, without touching your saved progress.";
+  var ctx=elContextLines(null);
+  var text=(isEn()?en:ar);
+  if(ctx.length)text+="\n"+L("بسياق شاشتك: ","In your screen's context: ")+ctx.join(" ");
+  text+="\n"+L("لو عايز شرح أعمق لعنصر معين بالاسم، قولي اسمه زي ما هو مكتوب وأنا أشرحه لك بالتفصيل.","For a deeper explanation of a specific element, tell me its name exactly as written and I will detail it.");
+  return {text:text,state:"talking",
+    source:L("المصدر: دليل عناصر المنصة وحالة شاشتك الحالية","Source: the platform element guide and your current screen state"),
+    sugg:[{label:L("اشرح لي عنصر تاني باللمس","Explain another element by touch"),q:L("اشرح عنصر باللمس","explain an element by touch")}]};
+}
+function elExamLocked(){
+  try{return !!(window.ORB_EXAM_LOCKED&&window.ORB_EXAM_LOCKED());}catch(e){return false;}
+}
+function elementAnswer(q){
+  var hasMarker=/(زرار|زر|ايقونه|عنصر|button|icon|element)/.test(q);
+  var wantsExplain=/(اشرح|فايده|بيعمل ايه|بيعمل|وظيفه|يعني ايه|what does|explain|what is the)/.test(q);
+  if(/(اشرح عنصر باللمس|explain an element by touch|اشرح لي عنصر)/.test(q)){
+    setTimeout(function(){try{startExplainPick();}catch(e){}},650);
+    return {text:L("تمام، فعّلت وضع شرح العناصر: اقفل المحادثة لو حابب، والمس أي زرار أو عنصر في أي شاشة — الرئيسية أو الغرفة أو الجدول أو الرسم أو الامتحان أو الكورسات أو الإعدادات — وأنا أشرحه لك بعمق وبسياق شاشتك. اللمسة مش هتنفذ الزر، هتختاره للشرح بس.","Done, explain mode is on: close the chat if you like, then touch any button or element on any screen — home, room, table, graph, exam, courses or settings — and I will explain it in depth with your screen's context. The tap will not execute the button; it only selects it for explanation."),state:"talking"};
+  }
+  var best=null,bestLen=0;
+  for(var i=0;i<EL_GUIDE.length;i++){
+    var e=EL_GUIDE[i];
+    for(var j=0;j<e.keys.length;j++){
+      var kk=norm(e.keys[j]);
+      if(kk&&q.indexOf(kk)>=0&&kk.length>bestLen){best=e;bestLen=kk.length;}
+    }
+  }
+  if(!best){
+    if(hasMarker&&wantsExplain){
+      return {text:L("أقدر أشرح لك أي عنصر في المنصة بالاسم أو باللمس. قولي اسم الزر زي ما هو مكتوب — زي «زرار الجدول» أو «زر التسليم» أو «تحدي اليوم» — أو دوس زر «اشرح عنصر» اللي فوق في المحادثة والمس العنصر نفسه في أي شاشة وأنا أشرحه لك بسياقه.","I can explain any platform element by name or by touch. Tell me the button's name as written — like the table button, the submit button or the daily challenge — or tap the Explain an element button above in this chat and touch the element itself on any screen, and I will explain it in context."),state:"talking",
+        sugg:[{label:L("اشرح لي عنصر باللمس","Explain an element by touch"),q:L("اشرح عنصر باللمس","explain an element by touch")}]};
+    }
+    return null;
+  }
+  if(!hasMarker&&!wantsExplain)return null;
+  if(elExamLocked()&&best.k.indexOf("room-")===0){
+    return {text:L("الامتحان مقفل: أنا مش هشرح عناصر الغرفة أثناء المحاولة، ده شرط الامتحان نفسه. خلص امتحانك الأول وبعدها أشرح لك أي عنصر بالتفصيل.","Exam locked: I will not explain room elements during the attempt; that is the exam's own rule. Finish your exam first, then I will detail any element."),state:"talking"};
+  }
+  return elCompose(best,"");
+}
+/* ----- tap-to-explain picking mode ----- */
+var elPicking=false,elPickBar=null,elPickHi=null;
+function elPickBanner(){
+  if(elPickBar)return elPickBar;
+  var bar=document.createElement("div");
+  bar.id="orbiExplainBar";
+  bar.setAttribute("role","status");
+  bar.style.cssText="position:fixed;z-index:120;inset-inline:10px;top:calc(env(safe-area-inset-top,0px) + 10px);display:none;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:.92rem;font-weight:600";
+  var tx=document.createElement("span");tx.style.flex="1";tx.id="orbiExplainBarTx";
+  var cancel=document.createElement("button");cancel.type="button";cancel.id="orbiExplainCancel";
+  cancel.style.cssText="flex:0 0 auto;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:6px 14px;font:inherit;cursor:pointer";
+  cancel.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();stopExplainPick();});
+  bar.appendChild(tx);bar.appendChild(cancel);
+  document.body.appendChild(bar);
+  elPickBar=bar;return bar;
+}
+function startExplainPick(){
+  if(elExamLocked()){
+    deliverRes({text:L("الامتحان مقفل: وضع شرح العناصر مش هيشتغل جوه الغرفة أثناء المحاولة. خلص امتحانك وبعدها المس أي عنصر وأنا أشرحه.","Exam locked: explain mode will not run inside the room during the attempt. Finish your exam, then touch any element and I will explain it."),state:"talking"});
+    return;
+  }
+  elPicking=true;
+  var bar=elPickBanner();
+  bar.querySelector("#orbiExplainBarTx").textContent=L("المس أي زرار أو عنصر في الشاشة وأنا أشرحه لك — اللمسة مش هتنفذه.","Touch any button or element on screen and I will explain it — the tap will not execute it.");
+  bar.querySelector("#orbiExplainCancel").textContent=L("إلغاء","Cancel");
+  bar.style.display="flex";
+  closePanel();
+}
+function stopExplainPick(){
+  elPicking=false;
+  if(elPickBar)elPickBar.style.display="none";
+  if(elPickHi){elPickHi.style.outline="";elPickHi.style.outlineOffset="";elPickHi=null;}
+}
+function elPickTarget(t){
+  if(!t||!t.closest)return null;
+  var el=t.closest("button,a,input,select,textarea,[role='button'],[data-nav],canvas,table,.qzopt,.hubcard,.ww-tool,.ww-step");
+  if(!el)el=t;
+  if(el.id==="orbiExplainCancel"||(elPickBar&&elPickBar.contains(el)))return null;
+  return el;
+}
+document.addEventListener("click",function(ev){
+  if(!elPicking)return;
+  var el=elPickTarget(ev.target);
+  if(!el)return;
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  var label=elNormLabel(el);
+  var entry=elMatch(el);
+  stopExplainPick();
+  elPickHi=el;
+  try{el.style.outline="3px solid var(--teal,#0a7a5c)";el.style.outlineOffset="2px";}catch(e){}
+  setTimeout(function(){if(elPickHi===el){el.style.outline="";el.style.outlineOffset="";elPickHi=null;}},1600);
+  if(elExamLocked()&&entry&&entry.k.indexOf("room-")===0){
+    openPanel();
+    deliverRes({text:L("الامتحان مقفل: مش هشرح عناصر الغرفة أثناء المحاولة.","Exam locked: I will not explain room elements during the attempt."),state:"talking"});
+    return;
+  }
+  addMsg("me",L("اشرح لي: ","Explain for me: ")+(label||L("العنصر ده","this element")));
+  pushConv("user",L("اشرح لي العنصر: ","Explain the element: ")+label);
+  var res=entry?elCompose(entry,label):elGeneric(el,label);
+  if((typeof currentScreen!=="undefined")&&currentScreen!=="scr-orbi")openPanel();
+  deliverRes(res);
+  pushConv("assistant",res.text);
+},true);
+document.addEventListener("keydown",function(ev){
+  if(elPicking&&ev.key==="Escape")stopExplainPick();
+},true);
+window.__orbiExplainPick=startExplainPick;
+/* explain buttons in the panel head and on Orbi's page */
+function elInjectButtons(){
+  function mk(id){
+    var b=document.createElement("button");
+    b.type="button";b.id=id;b.className="btn sm";
+    b.style.cssText="flex:0 0 auto;white-space:nowrap";
+    b.textContent=L("؟ اشرح عنصر","? Explain element");
+    b.setAttribute("aria-label",L("اشرح لي أي عنصر باللمس","Explain any element by touch"));
+    b.addEventListener("click",function(){startExplainPick();});
+    return b;
+  }
+  var head=document.querySelector("#orbiPanel .orbi-phead");
+  if(head&&!document.getElementById("orbiExplainBtn")){
+    var close=document.getElementById("orbiClose");
+    var b1=mk("orbiExplainBtn");
+    if(close&&close.parentNode===head)head.insertBefore(b1,close);else head.appendChild(b1);
+  }
+  var phead=document.querySelector("#scr-orbi .orbi-page-head");
+  if(phead&&!document.getElementById("orbiExplainBtnP")){
+    var gear=document.getElementById("orbiPageSetBtn");
+    var b2=mk("orbiExplainBtnP");
+    if(gear&&gear.parentNode===phead)phead.insertBefore(b2,gear);else phead.appendChild(b2);
+  }
+  var bA=document.getElementById("orbiExplainBtn"),bB=document.getElementById("orbiExplainBtnP");
+  if(bA)bA.textContent=L("؟ اشرح عنصر","? Explain element");
+  if(bB)bB.textContent=L("؟ اشرح عنصر","? Explain element");
+}
+elInjectButtons();
+setTimeout(elInjectButtons,800);
+
 function answer(qRaw){
   lastConf=1;
   var q=norm(qRaw),qt=toks(qRaw),iv=intents(q);
@@ -57718,6 +58047,8 @@ function answer(qRaw){
   /* about-the-platform intent: a question about the platform itself
      is platform knowledge, answered locally at full confidence, and
      never reaches any experiment path */
+  var elRes=null;try{elRes=elementAnswer(q);}catch(e){elRes=null;}
+  if(elRes){lastConf=1;return elRes;}
   var pAbout=null;try{pAbout=platformAbout(q);}catch(e){pAbout=null;}
   if(pAbout){ORBI_LAST.feat="platform";return pAbout;}
   /* follow-ups bind to the delivered topic memory only */
@@ -58233,6 +58564,7 @@ function renderChips(){
   var scr=(typeof currentScreen!=="undefined")?currentScreen:"";
   var eff=(scr==="scr-orbi")?ctxScreen:scr;
   var list=chipSetFor(eff);
+  list=[{label:L("اشرح لي عنصر باللمس","Explain an element by touch"),q:L("اشرح عنصر باللمس","explain an element by touch")}].concat(list);
   [chat,chatP].forEach(function(box){
     if(!box)return;
     var wrap=document.createElement("div");wrap.className="orbi-sugg";
@@ -71654,7 +71986,7 @@ function dtApplyRows(rows){
   DT.rows.forEach(function(r){if(dtRowDay(r)===today){var k=dtRowTask(r);if(k)DT.claims[k]=true;}});
 }
 async function dtLoadClaims(){
-  var r=await sbCall(SB.from("daily_task_claims").select("*").eq("user_id",SESSION.uid).order("created_at",{ascending:false}).limit(100));
+  var r=await sbCall(SB.from("daily_task_claims").select("*").eq("user_id",SESSION.uid).order("claimed_at",{ascending:false}).limit(100));
   if(r&&r.error)throw r.error;
   dtApplyRows(r?r.data:null);
 }
@@ -188671,6 +189003,217 @@ if(typeof theoryBlock==="function"){
   }catch(err){/* refresh is a courtesy, never a blocker */}
 }
 window.__EM_TH=EM_TH;
+})();
+</script>
+
+<script>
+"use strict";
+/* ================= EXPERIMENT EXAM (امتحان التجربة) =================
+   A user-facing timed exam for any experiment: 30 minutes on a
+   visible countdown, the room's exam lock armed for the whole
+   attempt (Orbi gives no help, free play locked, sample fixed,
+   leaving ends the attempt), finish from inside the graph and
+   extraction drawer as usual. The bench, its gates, scoring and
+   server progress sync are untouched: this layer only adds the
+   entry on the prep step, the rules confirmation, the timer HUD,
+   the Orbi/FAB block during the attempt, and the end-of-attempt
+   bookkeeping (finished in time, time up, or left early). */
+(function(){
+var DUR_MS=30*60*1000;
+var exam=null; /* {n,deadline,startedAt,timer,finishing} */
+function EN(){return (typeof LANG!=="undefined"&&LANG==="en");}
+function L(ar,en){return EN()?en:ar;}
+function fmt(ms){
+  var s=Math.max(0,Math.ceil(ms/1000));
+  return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+}
+function timerEl(){
+  var el=document.getElementById("orbExamTimer");
+  if(el)return el;
+  el=document.createElement("div");
+  el.id="orbExamTimer";
+  el.setAttribute("role","timer");
+  el.style.cssText="position:fixed;z-index:110;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:#7a1f1f;color:#fff;border-radius:999px;padding:7px 16px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:.95rem";
+  document.body.appendChild(el);
+  return el;
+}
+function toast(text){
+  var t=document.getElementById("orbExamToast");
+  if(!t){
+    t=document.createElement("div");t.id="orbExamToast";
+    t.setAttribute("role","status");
+    t.style.cssText="position:fixed;z-index:115;inset-inline:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);display:none;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-weight:600;text-align:center";
+    document.body.appendChild(t);
+  }
+  t.textContent=text;t.style.display="block";
+  clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none";},5200);
+}
+function confirmSheet(){
+  var m=document.getElementById("orbExamConfirm");
+  if(m)return m;
+  m=document.createElement("div");m.id="orbExamConfirm";
+  m.style.cssText="position:fixed;inset:0;z-index:118;display:none;align-items:center;justify-content:center;background:rgba(3,18,9,.45);padding:16px";
+  m.innerHTML='<div role="alertdialog" aria-modal="true" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;max-width:480px;width:100%;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.4)">'
+    +'<h2 id="orbExamConfirmH" style="margin-top:0"></h2><p id="orbExamConfirmP" class="small"></p>'
+    +'<div class="row" style="gap:8px;margin-top:14px"><button type="button" class="btn grow" id="orbExamCancel"></button>'
+    +'<button type="button" class="btn primary grow" id="orbExamStart"></button></div></div>';
+  document.body.appendChild(m);
+  m.querySelector("#orbExamCancel").addEventListener("click",function(){m.style.display="none";});
+  m.querySelector("#orbExamStart").addEventListener("click",function(){m.style.display="none";startExam();});
+  return m;
+}
+function askExam(){
+  if(exam)return;
+  var enter0=document.getElementById("enterLabBtn");
+  if(enter0&&enter0.disabled){
+    toast(L("اختر توقعك الأول من اختيارات التوقع فوق، وبعدها زر الامتحان هيفتح. التوقع للتأمل بس ومش داخل في درجتك.",
+            "Choose your prediction first from the prediction options above, then the exam button opens. The prediction is for reflection only and is not part of your score."));
+    var pred=document.querySelector("[data-pred45],[data-pred],[class*='-opt']");
+    if(pred)try{pred.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}
+    return;
+  }
+  var m=confirmSheet();
+  m.querySelector("#orbExamConfirmH").textContent=L("امتحان التجربة — ٣٠ دقيقة","Experiment exam — 30 minutes");
+  m.querySelector("#orbExamConfirmP").textContent=L(
+    "هتدخل المعمل في وضع امتحان مؤقت ٣٠ دقيقة بعدّاد ظاهر طول المحاولة. أوربي مقفول ومش هيساعد، اللعب الحر مقفول، العينة ثابتة، والمغادرة بتنهي المحاولة. بتخلص من جوه درج الرسم والاستخراج بزر الإنهاء قبل ما الوقت يخلص، ونتيجتك بتتحفظ على حسابك.",
+    "You enter the lab in a timed 30-minute exam with a countdown visible throughout. Orbi is locked and will not help, free play is locked, the sample is fixed, and leaving ends the attempt. Finish from inside the graph and extraction drawer before time runs out; your result is saved to your account.");
+  m.querySelector("#orbExamCancel").textContent=L("إلغاء","Cancel");
+  m.querySelector("#orbExamStart").textContent=L("ابدأ الامتحان","Start the exam");
+  m.style.display="flex";
+}
+function startExam(){
+  var n=null;
+  try{if(typeof curExp!=="undefined"&&curExp)n=curExp.n;}catch(e){}
+  var enter=document.getElementById("enterLabBtn");
+  if(!enter)return;
+  exam={n:n,startedAt:Date.now(),deadline:Date.now()+DUR_MS,timer:null,finishing:false,leftLabAt:0};
+  window.ORB_EXAM_STATE=exam;
+  enter.click();
+  /* arm the room lock once the room exists; re-arm on the tick in
+     case the shell builds a beat later */
+  try{if(window.ORB_SET_EXAM_LOCK)window.ORB_SET_EXAM_LOCK(true);}catch(e){}
+  var el=timerEl();el.style.display="flex";
+  tick();
+  exam.timer=setInterval(tick,400);
+  toast(L("بدأ امتحان التجربة: ٣٠ دقيقة. أوربي مقفول، وخلص من درج الرسم والاستخراج قبل ما الوقت يخلص.",
+          "Experiment exam started: 30 minutes. Orbi is locked; finish from the graph and extraction drawer before time runs out."));
+}
+function endExam(kind){
+  if(!exam)return;
+  var used=Date.now()-exam.startedAt;
+  clearInterval(exam.timer);
+  exam=null;window.ORB_EXAM_STATE=null;
+  try{if(window.ORB_SET_EXAM_LOCK)window.ORB_SET_EXAM_LOCK(false);}catch(e){}
+  var el=timerEl();el.style.display="none";
+  if(kind==="finished"){
+    toast(L("خلصت امتحان التجربة في ","You finished the experiment exam in ")+fmt(used)+
+      L(" من ٣٠ دقيقة. نتيجتك اتثبتت واتحفظت على حسابك."," of 30 minutes. Your result is fixed and saved to your account."));
+  }else if(kind==="timeout"){
+    toast(L("انتهى وقت الامتحان (٣٠ دقيقة) وانتهت المحاولة. نتيجتك لو أنهيت اتحفظت، وتقدر تعيد الامتحان من خطوة النظرية.",
+            "Exam time is up (30 minutes) and the attempt has ended. A finished result is saved; you can retake the exam from the theory step."));
+  }else{
+    toast(L("غادرت الامتحان فانتهت المحاولة بعد ","You left the exam, so the attempt ended after ")+fmt(used)+
+      L(". تقدر تبدأ امتحان جديد من خطوة النظرية.",". You can start a new exam from the theory step."));
+  }
+}
+function tick(){
+  if(!exam)return;
+  try{if(window.ORB_SET_EXAM_LOCK&&window.ORB_EXAM_LOCKED&&!window.ORB_EXAM_LOCKED())window.ORB_SET_EXAM_LOCK(true);}catch(e){}
+  var left=exam.deadline-Date.now();
+  var el=timerEl();
+  el.textContent="⏱ "+L("امتحان التجربة ","Experiment exam ")+fmt(left);
+  el.style.background=(left<=60000)?"#b00020":"#7a1f1f";
+  /* leaving the lab screen ends the attempt (the room's own exit
+     confirmation already warned the learner) */
+  var scr="";try{scr=(typeof currentScreen!=="undefined")?currentScreen:"";}catch(e){}
+  var inLabNow=false;try{inLabNow=(typeof inLab!=="undefined")?!!inLab:false;}catch(e){}
+  if(scr!=="scr-exp"||!inLabNow){
+    if(!exam.leftLabAt)exam.leftLabAt=Date.now();
+    else if(Date.now()-exam.leftLabAt>2500&&!exam.finishing){endExam("left");return;}
+  }else exam.leftLabAt=0;
+  if(left<=0){
+    /* time up: give the bench's own finish one chance if it is
+       already reachable and enabled, then end the attempt */
+    var fb=findFinish();
+    if(fb&&!fb.disabled){exam.finishing=true;try{fb.click();}catch(e){}}
+    setTimeout(function(){endExam("timeout");},900);
+    clearInterval(exam.timer);
+  }
+}
+function findFinish(){
+  var stage=document.getElementById("expStage");if(!stage)return null;
+  var btns=stage.querySelectorAll("button");
+  for(var i=0;i<btns.length;i++){
+    var b=btns[i],id=b.id||"",t=(b.textContent||"").trim();
+    if(/Finish$|Verdict$/.test(id))return b;
+    if(/^(إنهاء|انهاء|Finish|Verdict)\b/.test(t)&&!/اللعب الحر|free play/i.test(t))return b;
+  }
+  return null;
+}
+/* finish detection: a finish click inside the room during the
+   attempt completes the exam once the bench has scored it */
+document.addEventListener("click",function(ev){
+  if(!exam||exam.finishing)return;
+  var b=ev.target&&ev.target.closest?ev.target.closest("button"):null;
+  if(!b)return;
+  var stage=document.getElementById("expStage");
+  if(!stage||!stage.contains(b))return;
+  var id=b.id||"",t=(b.textContent||"").trim();
+  var isFinish=/Finish$|Verdict$/.test(id)||(/^(إنهاء|انهاء|Finish|Verdict)\b/.test(t)&&!/اللعب الحر|free play/i.test(t));
+  if(!isFinish)return;
+  exam.finishing=true;
+  setTimeout(function(){
+    var done=false;
+    try{done=!!(typeof LAB_SESSION!=="undefined"&&LAB_SESSION&&LAB_SESSION.finished);}catch(e){}
+    if(!done){try{var fb=document.getElementById("expFeedback");
+      if(fb&&/(درجتك|نتيجتك|score|من\s*١٠٠|\/\s*100)/i.test(fb.textContent||"")&&
+         !/(ناقص|لازم|أقل|missing|at least)/i.test(fb.textContent||""))done=true;}catch(e){}}
+    if(done)endExam("finished");
+    else if(exam){exam.finishing=false;
+      toast(L("لسه ما خلصتش: الإنهاء قالك إيه الناقص. كمّل قراءاتك واخلص قبل ما الوقت يخلص، الوقت الباقي ",
+              "Not finished yet: the finish step named what is missing. Complete your readings and finish before time runs out; time left ")+
+        fmt(exam.deadline-Date.now())+".");}
+  },1800);
+},true);
+/* Orbi surfaces stay closed during the attempt: the floating
+   button and the bottom-bar Orbi slot explain the lock instead */
+document.addEventListener("click",function(ev){
+  if(!exam)return;
+  var t=ev.target;
+  if(!t||!t.closest)return;
+  if(t.closest("#orbiFab")||t.closest('[data-nav="scr-orbi"]')){
+    ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+    toast(L("الامتحان مقفل: أوربي لا يساعد أثناء المحاولة. الوقت الباقي ","Exam locked: Orbi cannot help during the attempt. Time left ")+
+      fmt(exam.deadline-Date.now())+".");
+  }
+},true);
+/* prep-step entry, injected beside the enter-lab button and kept
+   in the current language */
+function injectEntry(){
+  var enter=document.getElementById("enterLabBtn");
+  if(!enter)return;
+  var b=document.getElementById("orbExamBtn");
+  if(!b){
+    b=document.createElement("button");
+    b.type="button";b.id="orbExamBtn";b.className="btn block";
+    b.style.marginTop="10px";
+    b.addEventListener("click",askExam);
+    var cta=enter.closest(".prep-cta")||enter.parentNode;
+    if(cta&&cta.parentNode)cta.parentNode.insertBefore(b,cta.nextSibling);
+    else enter.parentNode.insertBefore(b,enter.nextSibling);
+    var note=document.createElement("p");
+    note.className="small";note.id="orbExamNote";note.style.marginTop="6px";
+    b.parentNode.insertBefore(note,b.nextSibling);
+  }
+  b.textContent=L("امتحان التجربة — ٣٠ دقيقة بعدّاد وقفل أوربي","Experiment exam — 30 minutes, countdown, Orbi locked");
+  var note2=document.getElementById("orbExamNote");
+  if(note2)note2.textContent=L(
+    "وضع امتحان لنفس التجربة: ٣٠ دقيقة، أوربي واللعب الحر مقفولين، العينة ثابتة، والمغادرة بتنهي المحاولة.",
+    "Exam mode for this same experiment: 30 minutes, Orbi and free play locked, sample fixed, leaving ends the attempt.");
+}
+injectEntry();
+setInterval(injectEntry,1500);
+window.__orbExamAsk=askExam;
 })();
 </script>
 
