@@ -47,10 +47,13 @@ function renderInfo(){
         <li><b>${T("المنظمات والمدارس:","Organizations and schools:")}</b> ${T("قدّموا كورساتكم باسمكم لطلابكم، بمحاضرات واختبارات وشهادات موثّقة من المنصة، بينما يتعلّم طلابكم بالتطبيق داخل مختبر افتراضي كامل دون حاجة إلى معمل مجهّز. حسابات المنظمات مدفوعة، وطلبها يبدأ من صفحة الحساب أيضًا.","Offer your courses under your own name to your students, with lectures, quizzes and platform-verified certificates, while your students learn by practice inside a complete virtual laboratory, with no equipped lab needed. Organization accounts are paid, and requesting one also starts from the account page.")}</li>
        </ul>`)
   +sec(T("ابدأ الآن","Start now"),
-      `<p>${T("تستطيع تصفّح المنصة أولًا كزائر لمدة خمس دقائق لتتعرّف على أقسامها، وإنشاء حساب مجاني يحفظ تقدمك ورتبتك وشهاداتك ويعيدها إليك في كل دخول. اختر تجربتك الأولى وابدأ القياس.","You can look around the platform first as a guest for five minutes to see its sections, and create a free account that keeps your progress, tier and certificates and brings them back at every sign-in. Pick your first experiment and start measuring.")}</p>
+      `<p>${loggedIn?T("تستطيع تصفّح المنصة أولًا كزائر لمدة خمس دقائق لتتعرّف على أقسامها، وإنشاء حساب مجاني يحفظ تقدمك ورتبتك وشهاداتك ويعيدها إليك في كل دخول. اختر تجربتك الأولى وابدأ القياس.","You can look around the platform first as a guest for five minutes to see its sections, and create a free account that keeps your progress, tier and certificates and brings them back at every sign-in. Pick your first experiment and start measuring."):T("الدخول معلّق مؤقتًا حتى الإطلاق الرسمي: إنشاء الحسابات الجديدة والدخول كزائر متوقفان الآن، وحسابات المالك وفريق الاختبار تعمل كالمعتاد من صفحة تسجيل الدخول. عند الإطلاق تستطيع تصفّح المنصة كزائر لمدة خمس دقائق، وإنشاء حساب مجاني يحفظ تقدمك ورتبتك وشهاداتك. نراكم في الإطلاق الرسمي قريبًا بإذن الله.","Entry is temporarily suspended until the official launch: new accounts and guest entry are paused right now, and owner and test-team accounts work as usual from the sign-in page. At launch you will be able to look around as a guest for five minutes and create a free account that keeps your progress, tier and certificates. See you at the official launch soon.")}</p>
        <button class="btn primary block" id="infoCta" style="margin-top:8px">${loggedIn?T("ابدأ التعلم","Start learning"):T("ارجع لصفحة الدخول وابدأ","Back to sign-in and start")}</button>`);
   const cta=document.getElementById("infoCta");
   if(cta)cta.onclick=()=>showScreen(loggedIn?"scr-home":"scr-login");
+  /* the freshly rendered logo imgs carry data-logo only; hydrate
+     them now or the About header shows an empty box */
+  try{if(typeof orbLogoHydrate==="function")orbLogoHydrate();}catch(e){}
 }
 const _ifab=document.getElementById("infoFab");
 if(_ifab)_ifab.onclick=()=>showScreen("scr-info");
