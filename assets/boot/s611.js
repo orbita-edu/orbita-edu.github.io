@@ -5,14 +5,26 @@ var W2=window.__ORB_W2,L=W2.L;
 /* Book-internal benches load lazily on first use (s631): 116
    lesson benches that live only inside their book course and
    are never registered with the 120 core experiments. */
-try{if(typeof S!=="undefined"){if(!S.bookPass||typeof S.bookPass!=="object")S.bookPass={};window.__ORB_BOOK_PASS=S.bookPass;}}catch(e){}
+try{if(typeof S!=="undefined"){if(!S.bookPass||typeof S.bookPass!=="object")S.bookPass={};window.__ORB_BOOK_PASS=S.bookPass;
+ if(!S.bookBench||typeof S.bookBench!=="object")S.bookBench={};window.__ORB_BOOK_BENCH_STATE=S.bookBench;}}catch(e){}
 window.__ORB_BOOK_PASS=window.__ORB_BOOK_PASS||{};
+window.__ORB_BOOK_BENCH_STATE=window.__ORB_BOOK_BENCH_STATE||{};
+/* One save path for ALL book progress (unit exams + lesson benches):
+   account snapshot on this device + auth metadata on the server, so
+   progress returns on the next sign-in and on other devices. */
+window.__ORB_SAVE_BOOK_PROGRESS=function(){
+  try{if(typeof S!=="undefined"){S.bookPass=window.__ORB_BOOK_PASS;S.bookBench=window.__ORB_BOOK_BENCH_STATE;}}catch(e){}
+  try{if(typeof saveCurrentAccount==="function")saveCurrentAccount();}catch(e){}
+  try{if(typeof sbServerSession==="function"&&sbServerSession()&&typeof SB!=="undefined"&&SB)
+    SB.auth.updateUser({data:{book_pass:window.__ORB_BOOK_PASS,book_bench:window.__ORB_BOOK_BENCH_STATE}}).catch(function(){});}catch(e){}
+  try{if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();}catch(e){}
+};
 window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__ORB_BOOK_BENCH)return Promise.resolve(true);
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261213j";
+    sc.src="assets/boot/s631.js?v=20261213n";
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
     sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
     document.head.appendChild(sc);
@@ -71,9 +83,7 @@ function wireQuiz(root,units,prefix){
         /* persist with the account: progress snapshot + server metadata,
            so a passed unit stays open on the next sign-in / device */
         try{if(typeof S!=="undefined"){if(!S.bookPass||typeof S.bookPass!=="object")S.bookPass={};S.bookPass[uid]=true;window.__ORB_BOOK_PASS=S.bookPass;}}catch(e){}
-        try{if(typeof saveCurrentAccount==="function")saveCurrentAccount();}catch(e){}
-        try{if(typeof sbServerSession==="function"&&sbServerSession()&&typeof SB!=="undefined"&&SB)SB.auth.updateUser({data:{book_pass:window.__ORB_BOOK_PASS}}).catch(function(){});}catch(e){}
-        if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();
+        if(window.__ORB_SAVE_BOOK_PROGRESS)window.__ORB_SAVE_BOOK_PROGRESS();
         var badge=root.querySelector('[data-unitdone="'+uid+'"]');
         if(badge)badge.textContent=" ✓ "+L("مكتملة","Complete");
       }

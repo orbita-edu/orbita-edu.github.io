@@ -140,7 +140,25 @@ function open(scr,unit,lesson){
  var d=list.find(function(x){return x.u===unit&&x.l===lesson;});
  if(!d)return;
  close();
- var variant=0,rows=[],cur=d.set[0],fit=null;
+ /* restore this lesson's saved progress (rows, sample, best grade):
+    closing the bench or signing in again never loses the table */
+ var key=scr+":"+unit+":"+lesson;
+ var state=(window.__ORB_BOOK_BENCH_STATE=window.__ORB_BOOK_BENCH_STATE||{});
+ var saved=state[key]||null;
+ var variant=saved?[0,1,2].indexOf(+saved.v)>=0?+saved.v:0:0;
+ var rows=saved&&Array.isArray(saved.rows)
+   ?saved.rows.filter(function(r){return Array.isArray(r)&&d.set.indexOf(+r[0])>=0&&isFinite(+r[1]);})
+     .map(function(r){return {x:+r[0],y:+r[1]};}).sort(function(a,b){return a.x-b.x;})
+   :[];
+ var best=saved&&typeof saved.best==="number"?saved.best:null;
+ var cur=rows.length?rows[rows.length-1].x:d.set[0];
+ var fit=(saved&&saved.done&&rows.length>=6)?regression(d,rows):null;
+ function persist(){
+   var prev=state[key]||{};
+   state[key]={v:variant,rows:rows.map(function(r){return [r.x,r.y];}),
+     best:best,done:!!(prev.done||fit),t:Date.now()};
+   if(window.__ORB_SAVE_BOOK_PROGRESS)window.__ORB_SAVE_BOOK_PROGRESS();
+ }
  overlay=document.createElement("div");
  overlay.id="bookBenchOverlay";
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
@@ -151,7 +169,7 @@ function open(scr,unit,lesson){
   var amp=Math.max(Math.abs(y)*0.0015,Math.pow(10,-decimals(y)));
   return y+scatter(scr+unit+"-"+lesson+"-"+variant+"-"+cur,amp);
  }
- var tab="table";
+ var tab=fit?"extract":"table";
  function render(msg){
   var distinct={};rows.forEach(function(r){distinct[r.x]=1;});
   var nd=Object.keys(distinct).length;
@@ -200,6 +218,9 @@ function open(scr,unit,lesson){
    +'<button type="button" id="bbClose" class="btn sm" style="min-height:48px">'
    +L("رجوع","Back")+'</button>'
    +'<span class="chip">'+L("تجربة داخل الكتاب","Book experiment")+'</span>'
+   +(best!==null?'<span class="chip" style="color:var(--good);font-weight:800">'
+     +L("أفضل درجة محفوظة: ","Best saved grade: ")+best+' / 100</span>'
+     :(rows.length?'<span class="chip">'+L("تقدم محفوظ: ","Saved progress: ")+nd+' / 6</span>':""))
    +'<span style="margin-inline-start:auto;display:flex;gap:6px;align-items:center"><b class="small">'
    +L("العينة","Sample")+'</b>'
    +[0,1,2].map(function(v){return '<button type="button" class="btn sm" data-bb-var="'+v+'" style="min-height:44px;min-width:44px;'
@@ -247,21 +268,25 @@ function open(scr,unit,lesson){
   if(sl)sl.oninput=function(){cur=d.set[+sl.value];render();
    var s2=overlay.querySelector("#bbSlider");if(s2)s2.focus();};
   overlay.querySelectorAll("[data-bb-var]").forEach(function(b){
-   b.onclick=function(){variant=+b.dataset.bbVar;rows=[];fit=null;tab="table";render(
+   b.onclick=function(){variant=+b.dataset.bbVar;rows=[];fit=null;tab="table";persist();render(
     L("غيّرت العينة، فبدأ جدول جديد.","Sample changed, so a new table started."));};});
   overlay.querySelectorAll("[data-bb-del]").forEach(function(b){
-   b.onclick=function(){rows.splice(+b.dataset.bbDel,1);fit=null;render();};});
+   b.onclick=function(){rows.splice(+b.dataset.bbDel,1);fit=null;persist();render();};});
   overlay.querySelector("#bbRecord").onclick=function(){
    var v=parseFloat(overlay.querySelector("#bbInput").value);
    if(!isFinite(v)){render(L("اكتب رقمًا صحيحًا من قراءة العداد.","Type a valid number from the instrument reading."));return;}
    rows=rows.filter(function(r){return r.x!==cur;});
-   rows.push({x:cur,y:v});rows.sort(function(a,b){return a.x-b.x;});fit=null;
+   rows.push({x:cur,y:v});rows.sort(function(a,b){return a.x-b.x;});fit=null;persist();
    var distinct2={};rows.forEach(function(r){distinct2[r.x]=1;});
    if(Object.keys(distinct2).length>=6)tab="extract";
    render(L("سجلت قراءتك كما كتبتها عند الدرجة ","Recorded your typed reading at setting ")+cur+".");
   };
   var ex=overlay.querySelector("#bbExtract");
-  if(ex)ex.onclick=function(){fit=regression(d,rows);tab="extract";render();};
+  if(ex)ex.onclick=function(){fit=regression(d,rows);tab="extract";
+   if(fit){var acc=d.a*[1,0.92,1.08][variant];
+     var g=Math.max(0,Math.round(100-Math.abs(fit.slope-acc)/Math.abs(acc)*100*4));
+     if(best===null||g>best)best=g;}
+   persist();render();};
  }
 
  render();

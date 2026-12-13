@@ -21,7 +21,21 @@ function bookGateRefresh(){
         card.appendChild(note);
       }else if(!locked&&note)note.remove();
       if(locked)card.classList.remove("unit-open");
+      var doneBadge=card.querySelector("[data-unitdone]");
+      if(doneBadge)doneBadge.textContent=(window.__ORB_BOOK_PASS&&
+        window.__ORB_BOOK_PASS[card.dataset.quizUid])?" \u2713 "+L("مكتملة","Complete"):"";
     });
+  });
+  /* lesson badges: saved bench progress is visible on the lesson
+     itself — best grade when extracted, readings count while working */
+  var st=window.__ORB_BOOK_BENCH_STATE||{};
+  document.querySelectorAll("[data-lesson-badge]").forEach(function(el){
+    var e=st[el.dataset.lessonBadge];
+    if(!e){el.textContent="";return;}
+    var nd=e.rows?new Set(e.rows.map(function(r){return r[0];})).size:0;
+    el.textContent=(typeof e.best==="number")
+      ?" \u2713 "+L("درجتك ","Grade ")+e.best+"/100"
+      :(nd?" \u00b7 "+nd+"/6 "+L("قراءات محفوظة","saved readings"):"");
   });
 }
 window.__ORB_BOOK_GATE_REFRESH=bookGateRefresh;
@@ -47,7 +61,8 @@ function enhanceUnits(){
       Array.from(ul.querySelectorAll("li")).forEach(function(li,i){
         var row=document.createElement("button");
         row.type="button";row.className="lesson-row";
-        row.textContent=(i+1)+". "+li.textContent;
+        row.innerHTML=(i+1)+". "+li.textContent.replace(/</g,"&lt;")
+          +'<span class="lesson-badge" data-lesson-badge="'+scrId+":"+unitIx+":"+i+'"></span>';
         var detail=document.createElement("div");detail.className="lesson-detail";
         detail.innerHTML=/* calm: no paragraph wall — bench + Orbi */""+
           '<button type="button" data-book-lesson="'+scrId+":"+unitIx+":"+i+'">'+

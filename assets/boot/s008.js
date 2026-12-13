@@ -1,7 +1,7 @@
 
 "use strict";
 /* ================= STATE (session only) ================= */
-const S={xp:0,xpLog:[],attempts:0,accSum:0,reports:{},done:new Set(),lastExp:1,theoryRead:new Set(),dailyDay:-1,days:new Set(),streakAwardedFor:0,bookPass:{}};
+const S={xp:0,xpLog:[],attempts:0,accSum:0,reports:{},done:new Set(),lastExp:1,theoryRead:new Set(),dailyDay:-1,days:new Set(),streakAwardedFor:0,bookPass:{},bookBench:{}};
 function todayNum(){return localDayNum();} /* activity days share the ONE platform-day basis (Africa/Cairo, see localDayNum): this used to be a UTC day number, which the progress index then compared against a localDayNum window — two different day bases for the same calendar */
 S.days.add(todayNum());
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
