@@ -337,7 +337,7 @@ function buildEf3Bench(session){
     b.azIx=nv;b.dipSettleT=Date.now();paintAll();
     const st=ef3State(b,smp());
     hint.textContent=T("أدرت قاعدة دائرة الميل بيدك إلى سمت "+st.phi+"° من خط الزوال: استقرت الإبرة عند ميل ظاهري على التدريج. اقرأ طرفها على التدريج وسجّل الصف.",
-      "You rotated the dip-circle base by hand to azimuth "+st.phi+"° from the meridian: the needle settled at an apparent dip of "+ef3Fmt1(st.dipDisp)+"°. Read its tip on the scale and record the row.");
+      "You rotated the dip-circle base by hand to azimuth "+st.phi+"° from the meridian: the needle settled at an apparent dip on the scale. Read its tip on the scale and record the row.");
   };
   const setNIx=v=>{
     const nv=Math.max(0,Math.min(LAB_EF3.COUNTS.length-1,Math.round(v)));
@@ -427,7 +427,7 @@ function buildEf3Bench(session){
     drag=null;paintAll();
     const st=ef3State(b,smp());
     hint.textContent=T("أدرت قاعدة دائرة الميل بيدك إلى سمت "+st.phi+"° من خط الزوال: استقرت الإبرة عند ميل ظاهري على التدريج. اقرأ طرفها على التدريج وسجّل الصف.",
-      "You rotated the dip-circle base by hand to azimuth "+st.phi+"° from the meridian: the needle settled at an apparent dip of "+ef3Fmt1(st.dipDisp)+"°. Read its tip on the scale and record the row.");
+      "You rotated the dip-circle base by hand to azimuth "+st.phi+"° from the meridian: the needle settled at an apparent dip on the scale. Read its tip on the scale and record the row.");
   };
   svg.addEventListener("pointerup",endDrag);
   svg.addEventListener("pointercancel",endDrag);

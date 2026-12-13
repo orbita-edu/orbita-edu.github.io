@@ -336,7 +336,7 @@ function spec100SceneInner(b){
     <text x="${vx0}" y="470" font-size="10" fill="#9fb0bd">${sm.zeroed
       ?T("الصفر معاير على الحزمة المباشرة. وسّط كل خط على الصليب وسجّل.","Zero set on the direct beam. Centre each line on the crosshair and record.")
       :T("الصفر غير معاير: أدر التلسكوب حتى θ = 0 على الحزمة المباشرة ثم ثبّت الصفر من القائمة.","Zero not set: swing the telescope to θ = 0 on the direct beam, then set the zero in the side menu.")}</text>
-    <text x="${vx0}" y="490" font-size="10" fill="#9fb0bd">${T("خطوط معايرة محسوبة ","Counted calibration lines ")}${st.cal}/5${T(" · خطوط مجهولة محسوبة "," · counted unknown lines ")}${st.unk}/${def.lines.length}${T(" · عرض الشق "," · slit width ")}${spec100Fmt2(sm.slit)} mm</text>
+    <text x="${vx0}" y="490" font-size="10" fill="#9fb0bd">${T("خطوط معايرة محسوبة ","Counted calibration lines ")}${st.cal}/${LAB_SPEC100.NEED_CAL}${T(" · خطوط مجهولة محسوبة "," · counted unknown lines ")}${st.unk}/${LAB_SPEC100.NEED_UNK}${T(" · عرض الشق "," · slit width ")}${spec100Fmt2(sm.slit)} mm</text>
   </g>`;
   /* ----- eyepiece inset: lines against the crosshair ----- */
   let eyeLines="";

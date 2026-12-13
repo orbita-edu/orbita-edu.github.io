@@ -62,15 +62,15 @@ const LAB_MIC={
      through the learner's own extraction. col is the beam,
      fringe and housing-band colour of the sample. */
   SAMPLES:[
-    {plate:532,  lam:531.4, col:"#22c55e", nameAr:"ليزر أخضر",        nameEn:"Green laser"},
-    {plate:632.8,lam:633.6, col:"#ff4d4d", nameAr:"ليزر هيليوم نيون", nameEn:"Helium-neon laser"},
-    {plate:650,  lam:649.1, col:"#e11d48", nameAr:"ليزر أحمر",        nameEn:"Red diode laser"}
+    {plate:532,  lam:531.4, col:"#22c55e", nameAr:"ليزر أ",        nameEn:"Laser A"},
+    {plate:632.8,lam:633.6, col:"#ff4d4d", nameAr:"ليزر ب", nameEn:"Laser B"},
+    {plate:650,  lam:649.1, col:"#e11d48", nameAr:"ليزر ج", nameEn:"Laser C"}
   ],
   DRANGE:[0,80],     /* travel of the moving mirror on the micrometer, micrometres */
   DSTEP:0.5,         /* micrometer granularity, micrometres: one thimble division, read by eye on the magnified strip */
   TURN:10,           /* stated fine-drive pitch: one full thimble turn advances the mirror 10 micrometres (20 divisions) */
   CENTRE_TOL:16,     /* stated centring tolerance in field-view units: beyond it the pattern is off the crosshair and uncountable */
-  RUNS:6,            /* stated counted rows the extraction needs */
+  RUNS:5,            /* stated counted rows the extraction needs */
   SPAN:40,           /* stated minimum displacement span of the counted rows, micrometres */
   MAXRUNS:16         /* most rows the table holds */
   /* Generation audit, run at build time against the shipped
@@ -396,8 +396,8 @@ function buildMicBench(session){
     b.ix=ix;
     paintAll();
     const sm=smp(),sd=LAB_MIC.SAMPLES[sm.ix0];
-    hint.textContent=T("ركّبت "+sd.nameAr+" (قيمة اللوحة "+sm.plate+" nm): قياساته وموضع مرآته وعدّاده وتوسيطه محفوظة كما تركتها. بيانات الليزرات الأخرى محفوظة كما هي ولا تتداخل أبدًا.",
-      "You fitted the "+sd.nameEn+" (plate "+sm.plate+" nm): its runs, mirror position, tally and centring are preserved exactly as you left them. The data of the other lasers are preserved exactly as they are and never mix.");
+    hint.textContent=T("ركّبت "+sd.nameAr+" (قيمة اللوحة مخفية حتى الاستخراج): قياساته وموضع مرآته وعدّاده وتوسيطه محفوظة كما تركتها. بيانات الليزرات الأخرى محفوظة كما هي ولا تتداخل أبدًا.",
+      "You fitted the "+sd.nameEn+" (plate hidden until extraction): its runs, mirror position, tally and centring are preserved exactly as you left them. The data of the other lasers are preserved exactly as they are and never mix.");
   };
   /* Sample switching lives in the dock sample popover only:
      the room shell calls this bench's own fitSample through
@@ -418,7 +418,7 @@ function buildMicBench(session){
          {label:T("طاقة الليزر","Laser power"),sub:b.power?T("تعمل","ON"):T("مطفأة","OFF"),on:b.power}],
        pick:i=>{if(!session.finished)togglePower();}},
       {title:T("الليزر المركّب","Fitted laser"),
-       lines:[T(sd.nameAr,sd.nameEn)+" · "+T("قيمة اللوحة ","plate ")+sm.plate+" nm",
+       lines:[T(sd.nameAr,sd.nameEn)+" · "+T("قيمة اللوحة مخفية حتى الاستخراج","plate hidden until extraction"),
          T("قياسات محسوبة ","Counted rows ")+ex.gates.counted+"/5",
          T("مدى الإزاحة ","Displacement span ")+micFmt1(ex.gates.span)+" / "+LAB_MIC.SPAN+" µm",
          T("عدّاد الهدب ","Fringe tally ")+"N = "+sm.tally]}

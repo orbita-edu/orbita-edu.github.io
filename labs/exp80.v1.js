@@ -519,8 +519,8 @@ function paintSc3Data(session){
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">points n = ${ex.n}, ΣI² = ${sc3Fmt2(ex.sumXX)}, Σ(I·B) = ${sc3Fmt2(ex.sumXY)}</b></div>
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("ميل خط أفضل مطابقة من نقطة الأصل","The slope of the best fit line through the origin")}</span><b dir="ltr">slope = Σ(I·B) / ΣI² = ${ex.slope.toFixed(4)} mT/A</b></div>
-   <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("التعويض: الميل هو μ₀n نفسه","Substituting: the slope is mu0 n itself")}</span><b dir="ltr">μ₀n = slope = ${ex.slope.toFixed(4)} mT/A</b></div>
-   <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("القيمة النظرية لهذا الملف ونسبة خطأ مستخرجك عنها","The theoretical value for this solenoid and the percentage error of your extraction against it")}</span><b dir="ltr">μ₀n theory = ${ex.acc.toFixed(4)} mT/A (error ${ex.err.toFixed(2)}%)</b></div>
+   <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("التعويض: الميل = μ₀n ومنه μ₀ = الميل ÷ (1000n) بعدد اللفات المعلن","Substituting: slope = mu0 n, so mu0 = slope/(1000 n) with the stated turns density")}</span><b dir="ltr">μ₀ = ${(ex.slope*10000/sd.n).toFixed(3)} ×10⁻⁷ H/m</b></div>
+   <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("القيمة المقبولة لثابت النفاذية ونسبة خطأ مستخرجك عنها","The accepted permeability constant and the percentage error of your extraction against it")}</span><b dir="ltr">μ₀ accepted = 12.566 ×10⁻⁷ H/m (error ${ex.err.toFixed(2)}%)</b></div>
   </div>`;
   out+=`<button class="btn primary block" id="sc3Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   const sumLine=b.samples.map((s2,i2)=>{
@@ -537,7 +537,7 @@ function paintSc3Data(session){
       cols:{I:["التيار I (A)","Current I (A)"],B:["كثافة الفيض B (mT)","Flux density B (mT)"]},
       meta:{solenoid:smp.key,runs:ex.n,slope:+ex.slope.toFixed(4),mu0nExt:+ex.slope.toFixed(4)},
       graph:{pts:ex.pts.map(p=>[+p.I.toFixed(2),+p.B.toFixed(2)])},
-      result:{sym:"μ₀n",value:+ex.slope.toFixed(3),unit:"mT/A",accepted:+ex.acc.toFixed(3),errPct:ex.err}};}catch(e){}
+      result:{sym:"μ₀",value:+(ex.slope*10000/sd.n).toFixed(3),unit:"×10⁻⁷ H/m",accepted:12.566,errPct:ex.err}};}catch(e){}
     const explain=T(
       "قست كثافة الفيض داخل "+sd.nameAr+" بملف بحث: ضبطت التيار بمقبضه وقلبت الملف وسحبته بيدك في حركات حاسمة وقرأت قفزة الجلفانومتر الباليستي، فكل قفزة شحنة هي تغير الفيض المرتبط على المقاومة الكلية. رسمت B ضد I فجاءت نقاطك على خط من نقطة الأصل ميله "+ex.slope.toFixed(4)+" mT/A، وهو μ₀n نفسه، ضد النظري "+ex.acc.toFixed(4)+" mT/A بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: الفيض المرتبط يتغير بمقدار معلوم في الحركة المعلومة، فالشحنة العابرة تقيس المجال نفسه، والقلب ضعف السحب لأنه يعكس الفيض لا يلغيه فقط.",
       "You measured the flux density inside the "+sd.nameEn.toLowerCase()+" solenoid with a search coil: you set the current with its knob, flipped and withdrew the coil by hand in decisive movements and read the ballistic galvanometer throw, each throw being a charge equal to the change of flux linkage over the total resistance. You plotted B against I and your points fell on a line through the origin whose slope is "+ex.slope.toFixed(4)+" mT/A, mu0 n itself, against the theoretical "+ex.acc.toFixed(4)+" mT/A, an error of "+ex.err.toFixed(2)+" percent. The lesson: the flux linkage changes by a known amount in a known movement, so the charge that passes measures the field itself, and flipping is twice withdrawing because it reverses the flux rather than merely removing it.");

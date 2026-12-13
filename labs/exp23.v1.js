@@ -308,7 +308,7 @@ function buildFricBench(session){
     st.textContent=T("الخطوة: ","Step: ")+sn23+T(" · كتلة مضافة "," · added mass ")+b.added+" g"+T(" · "," · ")+step23
       +"\n"+T("اتسجل: صفوف ","Recorded: rows ")+session.rows.length+T(" · كتل مختلفة لهذا السطح "," · distinct masses for this surface ")+dist23+"/6"
       +"\n"+T("اللي جاي: ","Next: ")+next23;
-    rd.textContent=T("الكتلة الكلية m = قراءة الميزان (القالب) ","Total mass m = balance reading (block) ")+b.baseMass+" g + "+T("الكتلة المضافة المختومة ","stamped added mass ")+b.added+" g = "+totalMassG()+" g"+(b.held?T(" · القراءتان الواقفتان: الساكنة "," · held readings: static ")+b.held.Fs.toFixed(1)+" N"+T(" والحركية "," and kinetic ")+b.held.Fk.toFixed(1)+" N":"");
+    rd.textContent=T("الكتلة الكلية m = قراءة الميزان (القالب) + الكتلة المضافة المختومة ","Total mass m = balance reading (block) + stamped added mass ")+b.added+" g"+(b.held?T(" · القراءتان واقفتان على المقياس: اقرأ القمة الحمراء والمؤشر المستقر بنفسك"," · the two readings stand on the meter: read the red peak and the steady pointer yourself"):"");
     const nt=q("#fricTrayNote");
     if(nt){
       const sn=LANG==="en"?LAB_FRIC.surfaces[b.surf].en:LAB_FRIC.surfaces[b.surf].ar;
@@ -437,7 +437,7 @@ function buildFricBench(session){
       if(ok){
         b.held={Fs:tf.Fs,Fk:tf.Fk};
         b.F=tf.Fk;b.peak=tf.Fs;b.slide=drag.maxSlide;
-        hint.textContent=T("ثبتت القراءتان على المقياس: القمة (الساكنة) ","The two readings stand held on the meter: the peak (static) ")+tf.Fs.toFixed(1)+" N"+T(" والقيمة المستقرة (الحركية) "," and the steady value (kinetic) ")+tf.Fk.toFixed(1)+" N"+T(". اضغط «تسجيل الصف» لختمهما مع الكتلة الكلية.",". Press «Record row» to stamp them with the total mass.");
+        hint.textContent=T("ثبتت القراءتان على المقياس: اقرأ القمة (الساكنة) من المؤشر الأحمر والقيمة المستقرة (الحركية) من المؤشر، ثم اضغط «تسجيل الصف» لختمهما مع الكتلة الكلية.","The two readings stand held on the meter: read the peak (static) from the red marker and the steady value (kinetic) from the pointer, then press «Record row» to stamp them with the total mass.");
       }else{
         const slipped=drag.slipped;
         clearPull();

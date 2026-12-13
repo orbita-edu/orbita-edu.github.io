@@ -155,7 +155,7 @@ var spec={
  colsAr:["القياس","الكتلة m (g)","الشد T (N)","الطول L (cm)","الحلقات n","السرعة v (m/s)","v² (m²/s²)","الحالة",""],
  colsEn:["Run","Mass m (g)","Tension T (N)","Length L (cm)","Loops n","Speed v (m/s)","v squared (m²/s²)","Status",""],
  tableIntro:function(sm){return T("، والطول وعدد الحلقات من قراءتك أنت عند قفل النمط، والرسم v² ضد الشد وميله مقلوب الكثافة الخطية. المطلوب ست قراءات محسوبة عند ستة شدود مختلفة.",
-   ", the length and loop count from your own reading at the locked pattern, and the graph v squared against tension whose slope is the reciprocal of the linear density. Five counted runs at six different tensions are required.");},
+   ", the length and loop count from your own reading at the locked pattern, and the graph v squared against tension whose slope is the reciprocal of the linear density. Six counted runs at six different tensions are required.");},
  graphIntro:function(){return T(" : مربع سرعة الموجة ضد الشد"," : squared wave speed against tension");},
  graph:{prefix:"w90G",xAr:"الشد T (N)",xEn:"Tension T (N)",
    yAr:"v² (m²/s²)",yEn:"v squared (m²/s²)",
@@ -175,7 +175,7 @@ var spec={
      "The extraction opens after six counted runs at six different tensions: your counted runs now are "+g.counted+" at "+g.distinct+" tensions of "+NEED+". Complete the locking at well-spread masses so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("قراءات محسوبة ","Counted runs ")+g.counted+"/"+NEED,g.counted>=NEED],
-   [T("ستة شدود مختلفة","Five different tensions"),g.distinct>=NEED],
+   [T("ستة شدود مختلفة","Six different tensions"),g.distinct>=NEED],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("شدود محسوبة ","counted tensions ")+ex.gates.distinct+"/"+NEED;},
  recLabel:function(b,sm,st){return T("تسجيل قراءة كتلة "+st.mass+" g","Record the "+st.mass+" g run");},

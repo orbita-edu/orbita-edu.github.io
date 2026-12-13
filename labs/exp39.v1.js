@@ -41,7 +41,7 @@ var SAMPLES=[
  {key:"c",gamma:0.9,K:165000,nameAr:"المقاومة الضوئية ج",nameEn:"LDR C"}
 ];
 function ohmRound(R){return R<2000?Math.round(R):Math.round(R/10)*10;}
-function trueE(sm,d,shutter){return shutter?EAMB:sm.K/(d*d);}
+function trueE(sm,d,shutter){return shutter?EAMB:sm.K/(d*d)+EAMB;}
 function trueR(sm,d,shutter){
   return RREF*Math.pow(trueE(sm,d,shutter)/EREF,-sm.gamma);}
 function dispE(sm,d,shutter){
@@ -73,7 +73,7 @@ function extract(rows,sm){
   var gamma=-slope;
   var err=Math.abs(gamma-sm.gamma)/sm.gamma*100;
   /* inverse square check from the student's own rows */
-  var Ks=counted.map(function(r){return r.E*r.d*r.d;});
+  var Ks=counted.map(function(r){return (r.E-EAMB)*r.d*r.d;});
   var Kmean=Ks.reduce(function(a,v){return a+v;},0)/Ks.length;
   var errK=Math.abs(Kmean-sm.K)/sm.K*100;
   var xrows=[];
@@ -87,15 +87,15 @@ function extract(rows,sm){
   xrows.push(["التعويض: أس المقاومة الضوئية من الميل",
     "Substituting: the LDR exponent from the slope",
     "γ = −slope = "+gamma.toFixed(3)+" (true "+sm.gamma.toFixed(2)+", error "+err.toFixed(2)+"%)"]);
-  xrows.push(["فحص قانون التربيع العكسي من صفوفك: متوسط E·d² ثابت المصباح",
-    "The inverse square check from your rows: the mean of E d squared, the lamp constant",
+  xrows.push(["فحص قانون التربيع العكسي من صفوفك: متوسط (E−12)·d² بعد طرح إضاءة الغرفة المحيطة المعلنة، وهو ثابت المصباح",
+    "The inverse square check from your rows: the mean of (E-12) d squared after subtracting the stated room ambient, the lamp constant",
     "K = "+Math.round(Kmean)+" lux·cm² (true "+sm.K+", error "+errK.toFixed(2)+"%)"]);
   return{ok:true,pts:pts,excluded:excluded,gates:gates,
     fit:{slope:slope,inter:inter},gamma:gamma,err:err,xrows:xrows,
     result:{sym:"γ",value:+gamma.toFixed(3),unit:"",
       accepted:sm.gamma,errPct:err},
-    explainAr:"سحبت عربة المصباح بيدك على السكة نحو "+T(sm.nameAr,sm.nameEn)+" وسجلت شدة الإضاءة والمقاومة عند "+counted.length+" أبعاد، فخرج رسم log R ضد log E خطًا مستقيمًا ميله "+slope.toFixed(3)+" فالأس γ = "+gamma.toFixed(3)+" ضد المقبول "+sm.gamma.toFixed(2)+"، ومتوسط E·d² من صفوفك أعطى ثابت المصباح "+Math.round(Kmean)+" lux·cm² محققًا قانون التربيع العكسي. الدرس: الضوء يحرر حاملات في شبه الموصل فتنهار مقاومته بقانون قوى، وهذا قلب كل مستشعر ضوئي.",
-    explainEn:"You dragged the lamp carriage by hand along the rail toward "+sm.nameEn+" and recorded the illuminance and resistance at "+counted.length+" distances, so the log R against log E graph came out a straight line of slope "+slope.toFixed(3)+", giving the exponent gamma = "+gamma.toFixed(3)+" against the accepted "+sm.gamma.toFixed(2)+", and the mean of E d squared from your rows gave the lamp constant "+Math.round(Kmean)+" lux cm squared, verifying the inverse square law. The lesson: light frees carriers in the semiconductor so its resistance collapses by a power law, and that is the heart of every light sensor."};
+    explainAr:"سحبت عربة المصباح بيدك على السكة نحو "+T(sm.nameAr,sm.nameEn)+" وسجلت شدة الإضاءة والمقاومة عند "+counted.length+" أبعاد، فخرج رسم log R ضد log E خطًا مستقيمًا ميله "+slope.toFixed(3)+" فالأس γ = "+gamma.toFixed(3)+" ضد المقبول "+sm.gamma.toFixed(2)+"، ومتوسط (E−12)·d² من صفوفك بعد طرح إضاءة الغرفة المحيطة أعطى ثابت المصباح "+Math.round(Kmean)+" lux·cm² محققًا قانون التربيع العكسي. الدرس: الضوء يحرر حاملات في شبه الموصل فتنهار مقاومته بقانون قوى، وهذا قلب كل مستشعر ضوئي.",
+    explainEn:"You dragged the lamp carriage by hand along the rail toward "+sm.nameEn+" and recorded the illuminance and resistance at "+counted.length+" distances, so the log R against log E graph came out a straight line of slope "+slope.toFixed(3)+", giving the exponent gamma = "+gamma.toFixed(3)+" against the accepted "+sm.gamma.toFixed(2)+", and the mean of (E-12) d squared from your rows, after subtracting the room ambient, gave the lamp constant "+Math.round(Kmean)+" lux cm squared, verifying the inverse square law. The lesson: light frees carriers in the semiconductor so its resistance collapses by a power law, and that is the heart of every light sensor."};
 }
 function state(b,sm){
   var d=b.d==null?35:b.d,shutter=!!b.shutter;

@@ -299,6 +299,7 @@ function buildFlyBench(session){
    <div id="fwRead" style="margin-top:6px"></div>
    <div class="lab-matrow" style="align-items:center;margin-top:8px">
      <div id="fwWatch" dir="ltr" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:24px;font-weight:700;background:#0f1b24;color:#7dd3fc;border-radius:8px;padding:5px 16px;min-width:118px;text-align:center">0.00</div>
+     <div id="fwLapRead" dir="ltr" style="display:none;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:17px;font-weight:700;background:#0f1b24;color:#fbbf24;border-radius:8px;padding:8px 12px;text-align:center"></div>
      <button type="button" class="btn ghost sm" id="fwLap" style="min-height:44px">LAP</button>
      <button type="button" class="btn ghost sm" id="fwStopW" style="min-height:44px">${T("إيقاف الساعة","Stop the watch")}</button>
      <span class="small" id="fwWatchInfo"></span>
@@ -324,6 +325,15 @@ function buildFlyBench(session){
     if(wkey!==watchKey){
       watchKey=wkey;
       const wd=q("#fwWatch");if(wd)wd.textContent=wv.toFixed(2);
+      /* The LAP reading the student must type at recording:
+         shown on its own frozen chip, as a hand stopwatch
+         holds the lap while the total keeps running. Without
+         it the fall time was nowhere readable on the bench. */
+      const lr=q("#fwLapRead");
+      if(lr){
+        if(b.watch.lap!=null){lr.style.display="";lr.textContent="LAP "+b.watch.lap.toFixed(2)+" s";}
+        else{lr.style.display="none";lr.textContent="";}
+      }
       const wi=q("#fwWatchInfo");
       if(wi){
         if(b.watch.state==="idle")wi.textContent=T("ساعة الإيقاف مصفّرة ومرتبطة بدبوس الإفلات: تبدأ مع السقوط من نفسها.","The stopwatch is zeroed and linked to the release pin: it starts by itself with the fall.");
@@ -403,6 +413,10 @@ function buildFlyBench(session){
           ?T("أوقف ساعة الإيقاف الآن وقد وقفت العجلة، ثم سجّل الصف.","Stop the stopwatch now that the wheel has stopped, then record the row.")
           :b.watch.lap==null
           ?T("لا زمن سقوط لهذا التشغيل (لم يُضغط LAP): أعد اللف وكرر التشغيل.","This run has no fall time (LAP was not pressed): wind back up and repeat the run.")
+          :b.recordedRun
+          ?(session.check&&fwDistinctM(session).size>=6
+            ?T("اكتملت الصفوف وصف التحقق: افتح الرسم والاستخراج وأنهِ التجربة.","Rows and check row complete: open the graph and extraction and finish.")
+            :T("سُجّل الصف: أعد لفّ الخيط بالضغط المطوّل ثم غيّر الكتلة أو انتقل لمرحلة التحقق.","Row recorded: wind the cord back up with a press and hold, then change the mass or move to the check stage."))
           :T("اضغط «تسجيل الصف» لختم قراءات ساعتك والعدّاد.","Press Record row to stamp your watch and counter readings."));
       st.textContent=step65+"\n"+rec65+"\n"+T("اللي جاي: ","Next: ")+nxt65;
     }
@@ -636,7 +650,7 @@ function fwExtract(rows,check){
   if(!(sl.slope>0))return {ok:false,distinct:distinct,need:6};
   var meanI=rows.reduce(function(a,r){return a+fwYX(r).Ii;},0)/rows.length;
   var errI=Math.abs(sl.slope-LAB_FLY.I)/LAB_FLY.I*100;
-  var out={ok:true,distinct:distinct,need:5,slope:sl.slope,meanI:meanI,acc: LAB_FLY.I,errI:errI};
+  var out={ok:true,distinct:distinct,need:6,slope:sl.slope,meanI:meanI,acc: LAB_FLY.I,errI:errI};
   if(check){
     var zc=fwYX(check);
     var diff=Math.abs(zc.Ii-sl.slope)/sl.slope*100;

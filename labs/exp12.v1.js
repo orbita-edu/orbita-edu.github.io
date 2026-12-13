@@ -10,8 +10,8 @@
    readings on the custom keypad; wrong-but-plausible typed
    values are recorded as typed, only impossible values outside
    a meter range are rejected. Needles carry seeded scatter at
-   instrument granularity. Aim: at least three counted rows in
-   each of the four connections (twelve readings), each
+   instrument granularity. Aim: at least four counted rows in
+   each of the four connections (sixteen readings), each
    connection's resistance from the slope of its V against I
    line, and the measured series and parallel totals compared
    with R1+R2 and R1 R2/(R1+R2) computed from the student's own
@@ -52,7 +52,7 @@ function extract(rows,sm){
     parallel:by.parallel.length,total:counted.length};
   var pts=by.series.map(function(r){return{x:r.I,y:r.V};})
     .sort(function(a,b){return a.x-b.x;});
-  if(MODES.some(function(m){return by[m].length<3;}))
+  if(MODES.some(function(m){return by[m].length<4;}))
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var R1=slopeOf(by.r1),R2=slopeOf(by.r2),
       Rs=slopeOf(by.series),Rp=slopeOf(by.parallel);
@@ -73,8 +73,8 @@ function extract(rows,sm){
     fit:{slope:Rs,inter:0},R1:R1,R2:R2,Rs:Rs,Rp:Rp,err:err,xrows:xrows,
     result:{sym:"Rs",value:+Rs.toFixed(1),unit:"Ω",
       accepted:sm.R1+sm.R2,errPct:err},
-    explainAr:"قست كل مقاومة وحدها ثم الزوج على التوالي والتوازي، وكتبت قراءات العدادين بنفسك عند ثلاث درجات على الأقل في كل توصيلة، فجاء ميل التوالي "+Rs.toFixed(1)+" Ω مقابل مجموع ميلَيك "+predS.toFixed(1)+" Ω، وميل التوازي "+Rp.toFixed(1)+" Ω مقابل المتوقع "+predP.toFixed(1)+" Ω. الدرس: التوالي يجمع المقاومات والتوازي يجمع مقلوباتها، وقراءاتك نفسها أثبتت القانونين.",
-    explainEn:"You measured each resistor alone, then the pair in series and in parallel, typing both meter readings yourself at at least three settings in each connection. The series slope came to "+Rs.toFixed(1)+" ohm against the sum of your own slopes "+predS.toFixed(1)+" ohm, and the parallel slope to "+Rp.toFixed(1)+" ohm against the predicted "+predP.toFixed(1)+" ohm. The lesson: series adds resistances, parallel adds reciprocals, and your own readings proved both laws."};
+    explainAr:"قست كل مقاومة وحدها ثم الزوج على التوالي والتوازي، وكتبت قراءات العدادين بنفسك عند أربع درجات على الأقل في كل توصيلة، فجاء ميل التوالي "+Rs.toFixed(1)+" Ω مقابل مجموع ميلَيك "+predS.toFixed(1)+" Ω، وميل التوازي "+Rp.toFixed(1)+" Ω مقابل المتوقع "+predP.toFixed(1)+" Ω. الدرس: التوالي يجمع المقاومات والتوازي يجمع مقلوباتها، وقراءاتك نفسها أثبتت القانونين.",
+    explainEn:"You measured each resistor alone, then the pair in series and in parallel, typing both meter readings yourself at at least four settings in each connection. The series slope came to "+Rs.toFixed(1)+" ohm against the sum of your own slopes "+predS.toFixed(1)+" ohm, and the parallel slope to "+Rp.toFixed(1)+" ohm against the predicted "+predP.toFixed(1)+" ohm. The lesson: series adds resistances, parallel adds reciprocals, and your own readings proved both laws."};
 }
 var KNOB={cx:104,cy:330,r:42};
 function scene(b,sm,st){
@@ -121,7 +121,7 @@ var spec={
   "The series and parallel workspace: move the link between R1 alone, R2 alone, series and parallel, drag the supply knob, read the two analogue meters and type your own readings");},
  state:state,scene:scene,extract:extract,
  colsEn:["Run","Connection","Supply setting (V)","Voltage V (V)","Current I (A)","V/I (Ω)","Status",""],
- tableIntroEn:function(){return ", your typed readings in the four connections. At least three counted rows in each connection are required; each connection's slope is its resistance.";},
+ tableIntroEn:function(){return ", your typed readings in the four connections. At least four counted rows in each connection are required; each connection's slope is its resistance.";},
  graphIntroEn:function(){return " : the series connection, voltage against current with its best-fit line";},
  graph:{prefix:"e12G",xAr:"التيار I (A)",xEn:"Current I (A)",
    yAr:"الجهد V (V)",yEn:"Voltage V (V)",xMin:0,xMax:0.7,yMin:0,yMax:15,
@@ -132,14 +132,14 @@ var spec={
    if(c==="repeat")return "repeated setting in this connection";
    return "excluded";},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد ثلاث قراءات محسوبة على الأقل في كل توصيلة من الأربع: R1 الآن "+g.r1+" وR2 "+g.r2+" والتوالي "+g.series+" والتوازي "+g.parallel+".",
-     "The extraction opens after at least three counted readings in each of the four connections: R1 now "+g.r1+", R2 "+g.r2+", series "+g.series+" and parallel "+g.parallel+".");},
+   return T("الاستخراج يفتح بعد أربع قراءات محسوبة على الأقل في كل توصيلة من الأربع: R1 الآن "+g.r1+" وR2 "+g.r2+" والتوالي "+g.series+" والتوازي "+g.parallel+".",
+     "The extraction opens after at least four counted readings in each of the four connections: R1 now "+g.r1+", R2 "+g.r2+", series "+g.series+" and parallel "+g.parallel+".");},
  gatesList:function(ex){var g=ex.gates;return[
    ["R1 alone "+g.r1+"/3",g.r1>=3],["R2 alone "+g.r2+"/3",g.r2>=3],
    ["Series "+g.series+"/3",g.series>=3],
    ["Parallel "+g.parallel+"/3",g.parallel>=3],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
- progress:function(ex){return T("قراءات ","readings ")+ex.gates.total+"/12";},
+ progress:function(ex){return T("قراءات ","readings ")+ex.gates.total+"/16";},
  recLabel:function(b,sm,st){return "Record "+MODE_EN[st.mode];},
  readout:function(b,sm,st){return MODE_EN[st.mode]+" · Supply "
    +st.Vs.toFixed(1)+" V · "+(st.on?"ON":"OFF");},
@@ -150,12 +150,12 @@ var spec={
    else if(!st.on){step=T("الخطوة: المصدر مطفأ.","Step: the supply is off.");
      next=T("شغّل المصدر من القائمة أو بلمس مفتاحه في المشهد، ثم قِس التوصيلة الحالية.","Switch the supply on from the menu or its switch in the scene, then measure the current connection.");}
    else{step=T("الخطوة: الوصلة على "+MODE_EN[st.mode]+" والمصدر "+st.Vs.toFixed(1)+" V.","Step: the link is on "+MODE_EN[st.mode]+" with the supply at "+st.Vs.toFixed(1)+" V.");
-     next=T("اقرأ العدادين وسجّل واكتب قراءتيك، وبدّل الوصلة بعد ثلاث قراءات محسوبة.","Read both meters, record and type your readings, and move the link after three counted readings.");}
+     next=T("اقرأ العدادين وسجّل واكتب قراءتيك، وبدّل الوصلة بعد أربع قراءات محسوبة.","Read both meters, record and type your readings, and move the link after four counted readings.");}
    return step+"\n"+T("اتسجل: ","Recorded: ")+sm.rows.length
-     +T(" صفوف · محسوبة "," rows · counted ")+ex.gates.total+"/12.\n"
+     +T(" صفوف · محسوبة "," rows · counted ")+ex.gates.total+"/16.\n"
      +T("اللي جاي: ","Next: ")+next;},
- hint0:function(){return T("شغّل المصدر، وقِس R1 وحدها عند ثلاث درجات، ثم R2 وحدها، ثم التوالي، ثم التوازي، كاتبًا قراءتي العدادين بنفسك في كل مرة.",
-   "Switch the supply on and measure R1 alone at three settings, then R2 alone, then series, then parallel, typing both meter readings yourself each time.");},
+ hint0:function(){return T("شغّل المصدر، وقِس R1 وحدها عند أربع درجات، ثم R2 وحدها، ثم التوالي، ثم التوازي، كاتبًا قراءتي العدادين بنفسك في كل مرة.",
+   "Switch the supply on and measure R1 alone at four settings, then R2 alone, then series, then parallel, typing both meter readings yourself each time.");},
  keypad:function(b,sm,st){
    if(!st.on||st.Vs<=0)return null;
    return[
@@ -182,7 +182,7 @@ var spec={
    return[
     {title:"Connection (link)",options:MODES.map(function(m){
        return{label:MODE_EN[m],on:st.mode===m,
-         sub:ex.gates[m]+"/3 counted"};}),
+         sub:ex.gates[m]+"/4 counted"};}),
      pick:function(i){b.mode=MODES[i];api.paintAll();api.snd("tap");}},
     {title:"Supply voltage",options:[3,6,9,12,15].map(function(v){
        return{label:v.toFixed(1)+" V",on:st.Vs===v,sub:st.Vs===v?"Setting now":""};})
@@ -195,7 +195,7 @@ var spec={
        {label:"0-1 A (least count 0.01 A)",on:st.range===1,sub:"For large currents"}],
      pick:function(i){b.range=i===0?0.2:1;api.paintAll();api.snd("tap");}},
     {title:"Pair in use",lines:[sm.nameEn,
-      "Counted readings "+ex.gates.total+"/12"]}];
+      "Counted readings "+ex.gates.total+"/16"]}];
  },
  dragStart:function(b,sm,st,p){
    return Math.hypot(p.x-KNOB.cx,p.y-KNOB.cy)<=KNOB.r+16;},
@@ -208,8 +208,8 @@ var spec={
    for(var i=0;i<pads.length;i++){
      if(p.x>=pads[i][0]&&p.x<=pads[i][0]+104&&p.y>=368&&p.y<=414){
        b.mode=pads[i][1];api.paintAll();api.snd("tap");
-       api.hint(T("نقلت الوصلة إلى "+MODE_EN[b.mode]+". قِس عند ثلاث درجات مصدر على الأقل.",
-         "You moved the link to "+MODE_EN[b.mode]+". Measure at at least three supply settings."));
+       api.hint(T("نقلت الوصلة إلى "+MODE_EN[b.mode]+". قِس عند أربع درجات مصدر على الأقل.",
+         "You moved the link to "+MODE_EN[b.mode]+". Measure at at least four supply settings."));
        return;}}
    if(p.x>=250&&p.x<=298&&p.y>=446&&p.y<=486){setVs(b,b.Vs-0.5,api);return;}
    if(p.x>=642&&p.x<=690&&p.y>=446&&p.y<=486){setVs(b,b.Vs+0.5,api);return;}

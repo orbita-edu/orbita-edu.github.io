@@ -93,12 +93,16 @@ function scene(b,sm,st){
   s+=EK.meterAnalog({p:"e17",x:250,y:18,w:200,h:152,value:st.dI1,max:0.5,
     label:"AMMETER I1",sub:"Main branch · 0-0.5 A",
     fmt:function(v){return v.toFixed(1);}});
+  var m2=b.meter2||"V2";
+  var m2map={I2:[st.dI2,0.5,"AMMETER I2","Branch R2 · 0-0.5 A",1],
+    I3:[st.dI3,0.5,"AMMETER I3","Branch R3 · 0-0.5 A",1],
+    V1:[st.dV1,15,"VOLTMETER V1","Across R1 · 0-15 V",0],
+    V2:[st.dV2,15,"VOLTMETER V2","Across R2 · 0-15 V",0],
+    V3:[st.dV3,15,"VOLTMETER V3","Across R3 · 0-15 V",0]};
+  var mm=st.stage==="closure"?(m2map[m2]||m2map.V2):m2map.I2;
   s+=EK.meterAnalog({p:"e17",x:478,y:18,w:200,h:152,
-    value:st.stage==="closure"?st.dV2:st.dI2,
-    max:st.stage==="closure"?15:0.5,
-    label:st.stage==="closure"?"VOLTMETER V2":"AMMETER I2",
-    sub:st.stage==="closure"?"Across R2 · 0-15 V":"Branch R2 · 0-0.5 A",
-    fmt:function(v){return v.toFixed(st.stage==="closure"?0:1);}});
+    value:mm[0],max:mm[1],label:mm[2],sub:mm[3],
+    fmt:function(v){return v.toFixed(mm[4]);}});
   s+=EK.counter({p:"e17",x:36,y:18,w:186,h:96,value:st.E1.toFixed(0)+" V",
     label:"SUPPLY E1 SETTING",sub:"E2 = 9 V stated"});
   s+=EK.board({p:"e17",x:238,y:196,w:452,h:118});
@@ -224,6 +228,10 @@ var spec={
      pick:function(i){
        if(i===6){b.on=!b.on;api.paintAll();api.snd("tap");return;}
        setE1(b,[4,6,8,10,12,14][i],api);api.snd("tap");}},
+    {title:"Right meter (closure)",options:["I2","I3","V1","V2","V3"].map(function(k){
+       return{label:k+" meter",on:(b.meter2||"V2")===k,
+         sub:(b.meter2||"V2")===k?"Showing now":"Tap to show"};}),
+     pick:function(i){b.meter2=["I2","I3","V1","V2","V3"][i];api.paintAll();api.snd("tap");}},
     {title:"Set in use",lines:[sm.nameEn+" · R1 "+sm.R1+" Ω · R2 "
       +sm.R2+" Ω · R3 "+sm.R3+" Ω · E2 9 V"]}];
  },

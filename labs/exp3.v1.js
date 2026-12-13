@@ -359,7 +359,7 @@ function buildCal2Bench(session){
          on:tv===b.tSec})),
        pick:i=>{if(!session.finished&&b.powerOn)setTSec([60,90,120,150,180][i]);}},
       {title:T("المعدن قيد القياس","Metal in use"),
-       lines:[(LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar)+" · m = "+(b.massG/1000).toFixed(3)+" kg",
+       lines:[(LANG==="en"?LAB_MATS[b.mat].en:LAB_MATS[b.mat].ar),
          T("طاقات مختلفة ","Different energies ")+distinct+"/5"]}
     ];
   };
@@ -512,7 +512,7 @@ function paintCal2Data(session){
   const pT=stage.querySelector("#cal2TblPanel"),pD=stage.querySelector("#cal2Data");
   if(!pT||!pD)return;
   const b=session.bench,rows=session.rows;
-  let th=`<p class="small" style="margin:8px 0 0">${T("كل صف من كتلة وحرارتين كتبتها بنفسك من الميزان والترمومتر وشاشة المصدر، وزمن التسخين من قرص الزمن المضبوط، وصفوف كل معدن محفوظة وإكمال معدن واحد يكفي، والاستخراج بعد ست طاقات مختلفة.","Every row is the mass and two temperatures you typed yourself from the balance, thermometer and supply display, with the heating time from the set time knob; every metal's rows are kept, completing one metal is enough, and extraction opens after six different energies.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("كل صف من كتلة وحرارتين كتبتها بنفسك من الميزان والترمومتر وشاشة المصدر، وزمن التسخين من قرص الزمن المضبوط، وصفوف كل معدن محفوظة وإكمال معدن واحد يكفي، والاستخراج بعد خمس طاقات مختلفة.","Every row is the mass and two temperatures you typed yourself from the balance, thermometer and supply display, with the heating time from the set time knob; every metal's rows are kept, completing one metal is enough, and extraction opens after five different energies.")}</p>`;
   {
     th+=`<table class="tt"><thead><tr><th>${T("المعدن","Metal")}</th><th>${T("الكتلة m (كجم)","Mass m (kg)")}</th><th>${T("زمن التسخين t (ث)","Heating time t (s)")}</th><th>${T("الطاقة Q (جول)","Energy Q (J)")}</th><th>${T("ارتفاع الحرارة ΔT (K)","Rise ΔT (K)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${LANG==="en"?LAB_MATS[r.mat].en:LAB_MATS[r.mat].ar}</td><td dir="ltr">${r.m.toFixed(3)}</td><td dir="ltr">${r.t}</td><td dir="ltr">${r.Q}</td><td dir="ltr">${r.dT.toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcal2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
   }
@@ -522,7 +522,7 @@ function paintCal2Data(session){
   const mats=Object.keys(LAB_MATS).filter(mk=>rows.some(r=>r.mat===mk));
   if(!mats.length){
     out+=labPlot12([],{prefix:"cal2G",aria:T("رسم ارتفاع الحرارة مقابل الطاقة من قياساتك","Graph of the temperature rise against energy from your rows"),xTitle:T("الطاقة Q (جول)","Energy Q (J)"),yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),xMin:0,yMin:0,xMax:4800,yMax:60,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد ست طاقات مختلفة لمعدن واحد: شغّل مصدر الطاقة واختر زمنًا وسخّن وسجّل، وتظهر نقاطك على الرسم مع كل قياس.","The extraction opens after six different energies for one metal: switch the supply on, choose a time, heat and record, and your points appear on the graph with every run.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد خمس طاقات مختلفة لمعدن واحد: شغّل مصدر الطاقة واختر زمنًا وسخّن وسجّل، وتظهر نقاطك على الرسم مع كل قياس.","The extraction opens after five different energies for one metal: switch the supply on, choose a time, heat and record, and your points appear on the graph with every run.")}</p>`;
     pD.innerHTML=out;return;
   }
   if(!b.xMat||mats.indexOf(b.xMat)<0){

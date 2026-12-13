@@ -64,6 +64,9 @@ function extract(rows,sm){
       return{id:r.id,age:(Math.log(net/10)-f.inter)/f.slope,
         trueAge:sm.unk[r.id==="u1"?0:1]};
     });
+  var errAges=ages.map(function(a){
+    return Math.abs(a.age-a.trueAge)/a.trueAge*100;});
+  var errAll=(err+errAges[0]+errAges[1])/3;
   return{ok:true,pts:pts,excluded:excluded,gates:gates,
     fit:{slope:f.slope,inter:f.inter},ThExt:Th,ages:ages,
     xrows:[
@@ -75,10 +78,10 @@ function extract(rows,sm){
       "age (unknown 1) = "+Math.round(ages[0].age)+" yr"],
      ["عمر المجهولة الثانية من خطك","The second unknown's age from your line",
       "age (unknown 2) = "+Math.round(ages[1].age)+" yr"],
-     ["عمر النصف المقبول ونسبة خطأ مستخرجك","The accepted half-life and your percentage error",
-      "T true = 5730 yr (error "+err.toFixed(2)+"%)"]],
+     ["عمر النصف المقبول وخطأ مستخرجك، وخطآ عمري المجهولتين، والدرجة على متوسط الأخطاء الثلاثة","The accepted half-life and your error, the two unknown-age errors, graded on the mean of the three",
+      "T true = 5730 yr (error "+err.toFixed(2)+"%); ages errors "+errAges[0].toFixed(2)+"%, "+errAges[1].toFixed(2)+"%; mean "+errAll.toFixed(2)+"%"]],
     result:{sym:"T½",value:Math.round(Th),unit:"yr",
-      accepted:5730,errPct:err},
+      accepted:5730,errPct:errAll},
     explainAr:"عايرت التأريخ بالكربون-14 في "+sm.nameAr+": الخلفية أولًا ثم سبع قياسيات معلومة العمر حتى 20000 سنة، فرسمت ln المعدل الصافي ضد العمر فجاء خط ميله يعطي عمر نصف "+Math.round(Th)+" سنة ضد المقبول 5730 بنسبة خطأ "+err.toFixed(2)+" بالمئة، وقرأت من خطك نفسه عمري المجهولتين "+Math.round(ages[0].age)+" و"+Math.round(ages[1].age)+" سنة. الدرس: لا تأريخ بلا معايرة؛ الخط الذي ترسمه بنفسك هو الساعة.",
     explainEn:"You calibrated carbon-14 dating at "+sm.nameEn.toLowerCase()+": background first, then seven known-age standards up to 20000 years, plotted ln net rate against age and the line's slope gave a half-life of "+Math.round(Th)+" years against the accepted 5730, an error of "+err.toFixed(2)+" percent, and from your own line you read the two unknowns' ages as "+Math.round(ages[0].age)+" and "+Math.round(ages[1].age)+" years. The lesson: no dating without calibration; the line you draw yourself is the clock."};
 }

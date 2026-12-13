@@ -398,7 +398,7 @@ function buildLaserBench(session){
           step47=T("الخطوة: ","Step: ")+id47+T("، انحرافها وطول تماسكها مخفيان حتى استخراجها · الليزر مطفأ.",", its divergence and coherence length hidden until its extraction · the laser is off.");
           nxt47=T("شغّل الليزر بضغط جسمه في المشهد.","Switch the laser on by tapping its body in the scene.");
         }else if(b.target==="V"){
-          step47=T("الخطوة: ","Step: ")+id47+T(" · اقرأ انتقال مرآة مايكلسون من الميكرومتر والرؤية من إبرة العداد واكتبهما عند التسجيل"," · read the Michelson mirror travel on the micrometer and the visibility on the meter needle and type both when recording")+T(" برؤية أهداب "," with fringe visibility ")+Math.round(V*100)+"%.";
+          step47=T("الخطوة: ","Step: ")+id47+T(" · اقرأ انتقال مرآة مايكلسون من الميكرومتر والرؤية من إبرة العداد واكتبهما عند التسجيل"," · read the Michelson mirror travel on the micrometer and the visibility on the meter needle and type both when recording")+".";
           nxt47=T("سجّل الرؤية هنا، ثم حرّك المرآة إلى انتقال آخر وكرر: ست رؤى محسوبة على الأقل بمدى انتقال 2.5 mm على الأقل حتى تهبط الرؤية إلى النصف أو أقل، فميل خط الرؤية وتقاطعه يعطيان طول التماسك.","Record the visibility here, then move the mirror to another travel and repeat: at least six counted visibilities spanning at least 2.5 mm of travel, until the visibility falls to half or less, for the slope and intercept of the visibility line give the coherence length.");
         }else{
           step47=T("الخطوة: ","Step: ")+id47+T(" · الشاشة عند "," · the screen stands at ")+"L = "+u.L.toFixed(2)+" m"+T("، اقرأ العلامتين على مسطرة الشاشة واكتب القطر عند التسجيل.",", read the two markers on the screen ruler and type the diameter when recording.");

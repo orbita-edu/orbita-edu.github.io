@@ -505,7 +505,7 @@ function buildJl3Bench(session){
       b.phase="calB";
       hint.textContent=T("سجّلت الماء البارد كما كتبته: 100 g عند "+jl3Fmt1(vals[0])+" °C في المسعر. الآن اقرأ حرارة الماء الدافئ في الكأس وسجّلها ثم اسكبه.",
         "You recorded the cold water as typed: 100 g at "+jl3Fmt1(vals[0])+" °C in the calorimeter. Now read the warm water temperature in the beaker, record it, then pour.");
-      paintAll();
+      paintAll();moveTo(b.calTrue.T2);
       });
       return;
     }

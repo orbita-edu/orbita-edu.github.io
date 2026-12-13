@@ -234,7 +234,7 @@ function fib2SceneInner(b){
      value:meterE?Math.max(0,Math.min(90,width)):(on?Pw:0),max:meterE?90:b.P0,
      label:meterE?T("قطر مخروط الخروج بين العلامتين","OUTPUT CONE DIAMETER BETWEEN MARKERS"):T("قدرة الخروج","OUTPUT POWER"),
      zones:meterE?[[0,45,"#3d5a73"],[45,90,"#7a5a1e"]]:[[0,b.P0/2,"#7a5a1e"],[b.P0/2,b.P0,"#2e6b4f"]],
-     digital:meterE?"0-90 mm":(on?"0-2 mW":T("اللوحة مظلمة","PANEL DARK")),
+     digital:meterE?"0-90 mm":(on?("0-"+b.P0+" mW"):T("اللوحة مظلمة","PANEL DARK")),
      digCol:meterE||on?"#57e389":"#8b96a1",
      foot:meterE?("L = "+cart.L+" mm"):("L = "+cart.lenSel+" m · P0 = "+b.P0+" mW"),
      footCol:"#f0b93e"})}
@@ -290,7 +290,7 @@ function fib2SceneInner(b){
    ${OK.meter({p:P,x:486,y:416,w:214,h:72,value:on?Pw:0,max:b.P0,
      label:T("القدرة الضوئية","OPTICAL POWER"),
      zones:[[0,b.P0/2,"#7a5a1e"],[b.P0/2,b.P0,"#2e6b4f"]],
-     digital:on?"0-2 mW":"OFF",digCol:on?"#7dd3fc":"#8b96a1",
+     digital:on?("0-"+b.P0+" mW"):"OFF",digCol:on?"#7dd3fc":"#8b96a1",
      foot:"LC 0.01 · L = "+cart.lenSel+" m",footCol:"#aeb9c4"})}
    <text x="593" y="512" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("أصغر قراءة ","least count ")}0.01 mW${T(" · الطول المختار "," · selected length ")}${cart.lenSel} m</text>
    <g>
@@ -538,7 +538,7 @@ function buildFibreBench(session){
     const cart=fibreCart(b);
     if(!b.power){hint.textContent=T("الليزر مطفأ: لا بقعة تُقاس ولا قدرة تُقرأ. شغّل الليزر بضغط جسمه في المشهد أولًا.","The laser is off: there is no spot to measure and no power to read. Switch the laser on by tapping its body in the scene first.");return;}
     if(b.target==="P"){
-      typeRec([{title:"Output power P",unit:"mW",min:0.01,max:2,_true:fibreP(b,cart.lenSel),
+      typeRec([{title:"Output power P",unit:"mW",min:0.01,max:10,_true:fibreP(b,cart.lenSel),
         hint:T("اقرأ إبرة عداد القدرة واكتب قدرة الخروج بنفسك؛ تتسجل كما كتبتها.","Read the power meter needle and type the output power yourself; recorded as typed.")}],
       function(vals){
       const P=vals[0];

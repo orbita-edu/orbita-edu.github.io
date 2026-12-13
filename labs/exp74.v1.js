@@ -235,7 +235,7 @@ function ld3SceneInner(b){
   const chestY=chestAside?150:(sm.phase==="reheat"?196:LD3G.chest.y);
   const poorAside=sm.phase==="reheat"||sm.phase==="cool";
   const ph=performance.now()/1000;
-  const right=sm.phase==="dims1"
+  const right=sm.phase==="dims1b"
     ?ld3StripFace(LD3G.face.x,LD3G.face.y,LD3G.face.w,LD3G.face.h,
        T("فرجار فيرنيري · قطر القرصين","VERNIER CALIPER · DISC DIAMETER"),
        ld3Fmt2(g.d),"mm",T("أصغر تدريج 0.05 mm","least count 0.05 mm"))
@@ -271,7 +271,7 @@ function ld3SceneInner(b){
      <rect x="${chestX}" y="${chestY+44}" width="220" height="5" fill="#ffffff" opacity=".3"/>
      <text x="${chestX+110}" y="${chestY+70}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#39414b">${T("صندوق البخار · المسه للرفع","STEAM CHEST · TAP TO LIFT")}</text>
    </g>
-   ${sm.phase==="heat"||sm.phase==="dims1"||sm.phase==="dims2"
+   ${sm.phase==="heat"||sm.phase==="dims1"||sm.phase==="dims1b"||sm.phase==="dims2"
      ?`${HK.valveWheel({p:P,cx:LD3G.valve.cx,cy:LD3G.valve.cy,r:LD3G.valve.r,
           angle:sm.valve?90:0,on:sm.valve})}
        <text x="${LD3G.valve.cx}" y="82" text-anchor="middle" font-size="9.5" fill="#d7dee6">${T("عجلة صمّام البخار","Steam valve wheel")}</text>`:""}
@@ -316,7 +316,8 @@ function buildLd3Bench(session){
   const hint=q("#ld3Hint"),svg=q("#ld3Svg");
   const smp=()=>ld3Smp(b);
   const paintScene=()=>{if(svg)svg.innerHTML=ld3SceneInner(b);};
-  const phaseName=sm=>sm.phase==="dims1"?T("قياس الكتلة والقطر","Measuring mass and diameter")
+  const phaseName=sm=>sm.phase==="dims1"?T("قياس الكتلة","Measuring the mass")
+    :sm.phase==="dims1b"?T("قياس القطر","Measuring the diameter")
     :sm.phase==="dims2"?T("قياس السُمك وحرارة الغرفة","Measuring thickness and room temperature")
     :sm.phase==="heat"?T("التسخين حتى الاستقرار","Heating to the steady state")
     :sm.phase==="lift"?T("رفع الصندوق والإبونيت","Lifting the chest and ebonite")
@@ -329,7 +330,8 @@ function buildLd3Bench(session){
     if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+sm.rows.length+")";
     const rb=q("#ld3Rec");
     if(rb)rb.textContent=session.finished?T("انتهت التجربة","Experiment finished")
-      :sm.phase==="dims1"?T("تسجيل كتلة النحاس وقطره","Record the brass mass and diameter")
+      :sm.phase==="dims1"?T("تسجيل كتلة النحاس","Record the brass mass")
+      :sm.phase==="dims1b"?T("تسجيل قطر القرصين","Record the disc diameter")
       :sm.phase==="dims2"?T("تسجيل سُمك الإبونيت وحرارة الغرفة","Record the ebonite thickness and room temperature")
       :sm.phase==="heat"?T("تسجيل حرارتي الاستقرار","Record the two steady temperatures")
       :sm.phase==="lift"||sm.phase==="reheat"?T("رفع صندوق البخار بيدك","Lift the steam chest by hand")
@@ -347,8 +349,11 @@ function buildLd3Bench(session){
           +T(" · إعدادات مكتملة "," · completed setups ")+done+"/3.";
         let step74,nxt74;
         if(sm.phase==="dims1"){
-          step74=T("الخطوة: ","Step: ")+id74+T(": قرص النحاس على الميزان وقطر القرصين على الفرجار الفيرنيري.",": the brass disc stands on the balance and the disc diameter on the vernier caliper.");
-          nxt74=T("اقرأ كتلة النحاس على الميزان وقطر القرصين على الفرجار وسجّلهما.","Read the brass mass on the balance and the disc diameter on the caliper, and record them.");
+          step74=T("الخطوة: ","Step: ")+id74+T(": قرص النحاس على الميزان القرصي.",": the brass disc stands on the dial balance.");
+          nxt74=T("اقرأ كتلة النحاس على الميزان وسجّلها، ثم قِس قطر القرصين بالفرجار.","Read the brass mass on the balance and record it, then measure the disc diameter with the caliper.");
+        }else if(sm.phase==="dims1b"){
+          step74=T("الخطوة: ","Step: ")+id74+T(": قطر القرصين على الفرجار الفيرنيري.",": the disc diameter stands on the vernier caliper.");
+          nxt74=T("اقرأ قطر القرصين على الفرجار وسجّله.","Read the disc diameter on the caliper and record it.");
         }else if(sm.phase==="dims2"){
           step74=T("الخطوة: ","Step: ")+id74+T(": سُمك الإبونيت على الميكرومتر وحرارة الغرفة على ترمومترها.",": the ebonite thickness stands on the micrometer and the room temperature on its thermometer.");
           nxt74=T("اقرأ سُمك الإبونيت وحرارة الغرفة وسجّلهما، ثم ركّب الجهاز وافتح صمّام البخار.","Read the ebonite thickness and room temperature and record them, then assemble the apparatus and open the steam valve.");
@@ -517,15 +522,26 @@ function buildLd3Bench(session){
     const sm=smp(),g=sm.gen,st=ld3State(b,sm);
     if(sm.phase==="dims1"){
       typeRec([
-        {title:"Brass mass m",unit:"g",min:1,max:1000,_true:g.m,
-         hint:T("اقرأ الميزان واكتب كتلة النحاس بنفسك.","Read the balance and type the brass mass yourself.")},
-        {title:"Disc diameter d",unit:"mm",min:1,max:100,_true:g.d,
+        {title:"Brass mass m",unit:"g",min:1,max:1200,_true:g.m,
+         hint:T("اقرأ الميزان واكتب كتلة النحاس بنفسك.","Read the balance and type the brass mass yourself.")}],
+      function(vals){
+      sm.dims={m:vals[0],d:null,L:null,Tr:null};
+      sm.phase="dims1b";
+      hint.textContent=T("سجّلت كما كتبت كتلة النحاس "+vals[0]+" g. الآن اقرأ قطر القرصين على الفرجار الفيرنيري وسجّله.",
+        "You recorded as typed the brass mass of "+vals[0]+" g. Now read the disc diameter on the vernier caliper and record it.");
+      paintAll();
+      });
+      return;
+    }
+    if(sm.phase==="dims1b"){
+      typeRec([
+        {title:"Disc diameter d",unit:"mm",min:1,max:120,_true:g.d,
          hint:T("اقرأ قطر القرص على المقياس واكتبه بنفسك؛ يتسجل كما كتبته.","Read the disc diameter on the scale and type it yourself; recorded as typed.")}],
       function(vals){
-      sm.dims={m:vals[0],d:vals[1],L:null,Tr:null};
+      sm.dims.d=vals[0];
       sm.phase="dims2";
-      hint.textContent=T("سجّلت كما كتبت كتلة النحاس "+vals[0]+" g وقطر القرصين "+ld3Fmt2(vals[1])+" mm فمساحة الوجه "+(ld3Area(vals[1])*1e4).toFixed(2)+" cm². الآن اقرأ سُمك الإبونيت على الميكرومتر وحرارة الغرفة وسجّلهما.",
-        "You recorded as typed the brass mass of "+vals[0]+" g and the disc diameter of "+ld3Fmt2(vals[1])+" mm, so the face area is "+(ld3Area(vals[1])*1e4).toFixed(2)+" cm2. Now read the ebonite thickness on the micrometer and the room temperature, and record them.");
+      hint.textContent=T("سجّلت كما كتبت قطر القرصين "+ld3Fmt2(vals[0])+" mm فمساحة الوجه "+(ld3Area(vals[0])*1e4).toFixed(2)+" cm². الآن اقرأ سُمك الإبونيت على الميكرومتر وحرارة الغرفة وسجّلهما.",
+        "You recorded as typed the disc diameter of "+ld3Fmt2(vals[0])+" mm, so the face area is "+(ld3Area(vals[0])*1e4).toFixed(2)+" cm2. Now read the ebonite thickness on the micrometer and the room temperature, and record them.");
       paintAll();
       });
       return;
@@ -609,7 +625,7 @@ function paintLd3Data(session){
   if(!Array.isArray(b.samples))return;
   const smp=ld3Smp(b);
   const ex=ld3Extract(smp.rows,smp),g=ex.gates;
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T("إعداد القرص "+AR(b.ix+1),"disc setup "+(b.ix+1))}</b>${smp.dims?T(" · الكتلة "," · mass ")+`<b dir="ltr">m = ${smp.dims.m} g</b>`+T(" · القطر "," · diameter ")+`<b dir="ltr">d = ${ld3Fmt2(smp.dims.d)} mm</b>`+(smp.dims.L!=null?T(" · السُمك "," · thickness ")+`<b dir="ltr">L = ${ld3Fmt2(smp.dims.L)} mm</b>`:""):""}${smp.steady?T(" · الاستقرار "," · steady ")+`<b dir="ltr">${ld3Fmt1(smp.steady.T1)}/${ld3Fmt1(smp.steady.T2)} °C</b>`:""}${T(" · الحرارة النوعية للنحاس المعلنة "," · stated brass specific heat ")}<b dir="ltr">c = 385 J/(kg·K)</b></p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T("إعداد القرص "+AR(b.ix+1),"disc setup "+(b.ix+1))}</b>${smp.dims?T(" · الكتلة "," · mass ")+`<b dir="ltr">m = ${smp.dims.m} g</b>`+T(" · القطر "," · diameter ")+(smp.dims.d!=null?`<b dir="ltr">d = ${ld3Fmt2(smp.dims.d)} mm</b>`:"")+(smp.dims.L!=null?T(" · السُمك "," · thickness ")+`<b dir="ltr">L = ${ld3Fmt2(smp.dims.L)} mm</b>`:""):""}${smp.steady?T(" · الاستقرار "," · steady ")+`<b dir="ltr">${ld3Fmt1(smp.steady.T1)}/${ld3Fmt1(smp.steady.T2)} °C</b>`:""}${T(" · الحرارة النوعية للنحاس المعلنة "," · stated brass specific heat ")}<b dir="ltr">c = 385 J/(kg·K)</b></p>`;
   th+=`<table class="tt"><thead><tr><th>${T("الصف","Row")}</th><th>${T("زمن التبريد t (s)","Cooling time t (s)")}</th><th>${T("حرارة النحاس T (°C)","Brass temperature T (°C)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${
     smp.rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.t}</td><td dir="ltr">${ld3Fmt1(r.T)}</td><td>${T("محسوب","Counted")}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delld3="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")
   }</tbody></table>`;

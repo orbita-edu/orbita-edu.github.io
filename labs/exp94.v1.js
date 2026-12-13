@@ -78,7 +78,7 @@ const LAB_GLS={
   THMIN:4,           /* stated smallest angle of a counted row, degrees */
   THMAX:12,          /* stated largest angle of a counted row: the working-form limit, degrees */
   CENTRE_TOL:16,     /* stated centring tolerance in field-view units, as in Exp 92 */
-  RUNS:6,            /* stated counted rows the extraction needs */
+  RUNS:5,            /* stated counted rows the extraction needs */
   SPAN:5,            /* stated minimum angle span of the counted rows, degrees */
   MAXTH:10,          /* stated largest angle at least one counted row must reach, degrees */
   MAXRUNS:16         /* most rows the table holds */

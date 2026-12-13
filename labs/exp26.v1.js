@@ -182,7 +182,7 @@ var spec={
    ang=Math.max(-135,Math.min(135,ang));
    setF(b,200+(ang+135)/270*700,api);},
  tap:function(b,sm,st,p,api){
-   var pads=[[250,0.1],[390,0.5],[530,2]];
+   var pads=[[250,0.1],[390,0.5],[530,0.05]];
    for(var i=0;i<pads.length;i++){
      if(p.x>=pads[i][0]&&p.x<=pads[i][0]+130&&p.y>=386&&p.y<=434){
        b.scale=pads[i][1];api.paintAll();api.snd("tap");return;}}
