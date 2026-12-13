@@ -134,7 +134,7 @@ EXPS.push({
      result:{sym:"k",value:best.k,unit:"/m",accepted:sm.k,errPct:err},
      xrows:xrows,
      explainAr:"أطلقت "+sm.nameAr+" بزاوية 45 درجة عند ست سرعات مختلفة على الأقل وقرأت مدى السقوط وكتبته بنفسك، فجاء مداك أقصر من الفراغي دائمًا وبفارق يكبر مع السرعة. ملاءمة نموذج السحب التربيعي لنقاطك أعطت معامل مقاومة k = "+best.k.toFixed(4)+" لكل متر ضد المقبول "+sm.k.toFixed(3)+" بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: مقاومة الهواء تربيعية في السرعة، فمضاعفة سرعة الإطلاق لا تضاعف المدى أربع مرات كما في الفراغ.",
-     explainEn:"You launched "+sm.nameEn.toLowerCase()+" at 45 degrees at six different speeds at least, reading and typing the landing range yourself, your range always shorter than vacuum by a gap growing with speed. Fitting the quadratic drag model to your points gave drag coefficient k = "+best.k.toFixed(4)+" per metre against the accepted "+sm.k.toFixed(3)+", an error of "+err.toFixed(2)+" percent. The lesson: air drag is quadratic in speed, so doubling launch speed does not quadruple range as in vacuum."};
+     explainEn:"You launched "+sm.nameEn+" at 45 degrees at six different speeds at least, reading and typing the landing range yourself, your range always shorter than vacuum by a gap growing with speed. Fitting the quadratic drag model to your points gave drag coefficient k = "+best.k.toFixed(4)+" per metre against the accepted "+sm.k.toFixed(3)+", an error of "+err.toFixed(2)+" percent. The lesson: air drag is quadratic in speed, so doubling launch speed does not quadruple range as in vacuum."};
  },
  reportCols:{x:["سرعة الإطلاق (m/s)","Launch speed (m/s)"],read:["المدى المقاس (m)","Measured range (m)"]},
  instr:{
