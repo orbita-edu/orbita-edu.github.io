@@ -6,6 +6,6 @@
    changed, which froze signed-in users' server data at its first-read
    state while writes kept working. */
 try{
-  if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js").catch(function(){});}
+  if("serviceWorker" in navigator&&window.fetch){fetch("./sw.js",{method:"HEAD"}).then(function(r){if(r.ok)navigator.serviceWorker.register("./sw.js").catch(function(){});}).catch(function(){});}
   if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){if(k!=="intuition-lab-v2")caches.delete(k);});}).catch(function(){});}
 }catch(e){}
