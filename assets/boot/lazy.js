@@ -19,9 +19,9 @@ var MANIFEST={"benchFirst":[54,"labplot",123,124,125,127,161,213,598,604],"bench
 var loaded={},loading={},waiters={};
 function urlOf(it){
   /* version query matches the boot loader: no stale cached layers */
-  if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js?v=20261213n";
+  if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js?v=20261213p";
   if(it.indexOf("http")===0)return it;
-  return "assets/exp/"+it+".js?v=20261213n";
+  return "assets/exp/"+it+".js?v=20261213p";
 }
 function keyOf(it){return typeof it==="number"?"s"+it:it;}
 function isLoaded(items){return items.every(function(it){return loaded[keyOf(it)];});}
@@ -138,7 +138,7 @@ function ensureLabCss(){
   if(labCssP)return labCssP;
   labCssP=new Promise(function(resolve){
     var lk=document.createElement("link");
-    lk.rel="stylesheet";lk.href="assets/boot/lab.css?v=20261213n";
+    lk.rel="stylesheet";lk.href="assets/boot/lab.css?v=20261213p";
     lk.onload=function(){resolve(true);};
     lk.onerror=function(){labCssP=null;resolve(false);};
     document.head.appendChild(lk);
@@ -390,7 +390,7 @@ if(typeof showScreen==="function"){
     /* idle warm-up of remaining poses: good connections only */
     try{
       var c=navigator.connection;
-      if(c&&(c.saveData||/2g/.test(c.effectiveType||"")||(c.downlink&&c.downlink<2)))return;
+      if(c&&(c.saveData||/2g|3g/.test(c.effectiveType||"")||(c.downlink&&c.downlink<4)))return;
       var warm=function(){
         document.querySelectorAll("img.orbi-pose[data-lazy-src]").forEach(function(im){
           im.fetchPriority="low";hydrateOne(im);});
@@ -475,12 +475,14 @@ try{
   document.addEventListener("touchstart",intent,{passive:true});
 }catch(e){}
 /* ---------- idle warm-up: lab.css + KaTeX after boot ----------
-   Only on connections that can spare it; data-saver and 2G
-   keep the deferred bytes deferred until an experiment is
-   actually opened. */
+   Only on connections that can spare it; data-saver, 2G/3G
+   and slow-downlink links keep the deferred bytes deferred
+   until an experiment is actually opened (2026-12-13
+   slow-network pass: on 3G the warm-up stole the link from
+   the student's next tap). */
 try{
   var conn=navigator.connection||{};
-  if(!conn.saveData&&!/2g/.test(conn.effectiveType||"")){
+  if(!conn.saveData&&!/2g|3g/.test(conn.effectiveType||"")&&!(conn.downlink&&conn.downlink<4)){
     var warm=function(){ensureLabCss();ensureKatex();};
     if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:6000});
     else setTimeout(warm,3500);
