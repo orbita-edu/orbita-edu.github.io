@@ -80,7 +80,7 @@ function refreshRail65(){
   try{
     var ex=exOf65(s),dist=distinct65(rows);
     var prog=document.getElementById("fs65Prog");
-    if(prog)prog.textContent=TT("صفوف ","Rows ")+NUM(rows.length)+TT(" · كتل مختلفة "," · distinct masses ")+NUM(dist)+" / "+NUM(5)+TT(" · التحقق "," · check ")+(s.check?TT("مسجل","recorded"):TT("غير مسجل","not recorded"));
+    if(prog)prog.textContent=TT("صفوف ","Rows ")+NUM(rows.length)+TT(" · كتل مختلفة "," · distinct masses ")+NUM(dist)+" / "+NUM(6)+TT(" · التحقق "," · check ")+(s.check?TT("مسجل","recorded"):TT("غير مسجل","not recorded"));
     var railSig65=(typeof LANG!=="undefined"?LANG:"")+"|"+(s.finished?1:0)+"|"+b.mode+"|"+b.mass+"|"+b.shelf+"|"+b.phase+"|"+b.watch.state+"|"+(b.watch.lap==null?0:1)+"|"+(s.check?1:0)
       +"|"+rows.map(function(r){return r.m+","+r.t;}).join(";");
     var gates=document.getElementById("fs65Gates");
@@ -105,7 +105,7 @@ function refreshRail65(){
           :b.phase==="stopped"&&b.watch.lap==null
           ?TT("لا زمن سقوط لهذا التشغيل: لم يُضغط LAP عند الانفصال، فأعد اللف وكرر التشغيل","This run has no fall time: LAP was not pressed at detachment, so wind back up and repeat the run")
           :TT("لا قراءات واقفة بعد: اسحب الدبوس وافصل الساعة عند الانفصال واترك العجلة حتى تقف","No standing readings yet: pull the pin, lap the watch at detachment and let the wheel come to rest"),runReady],
-        [TT("كتل مختلفة في المرحلة الأولى ","Distinct masses in stage 1 ")+NUM(dist)+" / "+NUM(4),dist>=4],
+        [TT("كتل مختلفة في المرحلة الأولى ","Distinct masses in stage 1 ")+NUM(dist)+" / "+NUM(6),dist>=6],
         [TT("الاستخراج مفتوح من قراءاتك","The extraction is open from your readings"),ex.ok],
         [s.check
           ?TT("صف التحقق مسجل عند ارتفاع مختلف","The check row is recorded at a different height")
@@ -118,7 +118,7 @@ function refreshRail65(){
     }
     if(list&&railStale65){
       var html="";
-      var MS=[0.5,1.0,1.5,2.0,2.5];
+      var MS=[0.5,1.0,1.5,2.0,2.5,3.0];
       MS.forEach(function(m){
         var has=rows.some(function(r){return r.m===m;});
         html+='<div class="fs65-lrow"><span class="grow" dir="ltr">'+m.toFixed(1)+" kg</span>"+'<span class="fs65-lstat">'+(has?TT("مسجلة","recorded"):TT("غير مسجلة","not recorded"))+"</span></div>";

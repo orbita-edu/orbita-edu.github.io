@@ -329,8 +329,8 @@ function ccv2SceneInner(b){
    ${OK.cable({x1:ox-20,y1:278,x2:112,y2:406,sag:26})}
    ${OK.psu({p:P,x:16,y:404,w:124,h:74,on:true,label:"DC 6 V"})}
    <circle cx="112" cy="405" r="4.5" fill="#0c0e11" stroke="#39414b" stroke-width="1.2"/>
-   ${tag(sx,404,T("الشاشة","SCREEN"),"cm")}
-   ${stage2?tagS(ccv2X(s.lens),446,T("المقعرة","CONCAVE"),"cm"):""}`;
+   ${tag(sx,404,T("الشاشة","SCREEN"),(stage2?s.scr2:s.scr1).toFixed(1)+" cm")}
+   ${stage2?tagS(ccv2X(s.lens),446,T("المقعرة","CONCAVE"),s.lens.toFixed(1)+" cm"):""}`;
 }
 
 /* ---------- Exp 85 bench builder ---------- */

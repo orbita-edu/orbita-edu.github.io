@@ -336,10 +336,11 @@ window.ORB_ELEC_KIT=(function(){
     var s='<g><rect x="'+(o.x-19)+'" y="'+o.y+'" width="38" height="'+o.h+'" rx="12" fill="#eef1f3" stroke="#39414a"/>'
     +'<rect x="'+(o.x-3)+'" y="'+n(bulbY-colH)+'" width="6" height="'+n(colH)+'" fill="#c0392b"/>'
     +'<circle cx="'+o.x+'" cy="'+bulbY+'" r="10" fill="#c0392b" stroke="#7b241c"/>';
-    for(var t=Math.ceil(min/20)*20;t<=max;t+=20){
-      var yy=bulbY-(o.h-52)*(t-min)/(max-min);
-      s+='<line x1="'+(o.x+4)+'" y1="'+n(yy)+'" x2="'+(o.x+12)+'" y2="'+n(yy)+'" stroke="#39414a" stroke-width="1.2"/>'
-      +'<text x="'+(o.x-6)+'" y="'+n(yy+3.5)+'" text-anchor="end" font-size="10" font-weight="700" fill="#39414a" font-family="ui-monospace,Menlo,Consolas,monospace">'+t+'</text>';}
+    var tStep=(max-min)<=30?1:5,tLab=(max-min)<=30?5:20;
+    for(var t=Math.ceil(min/tStep)*tStep;t<=max;t+=tStep){
+      var yy=bulbY-(o.h-52)*(t-min)/(max-min),isLab=Math.abs(t/tLab-Math.round(t/tLab))<1e-9;
+      s+='<line x1="'+(o.x+4)+'" y1="'+n(yy)+'" x2="'+(o.x+(isLab?12:8))+'" y2="'+n(yy)+'" stroke="#39414a" stroke-width="'+(isLab?1.2:0.8)+'"/>'
+      +(isLab?'<text x="'+(o.x-6)+'" y="'+n(yy+3.5)+'" text-anchor="end" font-size="10" font-weight="700" fill="#39414a" font-family="ui-monospace,Menlo,Consolas,monospace">'+t+'</text>':'');}
     return s+'</g>';
   }
   function cylinder(o){
@@ -505,12 +506,12 @@ window.ORB_ELEC_KIT=(function(){
   }
   function hydrometer(o){ /* float stem in a cylinder; density 1.10..1.30 */
     var frac=Math.max(0,Math.min(1,((o.value||1.2)-1.10)/0.20));
-    var top=o.y+18+frac*36;
+    var top=(o.y+34)-8-frac*37; /* surface line crosses the stem at the density tick */
     var s='<g><path d="M'+o.x+' '+o.y+' L'+o.x+' '+(o.y+o.h-12)+' Q'+o.x+' '+(o.y+o.h)+' '+(o.x+12)+' '+(o.y+o.h)+' L'+(o.x+o.w-12)+' '+(o.y+o.h)+' Q'+(o.x+o.w)+' '+(o.y+o.h)+' '+(o.x+o.w)+' '+(o.y+o.h-12)+' L'+(o.x+o.w)+' '+o.y+'" fill="url(#'+o.p+'-glass)" stroke="#cfeaf6" stroke-width="2"/>'
     +'<path d="M'+(o.x+3)+' '+(o.y+34)+' L'+(o.x+3)+' '+(o.y+o.h-10)+' Q'+(o.x+3)+' '+(o.y+o.h-3)+' '+(o.x+12)+' '+(o.y+o.h-3)+' L'+(o.x+o.w-12)+' '+(o.y+o.h-3)+' Q'+(o.x+o.w-3)+' '+(o.y+o.h-3)+' '+(o.x+o.w-3)+' '+(o.y+o.h-10)+' L'+(o.x+o.w-3)+' '+(o.y+34)+' Z" fill="#7a4a1e" opacity="0.75"/>'
     +'<rect x="'+(o.x+o.w/2-5)+'" y="'+n(top)+'" width="10" height="86" rx="5" fill="#eef1f3" stroke="#39414a"/>'
     +'<ellipse cx="'+(o.x+o.w/2)+'" cy="'+n(top+104)+'" rx="17" ry="24" fill="url(#'+o.p+'-glass)" stroke="#39414a"/>';
-    for(var i=0;i<=10;i++){var yy=top+8+i*7.4,big=i%5===0;
+    for(var i=0;i<=10;i++){var yy=top+8+i*3.7,big=i%5===0;
       s+='<line x1="'+(o.x+o.w/2-5)+'" y1="'+n(yy)+'" x2="'+(o.x+o.w/2+(big?9:3))+'" y2="'+n(yy)+'" stroke="#39414a" stroke-width="'+(big?1.5:0.9)+'"/>';
       if(big)s+='<text x="'+(o.x+o.w/2+13)+'" y="'+n(yy+3.5)+'" font-size="9" font-weight="700" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">'+(1.10+i*0.02).toFixed(2)+'</text>';}
     s+='<line x1="'+(o.x+4)+'" y1="'+(o.y+34)+'" x2="'+(o.x+o.w-4)+'" y2="'+(o.y+34)+'" stroke="#f5c542" stroke-width="1.6" stroke-dasharray="5 4"/></g>';

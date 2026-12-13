@@ -78,6 +78,10 @@ function scene(b,sm,st){
     value:st.stage==="running"?st.t.toFixed(0)+" s":st.dur+" s",
     label:"EXPERIMENT TIME",sub:"Current setting "+st.Iset.toFixed(2)+" A"});
   s+=EK.board({p:"e76",x:238,y:222,w:452,h:118});
+  s+='<g><rect x="252" y="238" width="140" height="44" rx="8" fill="#10181d" stroke="#0b0e11"/>'
+    +'<text x="322" y="255" text-anchor="middle" font-size="9" font-weight="700" fill="#9fb2ba">BALANCE READOUT</text>'
+    +'<text x="322" y="276" text-anchor="middle" font-size="17" font-weight="700" fill="#dfe7ea" font-family="ui-monospace,Menlo,Consolas,monospace">'
+    +((st.stage==="weigh1"||st.stage==="weigh2")?st.dMass.toFixed(3)+" g":"IN CELL")+'</text></g>';
   s+=EK.beaker({p:"e76",x:400,y:238,w:130,h:92,frac:0.72});
   s+='<rect x="424" y="226" width="10" height="86" rx="3" fill="url(#e76-copper)" stroke="#5e3410"/>'
     +'<rect x="496" y="226" width="10" height="86" rx="3" fill="url(#e76-copper)" stroke="#5e3410"/>'
@@ -218,7 +222,7 @@ var spec={
  tick:function(b,sm,api){
    if(b.stage!=="running")return false;
    b.t=(b.t||0)+15; /* experiment seconds per animation tick */
-   if(b.t>=b.dur){b.t=b.dur;b.stage="weigh2";api.snd("record");}
+   if(b.t>=b.dur){b.t=b.dur;b.stage="weigh2";api.snd("record");if(api.paintAll)api.paintAll();}
    return true;},
  sortRows:function(rows){rows.sort(function(a,b){return a.Q-b.Q;});},
  reportRows:function(rows){return rows.map(function(r){

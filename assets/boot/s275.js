@@ -98,7 +98,7 @@ function refreshRail66(){
           :b.phase==="stopped"
           ?TT("الإيقاف لم يكن عند عشر ذبذبات كاملة: صفّر التشغيل وكرر التوقيت","The stop was not at ten complete oscillations: reset the run and repeat the timing")
           :TT("لا توقيت واقفًا بعد: أوقف الساعة لحظة إتمام العداد عشر ذبذبات كاملة","No standing timing yet: stop the watch at the instant the counter completes ten full oscillations"),timingReady],
-        [TT("مواضع مختلفة ","Distinct positions ")+NUM(g.distinct)+" / "+NUM(5),g.distinct>=5],
+        [TT("مواضع مختلفة ","Distinct positions ")+NUM(g.distinct)+" / "+NUM(6),g.distinct>=6],
         [TT("مواضع تحت الأدنى ","Positions below the minimum ")+NUM(g.below)+" / "+NUM(2),g.below>=2],
         [TT("مواضع فوق الأدنى ","Positions above the minimum ")+NUM(g.above)+" / "+NUM(2),g.above>=2],
         [TT("الاستخراج مفتوح من قراءاتك","The extraction is open from your readings"),ex.ok],
@@ -115,7 +115,7 @@ function refreshRail66(){
         var row=rows.filter(function(r){return r.h===h;})[0];
         html+='<div class="fs66-lrow"><span class="grow" dir="ltr">h = '+(h*100).toFixed(0)+' cm</span><span class="fs66-lstat">'+(row?TT("مسجل","recorded"):TT("غير مسجل","not recorded"))+"</span></div>";
       });
-      html+='<p class="fs66-lnote">'+TT("سجّل خمسة مواضع مختلفة على الأقل، اثنان تحت 25 cm واثنان فوق 33 cm، حتى يثبت خطك ميله ومقطعه من جانبي الأدنى.","Record at least five different positions, two below 25 cm and two above 33 cm, so your line fixes its slope and intercept from both sides of the minimum.")+"</p>";
+      html+='<p class="fs66-lnote">'+TT("سجّل ستة مواضع مختلفة على الأقل، اثنان تحت 25 cm واثنان فوق 33 cm، حتى يثبت خطك ميله ومقطعه من جانبي الأدنى.","Record at least six different positions, two below 25 cm and two above 33 cm, so your line fixes its slope and intercept from both sides of the minimum.")+"</p>";
       list.innerHTML=html;
     }
     if(stand&&railStale66){

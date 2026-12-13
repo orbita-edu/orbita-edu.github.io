@@ -297,8 +297,8 @@ function foc2SceneInner(b){
    ${OK.cable({x1:ox-20,y1:278,x2:112,y2:406,sag:26})}
    ${OK.psu({p:P,x:16,y:404,w:124,h:74,on:true,label:"DC 6 V"})}
    <circle cx="112" cy="405" r="4.5" fill="#0c0e11" stroke="#39414b" stroke-width="1.2"/>
-   ${tag(ox,404,T("الجسم","OBJECT"),"cm")}
-   ${tagS(sx,446,T("الشاشة","SCREEN"),"cm")}`;
+   ${tag(ox,404,T("الجسم","OBJECT"),st.obj.toFixed(1)+" cm")}
+   ${tagS(sx,446,T("الشاشة","SCREEN"),st.scr.toFixed(1)+" cm")}`;
 }
 /* ---------- Exp 83 bench builder ---------- */
 function buildFocBench(session){

@@ -96,7 +96,8 @@ function lh3GenSamples(){
 }
 function lh3Smp(b){return b.samples[b.ix];}
 function lh3Target(sm){
-  if(sm.phase==="calA"||sm.phase==="calB")return sm.calTrue.T1;
+  if(sm.phase==="calA")return sm.calTrue.T1;
+  if(sm.phase==="calB")return sm.calTrue.T2;
   if(sm.phase==="calMix")return sm.calTrue.Tm;
   if(sm.phase==="setup")return sm.T1true;
   if(sm.cubesIn===0)return sm.T1true;
@@ -417,7 +418,7 @@ function buildLh3Bench(session){
       sm.phase="calB";
       hint.textContent=T("سجّلت الماء البارد كما كتبته: 100 g عند "+lh3Fmt1(vals[0])+" °C في المسعر. الآن اقرأ حرارة الماء الدافئ في الكأس على ترمومتره وسجّلها ثم اسكبه.",
         "You recorded the cold water as typed: 100 g at "+lh3Fmt1(vals[0])+" °C in the calorimeter. Now read the warm water temperature in the beaker on its thermometer, record it, then pour.");
-      paintAll();
+      paintAll();moveTo(lh3Target(sm));
       });
       return;
     }

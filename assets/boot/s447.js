@@ -66,7 +66,7 @@ function refreshRail72(){
       var rows=[
         [TT("المكافئ المائي معايَر من قراءاتك","Water equivalent calibrated from your readings"),smp.W!=null],
         [TT("إعداد الماء الدافئ مسجّل","Warm-water setup recorded"),!!smp.setup],
-        [TT("حصص محسوبة بهذا الإعداد ","Counted portions with this setup ")+NUM(counted)+" / "+NUM(4),counted>=4],
+        [TT("حصص محسوبة بهذا الإعداد ","Counted portions with this setup ")+NUM(counted)+" / "+NUM(6),counted>=6],
         [TT("انخفاض الحرارة الكلي 15 °C على الأقل","Total temperature fall at least 15 °C"),(ex.gates.fall||0)>=15],
         [TT("الاستخراج مفتوح من قياساتك","The extraction is open from your rows"),ex.ok],
         [TT("إعدادات مكتملة ","Completed setups ")+NUM(doneN)+" / "+NUM(3)+TT(" (يكفي أي واحد)"," (any one is enough)"),doneN>=1]

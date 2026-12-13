@@ -70,7 +70,7 @@ const LAB_MIC={
   DSTEP:0.5,         /* micrometer granularity, micrometres: one thimble division, read by eye on the magnified strip */
   TURN:10,           /* stated fine-drive pitch: one full thimble turn advances the mirror 10 micrometres (20 divisions) */
   CENTRE_TOL:16,     /* stated centring tolerance in field-view units: beyond it the pattern is off the crosshair and uncountable */
-  RUNS:6,            /* stated counted rows the extraction needs */
+  RUNS:5,            /* stated counted rows the extraction needs */
   SPAN:40,           /* stated minimum displacement span of the counted rows, micrometres */
   MAXRUNS:16         /* most rows the table holds */
   /* Generation audit, run at build time against the shipped

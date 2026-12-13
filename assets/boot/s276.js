@@ -25,7 +25,7 @@
    never says how close a result is to it; the only values it
    repeats are the ones the bench itself states openly (the
    current hole and the period law the scene draws, the standing
-   watch reading the learner reads, the stated five positions
+   watch reading the learner reads, the stated six positions
    spread over both sides of the minimum, and the learner's own
    recorded rows and counts). The free-ask button opens the
    existing Orbi panel (the same shared conversation, whose
@@ -85,8 +85,8 @@ function steps66(sn){
   var ex=sn.ex;
   var steps=[];
   steps.push({id:"overview",txt:G(
-    "هذه منصة البندول المركب: قضيب معدني منتظم طوله متر تعلّقه من ثقب فوق مركزه على حافة سكين، وتسحبه بيدك إلى زاوية وتفلته فيتأرجح، وتوقّت عشر ذبذبات كاملة بساعة الإيقاف عند كل موضع. من خمسة مواضع على الأقل على جانبي أدنى الزمن يرسم خط T²h مقابل h²، وميله يعطي عجلة الجاذبية g ونسبة مقطعه إلى ميله تعطي نصف قطر الدوران k.",
-    "This is the compound pendulum bench: a uniform metal bar one metre long that you hang from a hole above its centre on a knife edge; you pull it by hand to an angle and release it so it swings, and you time ten complete oscillations with the stopwatch at every position. From at least five positions on both sides of the minimum period, the line of T squared h against h squared is plotted; its slope gives the acceleration of gravity g, and its intercept over its slope gives the radius of gyration k.")});
+    "هذه منصة البندول المركب: قضيب معدني منتظم طوله متر تعلّقه من ثقب فوق مركزه على حافة سكين، وتسحبه بيدك إلى زاوية وتفلته فيتأرجح، وتوقّت عشر ذبذبات كاملة بساعة الإيقاف عند كل موضع. من ستة مواضع على الأقل على جانبي أدنى الزمن يرسم خط T²h مقابل h²، وميله يعطي عجلة الجاذبية g ونسبة مقطعه إلى ميله تعطي نصف قطر الدوران k.",
+    "This is the compound pendulum bench: a uniform metal bar one metre long that you hang from a hole above its centre on a knife edge; you pull it by hand to an angle and release it so it swings, and you time ten complete oscillations with the stopwatch at every position. From at least six positions on both sides of the minimum period, the line of T squared h against h squared is plotted; its slope gives the acceleration of gravity g, and its intercept over its slope gives the radius of gyration k.")});
   if(sn.finished){
     steps.push({id:"stage",txt:G(
       "التجربة انتهت ونتيجتها محفوظة، فهذه الخطوة للمراجعة فقط: صفوفك "+sn.rows.length+" كما تركتها عند "+ex.distinct+" مواضع مختلفة. ولو أردت إعادة التجربة اخرج من المعمل وادخلها من جديد.",
@@ -114,8 +114,8 @@ function steps66(sn){
       "The last press did not enter your table, and the reason is the gate's own: "+gateName66(lastRej66.gate)+". "+gateRemedy66(lastRej66.gate))});
   }
   steps.push({id:"progress",txt:G(
-    "تقدّمك: صفوف مسجلة عند "+ex.distinct+" من خمسة مواضع مختلفة يلزمها الاستخراج، منها "+(ex.below||0)+" تحت منطقة الأدنى و"+(ex.above||0)+" فوقها، والاستخراج "+(ex.ok?"مفتوح من قراءاتك":"مقفول حتى يكتمل التوزيع على الجانبين")+". ولاحظ أن تسجيل صف عند ثقب سجلته من قبل يحدّث ذلك الصف بقياسك الجديد، فمواضعك المختلفة هي صفوفك نفسها.",
-    "Your progress: rows recorded at "+ex.distinct+" of the five different positions the extraction requires, of which "+(ex.below||0)+" are below the minimum region and "+(ex.above||0)+" above it, and the extraction is "+(ex.ok?"open from your readings":"locked until the spread over both sides is complete")+". Note that recording a row at a hole you already recorded updates that row with your new measurement, so your different positions are your rows themselves.")});
+    "تقدّمك: صفوف مسجلة عند "+ex.distinct+" من ستة مواضع مختلفة يلزمها الاستخراج، منها "+(ex.below||0)+" تحت منطقة الأدنى و"+(ex.above||0)+" فوقها، والاستخراج "+(ex.ok?"مفتوح من قراءاتك":"مقفول حتى يكتمل التوزيع على الجانبين")+". ولاحظ أن تسجيل صف عند ثقب سجلته من قبل يحدّث ذلك الصف بقياسك الجديد، فمواضعك المختلفة هي صفوفك نفسها.",
+    "Your progress: rows recorded at "+ex.distinct+" of the six different positions the extraction requires, of which "+(ex.below||0)+" are below the minimum region and "+(ex.above||0)+" above it, and the extraction is "+(ex.ok?"open from your readings":"locked until the spread over both sides is complete")+". Note that recording a row at a hole you already recorded updates that row with your new measurement, so your different positions are your rows themselves.")});
   if(sn.rows.length){
     steps.push({id:"table",txt:G(
       "عندك "+sn.rows.length+" صفوف في الجدول: افتح لوحة «الجدول» من شريط الأدوات وراجع كل صف بثقبه وزمن عشر ذبذباته وزمنه الدوري وكمية رسمه وإحداثيها، واحذف أي صف من زر حذفه إن كان توقيته مشكوكًا فيه ثم أعد قياسه. صف واحد بتوقيت خاطئ يلوث خطك كله.",
@@ -129,8 +129,8 @@ function steps66(sn){
     "استخراجك مفتوح من قراءاتك: افتح لوحة «الرسم» واقرأ خطواته بأرقامك: خط أفضل مطابقة بالمربعات الصغرى على نقاط T²h مقابل h²، وخطوتا ميله ومقطعه صريحتان من مجاميع صفوفك، فمن الميل g ومن المقطع على الميل k، مقابل المقبولة 9.81 m/s² والقيمة الحقيقية للقضيب التي تُكشف هناك ونسبتا خطئك وحكم الاستخراج.",
     "Your extraction is open from your readings: open the Graph panel and read its steps with your numbers: a least squares best fit line over your points of T squared h against h squared, its slope and intercept steps made explicit from the sums of your rows, so g comes from the slope and k from the intercept over the slope, against the accepted 9.81 m/s squared and the true value for the bar revealed there, your two percentage errors and the extraction verdict.")
     :G(
-    "الاستخراج مقفول حتى تسجل صفوفًا عند خمسة مواضع ثقوب مختلفة على الأقل، اثنان منها تحت منطقة الأدنى واثنان فوقها: الخط لا يثبت ميله ومقطعه إلا بنقاط على جانبي الأدنى متباعدة في h²، فصفوف جانب واحد قد تعطي مقطعًا سالبًا لا يخرج منه k حقيقي، وكل ذلك يُحسَب من قراءاتك أنت داخل لوحة الرسم والاستخراج عندما يفتح.",
-    "The extraction is locked until you record rows at at least five different hole positions, at least two of them below the minimum region and at least two above it: the line fixes its slope and intercept only with points on both sides of the minimum, spread in h squared, and rows on one side only can give a negative intercept from which no real k comes; all of it is computed from your own readings inside the graph and extraction panel when it opens.")});
+    "الاستخراج مقفول حتى تسجل صفوفًا عند ستة مواضع ثقوب مختلفة على الأقل، اثنان منها تحت منطقة الأدنى واثنان فوقها: الخط لا يثبت ميله ومقطعه إلا بنقاط على جانبي الأدنى متباعدة في h²، فصفوف جانب واحد قد تعطي مقطعًا سالبًا لا يخرج منه k حقيقي، وكل ذلك يُحسَب من قراءاتك أنت داخل لوحة الرسم والاستخراج عندما يفتح.",
+    "The extraction is locked until you record rows at at least six different hole positions, at least two of them below the minimum region and at least two above it: the line fixes its slope and intercept only with points on both sides of the minimum, spread in h squared, and rows on one side only can give a negative intercept from which no real k comes; all of it is computed from your own readings inside the graph and extraction panel when it opens.")});
   steps.push({id:"finish",txt:sn.finished?G(
     "التجربة انتهت ونتيجتها محفوظة، فهذا الإرشاد للمراجعة فقط. ولو أردت إعادتها اخرج من المعمل وادخل التجربة من جديد.",
     "The experiment is finished and its result is saved, so this guidance is for review only. To redo it, leave the lab and enter the experiment afresh.")
@@ -138,8 +138,8 @@ function steps66(sn){
     "بياناتك مكتملة: افتح لوحة «الرسم» واضغط زر «إنهاء التجربة وحفظ النتيجة» هناك، فرسمك واستخراجك ودرجتك تُحفَظ من قراءاتك أنت.",
     "Your data is complete: open the Graph panel and press the Finish the experiment and save my result button there, for your graph, extraction and score are saved from your own readings.")
     :G(
-    "زر الإنهاء يظهر داخل الاستخراج حين تكتمل صفوف خمسة مواضع موزعة على جانبي الأدنى، فأكمل ما تبقى واضغطه من لوحة الرسم والاستخراج.",
-    "The finish button appears inside the extraction when rows at five positions spread over both sides of the minimum are complete, so complete what remains and press it from the graph and extraction panel.")});
+    "زر الإنهاء يظهر داخل الاستخراج حين تكتمل صفوف ستة مواضع موزعة على جانبي الأدنى، فأكمل ما تبقى واضغطه من لوحة الرسم والاستخراج.",
+    "The finish button appears inside the extraction when rows at six positions spread over both sides of the minimum are complete, so complete what remains and press it from the graph and extraction panel.")});
   return steps;
 }
 function activeId66(sn){
