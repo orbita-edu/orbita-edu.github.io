@@ -285,7 +285,7 @@ function buildSea3Bench(session){
           step4=T("الخطوة: ","Step: ")+id4+T(": صمام البخار مغلق فالقضيب بارد وكل الترمومترات عند حرارة الدخول.",": the steam valve is closed, so the bar is cold and every thermometer stands at the inlet temperature.");
           nxt4=T("شغّل البخار من مفاتيح المنصة في القائمة الجانبية أو بلمس مولّد البخار، ثم اسحب عجلة الصمام إلى محطة الضغط التالية المقترحة.","Switch the steam on at the bench switches in the side menu or by tapping the steam generator, then drag the valve wheel to the next suggested pressure station.");
         }else if(ex.ok){
-          step4=T("الخطوة: ","Step: ")+id4+T(": خمس محطات محسوبة منها الطرفان والاستخراج مفتوح.",": five counted stations including both extremes, and the extraction is open.");
+          step4=T("الخطوة: ","Step: ")+id4+T(": ست محطات محسوبة منها الطرفان والاستخراج مفتوح.",": six counted stations including both extremes, and the extraction is open.");
           nxt4=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس محطة أخرى لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another station to strengthen the slope.");
         }else if(st.collecting){
           step4=T("الخطوة: ","Step: ")+id4+T(": الصنبور مفتوح والماء يُجمع في الأسطوانة عند محطة البخار "+(sm.station+1)+".",": the tap is open and water is collecting in the cylinder at steam station "+(sm.station+1)+".");

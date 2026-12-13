@@ -99,7 +99,7 @@ function scene(b,sm,st){
      +'<rect x="108" y="404" width="60" height="44" rx="7" fill="#c7ced6" stroke="#0b0e11"/>'
      +'<rect x="108" y="404" width="60" height="16" rx="7" fill="#ffffff" opacity=".2"/>';
   var tankX=330,tankY=150,tankW=250,tankH=270;
-  var rise=st.immersed?st.vol*0.16:0,surfY=tankY+54-rise;
+  var rise=st.immersed?st.vol*0.104:0,surfY=tankY+54-rise;
   s+=FK.tank({p:"f24",x:tankX,y:tankY,w:tankW,h:tankH,waterY:surfY});
   s+='<rect x="'+(tankX+3)+'" y="'+surfY+'" width="'+(tankW-6)
     +'" height="'+(tankY+tankH-6-surfY)+'" fill="'+sm.col+'" opacity=".38"/>';

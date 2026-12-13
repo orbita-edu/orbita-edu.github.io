@@ -152,7 +152,7 @@ function pr2Smp(b){return b.samples[b.ix];}
    of the sample glass, with the shipped scoring. */
 function prExtract(smp){
   const A=prApexA(smp),rows=smp.rows;
-  const ok=A!=null&&rows.length>=5&&Object.keys(smp.survey||{}).length>=4;
+  const ok=A!=null&&rows.length>=3&&Object.keys(smp.survey||{}).length>=2;
   if(!ok)return {ok:false,A:A,count:rows.length};
   const sum=rows.reduce((s,r)=>s+r.n,0),mean=sum/rows.length;
   const err=Math.abs(mean-smp.glassN)/smp.glassN*100;
@@ -408,7 +408,7 @@ function buildPrBench(session){
           :!sm.hunt?T("الخطوة: اختر بداية صيد من البدايات الثلاث أسفل يسار المشهد.","Step: choose a hunt start from the three starts at the bottom left of the scene.")
           :prAtMin(sm)?T("الخطوة: أنت عند القاع، اضغط زر تسجيل Dm.","Step: you are at the bottom, press the record Dm button.")
           :T("الخطوة: اصطد القاع، حرّك الطاولة خطوة واتبع الشعاع بالتلسكوب وسجّل نقاط مسح.","Step: hunt the bottom, move the table one step, follow the ray with the telescope and note survey points.");
-        const rec62=T("اتسجل: ","Recorded: ")+(A!=null?T("زاوية الرأس ","apex angle ")+A.toFixed(1)+"°":T("زاوية الرأس لسه","apex angle pending"))+T(" · صيود "," · hunts ")+sm.rows.length+"/5"+T(" · نقاط مسح "," · survey points ")+svN62+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+        const rec62=T("اتسجل: ","Recorded: ")+(A!=null?T("زاوية الرأس ","apex angle ")+A.toFixed(1)+"°":T("زاوية الرأس لسه","apex angle pending"))+T(" · صيود "," · hunts ")+sm.rows.length+"/3"+T(" · نقاط مسح "," · survey points ")+svN62+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
         const nxt62=A==null?T("بعد زاوية الرأس يبدأ صيد أصغر انحراف.","After the apex angle, the minimum deviation hunt begins.")
           :ex62.ok?T("افتح لوحة الرسم واضغط زر الإنهاء.","Open the graph panel and press the finish button.")
           :T("أكمل الصيود حتى ثلاثة من بدايات مختلفة.","Complete the hunts up to three, from different starts.");
@@ -423,7 +423,7 @@ function buildPrBench(session){
     b.ix=ix;b.sel="tel";
     paintAll();
     const sm=smp();
-    hint.textContent=T("انتقلت إلى عينة المنشور "+(ix+1)+": قراءتا وجهيها وصيودها ونقاط مسحها محفوظة كما تركتها ("+(prApexA(sm)!=null?"زاوية رأسها المقاسة "+prApexA(sm).toFixed(1)+"° وصيودها "+sm.rows.length+" من 5":"لم تُقَس زاوية رأسها بعد")+". بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to prism sample "+(ix+1)+": its two face readings, its hunts and its survey points are preserved exactly as you left them ("+(prApexA(sm)!=null?"its measured apex angle is "+prApexA(sm).toFixed(1)+" degrees and its hunts are "+sm.rows.length+" of 5":"its apex angle is not measured yet")+". The data of the other samples are preserved exactly as they are and never mix.");
+    hint.textContent=T("انتقلت إلى عينة المنشور "+(ix+1)+": قراءتا وجهيها وصيودها ونقاط مسحها محفوظة كما تركتها ("+(prApexA(sm)!=null?"زاوية رأسها المقاسة "+prApexA(sm).toFixed(1)+"° وصيودها "+sm.rows.length+" من 3":"لم تُقَس زاوية رأسها بعد")+". بيانات العينات الأخرى محفوظة كما هي ولا تتداخل أبدًا.","You switched to prism sample "+(ix+1)+": its two face readings, its hunts and its survey points are preserved exactly as you left them ("+(prApexA(sm)!=null?"its measured apex angle is "+prApexA(sm).toFixed(1)+" degrees and its hunts are "+sm.rows.length+" of 3":"its apex angle is not measured yet")+". The data of the other samples are preserved exactly as they are and never mix.");
   };
   /* Sample switching lives in the dock popover only: the dock
      calls this bench's own fitSample through the session,
@@ -685,7 +685,7 @@ function paintPrData(session){
     const body=rows.map((r,i)=>`<tr><td>${prStartName(r.start)}</td><td dir="ltr">${r.i.toFixed(1)}°</td><td dir="ltr">${r.Dm.toFixed(1)}°</td><td dir="ltr">${r.n.toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delpr="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("");
     th+=`<h4 style="margin:12px 0 6px">${T("صفوف أصغر الانحراف","Minimum deviation rows")}</h4><table class="tt"><thead><tr><th>${T("الصيد","Hunt")}</th><th>${T("i عند القاع","i at the bottom")}</th><th>${T("Dm (درجة)","Dm (deg)")}</th><th>${T("n من الصف","n from the row")}</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
   }
-  th+=`<p class="small" style="margin:8px 0 0">${T("بوابات استخراج هذه العينة: صيود مكتملة ","Extraction gates of this sample: completed hunts ")}${AR(rows.length)}${T(" من 5 ببدايات مختلفة"," of 5 from different starts")}${ex.ok?" ✓":""}</p>`;
+  th+=`<p class="small" style="margin:8px 0 0">${T("بوابات استخراج هذه العينة: صيود مكتملة ","Extraction gates of this sample: completed hunts ")}${AR(rows.length)}${T(" من 3 ببدايات مختلفة"," of 3 from different starts")}${ex.ok?" ✓":""}</p>`;
   if((rows.length||sv.length)&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="prClearSmp" style="margin-top:8px;min-height:44px">${T("مسح صيود ونقاط مسح هذه العينة والبدء من جديد","Clear the hunts and survey points of this sample and start afresh")}</button>`;
   pT.innerHTML=th;
   pT.querySelectorAll("button[data-delpr]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delpr,1);if(session._prPaint)session._prPaint();});
@@ -722,7 +722,7 @@ function paintPrData(session){
    <button class="btn primary block" id="prFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
     const sumLine62=b.samples.map((s2,i2)=>{
       const e2x=prExtract(s2);
-      return T("العينة ","Sample ")+(i2+1)+": "+(e2x.ok?T("مكتملة، مستخرجها ","complete, its extraction ")+e2x.mean.toFixed(3)+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("صيود ","hunts ")+s2.rows.length+"/5");
+      return T("العينة ","Sample ")+(i2+1)+": "+(e2x.ok?T("مكتملة، مستخرجها ","complete, its extraction ")+e2x.mean.toFixed(3)+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("صيود ","hunts ")+s2.rows.length+"/3");
     }).join(T(" · "," · "));
     out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine62}</p>`;
     pD.innerHTML=out;
@@ -742,7 +742,7 @@ function paintPrData(session){
   }
   const sumLine62=b.samples.map((s2,i2)=>{
     const e2x=prExtract(s2);
-    return T("العينة ","Sample ")+(i2+1)+": "+(e2x.ok?T("مكتملة، مستخرجها ","complete, its extraction ")+e2x.mean.toFixed(3)+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("صيود ","hunts ")+s2.rows.length+"/5");
+    return T("العينة ","Sample ")+(i2+1)+": "+(e2x.ok?T("مكتملة، مستخرجها ","complete, its extraction ")+e2x.mean.toFixed(3)+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("صيود ","hunts ")+s2.rows.length+"/3");
   }).join(T(" · "," · "));
   out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine62}</p>`;
   pD.innerHTML=out;

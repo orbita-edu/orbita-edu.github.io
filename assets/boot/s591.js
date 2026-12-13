@@ -164,15 +164,16 @@ window.ORB_MODERN_KIT=(function(){
     var s='<g><rect x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="'+o.h+'" rx="8" fill="#0a1418" stroke="#39414a" stroke-width="1.6"/>';
     var seed=o.seed||7;
     function rnd(i){var h=Math.sin(seed*127.1+i*311.7)*43758.5453;return h-Math.floor(h);}
-    var count=Math.min(o.dots||0,420);
-    for(var i=0;i<count;i++){
-      var u=rnd(i),v=rnd(i+900);
+    var count=Math.min(o.dots||0,900),placed=0;
+    for(var i=0;placed<count&&i<count*8;i++){
+      var u=rnd(i),v=rnd(i+9000);
       /* double-slit envelope: cos^2 fringes inside sinc envelope */
       var x01=0.5+(u-0.5)*0.92;
       var env=Math.exp(-Math.pow((x01-0.5)/0.30,2));
       var fringe=Math.pow(Math.cos((x01-0.5)*Math.PI*2*(o.fringes||7)),2);
-      if(v>0.12+0.88*env*fringe)continue;
-      s+='<circle cx="'+n(o.x+x01*o.w)+'" cy="'+n(o.y+8+rnd(i+1800)*(o.h-16))+'" r="1.7" fill="#a7f3d0" opacity="0.9"/>';
+      if(v>0.02+0.98*env*fringe)continue;
+      placed++;
+      s+='<circle cx="'+n(o.x+x01*o.w)+'" cy="'+n(o.y+8+rnd(i+18000)*(o.h-16))+'" r="1.7" fill="#a7f3d0" opacity="0.9"/>';
     }
     s+=plate(o.p,o.x+o.w/2-86,o.y+o.h+10,172,o.label||"DETECTOR SCREEN")+'</g>';
     return s;

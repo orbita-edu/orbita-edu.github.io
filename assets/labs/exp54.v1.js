@@ -69,12 +69,12 @@ function scene(b,sm,st){
     label:"KILOVOLTMETER",sub:"0-6 kV · least count 0.1 kV",
     fmt:function(v){return v.toFixed(0);}});
   s+=EK.counter({p:"m54",x:472,y:16,w:196,h:92,
-    value:st.on?st.dD.toFixed(1)+" mm":"—",label:"MAIN RING DIAMETER",
+    value:"—",label:"MAIN RING DIAMETER",
     sub:"Read it on the screen ruler"});
   s+=EK.counter({p:"m54",x:30,y:16,w:196,h:92,
     value:"135 mm",label:"SCREEN DISTANCE",sub:sm.nameEn+" · d = ?"});
   s+=MK.ringScreen({p:"m54",cx:440,cy:300,r:128,on:st.on,
-    rings:[{r:st.D*2.6,w:3.4},{r:st.D*2.6*1.35,w:2.2}],
+    rings:[{r:st.D*1.1,w:3.4},{r:st.D*1.1*1.35,w:2.2}],
     label:"FLUORESCENT SCREEN · RINGS"});
   s+=EK.rulerH({p:"m54",x:330,y:448,px:2.2,from:0,to:100,step:5,numEvery:20,unit:"mm"});
   s+=EK.psu({p:"m54",x:28,y:196,w:152,h:92,on:st.on,label:"HV SUPPLY"});

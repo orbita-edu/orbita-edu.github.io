@@ -70,12 +70,12 @@ function scene(b,sm,st){
     value:st.BmT.toFixed(2)+" mT",label:"HELMHOLTZ FIELD",
     sub:"Coil current "+sm.I.toFixed(2)+" A · 0.80 mT/A"});
   s+=EK.counter({p:"m34",x:30,y:16,w:196,h:92,
-    value:st.on?st.dD.toFixed(1)+" mm":"—",label:"BEAM DIAMETER",
+    value:"—",label:"BEAM DIAMETER",
     sub:"Read it on the ruler below"});
   s+=MK.coilPair({p:"m34",cx:392,cy:300,r:104});
   s+=MK.beamTube({p:"m34",cx:392,cy:300,r:104,on:st.on,
     beamR:st.r*1.55,label:sm.nameEn});
-  s+=EK.rulerH({p:"m34",x:252,y:438,px:2.0,from:0,to:140,step:5,numEvery:20,unit:"mm"});
+  s+=EK.rulerH({p:"m34",x:252,y:438,px:1.55,from:0,to:140,step:5,numEvery:20,unit:"mm"});
   s+=EK.psu({p:"m34",x:28,y:196,w:152,h:92,on:st.on,label:"GUN SUPPLY"});
   s+=EK.knob({p:"m34",cx:KNOB.cx,cy:KNOB.cy,r:KNOB.r,
     angle:-135+270*st.V/300,label:"DRAG: ACCELERATING VOLTAGE",labelW:210});

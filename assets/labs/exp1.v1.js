@@ -259,7 +259,7 @@ function scene(b,sm,st){
   }else if(sm.key==="cyl"){
     var v1=42,level=m.dropped?v1+st.reading:v1;
     s+=EK.cylinder({p:p,x:300,y:120,w:130,h:280,
-      frac:level/110,stone:m.dropped});
+      frac:level/100,stone:m.dropped});
     if(!m.dropped)
       s+='<path d="M520 330 q6 -20 28 -18 q22 1 24 16 q1 14 -15 17 l-26 1 q-14 -3 -11 -16 Z" fill="#6e7883" stroke="#39414a" stroke-width="1.3"/>';
   }else if(sm.key==="watch"){

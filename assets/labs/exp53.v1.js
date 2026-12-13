@@ -69,14 +69,14 @@ function scene(b,sm,st){
     value:"m = "+(st.m>0?"+":"")+st.m,label:"PEAK ORDER",
     sub:"d = 0.25 mm · L = 1.00 m"});
   s+=EK.counter({p:"m53",x:472,y:16,w:196,h:92,
-    value:st.on?st.dPos.toFixed(1)+" mm":"—",label:"PEAK POSITION",
+    value:"—",label:"PEAK POSITION",
     sub:"Read it on the screen ruler"});
   s+=EK.lampHead({p:"m53",x:86,y:250,on:st.on,shutter:!st.on});
   s+=EK.plate({p:"m53",x:30,y:322,w:150,text:sm.nameEn.toUpperCase()+" · SINGLE PHOTONS"});
   s+=EK.board({p:"m53",x:196,y:196,w:26,h:150});
   s+=EK.plate({p:"m53",x:160,y:356,w:100,text:"DOUBLE SLIT"});
   s+=MK.dotScreen({p:"m53",x:300,y:150,w:360,h:230,
-    dots:st.photons,seed:sm.lam,fringes:7,label:"DETECTOR SCREEN"});
+    dots:st.photons,seed:sm.lam,fringes:50/beta(sm),label:"DETECTOR SCREEN"});
   s+=EK.rulerH({p:"m53",x:300,y:404,px:3.6,from:0,to:100,step:5,numEvery:20,unit:"mm"});
   s+=EK.capturePad({p:"m53",x:30,y:404,w:150,h:46,
     label:st.on?"SOURCE: ON":"SOURCE: OFF",on:st.on});

@@ -105,7 +105,7 @@ function scene(b,sm,st){
   s+=NK.psu({p:"n59",x:24,y:44,w:150,h:86,on:st.shutter,
     label:T("مصدر الجهد العالي","HV SUPPLY")});
   s+=NK.counter({p:"n59",x:540,y:44,w:156,h:104,
-    value:st.shutter?st.diam.toFixed(1):"0.0",
+    value:"—",
     label:T("قطر المسار","PATH DIAMETER"),
     sub:T("cm · B = "+st.B.toFixed(1)+" mT","cm · B = "+st.B.toFixed(1)+" mT")});
   s+=NK.knob({p:"n59",cx:96,cy:300,r:26,

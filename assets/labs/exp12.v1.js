@@ -11,7 +11,7 @@
    values are recorded as typed, only impossible values outside
    a meter range are rejected. Needles carry seeded scatter at
    instrument granularity. Aim: at least four counted rows in
-   each of the four connections (twelve readings), each
+   each of the four connections (sixteen readings), each
    connection's resistance from the slope of its V against I
    line, and the measured series and parallel totals compared
    with R1+R2 and R1 R2/(R1+R2) computed from the student's own
@@ -139,7 +139,7 @@ var spec={
    ["Series "+g.series+"/3",g.series>=3],
    ["Parallel "+g.parallel+"/3",g.parallel>=3],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
- progress:function(ex){return T("قراءات ","readings ")+ex.gates.total+"/12";},
+ progress:function(ex){return T("قراءات ","readings ")+ex.gates.total+"/16";},
  recLabel:function(b,sm,st){return "Record "+MODE_EN[st.mode];},
  readout:function(b,sm,st){return MODE_EN[st.mode]+" · Supply "
    +st.Vs.toFixed(1)+" V · "+(st.on?"ON":"OFF");},
@@ -152,7 +152,7 @@ var spec={
    else{step=T("الخطوة: الوصلة على "+MODE_EN[st.mode]+" والمصدر "+st.Vs.toFixed(1)+" V.","Step: the link is on "+MODE_EN[st.mode]+" with the supply at "+st.Vs.toFixed(1)+" V.");
      next=T("اقرأ العدادين وسجّل واكتب قراءتيك، وبدّل الوصلة بعد أربع قراءات محسوبة.","Read both meters, record and type your readings, and move the link after four counted readings.");}
    return step+"\n"+T("اتسجل: ","Recorded: ")+sm.rows.length
-     +T(" صفوف · محسوبة "," rows · counted ")+ex.gates.total+"/12.\n"
+     +T(" صفوف · محسوبة "," rows · counted ")+ex.gates.total+"/16.\n"
      +T("اللي جاي: ","Next: ")+next;},
  hint0:function(){return T("شغّل المصدر، وقِس R1 وحدها عند أربع درجات، ثم R2 وحدها، ثم التوالي، ثم التوازي، كاتبًا قراءتي العدادين بنفسك في كل مرة.",
    "Switch the supply on and measure R1 alone at four settings, then R2 alone, then series, then parallel, typing both meter readings yourself each time.");},
@@ -182,7 +182,7 @@ var spec={
    return[
     {title:"Connection (link)",options:MODES.map(function(m){
        return{label:MODE_EN[m],on:st.mode===m,
-         sub:ex.gates[m]+"/3 counted"};}),
+         sub:ex.gates[m]+"/4 counted"};}),
      pick:function(i){b.mode=MODES[i];api.paintAll();api.snd("tap");}},
     {title:"Supply voltage",options:[3,6,9,12,15].map(function(v){
        return{label:v.toFixed(1)+" V",on:st.Vs===v,sub:st.Vs===v?"Setting now":""};})
@@ -195,7 +195,7 @@ var spec={
        {label:"0-1 A (least count 0.01 A)",on:st.range===1,sub:"For large currents"}],
      pick:function(i){b.range=i===0?0.2:1;api.paintAll();api.snd("tap");}},
     {title:"Pair in use",lines:[sm.nameEn,
-      "Counted readings "+ex.gates.total+"/12"]}];
+      "Counted readings "+ex.gates.total+"/16"]}];
  },
  dragStart:function(b,sm,st,p){
    return Math.hypot(p.x-KNOB.cx,p.y-KNOB.cy)<=KNOB.r+16;},
