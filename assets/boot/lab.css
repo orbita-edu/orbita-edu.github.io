@@ -9876,7 +9876,14 @@ font-size:1.1rem;line-height:1.7;text-align:center;overflow-wrap:break-word}
 #scr-exp [dir="ltr"]{unicode-bidi:isolate}
 #scr-exp table{font-variant-numeric:tabular-nums}
 body.ww-on{padding-bottom:0;background:#071114}
-body.ww-on .bnav,body.ww-on #orbiFab,body.ww-on .guestbar{display:none!important}
+body.ww-on .bnav,body.ww-on .guestbar{display:none!important}
+/* Mohamed 2026-12-13: Orbi's circle stays floating inside the
+   platform, the bench workspace included (it is only off the
+   sign-in screen). It sits clear above the dock/record bar and
+   steps aside only while the rotate prompt or the keypad is open;
+   the exam lock still hides it from updateFab's inline style. */
+body.ww-on #orbiFab{bottom:calc(152px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important}
+body:has(.ww-rotate.open) #orbiFab,body:has(.ww-keypad.open) #orbiFab{display:none!important}
 .ww-shell{
 --bg:#0b1d20;--surface:#12262a;--surface2:#0e2024;--ink:#e9f3f0;
 --muted:#a7c2bb;--line:rgba(140,210,198,.20);--teal:#17a37b;
@@ -9989,10 +9996,11 @@ inset-inline-end:14px;width:min(320px,46vw);display:flex;flex-direction:column;g
 background:var(--ww-glass);border:1px solid var(--line);border-radius:20px;
 -webkit-backdrop-filter:var(--ww-blur);backdrop-filter:var(--ww-blur);
 box-shadow:0 18px 44px rgba(0,0,0,.55);max-height:calc(100dvh - 70px);overflow-y:auto}
-.ww-tools{display:none!important}
+/* 2026-12-13: tools (sample/table/graph) were display:none!important here,
+   so no student could open the table or graph drawer from the dock. */
 .ww-dockbar:not(:has(.ww-recrow button)){display:none}
 .ww-dockbar .ww-recrow{padding-bottom:0;margin-bottom:0;border-bottom:none}
-.ww-tools{display:flex;flex-direction:column;gap:2px;width:100%}
+.ww-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:100%}
 .ww-dockbar .ww-tool{position:relative;flex:0 0 auto;width:100%;min-height:52px;
 display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
 padding:6px 4px;border-radius:15px;border:1px solid transparent;background:transparent;
@@ -10235,7 +10243,7 @@ padding:8px;border-radius:20px;max-height:none;overflow:visible}
 .ww-recrow{flex-direction:row;flex-wrap:wrap}
 .ww-recrow .btn,.ww-recrow button{flex:1 1 140px;width:auto;min-height:54px;
 font-size:1rem;padding:10px 14px}
-.ww-tools{flex-direction:row;gap:0}
+.ww-tools{display:flex;flex-direction:row;gap:0}
 .ww-dockbar .ww-tool{flex:1 1 0;width:auto;min-width:0;min-height:54px;padding:6px 2px}
 .ww-sample-pop{inset-inline:8px;width:auto;
 bottom:calc(var(--ww-dock-h,128px) + 66px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
@@ -10597,3 +10605,28 @@ html[dir="rtl"] .ww-shell .ww-drawer{left:14px;right:auto}
 #scr-exp .topbar h1{font-size:1rem;line-height:1.4;margin:2px 0 6px}
 #scr-exp .expring{width:64px;height:64px}
 @media (min-width:900px){#scr-exp .topbar h1{font-size:1.18rem}#scr-exp .expring{width:76px;height:76px}}
+
+/* ===== dock tools visible (2026-12-13): sample/table/graph/free-play/
+   sound/Orbi tools sit in the dock bar beside Record in every
+   orientation; they were display:none, so the graph drawer and its
+   Finish button were unreachable from the bench. ===== */
+.ww-dockbar{gap:8px}
+.ww-dockbar .ww-tools{display:flex;flex-direction:row;gap:0;width:auto;flex:0 1 auto;min-width:0}
+.ww-dockbar .ww-tool{flex:0 1 58px;width:58px;min-width:0;min-height:46px;padding:4px 2px;font-size:.62rem}
+.ww-dockbar .ww-tool svg{width:18px;height:18px}
+.ww-dockbar .ww-recrow{flex:0 1 auto;min-width:0}
+@media (max-width:1023px) and (orientation:portrait){
+  .ww-dockbar{flex-direction:column;align-items:stretch}
+  .ww-dockbar .ww-tools{width:100%}
+  .ww-dockbar .ww-tool{flex:1 1 0;width:auto;min-height:48px}
+  .ww-dockbar .ww-recrow{width:100%}
+  .ww-dockbar .ww-recrow .btn,.ww-dockbar .ww-recrow button{width:100%;max-width:none}
+}
+@media (min-width:600px){
+  .ww-shell .ww-dockbar{inset-inline:0;width:auto}
+  .ww-shell .ww-dockbar .ww-tool{flex:0 0 54px;width:54px}
+}
+@media (max-height:540px) and (min-width:600px){
+  /* scene pads must stay clear of the 56px dock bar */
+  .ww-shell .ww-centre .ww-scene{padding-bottom:62px!important;box-sizing:border-box}
+}

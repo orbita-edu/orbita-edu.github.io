@@ -2098,7 +2098,7 @@ padding:0!important;overflow:hidden}
 width:100%;padding:36px 0 46px!important;margin:0}
 .ww-shell .ww-centre .ww-scene svg{width:100%!important;height:100%!important;
 max-height:100%;max-width:100%}
-.ww-shell .ww-dockbar{height:50px;max-height:50px;
+.ww-shell .ww-dockbar{height:56px;max-height:56px;
 padding:6px 12px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .ww-shell .ww-step{top:auto;bottom:7px;left:50%;transform:translateX(-50%);max-width:36vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(13,32,36,.85)}
 .ww-shell .ww-ctlbar{bottom:56px}
@@ -2282,7 +2282,10 @@ max-height:none;border-radius:20px}
 .ww-shell .ww-rotate{display:none!important}
 }
 @media (prefers-reduced-motion:reduce){.ww-shell .ww-scene svg{transition:none}}
-.ww-shell .ww-rotate{display:none!important}
+/* Mohamed 2026-12-13: the landscape rotate prompt was killed by an
+   unconditional display:none here, so phones never offered rotation
+   inside experiments. The prompt shows again in portrait (the
+   landscape media block above still hides it once rotated). */
 .ww-zoomctl button{width:38px;height:38px;font-size:1rem}
 @media (min-width:1024px){.ww-zoomctl{bottom:126px}}
 @media (max-width:1023px) and (orientation:portrait){
@@ -3326,9 +3329,13 @@ html[data-theme="dark"] #scr-login{background:#0c1512}
 #scr-appearance .seg{display:inline-flex;gap:4px;background:var(--surface2);border-radius:12px;padding:4px}
 #scr-appearance .seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;padding:9px 16px;border-radius:9px;cursor:pointer;min-height:44px}
 #scr-appearance .seg button.on{background:var(--teal);color:#fff}
-/* catalogue filters wrap instead of clipping off the phone edge */
-#specFilters{flex-wrap:wrap;overflow:visible}
-#specFilters .fchip{max-width:100%}
+/* catalogue filters: one side-scrolling row on phones (Mohamed
+   2026-12-13). Wrapping put every specialty on its own row inside
+   the sticky lab bar, so the bar filled the phone screen and the
+   experiments could not be scrolled to. Desktop keeps the wrap. */
+#specFilters{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+#specFilters .fchip{max-width:min(230px,64vw);flex:0 0 auto}
+@media (min-width:1024px){#specFilters{flex-wrap:wrap;overflow:visible}#specFilters .fchip{max-width:none}}
 /* floating Orbi circle: one consistent corner, clear of the composer */
 #scr-orbi .orbi-inputrow{padding-inline-end:76px}
 .screen .wrap{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}

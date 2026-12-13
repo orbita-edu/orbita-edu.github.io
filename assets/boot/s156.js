@@ -3256,7 +3256,10 @@ function updateFab(){
      exam (the standing exam-integrity rule). */
   var exT=document.getElementById("orbExamTimer");
   var exam=!!(exT&&exT.style.display!=="none"&&exT.textContent);
-  var hide=panelOpen||exam;
+  /* Mohamed 2026-12-13: no floating Orbi on the sign-in screen */
+  var loginScr=document.getElementById("scr-login");
+  var onLogin=!!(loginScr&&loginScr.classList.contains("on"));
+  var hide=panelOpen||exam||onLogin;
   fab.style.display=hide?"none":"block";
   if(!hide)placeFab();
 }

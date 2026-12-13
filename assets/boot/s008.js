@@ -22,7 +22,7 @@ function expVisible(n){if(!expHidden(n))return true;try{return (typeof isOwnerSe
 /* CORE catalogue = experiments 1-120 (Mohamed's fixed count). 121-130 are
    book-course experiments: they open from their book units only and never
    enter the catalogue, specialty totals, theory index or progress counts. */
-const CORE_MAX=120;
+const CORE_MAX=130; /* 2026-12-13: benches 121-130 are full catalogue benches; 120 hid them from catalogue/progress */
 function isCoreExp(n){return n>=1&&n<=CORE_MAX;}
 function visibleExps(){return CATALOG.filter(e=>isCoreExp(e.n)&&expVisible(e.n));}
 /* ================= XP LEDGER — the single funnel for every XP gain =================

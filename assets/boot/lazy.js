@@ -19,9 +19,9 @@ var MANIFEST={"benchFirst":[54,"labplot",123,124,125,127,161,213,598,604],"bench
 var loaded={},loading={},waiters={};
 function urlOf(it){
   /* version query matches the boot loader: no stale cached layers */
-  if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js?v=20261213h";
+  if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js?v=20261213j";
   if(it.indexOf("http")===0)return it;
-  return "assets/exp/"+it+".js?v=20261213h";
+  return "assets/exp/"+it+".js?v=20261213j";
 }
 function keyOf(it){return typeof it==="number"?"s"+it:it;}
 function isLoaded(items){return items.every(function(it){return loaded[keyOf(it)];});}
@@ -72,6 +72,8 @@ function showCard(msg){
     document.body.appendChild(card);
   }
   card.style.display="flex";
+  ["orbLazyRetry","orbLazyClose"].forEach(function(id){
+    var old=document.getElementById(id);if(old)old.remove();});
   document.getElementById("orbLazyMsg").textContent=msg;
   document.getElementById("orbLazySub").textContent=
     L("لحظة واحدة، تُجلب وحدة التجربة عند الطلب بدل تحميل المنصة كلها.",
@@ -93,6 +95,15 @@ function failCard(retry){
   b.textContent=L("إعادة المحاولة","Retry");
   b.onclick=function(){b.remove();retry();};
   sub.parentNode.appendChild(b);
+  /* a failed optional unit (e.g. the PDF generator CDN) must never
+     trap the student over a working bench: always offer a way out */
+  var oldC=document.getElementById("orbLazyClose");if(oldC)oldC.remove();
+  var c=document.createElement("button");
+  c.id="orbLazyClose";c.type="button";c.className="btn ghost";
+  c.style.cssText="margin-top:16px;margin-inline-start:10px;min-height:52px;padding:10px 22px";
+  c.textContent=L("إغلاق","Close");
+  c.onclick=function(){c.remove();b.remove();hideCard();};
+  sub.parentNode.appendChild(c);
 }
 /* descriptor sync: specialty shells replace LAB_DEFS from their
    CFG registry in a one-time loop; with per-experiment texts the
@@ -127,7 +138,7 @@ function ensureLabCss(){
   if(labCssP)return labCssP;
   labCssP=new Promise(function(resolve){
     var lk=document.createElement("link");
-    lk.rel="stylesheet";lk.href="assets/boot/lab.css?v=20261213h";
+    lk.rel="stylesheet";lk.href="assets/boot/lab.css?v=20261213j";
     lk.onload=function(){resolve(true);};
     lk.onerror=function(){labCssP=null;resolve(false);};
     document.head.appendChild(lk);
@@ -202,7 +213,7 @@ try{
       }
       if(typeof EN_T!=="undefined")EN_T[c.n]=c.titleEn;
       if(typeof EN_G!=="undefined")EN_G[c.n]=c.goalEn;
-      if(c.n<=120&&typeof SPECIALTIES!=="undefined"){
+      if(typeof SPECIALTIES!=="undefined"){ /* 2026-12-13: 121-130 join their specialties too, else catalogue groups hide them */
         var sp=SPECIALTIES.find(function(s){return s.id===c.spec;});
         if(sp&&sp.exps.indexOf(c.n)<0){sp.exps.push(c.n);
           if(typeof EXP_SPEC!=="undefined")EXP_SPEC[c.n]=sp;}
@@ -211,16 +222,16 @@ try{
     if(typeof I18N!=="undefined"){
       if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">120 تجربة عملية</span>",
         "Virtual laboratory<br><span class=\"small\">120 hands-on experiments</span>"];
-      if(I18N.exps_sub)I18N.exps_sub=["١٢٠ تجربة عملية. افتح أي واحدة، اقرأ هدفها، وقِس بنفسك.",
-        "120 hands-on experiments. Open one, read its goal, then measure it yourself."];
-      if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٢٠ تجربة تقيسها بنفسك.",
-        "120 experiments, measured by you."];
+      if(I18N.exps_sub)I18N.exps_sub=["١٣٠ تجربة عملية. افتح أي واحدة، اقرأ هدفها، وقِس بنفسك.",
+        "130 hands-on experiments. Open one, read its goal, then measure it yourself."];
+      if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٣٠ تجربة تقيسها بنفسك.",
+        "130 experiments, measured by you."];
     }
     document.querySelectorAll('[data-i18n="quick_exps"],[data-i18n="exps_sub"],[data-i18n="pillar_lab_d"]')
       .forEach(function(el){
-        el.innerHTML=el.innerHTML.replace("100 تجربة","120 تجربة")
-          .replace("100 hands-on","120 hands-on").replace("١٠٠ تجربة","١٢٠ تجربة")
-          .replace("100 experiments","120 experiments");
+        el.innerHTML=el.innerHTML.replace("100 تجربة","130 تجربة").replace("120 تجربة","130 تجربة")
+          .replace("100 hands-on","130 hands-on").replace("120 hands-on","130 hands-on").replace("١٠٠ تجربة","١٣٠ تجربة").replace("١٢٠ تجربة","١٣٠ تجربة")
+          .replace("100 experiments","130 experiments").replace("120 experiments","130 experiments");
       });
     if(typeof renderExps==="function")try{renderExps();}catch(e){}
     if(typeof renderHome==="function")try{renderHome();}catch(e){}
@@ -416,7 +427,20 @@ if(typeof showScreen==="function"){
 try{
   var fab0=document.getElementById("orbiFab");
   if(fab0){
-    fab0.style.display="block";
+    /* Mohamed 2026-12-13: no floating Orbi on the sign-in screen;
+       he appears once inside the platform and stays floating there. */
+    var syncFabLogin=function(){
+      var login=document.getElementById("scr-login");
+      var onLogin=!!(login&&login.classList.contains("on"));
+      fab0.style.display=onLogin?"none":"block";
+    };
+    syncFabLogin();
+    try{
+      new MutationObserver(syncFabLogin).observe(
+        document.getElementById("scr-login"),
+        {attributes:true,attributeFilter:["class"]});
+    }catch(e){}
+    window.__orbSyncFabLogin=syncFabLogin;
     var fim=fab0.querySelector("img[data-lazy-src]");
     if(fim){fim.src=fim.getAttribute("data-lazy-src");fim.removeAttribute("data-lazy-src");}
     fab0.addEventListener("click",function(){
