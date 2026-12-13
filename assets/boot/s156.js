@@ -139,7 +139,7 @@ function cleanForSpeech(t){
     if(/^[A-Za-z0-9\s.,_\u00B7\u00D7.*\/^=+-]{1,12}$/.test(inner)&&/[^A-Za-z0-9\s]/.test(inner)&&!/\s/.test(inner))return " ";
     return m;
   });
-  s=s.replace(/[*_#`>~]/g," ");
+  s=s.replace(/[*_#`>~\u2022\u00b7\u2013\u2014]/g," ");
   s=s.replace(/[\\{}^]/g," ");
   s=s.replace(/\s+/g," ").trim();
   return s;
@@ -469,10 +469,17 @@ function addMsg(who,text,opts){
   scrollChat();
   return d;
 }
+/* Inline formatting inside one line of an answer: **bold**, *italic*,
+   `code` and tappable links, on escaped text only. Block structure
+   (headings, bullets, numbered steps, the law box) is built by
+   fillMsgBody below, so every Orbi answer — local or from the smart
+   brain — arrives formatted the same way. */
 function richHTML(t){
-  var s=String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  return s.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
-    .replace(/https?:\/\/[^\s<]+/g,function(u){return "<a href=\""+u+"\" target=\"_blank\" rel=\"noopener\">"+u+"</a>";});
+  var s=String(t||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  return s.replace(/https?:\/\/[^\s<]+/g,function(u){return "<a href=\""+u+"\" target=\"_blank\" rel=\"noopener\">"+u+"</a>";})
+    .replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+    .replace(/(^|[^*])\*([^\s*][^*]*[^\s*]|[^\s*])\*(?![*])/g,"$1<i>$2</i>")
+    .replace(/`([^`]+)`/g,"<code>$1</code>");
 }
 /* ---------- LaTeX rendering inside chat messages ----------
    Bot and user message text passes through splitMath: $$...$$ and
@@ -555,32 +562,114 @@ function renderMathInto(w,seg){
   orbiMathPending.push({el:w,tex:seg.tex,display:seg.display,raw:seg.raw});
   orbiMathWatch();
 }
-function fillMsgBody(body,text,rich){
-  var segs=splitMath(text),hasMath=false,i;
-  for(i=0;i<segs.length;i++)if(segs[i].math){hasMath=true;break;}
-  if(!hasMath){
-    if(rich)body.innerHTML=richHTML(text);else body.textContent=text;
-    return;
-  }
-  segs.forEach(function(sg){
+function fillInline(parent,text){
+  splitMath(text).forEach(function(sg){
     if(!sg.math){
-      if(rich){var sp=document.createElement("span");sp.innerHTML=richHTML(sg.text);body.appendChild(sp);}
-      else body.appendChild(document.createTextNode(sg.text));
+      var sp=document.createElement("span");sp.innerHTML=richHTML(sg.text);parent.appendChild(sp);
     }else{
       var w=document.createElement("span");
       w.className="orbi-math"+(sg.display?" disp":"");
       w.setAttribute("dir","ltr");
       renderMathInto(w,sg);
-      body.appendChild(w);
+      parent.appendChild(w);
     }
+  });
+}
+/* Formatted answers (Mohamed 2026-12-13): a bot answer is typeset,
+   not dumped as one block of text. Lines become paragraphs, a short
+   line ending in a colon or wrapped in ** becomes a heading,
+   "-"/"•" lines become a bullet list, "1."/"١." lines become
+   numbered steps with number badges, "القانون: ..." becomes a
+   highlighted law box, and "الهدف: ..." keeps its label bold.
+   The learner's own message stays exactly as typed. */
+function fillMsgBody(body,text,rich){
+  if(!rich){
+    var segs=splitMath(text),hasMath=false,i;
+    for(i=0;i<segs.length;i++)if(segs[i].math){hasMath=true;break;}
+    if(!hasMath){body.textContent=text;return;}
+    segs.forEach(function(sg){
+      if(!sg.math)body.appendChild(document.createTextNode(sg.text));
+      else{
+        var w=document.createElement("span");
+        w.className="orbi-math"+(sg.display?" disp":"");
+        w.setAttribute("dir","ltr");
+        renderMathInto(w,sg);
+        body.appendChild(w);
+      }
+    });
+    return;
+  }
+  var lines=String(text||"").split(/\n+/),list=null,listKind="";
+  function closeList(){list=null;listKind="";}
+  function openList(kind){
+    if(list&&listKind===kind)return list;
+    list=document.createElement(kind==="num"?"ol":"ul");
+    list.className="orbi-list"+(kind==="num"?" num":"");
+    listKind=kind;body.appendChild(list);return list;
+  }
+  function addBlock(tag,cls,txt){
+    closeList();
+    var el=document.createElement(tag);if(cls)el.className=cls;
+    fillInline(el,txt);body.appendChild(el);return el;
+  }
+  lines.forEach(function(raw){
+    var line=String(raw||"").trim();
+    if(!line){closeList();return;}
+    var m;
+    if(/^-{3,}$/.test(line)){closeList();body.appendChild(document.createElement("hr"));return;}
+    m=line.match(/^#{1,3}\s+(.+)$/);
+    if(m){addBlock("h4","orbi-h",m[1]);return;}
+    m=line.match(/^[-\u2022*]\s+(.+)$/);
+    if(m){
+      var li=document.createElement("li");fillInline(li,m[1]);
+      openList("bul").appendChild(li);return;
+    }
+    m=line.match(/^([0-9\u0660-\u0669]+)[.)]\s+(.+)$/);
+    if(m){
+      var ni=document.createElement("li");
+      var badge=document.createElement("span");badge.className="orbi-stepn";badge.textContent=m[1];
+      ni.appendChild(badge);
+      var tx=document.createElement("span");fillInline(tx,m[2]);ni.appendChild(tx);
+      openList("num").appendChild(ni);return;
+    }
+    m=line.match(/^(القانون[^:\uFF1A]*|The (?:key )?law[^:\uFF1A]*)[:\uFF1A]\s*(.+)$/i);
+    if(m){
+      closeList();
+      var box=document.createElement("div");box.className="orbi-lawbox";
+      var lb=document.createElement("span");lb.className="orbi-lawlbl";lb.textContent=m[1];
+      var lv=document.createElement("span");lv.className="orbi-lawval";fillInline(lv,m[2]);
+      box.appendChild(lb);box.appendChild(lv);body.appendChild(box);return;
+    }
+    m=line.match(/^>\s+(.+)$/);
+    if(m){addBlock("blockquote","orbi-quote",m[1]);return;}
+    m=line.match(/^\*\*([^*]+)\*\*[:\uFF1A]?\s*(.*)$/);
+    if(m&&!m[2]){addBlock("h4","orbi-h",m[1]);return;}
+    if(m&&m[2]){
+      closeList();
+      var bp=document.createElement("p");
+      var bb=document.createElement("b");bb.className="orbi-lbl";bb.textContent=m[1]+": ";
+      bp.appendChild(bb);fillInline(bp,m[2]);body.appendChild(bp);return;
+    }
+    m=line.match(/^(.{2,64})[:\uFF1A]$/);
+    if(m&&m[1].split(/\s+/).length<=12&&!/[\u061F?!.]/.test(m[1])){
+      addBlock("h4","orbi-h",m[1]);return;
+    }
+    m=line.match(/^([^:\uFF1A]{2,42})[:\uFF1A]\s+(.{3,})$/);
+    if(m&&m[1].split(/\s+/).length<=5&&!/[\u061F?!.\u060C,\u061B;()\u00AB\u00BB"0-9\u0660-\u0669]/.test(m[1])&&m[1].indexOf("http")<0){
+      closeList();
+      var lp=document.createElement("p");
+      var ll=document.createElement("b");ll.className="orbi-lbl";ll.textContent=m[1]+": ";
+      lp.appendChild(ll);fillInline(lp,m[2]);body.appendChild(lp);return;
+    }
+    addBlock("p","",line);
   });
 }
 function buildMsg(who,text,opts){
   opts=opts||{};
   var d=document.createElement("div");d.className="orbi-msg "+(who==="me"?"me":"bot");
   if(opts.img){var im=document.createElement("img");im.className="orbi-img";im.src=opts.img;im.alt=L("صورة مرفقة","Attached image");d.appendChild(im);}
-  var body=document.createElement("span");
-  fillMsgBody(body,text,!!opts.rich);
+  var body=document.createElement("div");body.className="orbi-body";
+  fillMsgBody(body,text,who==="bot"||!!opts.rich);
   d.appendChild(body);
   if(who==="bot"){
     var sp=document.createElement("button");sp.className="orbi-spk";sp.type="button";sp.textContent="🔊";
@@ -776,23 +865,23 @@ function personalAnswer(q){
   var src=L("المصدر: بيانات حسابك وتقدمك الفعلي","Source: your account data and actual progress");
   if(kind==="progress"){
     var parts=[];
-    parts.push(L("ده ملخص تقدمك الحقيقي من حسابك:","Here is your real progress summary, from your account:"));
-    parts.push(L("أنجزت ","You have completed ")+num(P.done.length)+L(" تجربة من "," experiments out of ")+num(P.total)+L("، وفاضل لك "," , with ")+num(P.left.length)+L(" تجربة لسه."," experiments still to go."));
-    if(P.rk)parts.push(L("نقاط خبرتك ","Your XP is ")+num(P.xp)+L("، ورتبتك دلوقتي «"," , and your current tier is \"")+P.rk.cur[0]+"\""+(P.rk.next?L("، وفاضل لك "," , with ")+num(Math.max(0,P.rk.next[1]-P.xp))+L(" XP وتوصل لرتبة «"," XP to reach \"")+P.rk.next[0]+"\""+L(".","."):L(" — ودي أعلى رتبة في المنصة."," — and that is the top tier on the platform.")));
-    if(P.attempts)parts.push(L("عملت ","You have made ")+num(P.attempts)+L(" محاولة"," attempts")+(P.acc!=null?L("، ومتوسط دقتك "," , and your average accuracy is ")+num(P.acc)+L("٪","%"):"")+L("، وقرأت نظرية "," , and you have read the theory of ")+num(P.theoryRead)+L(" تجربة."," experiments."));
-    else parts.push(L("لسه معملتش محاولات مسجلة، وقرأت نظرية ","You have no recorded attempts yet, and you have read the theory of ")+num(P.theoryRead)+L(" تجربة."," experiments."));
-    parts.push(L("سلسلة دخولك الحالية ","Your current login streak is ")+num(P.streak)+L(" يوم، ورصيد جواهرك "," days, and your gem balance is ")+num(P.gems)+L(".","."));
-    if(P.next)parts.push(L("وتقدر تكمل بـ: ","You can continue with: ")+expTitle(P.next)+L(" — لسه مخلّصتهاش."," — you have not finished it yet."));
+    parts.push("**"+L("ملخص تقدمك الحقيقي","Your real progress summary")+"**");
+    parts.push("- "+L("أنجزت ","You have completed ")+num(P.done.length)+L(" تجربة من "," experiments out of ")+num(P.total)+L("، وفاضل لك "," , with ")+num(P.left.length)+L(" تجربة لسه."," experiments still to go."));
+    if(P.rk)parts.push("- "+L("نقاط خبرتك ","Your XP is ")+num(P.xp)+L("، ورتبتك دلوقتي «"," , and your current tier is \"")+P.rk.cur[0]+"\""+(P.rk.next?L("، وفاضل لك "," , with ")+num(Math.max(0,P.rk.next[1]-P.xp))+L(" XP وتوصل لرتبة «"," XP to reach \"")+P.rk.next[0]+"\""+L(".","."):L(" — ودي أعلى رتبة في المنصة."," — and that is the top tier on the platform.")));
+    if(P.attempts)parts.push("- "+L("عملت ","You have made ")+num(P.attempts)+L(" محاولة"," attempts")+(P.acc!=null?L("، ومتوسط دقتك "," , and your average accuracy is ")+num(P.acc)+L("٪","%"):"")+L("، وقرأت نظرية "," , and you have read the theory of ")+num(P.theoryRead)+L(" تجربة."," experiments."));
+    else parts.push("- "+L("لسه معملتش محاولات مسجلة، وقرأت نظرية ","You have no recorded attempts yet, and you have read the theory of ")+num(P.theoryRead)+L(" تجربة."," experiments."));
+    parts.push("- "+L("سلسلة دخولك الحالية ","Your current login streak is ")+num(P.streak)+L(" يوم، ورصيد جواهرك "," days, and your gem balance is ")+num(P.gems)+L(".","."));
+    if(P.next)parts.push("- "+L("وتقدر تكمل بـ: ","You can continue with: ")+expTitle(P.next)+L(" — لسه مخلّصتهاش."," — you have not finished it yet."));
     return {text:parts.join("\n"),source:src,
       actions:[screenAction(L("افتح تقدمي","Open my progress"),"scr-progress"),screenAction(L("افتح الترتيب","Open the leaderboard"),"scr-rank")],
       sugg:personalSugg("progress"),state:"talking"};
   }
   if(kind==="stats"){
     var sp=[];
-    sp.push(L("أرقامك من حسابك دلوقتي:","Your numbers from your account right now:"));
-    sp.push("XP: "+num(P.xp)+(P.rk?L(" — رتبتك «"," — your tier is \"")+P.rk.cur[0]+"\"":""));
-    if(P.rk&&P.rk.next)sp.push(L("الرتبة الجاية «","Next tier \"")+P.rk.next[0]+L("» على بعد ","\" is ")+num(Math.max(0,P.rk.next[1]-P.xp))+L(" XP."," XP away."));
-    sp.push(L("الجواهر: ","Gems: ")+num(P.gems)+L(" — سلسلة الدخول: "," — login streak: ")+num(P.streak)+L(" يوم — التجارب المنجزة: "," days — completed experiments: ")+num(P.done.length)+L(" من "," of ")+num(P.total)+(P.acc!=null?L(" — متوسط الدقة: "," — average accuracy: ")+num(P.acc)+L("٪","%"):"")+L(".","."));
+    sp.push("**"+L("أرقامك من حسابك دلوقتي","Your numbers from your account right now")+"**");
+    sp.push("- XP: "+num(P.xp)+(P.rk?L(" — رتبتك «"," — your tier is \"")+P.rk.cur[0]+"\"":""));
+    if(P.rk&&P.rk.next)sp.push("- "+L("الرتبة الجاية «","Next tier \"")+P.rk.next[0]+L("» على بعد ","\" is ")+num(Math.max(0,P.rk.next[1]-P.xp))+L(" XP."," XP away."));
+    sp.push("- "+L("الجواهر: ","Gems: ")+num(P.gems)+L(" — سلسلة الدخول: "," — login streak: ")+num(P.streak)+L(" يوم — التجارب المنجزة: "," days — completed experiments: ")+num(P.done.length)+L(" من "," of ")+num(P.total)+(P.acc!=null?L(" — متوسط الدقة: "," — average accuracy: ")+num(P.acc)+L("٪","%"):"")+L(".","."));
     return {text:sp.join("\n"),source:src,
       actions:[screenAction(L("افتح تقدمي","Open my progress"),"scr-progress"),screenAction(L("افتح الترتيب","Open the leaderboard"),"scr-rank")],
       sugg:personalSugg("stats"),state:"talking"};
@@ -1264,6 +1353,92 @@ function buildHelp(){
   add({topic:"ملفات نظرية التجارب",keys:["pdf","ملف","ملفات","theory pdf","files"],scr:"scr-exps",label:L("افتح المختبر","Open the laboratory"),
     ar:"نظريات تجارب كتير متاحة كملفات PDF كاملة بالمعادلات والرسوم: افتح أي تجربة وهتلاقي في قسم النظرية أزرار النظرية بالعربية أو الإنجليزية PDF لو التجربة مسجلة، أو النظرية المكتوبة جوه التطبيق نفسها.",
     en:"Many experiment theories are available as complete PDF files with equations and figures: open any experiment and in its theory section you will find Arabic or English theory PDF buttons when the experiment is registered, or the full theory written inside the app itself."});
+
+  add({topic:"الصفحة الرئيسية",keys:["الصفحة الرئيسية","الرئيسية فيها ايه","home page","what is on home"],scr:"scr-home",label:L("افتح الرئيسية","Open home"),
+    ar:"الرئيسية هي نقطة البداية: منها تدخل المختبر الافتراضي والكورسات على طول. هتلاقي فيها تحدي اليوم وسلسلة دخولك وبطاقة مؤشر تقدم التعلم وترتيبك. ولو كنت شغال على تجربة، هتلاقي بطاقة تكمل بيها من حيث وقفت.",
+    en:"Home is the starting point: from it you enter the virtual laboratory and the courses directly. You will find today's challenge, your login streak, the Learning Progress Index card and your rank. If you were working on an experiment, a card lets you continue where you stopped."});
+  add({topic:"البحث والفلترة في المختبر",keys:["فلترة التجارب","البحث في المختبر","تبويب النظريات","مستويات التجارب","filter experiments","search the lab","theory tab"],scr:"scr-exps",label:L("افتح المختبر","Open the laboratory"),
+    ar:"في صفحة المختبر تبويبين: التجارب والنظريات. ابحث برقم التجربة أو اسمها من خانة البحث، وفلتر بالتخصص من صف التخصصات أو بالمستوى: سهل ومتوسط ومتقدم. تبويب النظريات بيجمع نظريات التجارب عشان تقرأ قبل ما تشتغل على البنش.",
+    en:"The Laboratory page has two tabs: experiments and theories. Search by experiment number or name, and filter by specialty or by level: easy, medium and advanced. The theories tab gathers the experiment theories so you can read before working on the bench."});
+  add({topic:"صفحة التجربة وخطواتها",keys:["صفحة التجربة","خطوة الهدف","المعمل التفاعلي","امتحان التجربة","experiment page","aim step","interactive lab"],scr:"scr-exp",label:L("افتح المختبر","Open the laboratory"),
+    ar:"كل تجربة خطوتين: الأولى الهدف والنظرية، والتانية المعمل التفاعلي على البنش نفسه. في المعمل بتضبط الأجهزة وتسجل قراءاتك بنفسك في الجدول وترسم المنحنى وتستخرج النتيجة. بعض التجارب ليها امتحان مقفل، وأثناء الامتحان أنا مقفول ومش هساعد، ده شرط الامتحان.",
+    en:"Every experiment has two steps: first the aim and theory, then the interactive lab on the bench itself. In the lab you set up the apparatus, record your own readings in the table, plot the graph and extract the result. Some experiments have a locked exam, and during an exam I am locked and will not help; that is the exam's rule."});
+  add({topic:"بطاقة الأداة وأصغر تدريج",keys:["بطاقة الأداة","أصغر تدريج","قراءة الأداة","instrument sheet","least count","reading an instrument"],scr:"scr-instruments",label:L("افتح الأدوات","Open the instruments"),
+    ar:"بطاقة كل أداة بتقول: بتقيس إيه، ووحدتها، ومداها، وأصغر تدريج ليها وهو أصغر قيمة تقدر تقراها بدقة، وخطوات القراءة الصحيحة وأخطاءها الشائعة. أصغر تدريج هو اللي بيحدد عدد الأرقام اللي تسجلها في قراءتك. اسألني عن أداة بالاسم وألخص لك بطاقتها.",
+    en:"Each instrument sheet states what it measures, its unit, its range, and its least count, which is the smallest value you can read accurately, plus the correct reading steps and common errors. The least count decides how many digits you record in a reading. Ask me about an instrument by name and I will summarize its sheet."});
+  add({topic:"مساحة المعلم والترقية",keys:["مساحة المعلم","طلب ترقية لمعلم","حساب منظمة","teacher space","teacher promotion","organization account"],scr:"scr-teacher",label:L("افتح مساحة المعلم","Open the Teacher Space"),
+    ar:"مساحة المعلم للمعلمين والمنظمات: فيها إنشاء الكورسات وإدارة المحاضرات والاختبارات ومتابعة الطلاب. لو إنت طالب وعايز تبقى معلم، ابعت طلب ترقية من نفس الصفحة، وطلب المعلم مجاني وحساب المنظمة مدفوع، والرد بيوصلك في نفس المكان.",
+    en:"The Teacher Space is for teachers and organizations: creating courses, managing lectures and quizzes, and following students. If you are a student who wants to become a teacher, send a promotion request from the same page; a teacher request is free and an organization account is paid, and the reply arrives in the same place."});
+  add({topic:"صفحة الكورس من جوه",keys:["صفحة الكورس","تقدمي في الكورس","محاضرات الكورس","course page","my course progress"],scr:"scr-course",label:L("افتح الكورسات","Open courses"),
+    ar:"صفحة الكورس بتجمع محاضراته بالترتيب واختباراته وتجاربه العملية. تقدمك في المشاهدة والاختبارات بيتحفظ، فتكمل من حيث وقفت. ولما تخلص الكورس كامل بتتولد شهادته وتلاقيها في صفحة شهاداتي.",
+    en:"The course page gathers its lectures in order, its quizzes and its practical experiments. Your watching and quiz progress is saved, so you continue where you stopped. When you finish the whole course its certificate is issued and appears on the My Certificates page."});
+  add({topic:"مهاراتك وإتقان كل مهارة",keys:["مهاراتي","إتقان المهارة","تقدمي في كل مهارة","my skills","skill mastery"],scr:"scr-progress",label:L("افتح تقدمي","Open my progress"),
+    ar:"صفحة التقدم بتقسم شغلك لمهارات، وكل مهارة ليها نسبة إتقان من دقة محاولاتك فيها. أضعف مهارة هي أول مكان تشتغل عليه، وأنا أقدر أرشح لك تجربة تتدرب بيها عليها من بياناتك الحقيقية. اسألني: أنا ضعيف في ايه؟",
+    en:"The Progress page splits your work into skills, and each skill has a mastery percentage from the accuracy of your attempts in it. Your weakest skill is the first place to work on, and I can recommend an experiment to practise it from your real data. Ask me: what am I weak at?"});
+  add({topic:"الملف الشخصي والخزنة",keys:["الملف الشخصي","الاسم المستعار","خزنتي","تغيير الصورة","my profile","nickname","my vault"],scr:"scr-profile",label:L("افتح الملف الشخصي","Open my profile"),
+    ar:"من الملف الشخصي بتغير صورتك واسمك واسمك المستعار اللي بيظهر في الترتيب بدل اسمك لو كتبته، ونبذة عنك. وفي نفس الصفحة خزنتك: الإطارات والألقاب والثيمات اللي كسبتها أو اشتريتها، تفعّل منها اللي يعجبك على حسابك.",
+    en:"From your profile you change your picture, name, the nickname that appears on the leaderboard instead of your name if you set one, and a short bio. The same page holds your vault: the frames, titles and themes you earned or bought, ready to activate on your account."});
+  add({topic:"المظهر واللغة",keys:["المظهر واللغة","الوضع الداكن","تغيير اللغة","appearance and language","dark mode","change language"],scr:"scr-appearance",label:L("افتح المظهر واللغة","Open appearance and language"),
+    ar:"من صفحة المظهر واللغة بتختار المظهر الفاتح أو الداكن، ولغة المنصة عربي أو إنجليزي. اختيارك بيتحفظ وبيفضل زي ما هو بعد ما تقفل وتفتح، وأنا أوربي بجاوبك بنفس لغتك المختارة.",
+    en:"From the Appearance and Language page you choose the light or dark appearance and the platform language, Arabic or English. Your choice is saved and stays after you close and reopen, and I, Orbi, answer in your chosen language."});
+  add({topic:"تثبيت التطبيق على جهازك",keys:["تثبيت التطبيق","الشاشة الرئيسية","install the app","home screen"],scr:"scr-install",label:L("افتح تثبيت التطبيق","Open install"),
+    ar:"تقدر تثبت أوربيتا على جهازك وتفتحها من أيقونتها زي أي تطبيق. من كروم على أندرويد: قائمة المتصفح ثم تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. ومن سفاري على آيفون: زر المشاركة ثم إضافة إلى الشاشة الرئيسية.",
+    en:"You can install Orbita on your device and open it from its icon like any app. From Chrome on Android: the browser menu, then Install app or Add to Home screen. From Safari on iPhone: the Share button, then Add to Home Screen."});
+  add({topic:"إنشاء حساب وتسجيل الدخول",keys:["إنشاء حساب","تسجيل الدخول","حساب جديد","create account","sign in","register"],scr:"scr-login",label:L("افتح تسجيل الدخول","Open sign in"),
+    ar:"إنشاء الحساب بالإيميل وكلمة سر من ٨ أحرف على الأقل فيها حرف كبير وحرف صغير ورقم ورمز. الحساب بيحفظ تقدمك ونقاطك وجواهرك وشهاداتك وكورساتك. ولو عندك كود دعوة من صديق، حطه وقت إنشاء الحساب عشان يكسب جواهر.",
+    en:"You create an account with an email and a password of at least 8 characters containing an uppercase letter, a lowercase letter, a digit and a symbol. The account saves your progress, points, gems, certificates and courses. If a friend gave you an invite code, enter it at sign up so they earn gems."});
+  add({topic:"نسيت كلمة السر",keys:["نسيت كلمة السر","استرجاع كلمة السر","forgot password","reset password"],scr:"scr-login",label:L("افتح تسجيل الدخول","Open sign in"),
+    ar:"من صفحة تسجيل الدخول دوس نسيت كلمة السر، واكتب الإيميل المسجل بحسابك، وبعده عيّن كلمة سر جديدة بنفس القواعد: ٨ أحرف على الأقل فيها كبير وصغير ورقم ورمز. وبعدها ادخل بيها على طول.",
+    en:"On the sign-in page tap Forgot password, type the email registered with your account, then set a new password with the same rules: at least 8 characters with uppercase, lowercase, a digit and a symbol. Then sign in with it right away."});
+  add({topic:"الدخول كزائر",keys:["الدخول كزائر","بدون حساب","guest mode","without an account"],scr:"scr-login",label:L("افتح تسجيل الدخول","Open sign in"),
+    ar:"الزائر يقدر يتصفح المختبر وينفذ التجارب ويشوف النظريات. لكن التقدم والنقاط والجواهر والشهادات والكورسات محتاجة حساب مسجل عشان تتحفظ. عشان كده الأفضل تعمل حساب من الأول وما يضيعش شغلك.",
+    en:"A guest can browse the laboratory, run experiments and read theories. But progress, points, gems, certificates and courses need a registered account to be saved. So it is better to create an account from the start and not lose your work."});
+  add({topic:"عن أوربيتا",keys:["عن أوربيتا","صفحة عن الموقع","about orbita","about the platform"],scr:"scr-info",label:L("افتح عن أوربيتا","Open About Orbita"),
+    ar:"صفحة عن أوربيتا بتعرفك بالمنصة: إيه هي، ولمين، وازاي المختبر والكورسات وأوربي بيشتغلوا مع بعض. مكانها من زر عن الموقع في صفحة تسجيل الدخول، عشان اللي لسه ما سجلش يعرف هو داخل على إيه.",
+    en:"The About Orbita page introduces the platform: what it is, who it is for, and how the laboratory, courses and Orbi work together. It opens from the About button on the sign-in page, so a newcomer knows what they are entering."});
+  add({topic:"لوحة تحكم المالك",keys:["لوحة تحكم المالك","لوحة المالك","owner dashboard","owner panel"],scr:"scr-owner",label:L("افتح لوحة المالك","Open the owner panel"),
+    ar:"لوحة المالك هي مركز إدارة المنصة: الإحصائيات، وحسابات الجلسة وأدوار المعلمين، وهدايا المالك، وطلبات التجارب ورسائل الترقية، وتقييمات المستخدمين، وإظهار وإخفاء التجارب، وإعلان الرئيسية، والإشراف والمستخدمين، وتصفير تقدم الجلسة.",
+    en:"The owner panel is the platform management centre: statistics, session accounts and teacher roles, owner gifts, experiment requests and promotion messages, user feedback, showing and hiding experiments, the home announcement, moderation and users, and resetting session progress."});
+  add({topic:"إحصائيات المالك",keys:["إحصائيات المالك","إحصائيات المنصة","owner statistics","platform statistics"],scr:"scr-owner-stats",label:L("افتح الإحصائيات","Open statistics"),
+    ar:"صفحة الإحصائيات في لوحة المالك بتجمع أرقام المنصة: المستخدمين والمحاولات والتجارب المنجزة ونشاط المنصة، عشان تتابع نموها من مكان واحد.",
+    en:"The Statistics page in the owner panel gathers the platform numbers: users, attempts, completed experiments and platform activity, so you can follow its growth from one place."});
+  add({topic:"حسابات الجلسة وأدوار المعلمين",keys:["حسابات هذه الجلسة","منح دور معلم","session accounts","grant teacher role"],scr:"scr-owner-accounts",label:L("افتح حسابات الجلسة","Open session accounts"),
+    ar:"من حسابات هذه الجلسة بتمنح أي حساب دور معلم أو ترجعه طالبًا تاني. الدور بيفتح للمعلم مساحة المعلم وإنشاء الكورسات وإدارتها.",
+    en:"From session accounts you grant any account the teacher role or return it to student. The role opens the Teacher Space, course creation and course management for that teacher."});
+  add({topic:"هدايا المالك للمستخدمين",keys:["هدايا من المالك","منح إطار","owner gifts","grant a frame"],scr:"scr-owner-gifts",label:L("افتح هدايا المالك","Open owner gifts"),
+    ar:"من هدايا المالك بتبعت جواهر أو إطار صورة لأي مستخدم مسجل، وبتوصله على حسابه على طول. دي هدايا من الإدارة، غير إهداء الحزم بين الأصدقاء من المتجر.",
+    en:"From owner gifts you send gems or a picture frame to any registered user, and it lands on their account right away. These are gifts from the administration, different from gifting bundles between friends in the store."});
+  add({topic:"طلبات التجارب من المعلمين",keys:["طلبات التجارب","طلب تجربة جديدة","experiment requests","new experiment request"],scr:"scr-owner-requests",label:L("افتح طلبات التجارب","Open experiment requests"),
+    ar:"طلبات التجارب هي طلبات تجارب جديدة وصلتك من المعلمين من مساحة المعلم، بتقراها من هنا وتقرر تنفيذها في المختبر.",
+    en:"Experiment requests are requests for new experiments sent by teachers from the Teacher Space; you read them here and decide on building them in the laboratory."});
+  add({topic:"رسائل الترقية للمالك",keys:["رسائل الترقية","طلبات الترقية","promotion messages","promotion requests"],scr:"scr-owner-promo",label:L("افتح رسائل الترقية","Open promotion messages"),
+    ar:"رسائل الترقية هي طلبات الطلاب اللي عايزين يبقوا معلمين أو حسابات منظمات، بتراجعها من هنا وتوافق أو ترفض، والرد بيوصل لصاحب الطلب في مساحة المعلم.",
+    en:"Promotion messages are requests from students who want to become teachers or organization accounts; you review them here and approve or decline, and the reply reaches the requester in the Teacher Space."});
+  add({topic:"تقييمات المستخدمين عند المالك",keys:["تقييمات وآراء المستخدمين","تقييمات المستخدمين","user feedback","user ratings"],scr:"scr-owner-feedback",label:L("افتح تقييمات المستخدمين","Open user feedback"),
+    ar:"هنا كل التقييمات الواردة من قسم قيّمنا في الإعدادات، الأحدث أولًا: النجوم والرأي العام وإيه اللي يتصلح وإيه اللي يتضاف، عشان تطوير المنصة يبقى من كلام مستخدميها.",
+    en:"Here are all ratings sent from the Rate Us section in settings, newest first: the stars, the general opinion, what to fix and what to add, so the platform improves from its users' own words."});
+  add({topic:"إظهار وإخفاء التجارب",keys:["إخفاء التجارب عن الطلاب","إظهار التجارب","hide experiments","show experiments"],scr:"scr-owner-exps",label:L("افتح إظهار التجارب","Open experiment visibility"),
+    ar:"من هنا بتظهر أو تخفي أي تجربة عن الطلاب: المخفية بتختفي من قوائم الطلاب وبتبقى ظاهرة لك إنت بس، لحد ما ترجع تظهرها وقت ما تجهز.",
+    en:"From here you show or hide any experiment from students: a hidden one disappears from student lists and stays visible to you only, until you show it again when it is ready."});
+  add({topic:"إعلان الرئيسية",keys:["إعلان الرئيسية","نشر الإعلان","home announcement","publish announcement"],scr:"scr-owner-ann",label:L("افتح إعلان الرئيسية","Open the home announcement"),
+    ar:"إعلان الرئيسية رسالة بتظهر في أعلى الصفحة الرئيسية لكل المستخدمين: اكتبه وانشره، وسيبه فاضي واحفظ عشان يختفي. مناسب للتنبيهات والمسابقات والأخبار السريعة.",
+    en:"The home announcement is a message shown at the top of the Home page for all users: write it and publish, or leave it empty and save to hide it. It suits notices, contests and quick news."});
+  add({topic:"الإشراف وبلاغات الإساءة",keys:["بلاغات الإساءة","صفحة الإشراف","moderation reports","abuse reports"],scr:"scr-owner-mod",label:L("افتح الإشراف","Open moderation"),
+    ar:"صفحة الإشراف فيها بلاغات إساءة مؤكدة من الشات، الأحدث أولًا، بالنص الأصلي وصاحبه، عشان تراجعها وتاخد قرارك، والحظر نفسه من صفحة المستخدمين.",
+    en:"The Moderation page holds confirmed abuse reports from the chat, newest first, with the original text and its author, so you can review them and decide; banning itself is done from the Users page."});
+  add({topic:"المستخدمون والحظر",keys:["حظر مستخدم","فك الحظر","كل المستخدمين","ban a user","unban","all users"],scr:"scr-owner-users",label:L("افتح المستخدمين","Open users"),
+    ar:"صفحة المستخدمين فيها كل الحسابات المسجلة، ومنها الحظر وفك الحظر. المحظور ما يقدرش يدخل بحسابه لحد ما تفك حظره من نفس المكان.",
+    en:"The Users page lists all registered accounts, and banning and unbanning are done from it. A banned user cannot sign in with their account until you unban them from the same place."});
+  add({topic:"تصفير تقدم الجلسة",keys:["تصفير تقدم الجلسة","تصفير التقدم","reset session progress","reset progress"],scr:"scr-owner-reset",label:L("افتح تصفير التقدم","Open reset progress"),
+    ar:"تصفير تقدم الجلسة بيرجع نقاط الخبرة والتقدم الحالي في الجلسة دي للصفر، وبيتحفظ التصفير في حسابك الحالي. استخدمه لما تحب تبدأ تجربة المنصة من أول وجديد كطالب جديد.",
+    en:"Resetting session progress returns the XP and current progress of this session to zero, and the reset is saved in your current account. Use it when you want to experience the platform from the start as a new student."});
+
+  add({topic:"الميكرومتر بيقيس إيه",keys:["الميكرومتر بيقيس ايه","what does the micrometer measure"],scr:"scr-instruments",label:L("افتح الأدوات","Open the instruments"),
+    ar:"الميكرومتر بيقيس الأطوال الصغيرة جدًا بدقة عالية، زي قطر سلك أو سمك صفيحة. أصغر تدريج ليه ٠٫٠١ مم، فبيقرأ لحد جزء من مية من الملليمتر. القراءة: تدريج الساق الثابت زائد تدريج الأسطوانة الدوارة، واقفل الفكين على الجسم بالسقاطة من غير ما تضغط زيادة.",
+    en:"The micrometer measures very small lengths with high accuracy, such as a wire diameter or a sheet thickness. Its least count is 0.01 mm, so it reads to a hundredth of a millimetre. The reading is the fixed sleeve scale plus the rotating thimble scale, and you close the jaws on the object with the ratchet without over-tightening."});
+  add({topic:"الفرجار بيقيس إيه",keys:["الفرجار بيقيس ايه","what does the vernier caliper measure"],scr:"scr-instruments",label:L("افتح الأدوات","Open the instruments"),
+    ar:"الفرجار الفيرنيري بيقيس الأطوال الخارجية والداخلية والعمق، زي طول جسم أو قطر أنبوبة من جوه. أصغر تدريج ليه ٠٫٠٥ مم بورنية من ٢٠ تدريج. القراءة: تدريج المسطرة الرئيسي قبل صفر الورنية، زائد رقم خط الورنية المنطبق مضروب في أصغر تدريج.",
+    en:"The vernier caliper measures external and internal lengths and depth, such as the length of an object or the inside diameter of a tube. Its least count is 0.05 mm with a 20-division vernier. The reading is the main scale before the vernier zero, plus the coinciding vernier line number times the least count."});
   return H;
 }
 
@@ -1330,16 +1505,17 @@ function composeExp(e,iv){
   var title=expTitle(e);
   var parts=[];
   if(iv.steps){
-    parts.push(L("تمام، دي خطوات تنفيذ ","Alright, here are the execution steps for ")+title+":");
+    parts.push("**"+L("خطوات تنفيذ ","Execution steps for ")+title+"**");
     if(steps){
       var take=steps.slice(0,detailed?7:5);
       take.forEach(function(s,i){parts.push(num(i+1)+". "+s);});
       if(steps.length>take.length)parts.push(L("وباقي الخطوات هتلاقيها كاملة جوه التجربة.","The remaining steps are all inside the experiment."));
     }else if(ins&&ins.moves){parts.push(clip(ins.moves,detailed?700:420));}
     else{parts.push(L("الهدف: ","The aim: ")+goal);}
-    if(ins&&ins.extract)parts.push(L("وفي الآخر بتستخرج النتيجة كده: ","At the end you extract the result like this: ")+clip(ins.extract,detailed?460:300));
+    if(ins&&ins.extract)parts.push(L("الاستخراج: ","Extraction: ")+clip(ins.extract,detailed?460:300));
   }else if(iv.theory||iv.thlink){
-    parts.push(L("نظرية ","The theory of ")+title+":");
+    parts.push("**"+L("نظرية ","The theory of ")+title+"**");
+    if(th&&th.s)parts.push(L("الفكرة: ","The idea: ")+th.s);
     /* the idea paragraph of a theory answer is delivered COMPLETE,
        never clipped: a learner who asked for the theory gets the
        whole idea text of this experiment, in either language, so its
@@ -1348,12 +1524,11 @@ function composeExp(e,iv){
        word — which is exactly the truncation this branch must never
        reintroduce; the law and the file link below complete the
        bundle.) */
-    if(th&&th.s)parts.push(th.s);
     if(law)parts.push(L("القانون الأساسي: ","The key law: ")+law.law);
     /* the symbols paragraph rides COMPLETE here too, under the same
        never-cut-a-definition rule as the law answer (composeLawAnswer):
        a length clip on this chain of definitions lands inside one */
-    if(detailed&&th&&th.d)parts.push(th.d);
+    if(detailed&&th&&th.d){parts.push("**"+L("رموز القانون","Law symbols")+"**");parts.push(th.d);}
     if(!th&&!law)parts.push(L("الهدف: ","The aim: ")+goal);
     /* theory delivery: the complete theory file of this experiment,
        as the registry's own URL for the current language, printed in
@@ -1363,17 +1538,18 @@ function composeExp(e,iv){
     if(tl)parts.push(L("ملف النظرية الكامل (PDF): ","The complete theory file (PDF): ")+tl);
     else if(iv.thlink)parts.push(L("التجربة دي نظريتها الكاملة مكتوبة جوه التطبيق نفسه (لسه ملهاش ملف PDF مسجل): افتحها من زرار «افتح نظرية التجربة» اللي تحت.","This experiment's full theory is written inside the app itself (no PDF file is registered for it yet): open it from the \"Open the experiment theory\" button below."));
   }else if(CFG.style==="steps"){
-    parts.push(title+":");
-    parts.push(L("١. الهدف: ","1. The aim: ")+goal);
-    if(th&&th.s)parts.push(L("٢. الفكرة: ","2. The idea: ")+clip(th.s,detailed?480:260));
-    if(steps)parts.push(L("٣. أهم خطوات التنفيذ: ","3. The key steps: ")+steps.slice(0,detailed?4:3).join(" "));
-    else if(e.theory&&e.theory.length)parts.push(L("٣. مواضيع النظرية: ","3. Theory topics: ")+e.theory.slice(0,4).join(L("، "," , ")));
-    if(ins&&ins.extract)parts.push(L("٤. الاستخراج: ","4. Extraction: ")+clip(ins.extract,detailed?380:260));
+    parts.push("**"+title+"**");
+    parts.push(L("١. **الهدف:** ","1. **The aim:** ")+goal);
+    if(th&&th.s)parts.push(L("٢. **الفكرة:** ","2. **The idea:** ")+clip(th.s,detailed?480:260));
+    if(steps)parts.push(L("٣. **أهم خطوات التنفيذ:** ","3. **The key steps:** ")+steps.slice(0,detailed?4:3).join(" "));
+    else if(e.theory&&e.theory.length)parts.push(L("٣. **مواضيع النظرية:** ","3. **Theory topics:** ")+e.theory.slice(0,4).join(L("، "," , ")));
+    if(ins&&ins.extract)parts.push(L("٤. **الاستخراج:** ","4. **Extraction:** ")+clip(ins.extract,detailed?380:260));
   }else{
-    parts.push(title+":");
+    parts.push("**"+title+"**");
     parts.push(L("الهدف: ","The aim: ")+goal);
-    if(th&&th.s)parts.push(clip(th.s,detailed?420:240));
-    if(steps)parts.push(L("أهم خطوات التنفيذ: ","The key execution steps: ")+steps.slice(0,3).join(" "));
+    if(th&&th.s)parts.push(L("الفكرة: ","The idea: ")+clip(th.s,detailed?420:240));
+    if(steps){parts.push("**"+L("أهم خطوات التنفيذ","The key execution steps")+"**");
+      steps.slice(0,3).forEach(function(st,i){parts.push(num(i+1)+". "+st);});}
     if(ins&&ins.extract)parts.push(L("الاستخراج: ","Extraction: ")+clip(ins.extract,300));
   }
   var res={text:parts.join("\n"),
@@ -1386,13 +1562,13 @@ function composeIns(hit,iv){
   var sh=hit.sh,detailed=CFG.detail==="detailed";
   var nm=pickLang(sh.name);
   var parts=[];
-  var line=[];
-  if(sh.qty)line.push(L("بتقيس ","Measures ")+pickLang(sh.qty));
-  if(sh.unit)line.push(L("وحدتها ","unit ")+pickLang(sh.unit));
-  if(sh.lc)line.push(L("أصغر تدريج ","least count ")+pickLang(sh.lc));
-  if(sh.range)line.push(L("مداها ","range ")+pickLang(sh.range));
-  parts.push(nm+": "+line.join(L("، "," , "))+L(".","."));
-  if(sh.works)parts.push(clip(pickLang(sh.works),(detailed||iv.steps)?560:300));
+  parts.push("**"+nm+"**");
+  if(sh.qty)parts.push("- "+L("بتقيس: ","Measures: ")+pickLang(sh.qty));
+  if(sh.unit)parts.push("- "+L("الوحدة: ","Unit: ")+pickLang(sh.unit));
+  if(sh.lc)parts.push("- "+L("أصغر تدريج: ","Least count: ")+pickLang(sh.lc));
+  if(sh.range)parts.push("- "+L("المدى: ","Range: ")+pickLang(sh.range));
+  if(sh.works){parts.push("**"+L("ازاي بتشتغل","How it works")+"**");
+    parts.push(clip(pickLang(sh.works),(detailed||iv.steps)?560:300));}
   if(sh.steps){
     var st=isEn()?(sh.steps.en||sh.steps.ar||[]):(sh.steps.ar||sh.steps.en||[]);
     if(st.length){
@@ -1406,9 +1582,18 @@ function composeIns(hit,iv){
 }
 function composeHelp(h){
   ORBI_LAST.feat=h.scr;
-  return {text:isEn()?h.en:h.ar,
+  var body=isEn()?h.en:h.ar;
+  var head=isEn()?String(h.label||"").replace(/^Open /,""):h.topic;
+  var sents=[];
+  try{sents=splitSents(body);}catch(e){sents=[];}
+  var parts=["**"+head+"**"];
+  if(sents.length>=2)sents.forEach(function(sn){parts.push("- "+sn);});
+  else parts.push(body);
+  var sugg=[];
+  try{sugg=chipSetFor(h.scr).slice(0,3);}catch(e){sugg=[];}
+  return {text:parts.join("\n"),
     source:L("المصدر: دليل المنصة","Source: platform guide"),
-    actions:[screenAction(h.label,h.scr)],state:"talking"};
+    actions:[screenAction(h.label,h.scr)],sugg:sugg,state:"talking"};
 }
 
 /* ---------- instructions knowledge layer ----------
@@ -1757,14 +1942,14 @@ function composeInsPart(rec,part,enQ,qt){
   var parts=[];
   if(part==="steps"){
     if(!P.steps||!P.steps.length)return null;
-    parts.push(ql("تمام، دي خطوات تنفيذ ","Alright, here are the steps of ")+title+":");
+    parts.push("**"+ql("خطوات تنفيذ ","Steps of ")+title+"**");
     P.steps.forEach(function(s,i){parts.push(num(i+1)+". "+s);});
   }else if(part==="aim"){
     if(!P.aim)return null;
-    parts.push(ql("هدف ","The aim of ")+title+": "+P.aim);
+    parts.push("**"+ql("هدف ","The aim of ")+title+"**");parts.push(P.aim);
   }else if(part==="idea"){
     if(!P.idea)return null;
-    parts.push(ql("فكرة ","The idea of ")+title+": "+clip(P.idea,detailed?1100:640));
+    parts.push("**"+ql("فكرة ","The idea of ")+title+"**");parts.push(clip(P.idea,detailed?1100:640));
   }else if(part==="extract"){
     var ex=P.extract||"";
     if(!ex){
@@ -1779,17 +1964,17 @@ function composeInsPart(rec,part,enQ,qt){
       ex=bits.join(" ");
     }
     if(!ex)return null;
-    parts.push(ql("استخراج النتيجة في ","Extracting the result in ")+title+": "+clip(ex,detailed?1150:720));
+    parts.push("**"+ql("استخراج النتيجة في ","Extracting the result in ")+title+"**");parts.push(clip(ex,detailed?1150:720));
   }else if(part==="watch"){
     var w=P.watch||"";
     if(!w&&P.moves)w=clip(P.moves,detailed?950:600);
     if(!w)return null;
-    parts.push(ql("خلي بالك في ","Watch out in ")+title+": "+w);
+    parts.push("**"+ql("خلي بالك في ","Watch out in ")+title+"**");parts.push(w);
   }else if(part==="reject"){
     var g=rec.gates[lang]||[];
     if(g.length){
-      parts.push(ql("القراءة بتترفض أو بتتستبعد في ","A reading is refused or discarded in ")+title+ql(" في الحالات دي:"," in these cases:"));
-      g.slice(0,3).forEach(function(s){parts.push(clip(s,340));});
+      parts.push("**"+ql("امتى القراءة بتترفض في ","When a reading is refused in ")+title+"**");
+      g.slice(0,3).forEach(function(s){parts.push("- "+clip(s,340));});
     }else if(P.watch){
       parts.push(ql("التعليمات نفسها بتحذر إن الحالات دي بتضيع القراءة أو بتخليها تتستبعد في ","The instructions themselves warn that these cases spoil a reading or get it discarded in ")+title+": "+clip(P.watch,detailed?800:520));
     }else if(P.moves){
@@ -1807,11 +1992,11 @@ function composeInsPart(rec,part,enQ,qt){
     });
     if(matched.length)ordered=matched.concat(ordered.filter(function(it){return matched.indexOf(it)<0;}));
     if(ordered.length){
-      parts.push(ql("أدوات ","The instruments of ")+title+ql(" وكل أداة بتقيس إيه:",", and what each one measures:"));
+      parts.push("**"+ql("أدوات ","The instruments of ")+title+"**");
       ordered.slice(0,7).forEach(function(it){
         var nm2=enQ?(it.nameEn||it.nameAr):(it.nameAr||it.nameEn);
         var qy=enQ?(it.qtyEn||it.qtyAr):(it.qtyAr||it.qtyEn);
-        parts.push(nm2+(qy?ql(": بتقيس ",": measures ")+qy:""));
+        parts.push("- **"+nm2+"**"+(qy?ql(": بتقيس ",": measures ")+qy:""));
       });
     }
     if(rec.params.length){
@@ -2211,8 +2396,8 @@ function platformAbout(q){
     ||/about\s+(orbita|this|the)\s*(platform|site|app)?/.test(q);
   if(!def)return null;
   var tot=91;try{if(typeof CATALOG!=="undefined"&&CATALOG.length)tot=CATALOG.filter(function(e){return e.n<=120;}).length;}catch(e){}
-  return {text:L("أوربيتا منصة لتعليم الفيزياء بالعربية والإنجليزية، بتجمع بين كورسات منظمة ومختبر فيزياء افتراضي تفاعلي فيه "+num(tot)+" تجربة عملية بمستوى جامعي. الفرق الجوهري هنا إنك مش بتتفرج على التجربة ولا بتقرأ نتيجتها جاهزة: بتنفذها بنفسك من أول خطوة لآخر خطوة — تضبط الأجهزة، وتقيس بأدوات قياس حقيقية (مسطرة وفرجار وميكرومتر وميزان وترمومتر وغيرها)، وتسجل قراءاتك في جدول، وترسم المنحنى، وتستخرج النتيجة وتقارنها بالقيمة المقبولة. وحوالين المختبر هتلاقي كورسات بتنضم لها بكود من معلمك، ونظام جواهر ومتجر، وشهادات إنجاز وكورسات، وترتيب ورتب بين المتعلمين، وتحدي اليوم وسلسلة الدخول. وأنا أوربي، المساعد الذكي اللي جوه المنصة: اسألني عن أي تجربة أو قانون أو أداة وهجاوبك من محتواها نفسه.",
-      "Orbita is a physics learning platform in Arabic and English that brings together structured courses and an interactive virtual physics laboratory with "+num(tot)+" hands-on, university-level experiments. The essential difference is that you do not just watch an experiment or read its result ready-made: you perform it yourself from the first step to the last, setting up the apparatus, measuring with real instruments (ruler, vernier caliper, micrometer, balance, thermometer and more), recording your readings in a table, plotting the graph, extracting the result and comparing it with the accepted value. Around the laboratory you will find courses you join with a code from your teacher, a gems system and a store, achievement and course certificates, a leaderboard and tiers among learners, the daily challenge and the login streak. And I am Orbi, the smart assistant inside the platform: ask me about any experiment, law or instrument and I will answer from its own content."),
+  return {text:L("**أوربيتا**\n- منصة لتعليم الفيزياء بالعربية والإنجليزية، بتجمع بين كورسات منظمة ومختبر فيزياء افتراضي تفاعلي فيه "+num(tot)+" تجربة عملية بمستوى جامعي.\n- الفرق الجوهري: إنت مش بتتفرج على التجربة ولا بتقرأ نتيجتها جاهزة، بتنفذها بنفسك من أول خطوة لآخر خطوة.\n- تضبط الأجهزة، وتقيس بأدوات قياس حقيقية (مسطرة وفرجار وميكرومتر وميزان وترمومتر وغيرها)، وتسجل قراءاتك في جدول، وترسم المنحنى، وتستخرج النتيجة وتقارنها بالقيمة المقبولة.\n- وحوالين المختبر: كورسات بتنضم لها بكود من معلمك، ونظام جواهر ومتجر، وشهادات إنجاز وكورسات، وترتيب ورتب بين المتعلمين، وتحدي اليوم وسلسلة الدخول.\n- وأنا أوربي، المساعد الذكي اللي جوه المنصة: اسألني عن أي تجربة أو قانون أو أداة وهجاوبك من محتواها نفسه.",
+      "**Orbita**\n- A physics learning platform in Arabic and English that brings together structured courses and an interactive virtual physics laboratory with "+num(tot)+" hands-on, university-level experiments.\n- The essential difference: you do not just watch an experiment or read its result ready-made, you perform it yourself from the first step to the last.\n- You set up the apparatus, measure with real instruments (ruler, vernier caliper, micrometer, balance, thermometer and more), record your readings in a table, plot the graph, extract the result and compare it with the accepted value.\n- Around the laboratory: courses you join with a code from your teacher, a gems system and a store, achievement and course certificates, a leaderboard and tiers among learners, the daily challenge and the login streak.\n- And I am Orbi, the smart assistant inside the platform: ask me about any experiment, law or instrument and I will answer from its own content."),
     source:L("المصدر: دليل المنصة","Source: platform guide"),
     actions:[screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps"),screenAction(L("افتح الكورسات","Open courses"),"scr-courses")],sugg:platformSugg(),state:"talking"};
 }
@@ -2230,7 +2415,7 @@ function platformAbout(q){
 function composeLawAnswer(e){
   var law=lawOf(e.n);if(!law)return null;
   var detailed=CFG.detail==="detailed";
-  var parts=[L("قانون ","The law of ")+expTitle(e)+": "+clip(law.law,detailed?900:460)];
+  var parts=["**"+L("قانون ","The law of ")+expTitle(e)+"**",L("القانون: ","The law: ")+clip(law.law,detailed?900:460)];
   /* the symbols paragraph (law.d) is delivered COMPLETE, never
      clipped: its definitions run in one unbroken chain — in Arabic
      a single comma-joined sentence, in English a semicolon chain —
@@ -2243,7 +2428,7 @@ function composeLawAnswer(e){
      in for it (law.der, when an experiment has no symbols
      paragraph of its own) keeps the clean-sentence clip. */
   var expl=law.d||law.der||"";
-  if(expl)parts.push(law.d?expl:clip(expl,detailed?560:320));
+  if(expl){if(law.d)parts.push("**"+L("رموز القانون","Law symbols")+"**");parts.push(law.d?expl:clip(expl,detailed?560:320));}
   return {text:parts.join("\n"),
     source:L("المصدر: تجربة ","Source: Experiment ")+num(e.n)+L("، قانونها وشرحه"," , its law and its explanation"),
     actions:expActions(e.n),sugg:expSugg(e,{theory:true}),state:"explaining",rich:true,law:law,exp:e};
@@ -2339,11 +2524,11 @@ function followUpAnswer(q){
 function composeCompare(e1,e2){
   function block(e){
     var law=lawOf(e.n);
-    var s=expTitle(e)+": "+expGoal(e);
+    var s="**"+expTitle(e)+"**\n"+L("الهدف: ","The aim: ")+expGoal(e);
     if(law)s+="\n"+L("القانون الأساسي: ","The key law: ")+law.law;
     return s;
   }
-  return {text:L("دي مقارنة سريعة بين التجربتين، من محتوى المنصة نفسه:\n","Here is a quick comparison of the two experiments, from the platform content itself:\n")+block(e1)+"\n\n"+block(e2)+"\n"+L("افتح أي واحدة فيهم من الأزرار اللي تحت عشان تشتغل عليها.","Open either one from the buttons below to work on it."),
+  return {text:"**"+L("مقارنة سريعة بين التجربتين","A quick comparison of the two experiments")+"**\n"+block(e1)+"\n"+block(e2)+"\n"+L("افتح أي واحدة فيهم من الأزرار اللي تحت عشان تشتغل عليها.","Open either one from the buttons below to work on it."),
     source:L("المصدر: تجربتا ","Source: Experiments ")+num(e1.n)+L(" و"," and ")+num(e2.n),
     actions:[
       {label:L("افتح ","Open ")+expTitle(e1),fn:function(){navTo(function(){if(typeof openExp==="function")openExp(e1.n);});}},
@@ -2453,7 +2638,14 @@ function elScreenName(scr){
   "scr-certs":["شهاداتي","My Certificates"],"scr-friends":["الأصدقاء","Friends"],"scr-invites":["الدعوات","Invites"],
   "scr-feedback":["قيّمنا","Rate Us"],"scr-appearance":["المظهر واللغة","Appearance and language"],"scr-install":["تثبيت التطبيق","Install"],
   "scr-login":["تسجيل الدخول","Sign in"],"scr-teacher":["مساحة المعلم","the Teacher Space"],"scr-rank":["الترتيب","the Leaderboard"],
-  "scr-progress":["تقدمي","My Progress"],"scr-instruments":["الأدوات","the Instruments"],"scr-tasks":["المهام اليومية","Daily Tasks"]};
+  "scr-progress":["تقدمي","My Progress"],"scr-instruments":["الأدوات","the Instruments"],"scr-instrument":["بطاقة الأداة","the instrument sheet"],
+  "scr-info":["عن أوربيتا","About Orbita"],"scr-owner":["لوحة المالك","the owner panel"],"scr-owner-stats":["الإحصائيات","Statistics"],
+  "scr-owner-accounts":["حسابات الجلسة","session accounts"],"scr-owner-gifts":["هدايا المالك","owner gifts"],
+  "scr-owner-requests":["طلبات التجارب","experiment requests"],"scr-owner-promo":["رسائل الترقية","promotion messages"],
+  "scr-owner-feedback":["تقييمات المستخدمين","user feedback"],"scr-owner-exps":["إظهار التجارب","experiment visibility"],
+  "scr-owner-ann":["إعلان الرئيسية","the home announcement"],"scr-owner-reset":["تصفير التقدم","reset progress"],
+  "scr-owner-mod":["الإشراف","Moderation"],"scr-owner-users":["المستخدمون","Users"],
+  "scr-tasks":["المهام اليومية","Daily Tasks"]};
   var m=M[scr];return m?L(m[0],m[1]):L("الشاشة الحالية","the current screen");
 }
 function elMatch(el){
@@ -2692,7 +2884,8 @@ function answer(qRaw){
     return {text:L("أنا أوربي، المساعد الذكي بتاع منصة أوربيتا. بفهم في تجارب المختبر كلها وفي قوانينها وأدواتها، وبعرف الكورسات والجواهر والشهادات والترتيب، وبقدر أوديك لأي حاجة في المنصة بزر واحد. اسألني مثلا: قانون بويل بيقول إيه؟","I am Orbi, the smart assistant of the Orbita platform. I know all the lab experiments, their laws and their instruments, plus courses, gems, certificates and the leaderboard, and I can take you anywhere on the platform with one button. Ask me, for example: what does Boyle's law say?"),state:"greeting",hold:1700};
   }
   if(whatdo){
-    return {text:L("أقدر أعمل حاجات كتير: أشرح لك أي تجربة (هدفها وخطواتها وقانونها)، ألخص لك بطاقة أي أداة قياس، وأبعت لك ملف نظرية أي تجربة PDF بلينكه الحقيقي، وأجاوبك عن الكورسات والانضمام بكود، والجواهر وكسبها وأسعار المتجر، والشهادات والتحقق منها، والأصدقاء والدعوات، والترتيب ومؤشر تقدم التعلم، وتحدي اليوم والسلسلة. ولو مسجل دخولك، أقولك تقدمك الحقيقي وأرشح لك اللي تكمل بيه وأوريك نقاط ضعفك من دقتك الفعلية. جرّب: ","I can do a lot: explain any experiment (its aim, steps and law), send you any experiment's theory PDF file by its real link, summarize any measuring instrument sheet, and answer about courses and joining by code, gems and earning them and store prices, certificates and verifying them, friends and invites, the leaderboard and the Learning Progress Index, the daily challenge and the streak. And if you are signed in, I can tell you your real progress, recommend what to continue with, and show your weak points from your actual accuracy. Try: ")+L("«ابعتلي نظرية تجربة ميلدي» أو «رشحلي تجربة أكمل بيها» أو «الميكرومتر بيقيس إيه؟»","\"send me the theory of Melde's experiment\", \"recommend an experiment for me to continue with\", or \"what does the micrometer measure?\""),state:"talking",
+    return {text:L("**أقدر أساعدك في إيه؟**\n- أشرح لك أي تجربة: هدفها وخطواتها وقانونها ونظريتها كاملة.\n- ألخص لك بطاقة أي أداة قياس، وأبعت لك ملف نظرية أي تجربة PDF بلينكه الحقيقي.\n- أجاوبك عن الكورسات والانضمام بكود، والجواهر وكسبها وأسعار المتجر.\n- أجاوبك عن الشهادات والتحقق منها، والأصدقاء والدعوات، والترتيب ومؤشر تقدم التعلم، وتحدي اليوم والسلسلة.\n- ولو مسجل دخولك، أقولك تقدمك الحقيقي وأرشح لك اللي تكمل بيه وأوريك نقاط ضعفك من دقتك الفعلية.\nجرّب: «ابعتلي نظرية تجربة ميلدي» أو «رشحلي تجربة أكمل بيها» أو «الميكرومتر بيقيس إيه؟»",
+      "**What can I help you with?**\n- Explain any experiment: its aim, steps, law and full theory.\n- Summarize any measuring instrument sheet, and send you any experiment's theory PDF by its real link.\n- Answer about courses and joining by code, gems and earning them, and store prices.\n- Answer about certificates and verifying them, friends and invites, the leaderboard and the Learning Progress Index, the daily challenge and the streak.\n- And if you are signed in, tell you your real progress, recommend what to continue with, and show your weak points from your actual accuracy.\nTry: \"send me the theory of Melde's experiment\", \"recommend an experiment for me\", or \"what does the micrometer measure?\""),state:"talking",
       actions:[screenAction(L("افتح المختبر","Open the laboratory"),"scr-exps"),screenAction(L("افتح الكورسات","Open courses"),"scr-courses")]};
   }
   if(greet){
@@ -2936,6 +3129,7 @@ function answer(qRaw){
 }
 /* ---------- one shared conversation memory (feeds the brain history) ---------- */
 var CONV=[];
+var lastAskedQ="";
 function pushConv(role,text){
   if(!text)return;
   CONV.push({role:role,text:String(text).slice(0,2000)});
@@ -2955,23 +3149,21 @@ function deliverRes(res){
   else setState("talking");
   addMsg("bot",res.text,{source:res.source,actions:res.actions,rich:res.rich});
   pushConv("assistant",res.text);
-  /* contextual follow-up suggestions: after an answer that carries
-     them, a row of 2-3 tappable next questions in the conversation
-     flow itself (never fixed layout). Asking anything clears them,
-     exactly like the empty-state suggestions. */
-  if(res.sugg&&res.sugg.length){
-    [chat,chatP].forEach(function(box){
-      if(!box)return;
-      var wrap=document.createElement("div");wrap.className="orbi-sugg";
-      res.sugg.forEach(function(sg){
-        var b=document.createElement("button");b.type="button";b.className="orbi-chip";b.textContent=sg.label;
-        b.addEventListener("click",function(){ask(sg.q);});
-        wrap.appendChild(b);
-      });
-      box.appendChild(wrap);
-    });
-    scrollChat();
+  /* Suggested questions after every answer (Mohamed 2026-12-13):
+     the answer's own follow-ups when it carries them, otherwise the
+     suggested questions of the page the learner is standing on.
+     They live in the conversation flow, never in fixed layout, and
+     asking anything clears them until the next answer. */
+  var suggList=(res.sugg&&res.sugg.length)?res.sugg:null;
+  var suggHead=L("كمّل بسؤال:","Continue with:");
+  if(!suggList){
+    var scrNow=(typeof currentScreen!=="undefined")?currentScreen:"";
+    var effNow=(scrNow==="scr-orbi")?ctxScreen:scrNow;
+    try{suggList=chipSetFor(effNow).slice(0,4);}catch(e){suggList=[];}
+    suggHead=L("أسئلة مقترحة لصفحة ","Suggested questions for ")+elScreenName(effNow)+":";
   }
+  suggList=(suggList||[]).filter(function(sg){return sg.q!==lastAskedQ;});
+  if(suggList.length){renderSugg(suggList,suggHead);scrollChat();}
   if(CFG.voice){var _ac=(typeof currentScreen!=="undefined"&&currentScreen==="scr-orbi"&&chatP)?chatP:chat;var _spk=_ac.querySelectorAll(".orbi-spk");speak(res.text,_spk.length?_spk[_spk.length-1]:null);}
   if(res.state!=="explaining"&&res.state!=="celebrating"){stateTimer=setTimeout(function(){if(rig.dataset.state==="talking")setState("idle");},4200);}
 }
@@ -3095,6 +3287,7 @@ function ask(raw,img){
   if(busy)return;
   if(!text&&!img)return;
   busy=true;
+  lastAskedQ=text;
   clearSugg();
   addMsg("me",text,{img:img?img.url:""});
   pushConv("user",text||L("[صورة مرفقة]","[attached image]"));
@@ -3179,53 +3372,208 @@ var sendP=document.getElementById("orbiSendP");
 if(sendP)sendP.addEventListener("click",function(){ask(inputP?inputP.value:"");});
 if(inputP)inputP.addEventListener("keydown",function(e){if(e.key==="Enter")ask(inputP.value);});
 
-/* ---------- chips: contextual suggestions for the current screen,
-   identical on the panel and the page, and never a greeting button.
-   A tap asks the question at once. ---------- */
+/* ---------- suggested questions for EVERY page (Mohamed
+   2026-12-13): each screen of the platform — home, lab, experiment,
+   instruments, courses, rank, progress, account pages, teacher and
+   owner pages, sign-in and about — has its own set of tappable
+   questions, identical on the floating panel and on Orbi's page.
+   Every question is phrased to land on a real local answer (the
+   platform guide, the experiment/instrument layers, or the
+   learner's own data), in Arabic and in English. A tap asks the
+   question at once. ---------- */
 function chipSetFor(scr){
+  function c(al,el,aq,eq){return {label:L(al,el),q:L(aq,eq||aq)};}
   var ce=null;
   try{if(ctxExp)CATALOG.forEach(function(e){if(e.n===ctxExp)ce=e;});}catch(e){}
-  if(scr==="scr-courses")return [
-    {label:L("ازاي أفتح كورس بالجواهر؟","How do I open a course with gems?"),q:L("ازاي افتح كورس بالجواهر","How do I open a course with gems")},
-    {label:L("ازاي أكسب جواهر؟","How do I earn gems?"),q:L("ازاي اكسب جواهر","How do I earn gems")},
-    {label:L("ايه هي الكورسات؟","What are the courses?"),q:L("ايه هي الكورسات","What are the courses")}];
-  if(ce&&scr==="scr-exp")return [
-    {label:L("أعمل إيه دلوقتي؟","What do I do now?"),q:L("اعمل ايه دلوقتي","What do I do now")},
-    {label:L("أنا فين؟","Where am I?"),q:L("انا فين دلوقتي","Where am I now")},
-    {label:L("ازاي أشتغل التجربة دي؟","How do I run this experiment?"),q:L("ازاي انفذ تجربة ","How do I run the experiment ")+expTitle(ce)},
-    {label:L("ازاي أطلع النتيجة؟","How do I extract the result?"),q:L("ازاي استخرج نتيجة تجربة ","How do I extract the result of the experiment ")+expTitle(ce)},
-    {label:L("ايه فكرة التجربة دي؟","What is the idea of this experiment?"),q:L("ايه هدف تجربة ","What is the aim of the experiment ")+expTitle(ce)}];
+  if(scr==="scr-exp"&&ce)return [
+    c("أعمل إيه دلوقتي؟","What do I do now?","اعمل ايه دلوقتي","What do I do now"),
+    c("أنا فين؟","Where am I?","انا فين دلوقتي","Where am I now"),
+    c("ازاي أشتغل التجربة دي؟","How do I run this experiment?","ازاي انفذ تجربة ","How do I run the experiment "),
+    c("ازاي أطلع النتيجة؟","How do I extract the result?","ازاي استخرج نتيجة تجربة ","How do I extract the result of the experiment "),
+    c("ايه فكرة التجربة دي؟","What is the idea of this experiment?","ايه هدف تجربة ","What is the aim of the experiment ")
+  ].map(function(x,i){if(i>=2)x.q+=expTitle(ce);return x;});
+  var M={
+  "scr-login":[
+    c("ايه هي أوربيتا؟","What is Orbita?","ايه هي المنصه دي","What is this platform"),
+    c("ازاي أعمل حساب؟","How do I create an account?","إنشاء حساب","create account"),
+    c("نسيت كلمة السر؟","Forgot your password?","نسيت كلمة السر","forgot password"),
+    c("الدخول كزائر بيديني ايه؟","What does guest mode give me?","الدخول كزائر","guest mode")],
+  "scr-info":[
+    c("عن أوربيتا","About Orbita","عن أوربيتا","about orbita"),
+    c("ايه هي المنصة دي؟","What is this platform?","ايه هي المنصه دي","What is this platform"),
+    c("كام تجربة في المختبر؟","How many experiments are in the lab?","كام تجربة في المختبر","how many experiments"),
+    c("ازاي أعمل حساب؟","How do I create an account?","إنشاء حساب","create account")],
+  "scr-home":[
+    c("الرئيسية فيها ايه؟","What is on the home page?","الصفحة الرئيسية فيها ايه","what is on home page"),
+    c("ايه تحدي النهاردة؟","What is today's challenge?","ايه تحدي اليوم","What is the daily challenge"),
+    c("سلسلة الدخول بتشتغل ازاي؟","How does the login streak work?","سلسلة الدخول اليومية","login streak"),
+    c("مؤشر تقدم التعلم يعني ايه؟","What is the Learning Progress Index?","مؤشر تقدم التعلم","learning progress index"),
+    c("رشحلي تجربة أكمل بيها","Recommend an experiment for me","رشحلي تجربة أكمل بيها","recommend an experiment for me")],
+  "scr-exps":[
+    c("كام تجربة في المختبر؟","How many experiments are in the lab?","كام تجربة في المختبر","how many experiments"),
+    c("ازاي أفلتر وأبحث؟","How do I filter and search?","فلترة التجارب والبحث في المختبر","filter experiments"),
+    c("تبويب النظريات فيه ايه؟","What is in the theory tab?","تبويب النظريات","theory tab"),
+    c("ملفات نظرية التجارب PDF","Experiment theory PDF files","ملفات نظرية التجارب pdf","theory pdf files")],
+  "scr-exp":[
+    c("صفحة التجربة خطواتها ايه؟","What are the experiment page steps?","صفحة التجربة وخطوة الهدف","experiment page aim step"),
+    c("كام تجربة في المختبر؟","How many experiments are in the lab?","كام تجربة في المختبر","how many experiments"),
+    c("ازاي أكسب XP؟","How do I earn XP?","ازاي اكسب نقاط الخبرة XP","How do I earn XP points")],
+  "scr-instruments":[
+    c("أدوات القياس اللي في المختبر","The measuring instruments in the lab","أدوات القياس","measuring instruments"),
+    c("بطاقة الأداة وأصغر تدريج","The instrument sheet and least count","بطاقة الأداة وأصغر تدريج","instrument sheet least count"),
+    c("الميكرومتر بيقيس ايه؟","What does the micrometer measure?","الميكرومتر بيقيس ايه","what does the micrometer measure"),
+    c("الفرجار بيقيس ايه؟","What does the vernier caliper measure?","الفرجار بيقيس ايه","what does the vernier caliper measure")],
+  "scr-instrument":[
+    c("بطاقة الأداة بتقول ايه؟","What does the instrument sheet say?","بطاقة الأداة","instrument sheet"),
+    c("أصغر تدريج يعني ايه؟","What does least count mean?","أصغر تدريج","least count"),
+    c("كل أدوات القياس","All the measuring instruments","أدوات القياس","measuring instruments")],
+  "scr-teacher":[
+    c("مساحة المعلم فيها ايه؟","What is in the Teacher Space?","مساحة المعلم","teacher space"),
+    c("ازاي أبقى معلم؟","How do I become a teacher?","طلب ترقية لمعلم","teacher promotion"),
+    c("حساب المنظمة يعني ايه؟","What is an organization account?","حساب منظمة","organization account"),
+    c("الكورسات والانضمام بكود","Courses and joining by code","ايه هي الكورسات","What are the courses")],
+  "scr-courses":[
+    c("ازاي أنضم لكورس بكود؟","How do I join a course by code?","ازاي انضم لكورس بكود","How do I join a course by code"),
+    c("محاضرات الكورس ومتابعة الفيديو","Course lectures and video progress","محاضرات الكورس ومتابعة الفيديو","course lectures video"),
+    c("اختبارات الكورسات","Course quizzes","اختبارات الكورسات","course quizzes"),
+    c("ازاي أكسب جواهر؟","How do I earn gems?","ازاي اكسب جواهر","How do I earn gems")],
+  "scr-course":[
+    c("صفحة الكورس فيها ايه؟","What is on the course page?","صفحة الكورس","course page"),
+    c("تقدمي في الكورس بيتحفظ ازاي؟","How is my course progress saved?","تقدمي في الكورس","my course progress"),
+    c("اختبارات الكورسات","Course quizzes","اختبارات الكورسات","course quizzes"),
+    c("شهادة الكورس بتطلع امتى؟","When is the course certificate issued?","شهادات الكورسات","course certificate")],
+  "scr-rank":[
+    c("ترتيبي بيتحسب ازاي؟","How is my rank calculated?","الترتيب والمتصدرون","leaderboard ranking"),
+    c("الرتب ومكافآت الترقية","Tiers and promotion rewards","الرتب ومكافآت الترقية","tiers promotion"),
+    c("ازاي أكسب XP؟","How do I earn XP?","ازاي اكسب نقاط الخبرة XP","How do I earn XP points"),
+    c("أنا وصلت لفين؟","How far have I got?","انا وصلت لفين","my progress")],
+  "scr-progress":[
+    c("مؤشر تقدم التعلم يعني ايه؟","What is the Learning Progress Index?","مؤشر تقدم التعلم","learning progress index"),
+    c("منحنى التقدم بيقول ايه؟","What does the progress curve say?","منحنى التقدم","progress curve"),
+    c("مهاراتي وإتقان كل مهارة","My skills and their mastery","مهاراتي وإتقان المهارة","my skills skill mastery"),
+    c("أنا ضعيف في ايه؟","What am I weak at?","انا ضعيف في ايه","what am i weak at")],
+  "scr-settings":[
+    c("صفحة حسابي فيها ايه؟","What is on my account page?","الحساب والإعدادات","account settings"),
+    c("الملف الشخصي والخزنة","Profile and vault","الملف الشخصي","my profile"),
+    c("المتجر فيه ايه؟","What is in the store?","المتجر","store shop"),
+    c("شهاداتي فين؟","Where are my certificates?","شهاداتي","my certificates")],
+  "scr-profile":[
+    c("الملف الشخصي أعدل فيه ايه؟","What can I edit in my profile?","الملف الشخصي","my profile"),
+    c("الاسم المستعار بيظهر فين؟","Where does the nickname show?","الاسم المستعار","nickname"),
+    c("خزنتي فيها ايه؟","What is in my vault?","خزنتي","my vault"),
+    c("ازاي أغير صورتي؟","How do I change my picture?","تغيير الصورة في الملف الشخصي","my profile picture")],
+  "scr-store":[
+    c("المتجر فيه ايه؟","What is in the store?","المتجر","store shop"),
+    c("عناصر المتجر وأسعارها","Store items and prices","عناصر المتجر وأسعارها","store items prices"),
+    c("ازاي أكسب جواهر؟","How do I earn gems?","ازاي اكسب جواهر","How do I earn gems"),
+    c("ازاي أهدي حزمة لصديق؟","How do I gift a bundle to a friend?","إهداء الحزم","gifting bundles")],
+  "scr-friends":[
+    c("ازاي أضيف صديق؟","How do I add a friend?","إضافة صديق","add friend"),
+    c("الأصدقاء بيظهروا فين؟","Where do friends show up?","الأصدقاء","friends"),
+    c("الدعوات وكودي الشخصي","Invites and my personal code","الدعوات وكودي","invites my code"),
+    c("ازاي أهدي حزمة لصديق؟","How do I gift a bundle to a friend?","إهداء الحزم","gifting bundles")],
+  "scr-invites":[
+    c("الدعوات وكودي الشخصي","Invites and my personal code","الدعوات وكودي","invites my code"),
+    c("ازاي أكسب جواهر؟","How do I earn gems?","ازاي اكسب جواهر","How do I earn gems"),
+    c("ازاي أضيف صديق؟","How do I add a friend?","إضافة صديق","add friend")],
+  "scr-feedback":[
+    c("ازاي أقيّم المنصة؟","How do I rate the platform?","التقييم والملاحظات","feedback rating"),
+    c("ايه هي المنصة دي؟","What is this platform?","ايه هي المنصه دي","What is this platform"),
+    c("ازاي أكسب جواهر؟","How do I earn gems?","ازاي اكسب جواهر","How do I earn gems")],
+  "scr-appearance":[
+    c("المظهر واللغة أغيرهم ازاي؟","How do I change appearance and language?","المظهر واللغة","appearance and language"),
+    c("الوضع الداكن","Dark mode","الوضع الداكن","dark mode"),
+    c("تغيير اللغة","Change language","تغيير اللغة","change language"),
+    c("إعدادات أوربي","Orbi settings","إعدادات أوربي","orbi settings")],
+  "scr-install":[
+    c("ازاي أثبت التطبيق؟","How do I install the app?","تثبيت التطبيق","install the app"),
+    c("أضيفه للشاشة الرئيسية ازاي؟","How do I add it to the home screen?","الشاشة الرئيسية","home screen"),
+    c("ايه هي المنصة دي؟","What is this platform?","ايه هي المنصه دي","What is this platform")],
+  "scr-certs":[
+    c("شهاداتي أنواعها ايه؟","What kinds of certificates do I have?","شهاداتي","my certificates"),
+    c("ازاي أتحقق من شهادة؟","How do I verify a certificate?","التحقق من شهادة","verify certificate"),
+    c("شهادة الكورس بتطلع امتى؟","When is the course certificate issued?","شهادات الكورسات","course certificate")],
+  "scr-orbi":[
+    c("إعدادات أوربي","Orbi settings","إعدادات أوربي","orbi settings"),
+    c("تقدر تعمل ايه يا أوربي؟","What can you do, Orbi?","تقدر تعمل ايه","what can you do"),
+    c("اشرح لي عنصر باللمس","Explain an element by touch","اشرح عنصر باللمس","explain an element by touch"),
+    c("كام تجربة في المختبر؟","How many experiments are in the lab?","كام تجربة في المختبر","how many experiments")],
+  "scr-owner":[
+    c("لوحة تحكم المالك فيها ايه؟","What is in the owner panel?","لوحة تحكم المالك","owner dashboard"),
+    c("إحصائيات المنصة","Platform statistics","إحصائيات المالك","owner statistics"),
+    c("رسائل الترقية","Promotion messages","رسائل الترقية","promotion messages"),
+    c("بلاغات الإساءة","Abuse reports","بلاغات الإساءة","abuse reports")],
+  "scr-owner-stats":[
+    c("إحصائيات المالك بتقول ايه؟","What do the owner statistics say?","إحصائيات المالك","owner statistics"),
+    c("كل المستخدمين","All users","كل المستخدمين","all users"),
+    c("لوحة تحكم المالك","The owner panel","لوحة تحكم المالك","owner dashboard")],
+  "scr-owner-accounts":[
+    c("حسابات هذه الجلسة","Session accounts","حسابات هذه الجلسة","session accounts"),
+    c("ازاي أمنح دور معلم؟","How do I grant the teacher role?","منح دور معلم","grant teacher role"),
+    c("رسائل الترقية","Promotion messages","رسائل الترقية","promotion messages")],
+  "scr-owner-gifts":[
+    c("هدايا المالك للمستخدمين","Owner gifts to users","هدايا من المالك","owner gifts"),
+    c("ازاي أمنح إطار؟","How do I grant a frame?","منح إطار","grant a frame"),
+    c("لوحة تحكم المالك","The owner panel","لوحة تحكم المالك","owner dashboard")],
+  "scr-owner-requests":[
+    c("طلبات التجارب من المعلمين","Experiment requests from teachers","طلبات التجارب","experiment requests"),
+    c("مساحة المعلم فيها ايه؟","What is in the Teacher Space?","مساحة المعلم","teacher space"),
+    c("لوحة تحكم المالك","The owner panel","لوحة تحكم المالك","owner dashboard")],
+  "scr-owner-promo":[
+    c("رسائل الترقية","Promotion messages","رسائل الترقية","promotion messages"),
+    c("طلب ترقية لمعلم بيتراجع ازاي؟","How is a teacher promotion reviewed?","طلب ترقية لمعلم","teacher promotion"),
+    c("حسابات هذه الجلسة","Session accounts","حسابات هذه الجلسة","session accounts")],
+  "scr-owner-feedback":[
+    c("تقييمات وآراء المستخدمين","User ratings and opinions","تقييمات وآراء المستخدمين","user feedback"),
+    c("التقييم والملاحظات","Rating and feedback","التقييم والملاحظات","feedback rating"),
+    c("لوحة تحكم المالك","The owner panel","لوحة تحكم المالك","owner dashboard")],
+  "scr-owner-exps":[
+    c("ازاي أخفي تجربة عن الطلاب؟","How do I hide an experiment from students?","إخفاء التجارب عن الطلاب","hide experiments"),
+    c("كام تجربة في المختبر؟","How many experiments are in the lab?","كام تجربة في المختبر","how many experiments"),
+    c("لوحة تحكم المالك","The owner panel","لوحة تحكم المالك","owner dashboard")],
+  "scr-owner-ann":[
+    c("إعلان الرئيسية بيشتغل ازاي؟","How does the home announcement work?","إعلان الرئيسية","home announcement"),
+    c("ازاي أنشر الإعلان؟","How do I publish the announcement?","نشر الإعلان","publish announcement"),
+    c("لوحة تحكم المالك","The owner panel","لوحة تحكم المالك","owner dashboard")],
+  "scr-owner-reset":[
+    c("تصفير تقدم الجلسة بيعمل ايه؟","What does resetting session progress do?","تصفير تقدم الجلسة","reset session progress"),
+    c("لوحة تحكم المالك","The owner panel","لوحة تحكم المالك","owner dashboard")],
+  "scr-owner-mod":[
+    c("بلاغات الإساءة","Abuse reports","بلاغات الإساءة","abuse reports"),
+    c("ازاي أحظر مستخدم؟","How do I ban a user?","حظر مستخدم","ban a user"),
+    c("لوحة تحكم المالك","The owner panel","لوحة تحكم المالك","owner dashboard")],
+  "scr-owner-users":[
+    c("كل المستخدمين","All users","كل المستخدمين","all users"),
+    c("ازاي أحظر مستخدم؟","How do I ban a user?","حظر مستخدم","ban a user"),
+    c("ازاي أفك الحظر؟","How do I unban?","فك الحظر","unban")]
+  };
+  if(M[scr])return M[scr];
   return [
-    {label:L("ازاي أكسب جواهر؟","How do I earn gems?"),q:L("ازاي اكسب جواهر","How do I earn gems")},
-    {label:L("ازاي أكسب XP؟","How do I earn XP?"),q:L("ازاي اكسب نقاط الخبرة XP","How do I earn XP points")},
-    {label:L("ايه تحدي النهاردة؟","What is today's challenge?"),q:L("ايه تحدي اليوم","What is the daily challenge")}];
+    c("ازاي أكسب جواهر؟","How do I earn gems?","ازاي اكسب جواهر","How do I earn gems"),
+    c("ازاي أكسب XP؟","How do I earn XP?","ازاي اكسب نقاط الخبرة XP","How do I earn XP points"),
+    c("ايه تحدي النهاردة؟","What is today's challenge?","ايه تحدي اليوم","What is the daily challenge"),
+    c("ايه هي المنصة دي؟","What is this platform?","ايه هي المنصه دي","What is this platform")];
 }
-/* Suggestions live ONLY in the empty state of a fresh conversation:
-   a row of tappable bubbles inside the scrollable message area, under
-   the welcome message, scrolling away with the conversation. The moment
-   the learner sends a first message (typed, spoken, or by tapping a
-   suggestion) they are removed for the rest of that conversation and
-   never occupy fixed layout space again; if the conversation is ever
-   cleared back to an empty state, they show again. */
-function convoHasUserMsg(){
-  return !!((chat&&chat.querySelector(".orbi-msg.me"))||(chatP&&chatP.querySelector(".orbi-msg.me")));
-}
+/* Suggestions live in the conversation flow itself, under a small
+   heading naming the page they belong to, scrolling with the chat
+   and never occupying fixed layout space. They refresh on every
+   screen change and after every answer, so the questions always
+   match the page the learner is standing on. */
 function clearSugg(){
   [chat,chatP].forEach(function(box){
     if(!box)return;
     box.querySelectorAll(".orbi-sugg").forEach(function(s){s.parentNode.removeChild(s);});
   });
 }
-function renderChips(){
+function renderSugg(list,heading){
   clearSugg();
-  if(convoHasUserMsg())return;
-  var scr=(typeof currentScreen!=="undefined")?currentScreen:"";
-  var eff=(scr==="scr-orbi")?ctxScreen:scr;
-  var list=chipSetFor(eff);
-  list=[{label:L("اشرح لي عنصر باللمس","Explain an element by touch"),q:L("اشرح عنصر باللمس","explain an element by touch")}].concat(list);
   [chat,chatP].forEach(function(box){
     if(!box)return;
     var wrap=document.createElement("div");wrap.className="orbi-sugg";
+    if(heading){
+      var h=document.createElement("div");h.className="orbi-sugg-h";h.textContent=heading;
+      wrap.appendChild(h);
+    }
     list.forEach(function(c){
       var b=document.createElement("button");b.type="button";b.className="orbi-chip";b.textContent=c.label;
       b.addEventListener("click",function(){ask(c.q);});
@@ -3233,6 +3581,13 @@ function renderChips(){
     });
     box.appendChild(wrap);
   });
+}
+function renderChips(){
+  var scr=(typeof currentScreen!=="undefined")?currentScreen:"";
+  var eff=(scr==="scr-orbi")?ctxScreen:scr;
+  var list=chipSetFor(eff).filter(function(c){return c.q!==lastAskedQ;});
+  list=[{label:L("اشرح لي عنصر باللمس","Explain an element by touch"),q:L("اشرح عنصر باللمس","explain an element by touch")}].concat(list);
+  renderSugg(list,L("أسئلة مقترحة لصفحة ","Suggested questions for ")+elScreenName(eff)+":");
 }
 
 /* ---------- floating button: circular head, drag, tap, memory, visibility ---------- */
