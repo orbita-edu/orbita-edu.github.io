@@ -72,7 +72,7 @@ function scene(b,sm,st){
   s+=EK.meterAnalog({p:"m51",x:472,y:16,w:196,h:146,value:st.inten,max:1100,
     label:"INTENSITY",sub:"counts/s · peak at ring centre",
     fmt:function(v){return (v/100).toFixed(0);}});
-  s+=MK.arcScale({p:"m51",cx:360,cy:404,r:178,from:0,to:120,step:5});
+  s+=MK.arcScale({p:"m51",cx:360,cy:404,r:178,from:0,to:130,step:5});
   s+=MK.targetBlock({p:"m51",x:318,y:398,w:84,h:34,label:sm.nameEn.toUpperCase()});
   s+=MK.detectorArm({p:"m51",cx:360,cy:404,r:166,angle:st.arm,
     on:st.aligned,label:"DETECTOR · DRAG"});
@@ -85,7 +85,7 @@ function scene(b,sm,st){
   return s;
 }
 function setArm(b,v,api){
-  var nv=Math.max(10,Math.min(120,Math.round(v/0.1)*0.1));
+  var nv=Math.max(10,Math.min(130,Math.round(v/0.1)*0.1));
   if(Math.abs(nv-(b.arm||0))<1e-9)return;b.arm=nv;api.paintAll();
 }
 var spec={
@@ -100,7 +100,7 @@ var spec={
  graphIntroEn:function(){return " : sin squared theta against the Miller-index sum with the best-fit line through the origin";},
  graph:{prefix:"m51G",xAr:"N = h² + k² + l²",xEn:"N = h² + k² + l²",
    yAr:"sin²(theta)",yEn:"sin²(theta)",
-   xMin:0,xMax:17,yMin:0,yMax:0.62,
+   xMin:0,xMax:17,yMin:0,yMax:0.85,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(2);}},
  rowCells:function(r,i){return[i+1,"("+r.hkl+")",r.N,r.two.toFixed(1),
    r.sin2.toFixed(4)];},
@@ -135,7 +135,7 @@ var spec={
    "Switch the X-ray tube on, choose a diffraction ring, drag the detector arm until the intensity peaks, and type the 2-theta angle yourself at every ring.");},
  keypad:function(b,sm,st){
    if(!st.on)return null;
-   return[{title:"Detector 2-theta",unit:"deg",min:0,max:120,
+   return[{title:"Detector 2-theta",unit:"deg",min:0,max:130,
      hint:T("اقرأ تدريج الجونيومتر لأقرب 0.1 درجة واكتبه بنفسك؛ يتسجل كما كتبته.","Read the goniometer scale to the nearest 0.1 degree and type it yourself; it is recorded as typed.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: الأنبوب مطفأ فلا حيود يُقاس. شغّل وسادة الأنبوب أولًا.","Recording refused now: the tube is off, so there is no diffraction to measure. Switch the tube pad on first.")};

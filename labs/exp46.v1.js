@@ -133,7 +133,7 @@ function specLines(b){return [{key:"R",lam:b.lamRef,col:LAB_SPEC.refCol},{key:"A
 function specTargetOrder(b){return /2$/.test(b.target||"")?2:1;}
 function specTargetKey(b){return (b.target==="R1"||b.target==="R2")?"R":((b.target||"").indexOf("UA")===0?"A":"B");}
 const SPEC_KEYS=["R1","R2","UA1","UA2","UB1","UB2"];
-const SPEC_TOL=0.2; /* stated alignment tolerance, degrees */
+const SPEC_TOL=0.1; /* stated alignment tolerance, degrees */
 /* The lamp brightness, from the single bench source: 0
    with the high-voltage supply off, the flickering
    warm-up factor b.warmF while the discharge strikes and
@@ -322,7 +322,7 @@ function specKeyOrder(k){return /2$/.test(k)?2:1;}
    against m is lambda / d, so its wavelength follows from
    the calibrated relation as lambda = dHat x slope.
    Counted rows only: a row recorded with the telescope off
-   the line centre by more than the stated 0.2 degree
+   the line centre by more than the stated 0.1 degree
    tolerance is stored, named and excluded. Angles are
    rounded once at record time to the 0.1 degree least
    count. Perfect-learner audit at that granularity over
@@ -349,7 +349,7 @@ function spec2Extract(b,smp){
   const dErr=Math.abs(dHat-smp.d)/smp.d*100;
   const lamA=dHat*sA.slope,lamB=dHat*sB.slope;
   const eA=Math.abs(lamA-b.A.lam)/b.A.lam*100,eB=Math.abs(lamB-b.B.lam)/b.B.lam*100;
-  const score=orbGradeB((dErr+eA+eB)/3);
+  const score=orbGradeB(Math.max(dErr,eA,eB));
   return {ok:true,keys:keys,counted:counted,calibOk:true,cal:cal,dHat:dHat,dErr:dErr,
     sA:sA,sB:sB,lamA:lamA,lamB:lamB,eA:eA,eB:eB,score:score,
     pts:[{x:1,y:Math.sin(rec.R1.ang*Math.PI/180)},{x:2,y:Math.sin(rec.R2.ang*Math.PI/180)}]};
@@ -756,7 +756,7 @@ function buildSpecBench(session){
        on the 0.1 degree grid of the circle and vernier strip
        that draws it. The row is counted only when the
        telescope stands on the centre of the target line
-       within the stated 0.2 degree tolerance; otherwise it
+       within the stated 0.1 degree tolerance; otherwise it
        is stored, named and excluded from the calibration
        slope, exactly as a misaligned row in a paper table
        is crossed out, not silently used. */
@@ -766,8 +766,9 @@ function buildSpecBench(session){
         "Read the telescope angle on the divided circle and vernier and type it yourself; recorded as typed into the calibration.")}],
     function(vals){
     const ang=vals[0];
-    const off=false;
-    sm.rec[sm.target]={ang:ang,counted:true,cause:null};
+    const lamT=sm.target[0]==="R"?b.lamRef:(sm.target.indexOf("UA")===0?b.A.lam:b.B.lam);
+    const off=Math.abs(sm.ang-spec2Ang(sm,lamT,specKeyOrder(sm.target)))>SPEC_TOL;
+    sm.rec[sm.target]={ang:ang,counted:!off,cause:off?"align":null};
     paintAll();
     const ex=spec2Extract(b,sm);
     if(off)hint.textContent=T("التلسكوب خارج مركز خط الهدف: الزاوية المسجلة لا تقع على الخط نفسه، فهي مستبعدة من ميل المعايرة. اسحب التلسكوب حتى يجلس الخط على شعيرة التصويب بالضبط وسجّل من جديد.","The telescope stands off the centre of the target line: the recorded angle does not fall on the line itself, so it is excluded from the calibration slope. Drag the telescope until the line sits exactly on the crosshair and record again.");
@@ -787,7 +788,7 @@ function paintSpec2Data(session){
   const ex=spec2Extract(b,smp);
   const rad=Math.PI/180;
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول خرطوشة المحزز ","Table of grating cartridge ")}<b>G${b.ix+1}</b>${T(". دائرة التلسكوب وورنيتها أصغر قراءة لهما "," . The telescope circle and its vernier have a least count of ")}<b dir="ltr">0.1°</b>${T("، وكل زاوية في الجدول هي زاوية التلسكوب الواقفة نفسها لحظة التسجيل. المعايرة من ميل رسم جا θ ضد الرتبة m لقراءتي الخط المرجعي المعلن 546.1 nm في الرتبتين، وكل خط مجهول يُقاس في الرتبتين أيضًا. الزاوية المسجلة والتلسكوب خارج مركز خطها بأكثر من 0.2° مستبعدة ومسماة، والاستخراج يفتح حين تكتمل ست زوايا محسوبة."," , and every angle in the table is the standing telescope angle itself at the moment of recording. The calibration comes from the slope of the graph of sin theta against order m for the two readings of the stated 546.1 nm reference line in the two orders, and each unknown line is likewise measured in both orders. An angle recorded with the telescope more than 0.2 degrees off the centre of its line is excluded and named, and the extraction opens when six counted angles are complete.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول خرطوشة المحزز ","Table of grating cartridge ")}<b>G${b.ix+1}</b>${T(". دائرة التلسكوب وورنيتها أصغر قراءة لهما "," . The telescope circle and its vernier have a least count of ")}<b dir="ltr">0.1°</b>${T("، وكل زاوية في الجدول هي زاوية التلسكوب الواقفة نفسها لحظة التسجيل. المعايرة من ميل رسم جا θ ضد الرتبة m لقراءتي الخط المرجعي المعلن 546.1 nm في الرتبتين، وكل خط مجهول يُقاس في الرتبتين أيضًا. الزاوية المسجلة والتلسكوب خارج مركز خطها بأكثر من 0.1° مستبعدة ومسماة، والاستخراج يفتح حين تكتمل ست زوايا محسوبة."," , and every angle in the table is the standing telescope angle itself at the moment of recording. The calibration comes from the slope of the graph of sin theta against order m for the two readings of the stated 546.1 nm reference line in the two orders, and each unknown line is likewise measured in both orders. An angle recorded with the telescope more than 0.1 degrees off the centre of its line is excluded and named, and the extraction opens when six counted angles are complete.")}</p>`;
   th+=`<table class="tt"><thead><tr><th>${T("الخط","Line")}</th><th>${T("الرتبة m","Order m")}</th><th>${T("الزاوية θ (درجة)","Angle θ (deg)")}</th><th dir="ltr">sin θ</th><th>${T("الحالة","Status")}</th></tr></thead><tbody>${SPEC_KEYS.map(k=>{
     const r=rec[k];
     const stat=!r?T("لم تُسجّل","not recorded"):r.counted?T("محسوب","counted"):T("مستبعد: خارج مركز الخط","excluded: off the line centre");

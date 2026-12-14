@@ -36,7 +36,7 @@ function state(b,sm){
     var Ig=0.8*shunt/(shunt+RG);defl=Ig*1e6/sm.k;}
   else if(on&&stage==="mult"){
     var Ig2=8/(mult+RG);defl=Ig2*1e6/sm.k;}
-  var dDefl=Math.max(0,Math.round((defl+sc("50d|"+sm.key+"|"+stage+"|"+Iset+"|"+shunt+"|"+mult,0.4))/0.5)*0.5);
+  var dDefl=Math.max(0,Math.round((defl+sc("50d|"+sm.key+"|"+stage+"|"+Iset+"|"+shunt+"|"+mult,0.3))/0.5)*0.5);
   return{stage:stage,Iset:Iset,on:on,shunt:shunt,mult:mult,
     defl:defl,dDefl:on?dDefl:0};
 }
@@ -131,7 +131,7 @@ var spec={
  graphIntroEn:function(){return " : current against deflection with the best-fit line";},
  graph:{prefix:"e50G",xAr:"الانحراف (قسم)",xEn:"Deflection (div)",
    yAr:"التيار I (µA)",yEn:"Current I (µA)",
-   xMin:0,xMax:55,yMin:0,yMax:110,
+   xMin:0,xMax:50,yMin:0,yMax:65,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){
    var set=r.kind==="sens"?r.Iset+" µA":r.kind==="shunt"

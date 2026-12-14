@@ -535,14 +535,14 @@ function paintEf3Data(session){
     aria:T("رسم ظل تمام الميل الظاهري ضد جيب تمام السمت من صفوفك","Graph of the cotangent of the apparent dip against the cosine of the azimuth from your rows"),
     xTitle:T("cos φ","cos φ"),
     yTitle:T("cot δ′","cot δ′"),
-    xMin:0,yMin:0,xMax:1.1,yMax:1.1,
+    xMin:0,yMin:0,xMax:1.1,yMax:1.25,
     fit:ex.ok?{slope:ex.cotSlope,inter:0}:null,
     xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(1)});
   out+=labPlot12(ex.tpts.map(p=>({x:p.N,y:p.t})),{prefix:"ef3T",
     aria:T("رسم زمن التوقيت ضد عدد الذبذبات من صفوفك","Graph of the timing time against the oscillation count from your rows"),
     xTitle:T("العدد N","Count N"),
     yTitle:T("الزمن t (s)","Time t (s)"),
-    xMin:0,yMin:0,xMax:26,yMax:95,
+    xMin:0,yMin:0,xMax:26,yMax:110,
     fit:ex.ok?{slope:ex.T,inter:ex.inter}:null,
     xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   if(!ex.ok){
@@ -559,7 +559,7 @@ function paintEf3Data(session){
   ex.tpts.forEach((p,pi)=>{
     rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("نقطة التوقيت ","Timing point ")}${AR(pi+1)}${T(": عدد "," : count ")}${p.N}${T(" وزمن "," and time ")}${ef3Fmt1(p.t)} s</span><b dir="ltr">t/N = ${ef3Fmt2(p.t/p.N)} s</b></div>`;
   });
-  const score=orbGradeB(ex.err);
+  const score=orbGradeB(Math.max(ex.err,ex.bhErr));
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("ميل خط الميل من نقطة الأصل، وهو cot δ نفسه","The slope of the dip line through the origin, cot delta itself")}</span><b dir="ltr">slope = Σ(cos φ·cot δ′) / Σcos²φ = ${ex.cotSlope.toFixed(4)}</b></div>

@@ -28,7 +28,7 @@ function kappa(sm){return 0.00512*Math.sqrt(sm.phi);} /* per pm */
 function state(b,sm){
   var z=b.z==null?500:b.z,on=!!b.on;
   var I=on?50*Math.exp(-2*kappa(sm)*(z-500)):0; /* nA */
-  var dI=I>0?Math.round(I*Math.exp(sc("57i|"+sm.key+"|"+z,0.03))*100)/100:0;
+  var dI=I>0?Math.round(I*Math.exp(sc("57i|"+sm.key+"|"+z,0.01))*100)/100:0;
   return{z:z,on:on,I:I,dI:on?dI:0};
 }
 function extract(rows,sm){
@@ -95,7 +95,7 @@ var spec={
  graphIntroEn:function(){return " : ln I against tip gap with the best-fit line";},
  graph:{prefix:"m57G",xAr:"Gap z (pm)",xEn:"Gap z (pm)",
    yAr:"ln I (I in nA)",yEn:"ln I (I in nA)",
-   xMin:440,xMax:710,yMin:-4,yMax:4.5,
+   xMin:440,xMax:710,yMin:-4,yMax:5.5,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){return[i+1,r.z.toFixed(0),r.I.toFixed(2),
    Math.log(r.I).toFixed(2)];},
@@ -128,7 +128,7 @@ var spec={
    "Switch the controller on, set the tip gap by hand in well-spaced steps, read the tunnelling current on the display and type it yourself at every gap.");},
  keypad:function(b,sm,st){
    if(!st.on)return null;
-   return[{title:"Tunnelling current",unit:"nA",min:0,max:100,
+   return[{title:"Tunnelling current",unit:"nA",min:0,max:200,
      hint:T("اقرأ تيار النفق على الشاشة واكتبه بنفسك؛ يتسجل كما كتبته.","Read the tunnelling current on the display and type it yourself; it is recorded as typed.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: وحدة التحكم مطفأة فلا تيار نفق يُقاس. شغّل وسادة الطاقة أولًا.","Recording refused now: the controller is off, so there is no tunnelling current to measure. Switch the power pad on first.")};

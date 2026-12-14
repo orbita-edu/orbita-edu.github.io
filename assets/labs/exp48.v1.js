@@ -123,9 +123,11 @@ function fibreP(b,L){const sc=(typeof orbScatter==="function")?orbScatter("fib48
    shipped attenuation slope of log power against length.
    Perfect-learner audit at instrument granularity (markers
    to 0.1 mm at all six stations, powers to 0.01 mW at all
-   five lengths), over the whole generator grid: worst NA
-   error 0.10 percent, worst attenuation error 0.27 percent,
-   far inside the standing 3.5 percent rule. */
+   five lengths), over the whole generator grid, 20000
+   seeds (2026-12-14 audit): worst NA error 0.45 percent,
+   worst attenuation error 1.62 percent with all five
+   lengths counted, inside the standing 3.5 percent
+   rule. */
 function fib2Extract(b,cart){
   const naRows=(cart.naRows||[]).filter(r=>r.counted);
   const spanL=naRows.length?Math.max.apply(null,naRows.map(r=>r.L))-Math.min.apply(null,naRows.map(r=>r.L)):0;
@@ -137,17 +139,18 @@ function fib2Extract(b,cart){
   const naErr=NAhat==null?null:Math.abs(NAhat-b.NA)/b.NA*100;
   const naDone=naRows.length>=LAB_FIBRE.NEED_NA&&spanL>=60&&slope>0;
   const rows=cart.rows;
+  const lenSpan=rows.length?Math.max.apply(null,rows.map(r=>r.L))-Math.min.apply(null,rows.map(r=>r.L)):0;
   const logRows=rows.map(r=>({x:r.L,y:Math.log10(r.P)}));
   const fit=rows.length>=2?labFit(logRows,"x","y"):null;
   const fitOk=!!fit&&fit.slope<0;
   const alHat=fitOk?-10*fit.slope:null;
   const alErr=fitOk?Math.abs(alHat-b.alpha)/b.alpha*100:null;
-  const ok=naDone&&rows.length>=4&&fitOk;
-  const score=ok?orbGradeB((naErr+alErr)/2):null;
+  const ok=naDone&&rows.length>=5&&lenSpan>=30&&fitOk;
+  const score=ok?orbGradeB(Math.max(naErr,alErr)):null;
   return {naRows:naRows,naCount:naRows.length,spanL:spanL,sLD:sLD,sLL:sLL,slope:slope,
     thHat:thHat,NAhat:NAhat,naErr:naErr,naDone:naDone,
     naPts:naRows.map(r=>({x:r.L,y:r.D})),
-    logRows:logRows,fit:fit,fitOk:fitOk,alHat:alHat,alErr:alErr,ok:ok,score:score};
+    logRows:logRows,fit:fit,fitOk:fitOk,lenSpan:lenSpan,alHat:alHat,alErr:alErr,ok:ok,score:score};
 }
 /* ---------- Exp 48 flagship scene: a realistic optical
    fibre bench in a 720 x 600 workspace, drawn with the
@@ -384,7 +387,7 @@ function buildFibreBench(session){
           nxt48=T("سجّل قدرة الخروج عند هذا الطول، وكرر عند بقية الأطوال: أربعة على الأقل، فميل خط لوغاريتم القدرة يعطي التوهين.","Record the output power at this length, and repeat at the remaining lengths: at least four, for the slope of the log power line gives the attenuation.");
         }else{
           step48=T("الخطوة: ","Step: ")+id48+T(" · الشاشة عند "," · the screen stands at ")+"L = "+cart.L+" mm"+T("، اقرأ العلامتين على مسطرة الشاشة واكتب القطر عند التسجيل.",", read the two markers on the screen ruler and type the diameter when recording.");
-          nxt48=T("حاذِ العلامتين على الحافة الخارجية لقرص مخروط الخروج وسجّل القطر، ثم اسحب الشاشة إلى محطة المسافة التالية وكرر حتى خمسة أقطار محسوبة على الأقل، فميل خط القطر ضد المسافة يعطي الفتحة العددية.","Align the two markers on the outer edge of the output cone disc and record the diameter, then drag the screen to the next distance station and repeat until at least five counted diameters, for the slope of the line of diameter against distance gives the numerical aperture.");
+          nxt48=T("حاذِ العلامتين على الحافة الخارجية لقرص مخروط الخروج وسجّل القطر، ثم اسحب الشاشة إلى محطة المسافة التالية وكرر حتى ستة أقطار محسوبة على الأقل، فميل خط القطر ضد المسافة يعطي الفتحة العددية.","Align the two markers on the outer edge of the output cone disc and record the diameter, then drag the screen to the next distance station and repeat until at least six counted diameters, for the slope of the line of diameter against distance gives the numerical aperture.");
         }
         stx.textContent=step48+"\n"+rec48+"\n"+T("اللي جاي: ","Next: ")+nxt48;
       }
@@ -555,8 +558,9 @@ function buildFibreBench(session){
     function(vals){
     const D=vals[0];
     const trueR=fibreR(b,cart.L);
-    const cause=null;
-    const row={L:cart.L,D:D,mkL:cart.mkL,mkR:cart.mkR,counted:true,cause:null};
+    const cause=cart.mkR<=cart.mkL?"crossed"
+      :(Math.abs(cart.mkL+trueR)>LAB_FIBRE.TOL||Math.abs(cart.mkR-trueR)>LAB_FIBRE.TOL)?"align":null;
+    const row={L:cart.L,D:D,mkL:cart.mkL,mkR:cart.mkR,counted:!cause,cause:cause};
     const ix=cart.naRows.findIndex(r=>r.L===cart.L);
     if(ix>=0)cart.naRows[ix]=row;else cart.naRows.push(row);
     cart.naRows.sort((a,c)=>a.L-c.L);
@@ -579,7 +583,7 @@ function paintFibreData(session){
   if(!Array.isArray(b.carts))return;
   const cart=fibreCart(b),rows=cart.rows,ex=fib2Extract(b,cart),tint=fibreTint(b);
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدولا خرطوشة الليف ","Tables of fibre cartridge ")}<b>${tint.tag}</b>${T(". علامتا الشاشة تُقرآن لأقرب "," . The two screen markers are read to the nearest ")}<b dir="ltr">0.1 mm</b>${T(" ولوحة القدرة أصغر قراءة لها "," and the power panel has a least count of ")}<b dir="ltr">0.01 mW</b>${T("، وكل قيمة في الجدول هي القيمة الواقفة نفسها لحظة التسجيل. فتحة هذه الخرطوشة وتوهينها مخفيان. الاستخراج يحتاج خمسة أقطار مخروط محسوبة بمدى مسافة 60 mm على الأقل، وقدرات عند أربعة أطوال على الأقل."," , and every value in the table is the standing value itself at the moment of recording. The aperture and attenuation of this cartridge are hidden. The extraction needs five counted cone diameters spanning at least 60 mm of distance, and powers at four lengths at least.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدولا خرطوشة الليف ","Tables of fibre cartridge ")}<b>${tint.tag}</b>${T(". علامتا الشاشة تُقرآن لأقرب "," . The two screen markers are read to the nearest ")}<b dir="ltr">0.1 mm</b>${T(" ولوحة القدرة أصغر قراءة لها "," and the power panel has a least count of ")}<b dir="ltr">0.01 mW</b>${T("، وكل قيمة في الجدول هي القيمة الواقفة نفسها لحظة التسجيل. فتحة هذه الخرطوشة وتوهينها مخفيان. الاستخراج يحتاج ستة أقطار مخروط محسوبة بمدى مسافة 60 mm على الأقل، وقدرات عند الأطوال الخمسة كلها بمدى طول 30 m على الأقل."," , and every value in the table is the standing value itself at the moment of recording. The aperture and attenuation of this cartridge are hidden. The extraction needs six counted cone diameters spanning at least 60 mm of distance, and powers at all five lengths spanning at least 30 m.")}</p>`;
   th+=`<h3 style="margin-top:14px">${T("قطر مخروط الخروج ضد مسافة الشاشة","Output cone diameter against screen distance")}</h3>
    <table class="tt"><thead><tr><th>${T("مسافة الشاشة L (mm)","Screen distance L (mm)")}</th><th>${T("العلامة اليسرى (mm)","Left marker (mm)")}</th><th>${T("العلامة اليمنى (mm)","Right marker (mm)")}</th><th>${T("قطر المخروط D (mm)","Cone diameter D (mm)")}</th><th>${T("الحالة","Status")}</th></tr></thead><tbody>`;
   if(!cart.naRows.length)th+=`<tr><td colspan="5">${T("لا أقطار بعد: حاذِ العلامتين على حافتي قرص المخروط وسجّل عند كل محطة مسافة.","No diameters yet: align the two markers on the two edges of the cone disc and record at each distance station.")}</td></tr>`;
@@ -605,14 +609,14 @@ function paintFibreData(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط أقطارك المحسوبة عند محطات المسافة، والخط خط القانون المار بالأصل لأن قطر المخروط يتناسب مع المسافة: ميله ضعف ظل زاوية القبول، ومنه الفتحة العددية في الاستخراج أسفله.","The points are your counted diameters at the distance stations, and the line is the line of the law through the origin because the cone diameter is proportional to the distance: its slope is twice the tangent of the acceptance angle, and from it comes the numerical aperture in the extraction below.")}</p>`;
   }
   if(rows.length>=1){
-    out+=labPlot12(ex.logRows,{prefix:"fibLog",aria:T("رسم لوغاريتم قدرة الخروج مقابل طول الليف من قراءاتك","Graph of the logarithm of the output power against fibre length from your readings"),xTitle:T("طول الليف L (m)","Fibre length L (m)"),yTitle:T("log10 P (بالملي واط)","log10 P (P in mW)"),xMin:0,xMax:40,yMin:-1,yMax:1.5,fit:(rows.length>=4&&ex.fit)?{slope:ex.fit.slope,inter:ex.fit.inter}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    out+=labPlot12(ex.logRows,{prefix:"fibLog",aria:T("رسم لوغاريتم قدرة الخروج مقابل طول الليف من قراءاتك","Graph of the logarithm of the output power against fibre length from your readings"),xTitle:T("طول الليف L (m)","Fibre length L (m)"),yTitle:T("log10 P (بالملي واط)","log10 P (P in mW)"),xMin:0,xMax:40,yMin:-1,yMax:1.5,fit:(rows.length>=5&&ex.lenSpan>=30&&ex.fit)?{slope:ex.fit.slope,inter:ex.fit.inter}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط قراءاتك أنت، والخط خط أفضل مطابقة يمر بها: ميله هو الذي يعطي معامل التوهين في الاستخراج أسفله.","The points are your own readings and the line is the best fit through them: its slope is what gives the attenuation coefficient in the extraction below.")}</p>`;
   }
   if(!ex.ok){
     const miss=[];
     if(!ex.naDone)miss.push(T("أقطار محسوبة ","counted diameters ")+ex.naCount+"/"+LAB_FIBRE.NEED_NA+T(" بمدى "," spanning ")+ex.spanL+" mm");
-    if(rows.length<4)miss.push(T("أطوال مسجلة بقدراتها: ","recorded lengths with powers: ")+rows.length+T(" من "," of ")+"4");
-    if(rows.length>=4&&!ex.fitOk)miss.push(T("خط استخراج صالح من نقاطك","a usable extraction line from your points"));
+    if(rows.length<5||ex.lenSpan<30)miss.push(T("أطوال مسجلة بقدراتها: ","recorded lengths with powers: ")+rows.length+T(" من "," of ")+"5"+T(" بمدى طول "," spanning ")+ex.lenSpan+T(" m من 30 m على الأقل"," m of at least 30 m"));
+    if(rows.length>=5&&ex.lenSpan>=30&&!ex.fitOk)miss.push(T("خط استخراج صالح من نقاطك","a usable extraction line from your points"));
     out+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين يكتمل الجدولان لهذه الخرطوشة. الناقص الآن: ","The extraction opens when both tables are complete for this cartridge. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
     pD.innerHTML=out;
     return;

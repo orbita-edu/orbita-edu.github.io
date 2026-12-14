@@ -40,8 +40,9 @@ function extract(rows,sm){
     .sort(function(a,b){return a.x-b.x;});
   var span=counted.length?Math.max.apply(null,counted.map(function(r){return r.x;}))
     -Math.min.apply(null,counted.map(function(r){return r.x;})):0;
-  var gates={rows:counted.length,span:span};
-  if(counted.length<6||span<1.2)
+  var high=counted.filter(function(r){return r.x>=0.8;}).length;
+  var gates={rows:counted.length,span:span,high:high};
+  if(counted.length<6||span<1.2||high<3)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var sxy=0,sxx=0;
   counted.forEach(function(r){sxy+=r.x*(r.lam-sm.lam0)*1000;sxx+=r.x*r.x;});
@@ -91,7 +92,7 @@ var spec={
   "The Compton workspace: move the detector arm around the graphite target, read the scattered wavelength on the analyser display and type it yourself when recording");},
  state:state,scene:scene,extract:extract,
  colsEn:["Run","Angle theta (deg)","1 - cos(theta)","Scattered lambda (nm)","Shift (pm)","Status",""],
- tableIntroEn:function(){return ", your typed analyser wavelengths. At least six counted angles spanning at least 1.2 in (1 - cos theta) are required; the slope of the shift gives the Compton wavelength.";},
+ tableIntroEn:function(){return ", your typed analyser wavelengths. At least six counted angles spanning at least 1.2 in (1 - cos theta), with at least three of them at (1 - cos theta) of 0.8 or more, are required; the slope of the shift gives the Compton wavelength.";},
  graphIntroEn:function(){return " : wavelength shift against (1 - cos theta) with the best-fit line through the origin";},
  graph:{prefix:"m55G",xAr:"1 - cos(theta)",xEn:"1 - cos(theta)",
    yAr:"Wavelength shift (pm)",yEn:"Wavelength shift (pm)",
@@ -103,11 +104,12 @@ var spec={
    if(c==="repeat")return "repeated angle, already counted";
    return "excluded";},
  gateText:function(sm,ex){
-   return T("الاستخراج يفتح بعد ست زوايا محسوبة على الأقل تمتد 1.2 على الأقل في (1 - cos theta): زواياك المحسوبة الآن "+ex.gates.rows+" من 6 بمدى "+ex.gates.span.toFixed(2)+".",
-     "The extraction opens after at least six counted angles spanning at least 1.2 in (1 - cos theta): your counted angles now are "+ex.gates.rows+" of 6 spanning "+ex.gates.span.toFixed(2)+".");},
+   return T("الاستخراج يفتح بعد ست زوايا محسوبة على الأقل تمتد 1.2 على الأقل في (1 - cos theta) وبينها ثلاث على الأقل عند (1 - cos theta) تساوي 0.8 أو أكثر: زواياك المحسوبة الآن "+ex.gates.rows+" من 6 بمدى "+ex.gates.span.toFixed(2)+".",
+     "The extraction opens after at least six counted angles spanning at least 1.2 in (1 - cos theta), at least three of them at (1 - cos theta) of 0.8 or more: your counted angles now are "+ex.gates.rows+" of 6 spanning "+ex.gates.span.toFixed(2)+".");},
  gatesList:function(ex){return[
    [T("زوايا محسوبة ","Counted angles ")+ex.gates.rows+"/6",ex.gates.rows>=6],
    [T("مدى (1 - cos theta) لا يقل عن 1.2","(1 - cos theta) span at least 1.2"),ex.gates.span>=1.2],
+   [T("ثلاث زوايا عند (1 - cos theta) ≥ 0.8: ","Three angles at (1 - cos theta) >= 0.8: ")+ex.gates.high+"/3",ex.gates.high>=3],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("زوايا ","angles ")+ex.gates.rows+"/6";},
  recLabel:function(){return "Record wavelength";},

@@ -13,9 +13,11 @@
    Constants honest: modern rate 2200-2800 counts/min at the
    detector (enriched counting, stated), background 24-36/min,
    half-life 5730 years. Counting statistics are honest
-   Poisson over 600 s, seeded per session (200-seed audit,
-   worst half-life error 1.8 percent, worst unknown-age error
-   3.6 percent at 8000 years).
+   Poisson over 3600 s, seeded per session (20000-seed audit
+   2026-12-14: worst half-life error 1.22 percent, worst
+   unknown-age error 2.69 percent, worst mean-of-three error
+   1.35 percent; at the former 600 s count the worst age error
+   was 6.67 percent).
    Registration via ORB_NUC_ENGINE; apparatus ORB_NUC_KIT;
    samples in the dock popover only, shutter and sample
    stations in the glass side menu, shutter lever and sample
@@ -35,7 +37,7 @@ var SAMPLES=[
 var LAM=Math.LN2/5730;
 function rateOf(sm,age){return sm.bg+sm.R0*Math.exp(-LAM*age);}
 function countOf(sm,id,age){
-  return window.orbPoisson("52|"+sm.key+"|"+id,rateOf(sm,age)*10);
+  return window.orbPoisson("52|"+sm.key+"|"+id,rateOf(sm,age)*60);
 }
 function extract(rows,sm){
   var counted=[],excluded=[],bgRow=null;
@@ -45,10 +47,10 @@ function extract(rows,sm){
   });
   var std=counted.filter(function(r){return r.kind==="std";});
   var unk=counted.filter(function(r){return r.kind==="unk";});
-  var bg=bgRow?bgRow.count:sm.bg*10;
+  var bg=bgRow?bgRow.count:sm.bg*60;
   var pts=std.map(function(r){
     var net=Math.max(1,r.count-bg);
-    return{x:r.age,y:Math.log(net/10),w:net};
+    return{x:r.age,y:Math.log(net/60),w:net};
   }).sort(function(a,b){return a.x-b.x;});
   var gates={hasBg:!!bgRow,
     stdN:new Set(std.map(function(r){return r.age;})).size,
@@ -61,7 +63,7 @@ function extract(rows,sm){
   var ages=unk.slice().sort(function(a,b){return a.id<b.id?-1:1;})
     .map(function(r){
       var net=Math.max(1,r.count-bg);
-      return{id:r.id,age:(Math.log(net/10)-f.inter)/f.slope,
+      return{id:r.id,age:(Math.log(net/60)-f.inter)/f.slope,
         trueAge:sm.unk[r.id==="u1"?0:1]};
     });
   var errAges=ages.map(function(a){
@@ -93,9 +95,9 @@ function state(b,sm){
   else{var ui=sel==="u1"?0:1;age=sm.unk[ui];id=sel;
     label=T("مجهولة "+(ui+1),"Unknown "+(ui+1));}
   var cnt=b.shutter?countOf(sm,id,age)
-    :window.orbPoisson("52|"+sm.key+"|bg",sm.bg*10);
+    :window.orbPoisson("52|"+sm.key+"|bg",sm.bg*60);
   return{sel:sel,age:age,label:label,shutter:!!b.shutter,
-    count:cnt,rate:cnt/10,
+    count:cnt,rate:cnt/60,
     hasBg:sm.rows.some(function(r){return r.kind==="bg"&&r.counted;})};
 }
 function scene(b,sm,st){
@@ -106,8 +108,8 @@ function scene(b,sm,st){
   s+=NK.counter({p:"n52",x:540,y:44,w:156,h:104,value:String(st.count),
     label:T("عداد الكربون-14","CARBON-14 COUNTER"),
     sub:st.shutter
-      ?T("عدّ 600 ثانية · ","600 s count · ")+st.label
-      :T("عدّ خلفية 600 ثانية","600 s background count")});
+      ?T("عدّ 3600 ثانية · ","3600 s count · ")+st.label
+      :T("عدّ خلفية 3600 ثانية","3600 s background count")});
   s+=NK.sourcePot({p:"n52",x:96,y:196,open:st.shutter,
     label:T("حجرة العينة","SAMPLE CHAMBER")});
   if(st.shutter)
@@ -125,11 +127,11 @@ function scene(b,sm,st){
 var spec={
  n:52,samples:SAMPLES,
  initBench:function(b){b.sel="std0";b.shutter=false;},
- sceneAria:function(){return T("مساحة عمل التأريخ بالكربون-14: افتح مصراع حجرة العينة برافعته، واسحب صينية العينات إلى القياسية أو المجهولة، واقرأ عدّ 600 ثانية وسجّل، وبدّل المواقع من قائمة العينات في الدوك",
-   "The radiocarbon workspace: open the sample-chamber shutter with its lever, drag the sample tray to the standard or unknown, read the 600 s count and record, and switch sites from the dock sample popover");},
+ sceneAria:function(){return T("مساحة عمل التأريخ بالكربون-14: افتح مصراع حجرة العينة برافعته، واسحب صينية العينات إلى القياسية أو المجهولة، واقرأ عدّ 3600 ثانية وسجّل، وبدّل المواقع من قائمة العينات في الدوك",
+   "The radiocarbon workspace: open the sample-chamber shutter with its lever, drag the sample tray to the standard or unknown, read the 3600 s count and record, and switch sites from the dock sample popover");},
  state:state,scene:scene,extract:extract,
- colsAr:["القياس","العينة","العمر المعلوم (سنة)","العدّ في 600 ثانية","المعدل R (/min)","ln المعدل الصافي","الحالة",""],
- colsEn:["Run","Sample","Known age (yr)","Count in 600 s","Rate R (/min)","ln net rate","Status",""],
+ colsAr:["القياس","العينة","العمر المعلوم (سنة)","العدّ في 3600 ثانية","المعدل R (/min)","ln المعدل الصافي","الحالة",""],
+ colsEn:["Run","Sample","Known age (yr)","Count in 3600 s","Rate R (/min)","ln net rate","Status",""],
  tableIntro:function(){return T("، وصف الخلفية أولًا والمصراع مغلق، والرسم ln المعدل الصافي ضد عمر القياسيات وميله سالب ثابت الاضمحلال. المطلوب خلفية وسبع قياسيات ومجهولتان.",
    ", the background row first with the shutter closed, and the graph ln net rate against standard age whose slope is minus the decay constant. A background, seven standards and two unknowns are required.");},
  graphIntro:function(){return T(" : لوغاريتم المعدل الصافي ضد عمر القياسيات"," : log net rate against standard age");},
@@ -163,7 +165,7 @@ var spec={
    if(!st.shutter)return T("تسجيل عدّ الخلفية","Record the background count");
    return T("تسجيل عدّ ","Record the count of ")+st.label;},
  readout:function(b,sm,st){
-   return (st.shutter?st.label:"background")+" · N = "+st.count+" / 600 s";},
+   return (st.shutter?st.label:"background")+" · N = "+st.count+" / 3600 s";},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn),g=ex.gates;
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -188,8 +190,8 @@ var spec={
      next=T("افتح المصراع برافعته، واسحب الصينية إلى عينة، وسجّل.",
        "Open the shutter with its lever, drag the tray to a sample, and record.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": العينة "+st.label+" والعدّ "+st.count+" في 600 ثانية.",
-       ": sample "+st.label+" with a count of "+st.count+" in 600 s.");
+     step=T("الخطوة: ","Step: ")+id+T(": العينة "+st.label+" والعدّ "+st.count+" في 3600 ثانية.",
+       ": sample "+st.label+" with a count of "+st.count+" in 3600 s.");
      next=T("سجّل الصف، ثم انتقل إلى القياسية أو المجهولة التالية.",
        "Record the row, then move to the next standard or unknown.");
    }
@@ -209,14 +211,14 @@ var spec={
    return{row:{kind:st.sel.indexOf("std")===0?"std":"unk",
      id:st.sel,age:st.sel.indexOf("std")===0?st.age:null,
      label:st.label,count:st.count,rate:st.rate,
-     bg:bgRow?bgRow.count:300,counted:!cause2,cause:cause2}};
+     bg:bgRow?bgRow.count:1800,counted:!cause2,cause:cause2}};
  },
  countedText:function(row,ex){
    if(row.kind==="bg")
-     return T("سجّلت صف الخلفية: العدّ "+row.count+" في 600 ثانية، وهو محسوب. افتح المصراع وقِس القياسيات الآن.",
-       "You recorded the background row: count "+row.count+" in 600 s, counted. Open the shutter and measure the standards now.");
-   return T("سجّلت "+row.label+": العدّ "+row.count+" في 600 ثانية فالمعدل "+row.rate.toFixed(1)+" في الدقيقة، وهو محسوب في الاستخراج. قياسيات "+ex.gates.stdN+" من 7 ومجهولات "+ex.gates.unkN+" من 2.",
-     "You recorded "+row.label+": count "+row.count+" in 600 s, rate "+row.rate.toFixed(1)+" per minute, counted in the extraction. Standards "+ex.gates.stdN+" of 7, unknowns "+ex.gates.unkN+" of 2.");
+     return T("سجّلت صف الخلفية: العدّ "+row.count+" في 3600 ثانية، وهو محسوب. افتح المصراع وقِس القياسيات الآن.",
+       "You recorded the background row: count "+row.count+" in 3600 s, counted. Open the shutter and measure the standards now.");
+   return T("سجّلت "+row.label+": العدّ "+row.count+" في 3600 ثانية فالمعدل "+row.rate.toFixed(1)+" في الدقيقة، وهو محسوب في الاستخراج. قياسيات "+ex.gates.stdN+" من 7 ومجهولات "+ex.gates.unkN+" من 2.",
+     "You recorded "+row.label+": count "+row.count+" in 3600 s, rate "+row.rate.toFixed(1)+" per minute, counted in the extraction. Standards "+ex.gates.stdN+" of 7, unknowns "+ex.gates.unkN+" of 2.");
  },
  excludedText:function(row){
    if(row.cause==="bgrepeat")
@@ -254,7 +256,7 @@ var spec={
      lines:[T(sm.nameAr,sm.nameEn),
        T("قياسيات ","Standards ")+ex.gates.stdN+"/7 · "
        +T("مجهولات ","Unknowns ")+ex.gates.unkN+"/2",
-       T("العدّ في 600 ثانية","600 s count")]}
+       T("العدّ في 3600 ثانية","3600 s count")]}
    ];
  },
  dragStart:function(b,sm,st,p){
@@ -293,7 +295,7 @@ var spec={
    return rows.filter(function(r){return r.kind==="std";})
      .map(function(r){return[r.age,r.count];});},
  reportCols:{age:["عمر القياسية (سنة)","Standard age (yr)"],
-   count:["العدّ في 600 ثانية","Count in 600 s"]},
+   count:["العدّ في 3600 ثانية","Count in 3600 s"]},
  meta:function(sm,ex){return{site:sm.key,ThExt:Math.round(ex.ThExt),
    ages:ex.ages.map(function(a){return Math.round(a.age);})};}
 };

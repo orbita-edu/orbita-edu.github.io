@@ -33,7 +33,7 @@ function state(b,sm){
   var m=b.order==null?0:b.order,on=!!b.on;
   var runs=b.runs||0;
   var pos=50+m*beta(sm);
-  var dPos=Math.round((pos+sc("53p|"+sm.key+"|"+m,0.07))/0.1)*0.1;
+  var dPos=Math.round((pos+sc("53p|"+sm.key+"|"+m,0.03))/0.1)*0.1;
   return{m:m,on:on,runs:runs,pos:pos,dPos:on?dPos:0,
     photons:runs*300};
 }

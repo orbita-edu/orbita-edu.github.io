@@ -33,7 +33,7 @@ function frac(sm,T){
 function state(b,sm){
   var T=b.T==null?120:b.T,on=!!b.on;
   var f=frac(sm,T),R=sm.Rn*f,B=sm.B0*f;
-  var dT=Math.round((T+sc("56t|"+sm.key+"|"+T,sm.Tc*0.002+0.03))/0.5)*0.5;
+  var dT=Math.round((T+sc("56t|"+sm.key+"|"+T,sm.Tc*0.001+0.01))/0.1)*0.1;
   var dR=Math.max(0,Math.round((R+sc("56r|"+sm.key+"|"+T,sm.Rn*0.008))/0.1)*0.1);
   var dB=Math.max(0,Math.round((B+sc("56b|"+sm.key+"|"+T,0.4))/0.5)*0.5);
   return{T:T,on:on,f:f,R:R,B:B,dT:on?dT:0,dR:on?dR:0,dB:on?dB:0,
@@ -46,8 +46,15 @@ function extract(rows,sm){
     .sort(function(a,b){return a.x-b.x;});
   var low=counted.filter(function(r){return r.R<0.2*sm.Rn;}).length;
   var high=counted.filter(function(r){return r.R>0.8*sm.Rn;}).length;
-  var gates={rows:counted.length,low:low,high:high};
-  if(counted.length<8||low<2||high<2)
+  var sortedAll=counted.slice().sort(function(a,b){return a.T-b.T;});
+  var bracketW=null;
+  for(var bi=1;bi<sortedAll.length;bi++){
+    if(sortedAll[bi-1].R<=sm.Rn/2&&sortedAll[bi].R>=sm.Rn/2){
+      bracketW=sortedAll[bi].T-sortedAll[bi-1].T;break;}}
+  var bracketMax=Math.max(1.5,0.12*sm.Tc);
+  var gates={rows:counted.length,low:low,high:high,
+    bracketW:bracketW,bracketMax:bracketMax};
+  if(counted.length<8||low<2||high<2||bracketW==null||bracketW>bracketMax)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var sorted=counted.slice().sort(function(a,b){return a.T-b.T;});
   var half=sm.Rn/2,Tc=null,segSlope=null;
@@ -112,7 +119,7 @@ var spec={
   "The superconductivity workspace: set the cryostat temperature, read the thermometer, ohmmeter and field probe, and type the readings yourself when recording");},
  state:state,scene:scene,extract:extract,
  colsEn:["Run","Temperature T (K)","Resistance R (ohm)","Field B (mT)","Status",""],
- tableIntroEn:function(){return ", your typed thermometer, ohmmeter and field-probe readings. At least eight counted temperatures spanning the transition are required.";},
+ tableIntroEn:function(){return ", your typed thermometer, ohmmeter and field-probe readings. At least eight counted temperatures spanning the transition are required, with two readings close together bracketing the midpoint of the drop.";},
  graphIntroEn:function(){return " : resistance against temperature, the drop midpoint is the critical temperature";},
  graph:{prefix:"m56G",xAr:"Temperature T (K)",xEn:"Temperature T (K)",
    yAr:"Resistance R (ohm)",yEn:"Resistance R (ohm)",
@@ -124,12 +131,14 @@ var spec={
    if(c==="repeat")return "repeated temperature, already counted";
    return "excluded";},
  gateText:function(sm,ex){
-   return T("الاستخراج يفتح بعد ثماني درجات محسوبة على الأقل فيها صفان تحت الانتقال وصفان فوقه: درجاتك الآن "+ex.gates.rows+" من 8.",
-     "The extraction opens after at least eight counted temperatures with two rows below and two above the transition: your temperatures now are "+ex.gates.rows+" of 8.");},
+   return T("الاستخراج يفتح بعد ثماني درجات محسوبة على الأقل فيها صفان تحت الانتقال وصفان فوقه وقراءتان متقاربتان تحيطان بمنتصف الهبوط: درجاتك الآن "+ex.gates.rows+" من 8.",
+     "The extraction opens after at least eight counted temperatures with two rows below and two above the transition and two close readings bracketing the drop midpoint: your temperatures now are "+ex.gates.rows+" of 8.");},
  gatesList:function(ex){return[
    [T("درجات محسوبة ","Counted temperatures ")+ex.gates.rows+"/8",ex.gates.rows>=8],
    [T("صفان تحت الانتقال","Two rows below the transition"),ex.gates.low>=2],
    [T("صفان فوق الانتقال","Two rows above the transition"),ex.gates.high>=2],
+   [T("قراءتان متقاربتان حول منتصف الهبوط","Two close readings bracketing the drop midpoint"),
+    ex.gates.bracketW!=null&&ex.gates.bracketW<=ex.gates.bracketMax],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("درجات ","temps ")+ex.gates.rows+"/8";},
  recLabel:function(){return "Record reading";},
@@ -172,8 +181,8 @@ var spec={
      "You recorded the row but it is excluded from the curve: this temperature is already counted in your table. Required: another temperature with the knob.");},
  menu:function(b,sm,st,api){
    var ex=extract(sm.rows,sm);
-   var steps=sm.Tc>50?[70,80,86,92,98,105,115]
-     :(sm.Tc>20?[25,32,36,39,42,48,55]:[5,7,8.5,9.5,11,14,20]);
+   var steps=sm.Tc>50?[70,80,86,89,92,95,98,105,115]
+    :(sm.Tc>20?[25,32,36,37.5,39,40.5,42,48,55]:[5,7,8,8.5,9.5,10,11,14,20]);
    return[
     {title:"Temperature setpoint",options:steps.map(function(v){
        return{label:v+" K",on:Math.abs(st.T-v)<0.01,

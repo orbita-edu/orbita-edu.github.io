@@ -79,7 +79,7 @@ function scene(b,sm,st){
   s+=EK.rulerH({p:"m54",x:330,y:448,px:2.2,from:0,to:100,step:5,numEvery:20,unit:"mm"});
   s+=EK.psu({p:"m54",x:28,y:196,w:152,h:92,on:st.on,label:"HV SUPPLY"});
   s+=EK.knob({p:"m54",cx:KNOB.cx,cy:KNOB.cy,r:KNOB.r,
-    angle:-135+270*st.V/6,label:"DRAG: ACCELERATING VOLTAGE",labelW:210});
+    angle:-135+270*(st.V-2)/4,label:"DRAG: ACCELERATING VOLTAGE",labelW:210});
   s+=EK.capturePad({p:"m54",x:586,y:150,w:112,h:46,
     label:st.on?"GUN: ON":"GUN: OFF",on:st.on});
   s+=EK.plate({p:"m54",x:586,y:204,w:112,text:"TAP TO SWITCH"});
@@ -88,13 +88,13 @@ function scene(b,sm,st){
   return s;
 }
 function setV(b,v,api){
-  var nv=Math.max(0,Math.min(6,Math.round(v/0.25)*0.25));
+  var nv=Math.max(2,Math.min(6,Math.round(v/0.25)*0.25));
   if(Math.abs(nv-(b.V||0))<1e-9)return;b.V=nv;api.paintAll();
 }
 var spec={
  n:54,samples:SAMPLES,enLabels:true,
- initBench:function(b){b.V=0;b.on=false;},
- onSwitch:function(b){b.V=0;b.on=false;},
+ initBench:function(b){b.V=2;b.on=false;},
+ onSwitch:function(b){b.V=2;b.on=false;},
  sceneAria:function(){return T("مساحة عمل حيود الإلكترونات: اضبط جهد التسريع، واقرأ عداد الكيلوفولت وقطر الحلقة على المسطرة، واكتب القراءتين بنفسك عند التسجيل",
   "The electron diffraction workspace: set the accelerating voltage, read the kilovoltmeter and the ring diameter on the ruler, and type both readings yourself when recording");},
  state:state,scene:scene,extract:extract,
@@ -176,7 +176,7 @@ var spec={
    if(b._drag==="knob"){
      var ang=Math.atan2(p.x-KNOB.cx,-(p.y-KNOB.cy))*180/Math.PI;
      ang=Math.max(-135,Math.min(135,ang));
-     setV(b,(ang+135)/270*6,api);
+     setV(b,2+(ang+135)/270*4,api);
    }},
  tap:function(b,sm,st,p,api){
    if(p.x>=586&&p.x<=698&&p.y>=150&&p.y<=196){

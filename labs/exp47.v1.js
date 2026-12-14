@@ -143,10 +143,12 @@ function lzFit(pts){
    Perfect-learner audit at instrument granularity (markers
    to 0.1 mm at all seven stations, visibility to 1 percent
    at travels every 0.5 mm while V > 0), over the whole
-   generator grid: worst divergence error 0.14 percent,
-   worst coherence length error 0.36 percent (0.79 percent
-   for the shortest compliant visibility table), far inside
-   the standing 3.5 percent rule. */
+   generator grid, 20000 seeds (2026-12-14 audit): worst
+   divergence error 1.44 percent (six stations, first
+   omitted), worst coherence length error 2.40 percent for
+   the shortest compliant visibility table under the
+   quarter-visibility gate, inside the standing 3.5
+   percent rule. */
 function lz2Extract(b,u){
   const dRows=(u.rows||[]).filter(r=>r.counted);
   const vRows=(u.vrows||[]).filter(r=>r.counted);
@@ -157,14 +159,14 @@ function lz2Extract(b,u){
   const vPts=vRows.map(r=>({x:r.travel,y:r.V}));
   const dFit=lzFit(dPts),vFit=lzFit(vPts);
   const stage1Done=dRows.length>=LAB_LZ.NEED_D&&spanL>=2.0&&!!dFit&&dFit.slope>0;
-  const stage2Done=vRows.length>=LAB_LZ.NEED_V&&spanV>=2.5&&minV!=null&&minV<=50&&!!vFit&&vFit.slope<0&&vFit.inter>0;
+  const stage2Done=vRows.length>=LAB_LZ.NEED_V&&spanV>=2.5&&minV!=null&&minV<=25&&!!vFit&&vFit.slope<0&&vFit.inter>0;
   const thHat=dFit?dFit.slope:null;
   const divErr=thHat==null?null:Math.abs(thHat-u.th)/u.th*100;
   const travelHat=(vFit&&vFit.slope<0)?-vFit.inter/vFit.slope:null;
   const LcHat=travelHat==null?null:2*travelHat;
   const lcErr=LcHat==null?null:Math.abs(LcHat-u.Lc)/u.Lc*100;
   const ok=stage1Done&&stage2Done;
-  const score=ok?orbGradeB((divErr+lcErr)/2):null;
+  const score=ok?orbGradeB(Math.max(divErr,lcErr)):null;
   return {dRows:dRows,vRows:vRows,dCount:dRows.length,vCount:vRows.length,
     total:dRows.length+vRows.length,spanL:spanL,spanV:spanV,minV:minV,
     dPts:dPts,vPts:vPts,dFit:dFit,vFit:vFit,
@@ -399,7 +401,7 @@ function buildLaserBench(session){
           nxt47=T("شغّل الليزر بضغط جسمه في المشهد.","Switch the laser on by tapping its body in the scene.");
         }else if(b.target==="V"){
           step47=T("الخطوة: ","Step: ")+id47+T(" · اقرأ انتقال مرآة مايكلسون من الميكرومتر والرؤية من إبرة العداد واكتبهما عند التسجيل"," · read the Michelson mirror travel on the micrometer and the visibility on the meter needle and type both when recording")+".";
-          nxt47=T("سجّل الرؤية هنا، ثم حرّك المرآة إلى انتقال آخر وكرر: ست رؤى محسوبة على الأقل بمدى انتقال 2.5 mm على الأقل حتى تهبط الرؤية إلى النصف أو أقل، فميل خط الرؤية وتقاطعه يعطيان طول التماسك.","Record the visibility here, then move the mirror to another travel and repeat: at least six counted visibilities spanning at least 2.5 mm of travel, until the visibility falls to half or less, for the slope and intercept of the visibility line give the coherence length.");
+          nxt47=T("سجّل الرؤية هنا، ثم حرّك المرآة إلى انتقال آخر وكرر: ست رؤى محسوبة على الأقل بمدى انتقال 2.5 mm على الأقل حتى تهبط الرؤية إلى الربع أو أقل، فميل خط الرؤية وتقاطعه يعطيان طول التماسك.","Record the visibility here, then move the mirror to another travel and repeat: at least six counted visibilities spanning at least 2.5 mm of travel, until the visibility falls to a quarter or less, for the slope and intercept of the visibility line give the coherence length.");
         }else{
           step47=T("الخطوة: ","Step: ")+id47+T(" · الشاشة عند "," · the screen stands at ")+"L = "+u.L.toFixed(2)+" m"+T("، اقرأ العلامتين على مسطرة الشاشة واكتب القطر عند التسجيل.",", read the two markers on the screen ruler and type the diameter when recording.");
           nxt47=T("حاذِ العلامتين على حافتي البقعة حيث يخبو التوهج وسجّل القطر، ثم اسحب الشاشة إلى محطة المسافة التالية وكرر حتى ستة أقطار محسوبة على الأقل، فميل خط القطر ضد المسافة هو الانحراف.","Align the two markers on the two edges of the spot, where the glow fades out, and record the diameter, then drag the screen to the next distance station and repeat until at least six counted diameters, for the slope of the line of diameter against distance is the divergence.");
@@ -575,8 +577,8 @@ function buildLaserBench(session){
          hint:T("اقرأ إبرة عداد الرؤية واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the visibility meter needle and type it yourself; recorded as typed.")}],
       function(vals){
       const travel=vals[0],V=vals[1];
-      const cause=null;
-      const row={travel:travel,x:Math.round((u.x0+travel)*100)/100,V:V,counted:true,cause:null};
+      const cause=(u.mx-u.x0)>=u.T-1e-9?"wash":null;
+      const row={travel:travel,x:Math.round((u.x0+travel)*100)/100,V:V,counted:!cause,cause:cause};
       const ix=u.vrows.findIndex(r=>r.travel===travel);
       if(ix>=0)u.vrows[ix]=row;else u.vrows.push(row);
       u.vrows.sort((a,c)=>a.travel-c.travel);
@@ -585,7 +587,7 @@ function buildLaserBench(session){
       if(cause)hint.textContent=T("الأهداب منغسلة تمامًا هنا: رؤية صفر لا تحمل معلومة عن ميل خط الرؤية، فهي مسجلة ومستبعدة من الاستخراج. ارجع بالمرآة إلى انتقالات أصغر وسجّل الرؤية وهي تهبط.","The fringes are completely washed out here: a visibility of zero carries no information about the slope of the visibility line, so it is recorded and excluded from the extraction. Move the mirror back to smaller travels and record the visibility as it falls.");
       else hint.textContent=ex.stage2Done
         ?T("سُجّلت الرؤية عند انتقال "+travel.toFixed(2)+" mm واكتمل جدول الرؤية: رسم V ضد الانتقال مفتوح.","Visibility recorded at travel "+travel.toFixed(2)+" mm and the visibility table is complete: the graph of V against travel is open.")
-        :T("سُجّلت الرؤية "+V+"٪ عند انتقال "+travel.toFixed(2)+" mm (رؤى محسوبة "+ex.vCount+" من "+LAB_LZ.NEED_V+"). حرّك المرآة إلى انتقال آخر وكرر حتى تهبط الرؤية إلى النصف أو أقل.","Visibility "+V+"% recorded at travel "+travel.toFixed(2)+" mm (counted visibilities "+ex.vCount+" of "+LAB_LZ.NEED_V+"). Move the mirror to another travel and repeat until the visibility falls to half or less.");
+        :T("سُجّلت الرؤية "+V+"٪ عند انتقال "+travel.toFixed(2)+" mm (رؤى محسوبة "+ex.vCount+" من "+LAB_LZ.NEED_V+"). حرّك المرآة إلى انتقال آخر وكرر حتى تهبط الرؤية إلى الربع أو أقل.","Visibility "+V+"% recorded at travel "+travel.toFixed(2)+" mm (counted visibilities "+ex.vCount+" of "+LAB_LZ.NEED_V+"). Move the mirror to another travel and repeat until the visibility falls to a quarter or less.");
       });
       return;
     }
@@ -594,8 +596,9 @@ function buildLaserBench(session){
     function(vals){
     const D=vals[0];
     const trueR=laserD(u,u.L)/2;
-    const cause=null;
-    const row={L:u.L,D:D,mkL:u.mkL,mkR:u.mkR,counted:true,cause:null};
+    const cause=u.mkR<=u.mkL?"crossed"
+      :(Math.abs(u.mkL+trueR)>LAB_LZ.TOL||Math.abs(u.mkR-trueR)>LAB_LZ.TOL)?"align":null;
+    const row={L:u.L,D:D,mkL:u.mkL,mkR:u.mkR,counted:!cause,cause:cause};
     const ix=u.rows.findIndex(r=>r.L===u.L);
     if(ix>=0)u.rows[ix]=row;else u.rows.push(row);
     u.rows.sort((a,c)=>a.L-c.L);
@@ -619,7 +622,7 @@ function paintLaserData(session){
   const u=lzUnit(b),ex=lz2Extract(b,u);
   const unitNames=["A","B","C"];
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدولا وحدة الليزر ","Tables of laser unit ")}<b>${T("ليزر ","Laser ")}${unitNames[b.ix||0]}</b>${T(". علامتا الشاشة تُقرآن لأقرب "," . The two screen markers are read to the nearest ")}<b dir="ltr">0.1 mm</b>${T("، والميكرومتر أصغر قراءة له "," and the micrometer has a least count of ")}<b dir="ltr">0.05 mm</b>${T("، ورؤية الأهداب تُقرأ لأقرب واحد بالمئة على العداد. انحراف هذه الوحدة وطول تماسكها مخفيان. الاستخراج يحتاج ستة أقطار محسوبة بمدى مسافة مترين على الأقل، وست رؤى محسوبة بمدى انتقال 2.5 mm على الأقل تهبط فيها الرؤية إلى النصف أو أقل."," , and the fringe visibility is read to the nearest percent on the meter. The divergence and coherence length of this unit are hidden. The extraction needs six counted diameters spanning at least two metres of distance, and six counted visibilities spanning at least 2.5 mm of travel in which the visibility falls to half or less.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدولا وحدة الليزر ","Tables of laser unit ")}<b>${T("ليزر ","Laser ")}${unitNames[b.ix||0]}</b>${T(". علامتا الشاشة تُقرآن لأقرب "," . The two screen markers are read to the nearest ")}<b dir="ltr">0.1 mm</b>${T("، والميكرومتر أصغر قراءة له "," and the micrometer has a least count of ")}<b dir="ltr">0.05 mm</b>${T("، ورؤية الأهداب تُقرأ لأقرب واحد بالمئة على العداد. انحراف هذه الوحدة وطول تماسكها مخفيان. الاستخراج يحتاج ستة أقطار محسوبة بمدى مسافة مترين على الأقل، وست رؤى محسوبة بمدى انتقال 2.5 mm على الأقل تهبط فيها الرؤية إلى الربع أو أقل."," , and the fringe visibility is read to the nearest percent on the meter. The divergence and coherence length of this unit are hidden. The extraction needs six counted diameters spanning at least two metres of distance, and six counted visibilities spanning at least 2.5 mm of travel in which the visibility falls to a quarter or less.")}</p>`;
   th+=`<h3 style="margin-top:14px">${T("قطر البقعة ضد مسافة الشاشة","Spot diameter against screen distance")}</h3>
    <table class="tt"><thead><tr><th>${T("مسافة الشاشة L (m)","Screen distance L (m)")}</th><th>${T("العلامة اليسرى (mm)","Left marker (mm)")}</th><th>${T("العلامة اليمنى (mm)","Right marker (mm)")}</th><th>${T("قطر البقعة D (mm)","Spot diameter D (mm)")}</th><th>${T("الحالة","Status")}</th></tr></thead><tbody>`;
   if(!u.rows.length)th+=`<tr><td colspan="5">${T("لا أقطار بعد: حاذِ العلامتين على حافتي البقعة وسجّل عند كل محطة مسافة.","No diameters yet: align the two markers on the two edges of the spot and record at each distance station.")}</td></tr>`;
@@ -648,7 +651,7 @@ function paintLaserData(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط أقطارك المحسوبة عند محطات المسافة، والخط أفضل مطابقة لها: ميله انحرافك، وتقاطعه مع محور القطر هو قطر البقعة الابتدائي عند فتحة الليزر، فالخط لا يُجبَر على المرور بنقطة الأصل.","The points are your counted diameters at the distance stations, and the line is their best fit: its slope is your divergence, and where it meets the diameter axis is the starting diameter of the spot at the laser aperture, so the line is not forced through the origin.")}</p>`;
   }
   if(ex.vPts.length){
-    out+=labPlot12(ex.vPts,{prefix:"lzV",aria:T("رسم رؤية الأهداب المحسوبة مقابل انتقال المرآة من قراءاتك، مع خط أفضل مطابقة الهابط إلى الصفر عند انتقال الانغسال","Graph of your counted fringe visibility against mirror travel, from your own readings, with the best fit line falling to zero at the washout travel"),xTitle:T("انتقال المرآة Δx (mm)","Mirror travel Δx (mm)"),yTitle:T("رؤية الأهداب V (٪)","Fringe visibility V (%)"),xMin:0,xMax:6,yMin:0,yMax:110,fit:(ex.stage2Done&&ex.vFit)?{slope:ex.vFit.slope,inter:ex.vFit.inter}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
+    out+=labPlot12(ex.vPts,{prefix:"lzV",aria:T("رسم رؤية الأهداب المحسوبة مقابل انتقال المرآة من قراءاتك، مع خط أفضل مطابقة الهابط إلى الصفر عند انتقال الانغسال","Graph of your counted fringe visibility against mirror travel, from your own readings, with the best fit line falling to zero at the washout travel"),xTitle:T("انتقال المرآة Δx (mm)","Mirror travel Δx (mm)"),yTitle:T("رؤية الأهداب V (٪)","Fringe visibility V (%)"),xMin:0,xMax:6.5,yMin:0,yMax:110,fit:(ex.stage2Done&&ex.vFit)?{slope:ex.vFit.slope,inter:ex.vFit.inter}:null,xFmt:v=>v.toFixed(1),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:6px 0 0">${T("النقاط رؤاك المحسوبة عند انتقالاتك، والخط أفضل مطابقة لهبوطها: تقاطعه مع محور الانتقال هو انتقال الانغسال، وضعفه طول تماسكك.","The points are your counted visibilities at your travels, and the line is the best fit of their falloff: where it meets the travel axis is the washout travel, and twice that is your coherence length.")}</p>`;
   }
   if(!ex.ok){
