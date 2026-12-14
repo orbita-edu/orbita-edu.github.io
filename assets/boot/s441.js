@@ -107,13 +107,13 @@ function showPredResult(exp){
     }
   }catch(e){}
   var verdict=PRED71.correct
-    ?L71("والحكم على توقعك: اتفق مع القانون فعلًا. PV ثابت عند ثبات الحرارة، فتنصيف الحجم يضاعف الضغط، ولهذا يرسم P مقابل 1/V خطًا مستقيمًا ميله k.",
-      "Verdict on your prediction: it agrees with the law. PV is constant at constant temperature, so halving the volume doubles the pressure, which is why P against 1/V is a straight line of slope k.")
+    ?L71("والحكم على توقعك: اتفق مع القانون فعلًا. الصافي يتبع T⁴ − T0⁴، فمضاعفة الحرارة المطلقة من 600 إلى 1200 K ترفع الصافي نحو 17 مرة لأن القوة الرابعة تهيمن.",
+      "Verdict on your prediction: it agrees with the law. The net follows T⁴ − T0⁴, so doubling the absolute temperature from 600 to 1200 K raises the net about 17 times because the fourth power dominates.")
     :PRED71.i===1
-    ?L71("والحكم على توقعك: كمية الغاز ثابتة فعلًا، لكن ضغطها ليس ثابتًا. الجزيئات نفسها في نصف الحيز تصطدم بالجدران ضعف عدد المرات فيتضاعف الضغط.",
-      "Verdict on your prediction: the amount of gas is indeed fixed, but its pressure is not. The same molecules in half the space strike the walls twice as often, so the pressure doubles.")
-    :L71("والحكم على توقعك: عكست العلاقة. الحيز الأصغر يعني اصطدامات أكثر بالجدران لا أقل، فيتضاعف الضغط عند تنصيف الحجم.",
-      "Verdict on your prediction: you inverted the relation. A smaller space means more wall collisions, not fewer, so the pressure doubles when the volume halves.");
+    ?L71("والحكم على توقعك: المربع لا يكفي. الإشعاع يتبع القوة الرابعة للحرارة المطلقة لا مربعها، فالصافي T⁴ − T0⁴ يرتفع نحو 17 مرة لا 4 مرات.",
+      "Verdict on your prediction: the square is not enough. Radiation follows the fourth power of the absolute temperature, not its square, so the net T⁴ − T0⁴ rises about 17 times, not 4 times.")
+    :L71("والحكم على توقعك: العلاقة ليست خطية. القدرة المشعة تتبع القوة الرابعة للحرارة المطلقة، فالصافي يرتفع نحو 17 مرة عند مضاعفتها لا مرتين.",
+      "Verdict on your prediction: the relation is not linear. Radiated power follows the fourth power of the absolute temperature, so the net rises about 17 times when it doubles, not twice.");
   var div=document.createElement("div");
   div.className="c99-result";div.id="exp71Result";
   div.innerHTML="<b>"+L71("توقعك قبل دخول المعمل: ","Your prediction before entering the lab: ")+"</b>"

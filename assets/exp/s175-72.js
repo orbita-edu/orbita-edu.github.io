@@ -14,7 +14,7 @@ Object.assign(LAB_DEFS,{72:{
           "عاير المكافئ المائي بنفسك: سجّل 100 g ماء بارد في المسعر، ثم حرارة 100 g ماء دافئ في الكأس واسكبه بلمسه، وقلّب ثلاث مرات وانتظر الاستقرار وسجّل حرارة الخليط فيُحسب المكافئ من أرقامك.",
           "سجّل إعداد الماء الدافئ الجديد: كتلته على الميزان القرصي وحرارته على الترمومتر الزجاجي بشريطه المكبر.",
           "أسقط مكعبات الجليد الجاف واحدًا فواحدًا بلمس الصينية، وقلّب ثلاث مرات بعد كل مكعب وانتظر الاتزان، ثم اقرأ الميزان والترمومتر وسجّل الحصة.",
-          "كرر حتى أربع حصص محسوبة على الأقل بانخفاض حراري كلي 15 °C على الأقل، فكل حصة نقطة تراكمية على الرسم.",
+          "كرر حتى ست حصص محسوبة على الأقل بانخفاض حراري كلي 15 °C على الأقل، فكل حصة نقطة تراكمية على الرسم.",
           "افتح لوحة الرسم والاستخراج: حرارة الانصهار التراكمية مقابل كتلة الجليد التراكمية وخط من الأصل ميله L بخطوات التعويض، ثم اضغط زر الإنهاء."
         ],
         extract:"افتح لوحة الرسم والاستخراج: حرارة الانصهار التراكمية مقابل كتلة الجليد التراكمية وخط من الأصل ميله L بخطوات التعويض، ثم اضغط زر الإنهاء.",
@@ -28,7 +28,7 @@ Object.assign(LAB_DEFS,{72:{
           "Calibrate the water equivalent yourself: record 100 g of cold water in the calorimeter, then the temperature of 100 g of warm water in the beaker and pour it by tapping it, stir three times, wait for settling and record the mixture temperature, so the equivalent is computed from your numbers.",
           "Record the fresh warm-water setup: its mass on the dial balance and its temperature on the glass thermometer with its magnified strip.",
           "Drop the dry ice cubes one by one by tapping the tray, stir three times after each cube and wait for equilibrium, then read the balance and thermometer and record the portion.",
-          "Repeat to at least four counted portions with a total temperature fall of at least 15 °C, for every portion is a cumulative point on the graph.",
+          "Repeat to at least six counted portions with a total temperature fall of at least 15 °C, for every portion is a cumulative point on the graph.",
           "Open the graph and extraction panel: the cumulative melting heat against the cumulative ice mass with a line through the origin whose slope is L in substitution steps, then press the finish button."
         ],
         extract:"Open the graph and extraction panel: the cumulative melting heat against the cumulative ice mass with a line through the origin whose slope is L in substitution steps, then press the finish button.",

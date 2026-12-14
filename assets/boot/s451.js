@@ -47,7 +47,7 @@ function render73(){
     +"<li>"+L73("بدّل مرحلتي الجهد من قائمة العينات في الدوك: مرحلتان بجهدين مختلفين حتمًا، وصفوف كل مرحلة محفوظة كما تركتها، ولا بد من إكمال المرحلتين معًا.","Switch the two voltage stages from the dock sample popover: two stages at necessarily different voltages, with every stage keeping its own preserved rows, and both stages must be completed.")+"</li>"
     +"<li>"+L73("اختر جهد المرحلة بمقبض الجهد أو وسادتيه أو من القائمة الجانبية، 6 أو 9 أو 12 V، وسجّل إعداد المرحلة بكتلة الماء وحرارته الابتدائية.","Choose the stage voltage with the voltage knob, its pads or from the side menu, 6, 9 or 12 V, and record the stage setup with the water mass and its initial temperature.")+"</li>"
     +"<li>"+L73("شغّل السخّان بمفتاح مصدر القدرة: زمن التجربة يمرّ بمقياس ×٢٠ المعلن ويتجمد عند كل علامة 60 s، فقلّب ثلاث مرات واقرأ الترمومتر وسجّل الصف ثم استأنف.","Switch the heater on at the power supply rocker: experiment time runs at the stated x20 scale and freezes at each 60 s mark, so stir three times, read the thermometer, record the row, then resume.")+"</li>"
-    +"<li>"+L73("أكمل صفوف المرحلة الأولى خمسة على الأقل بارتفاع 10 °C على الأقل، ثم المرحلة الثانية أربعة على الأقل عند جهد مختلف.","Complete at least five mark rows in stage 1 with a rise of at least 10 °C, then at least four in stage 2 at a different voltage.")+"</li>"
+    +"<li>"+L73("أكمل صفوف المرحلة الأولى ستة على الأقل بارتفاع 10 °C على الأقل، ثم المرحلة الثانية ستة على الأقل بارتفاع 10 °C على الأقل عند جهد مختلف.","Complete at least six mark rows in stage 1 with a rise of at least 10 °C, then at least six in stage 2 with a rise of at least 10 °C at a different voltage.")+"</li>"
     +"<li>"+L73("افتح لوحة الرسم والاستخراج: ارتفاع الحرارة ضد الزمن لكل مرحلة وخط من الأصل ميله يعطي J، ومتوسط المرحلتين نتيجتك، ثم اضغط زر الإنهاء.","Open the graph and extraction panel: the temperature rise against time for each stage with a line through the origin whose slope gives J, the mean of the two stages being your result, then press the finish button.")+"</li>"
     +"</ol>";
   obj.innerHTML="<h2>"+L73("هتتعلم ايه","What you will learn")+"</h2><ul>"
@@ -107,13 +107,13 @@ function showPredResult(exp){
     }
   }catch(e){}
   var verdict=PRED73.correct
-    ?L73("والحكم على توقعك: اتفق مع القانون فعلًا. PV ثابت عند ثبات الحرارة، فتنصيف الحجم يضاعف الضغط، ولهذا يرسم P مقابل 1/V خطًا مستقيمًا ميله k.",
-      "Verdict on your prediction: it agrees with the law. PV is constant at constant temperature, so halving the volume doubles the pressure, which is why P against 1/V is a straight line of slope k.")
+    ?L73("والحكم على توقعك: اتفق مع القانون فعلًا. الطاقة 8100 J تسخّن الكتلة الفعالة 135 g، ماء ومكافئًا مائيًا، فيرتفع نحو 14 °C.",
+      "Verdict on your prediction: it agrees with the law. The energy of 8100 J heats the effective mass of 135 g, water plus water equivalent, so it rises about 14 °C.")
     :PRED73.i===1
-    ?L73("والحكم على توقعك: كمية الغاز ثابتة فعلًا، لكن ضغطها ليس ثابتًا. الجزيئات نفسها في نصف الحيز تصطدم بالجدران ضعف عدد المرات فيتضاعف الضغط.",
-      "Verdict on your prediction: the amount of gas is indeed fixed, but its pressure is not. The same molecules in half the space strike the walls twice as often, so the pressure doubles.")
-    :L73("والحكم على توقعك: عكست العلاقة. الحيز الأصغر يعني اصطدامات أكثر بالجدران لا أقل، فيتضاعف الضغط عند تنصيف الحجم.",
-      "Verdict on your prediction: you inverted the relation. A smaller space means more wall collisions, not fewer, so the pressure doubles when the volume halves.");
+    ?L73("والحكم على توقعك: الطاقة لا يضيع نصفها في الأسلاك في هذا الحساب. الطاقة كلها 8100 J تذهب إلى الماء والمسعر فيرتفع نحو 14 °C.",
+      "Verdict on your prediction: half the energy is not lost in the wires in this account. All 8100 J go into the water and calorimeter, so it rises about 14 °C.")
+    :L73("والحكم على توقعك: المكافئ المائي يدخل فعلًا، فالمسعر يسخن مع الماء. الكتلة الفعالة 135 g لا 120 g، والارتفاع نحو 14 °C لا 28 °C.",
+      "Verdict on your prediction: the water equivalent does enter, for the calorimeter heats with the water. The effective mass is 135 g, not 120 g, and the rise is about 14 °C, not 28 °C.");
   var div=document.createElement("div");
   div.className="c99-result";div.id="exp73Result";
   div.innerHTML="<b>"+L73("توقعك قبل دخول المعمل: ","Your prediction before entering the lab: ")+"</b>"

@@ -107,13 +107,13 @@ function showPredResult(exp){
     }
   }catch(e){}
   var verdict=PRED75.correct
-    ?L75("والحكم على توقعك: اتفق مع القانون فعلًا. PV ثابت عند ثبات الحرارة، فتنصيف الحجم يضاعف الضغط، ولهذا يرسم P مقابل 1/V خطًا مستقيمًا ميله k.",
-      "Verdict on your prediction: it agrees with the law. PV is constant at constant temperature, so halving the volume doubles the pressure, which is why P against 1/V is a straight line of slope k.")
+    ?L75("والحكم على توقعك: اتفق مع القانون فعلًا. نقطة الانصهار متوسط قراءات الهضبة، ومتوسط 55.5 و56.0 و56.0 و56.5 هو 56.0 °C.",
+      "Verdict on your prediction: it agrees with the law. The melting point is the mean of the plateau readings, and the mean of 55.5, 56.0, 56.0 and 56.5 is 56.0 °C.")
     :PRED75.i===1
-    ?L75("والحكم على توقعك: كمية الغاز ثابتة فعلًا، لكن ضغطها ليس ثابتًا. الجزيئات نفسها في نصف الحيز تصطدم بالجدران ضعف عدد المرات فيتضاعف الضغط.",
-      "Verdict on your prediction: the amount of gas is indeed fixed, but its pressure is not. The same molecules in half the space strike the walls twice as often, so the pressure doubles.")
-    :L75("والحكم على توقعك: عكست العلاقة. الحيز الأصغر يعني اصطدامات أكثر بالجدران لا أقل، فيتضاعف الضغط عند تنصيف الحجم.",
-      "Verdict on your prediction: you inverted the relation. A smaller space means more wall collisions, not fewer, so the pressure doubles when the volume halves.");
+    ?L75("والحكم على توقعك: أول قراءة هضبة ليست نقطة الانصهار وحدها، فالهضبة كلها عند حرارة الانصهار والمتوسط يلغي تذبذب القراءة: 56.0 °C.",
+      "Verdict on your prediction: the first plateau reading alone is not the melting point, for the whole plateau stands at the melting temperature and the mean cancels reading fluctuation: 56.0 °C.")
+    :L75("والحكم على توقعك: آخر قراءة هضبة ليست نقطة الانصهار وحدها، فالهضبة كلها عند حرارة الانصهار والمتوسط يلغي تذبذب القراءة: 56.0 °C.",
+      "Verdict on your prediction: the last plateau reading alone is not the melting point, for the whole plateau stands at the melting temperature and the mean cancels reading fluctuation: 56.0 °C.");
   var div=document.createElement("div");
   div.className="c99-result";div.id="exp75Result";
   div.innerHTML="<b>"+L75("توقعك قبل دخول المعمل: ","Your prediction before entering the lab: ")+"</b>"

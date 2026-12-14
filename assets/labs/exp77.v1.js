@@ -117,8 +117,8 @@ var spec={
  rowCells:function(r,i){
    return[i+1,r.kind==="cal"?"Standard":"KCl",
      r.kind==="cal"?"0.010":r.c.toFixed(3),r.R,r.T.toFixed(1),
-     r.kap!=null?r.kap.toFixed(4):"—",
-     r.lam!=null?r.lam.toFixed(1):"—"];},
+     r.kap!=null?r.kap.toFixed(4):"·",
+     r.lam!=null?r.lam.toFixed(1):"·"];},
  causeText:function(c){
    if(c==="repeat")return "repeated concentration, already counted";
    return "excluded";},
@@ -151,7 +151,7 @@ var spec={
    return[
     {title:"Resistance reading",unit:"Ω",min:1,max:20000,
      hint:T("اقرأ عداد المقاومة لأقرب 0.1 Ω واكتبه بنفسك؛ يتسجل كما كتبته.","Read the resistance meter to the nearest 0.1 ohm and type it yourself; it is recorded as typed.")},
-    {title:"Thermometer reading",unit:"°C",min:10,max:40,
+    {title:"Thermometer reading",unit:"°C",min:15,max:35,
      hint:T("اقرأ الترمومتر لأقرب 0.1 درجة واكتبه بنفسك.","Read the thermometer to the nearest 0.1 degree and type it yourself.")}];},
  record:function(b,sm,st,api,vals){
    var R=vals?vals[0]:st.dR,Tv=vals?vals[1]:st.dT;

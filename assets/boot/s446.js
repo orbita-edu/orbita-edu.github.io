@@ -47,7 +47,7 @@ function render72(){
     +"<li>"+L72("عاير المكافئ المائي بنفسك: سجّل 100 g ماء بارد في المسعر، ثم حرارة 100 g ماء دافئ في الكأس واسكبه بلمسه، وقلّب ثلاث مرات وانتظر الاستقرار وسجّل حرارة الخليط فيُحسب المكافئ من أرقامك.","Calibrate the water equivalent yourself: record 100 g of cold water in the calorimeter, then the temperature of 100 g of warm water in the beaker and pour it by tapping it, stir three times, wait for settling and record the mixture temperature, so the equivalent is computed from your numbers.")+"</li>"
     +"<li>"+L72("سجّل إعداد الماء الدافئ الجديد: كتلته على الميزان القرصي وحرارته على الترمومتر الزجاجي بشريطه المكبر.","Record the fresh warm-water setup: its mass on the dial balance and its temperature on the glass thermometer with its magnified strip.")+"</li>"
     +"<li>"+L72("أسقط مكعبات الجليد الجاف واحدًا فواحدًا بلمس الصينية، وقلّب ثلاث مرات بعد كل مكعب وانتظر الاتزان، ثم اقرأ الميزان والترمومتر وسجّل الحصة.","Drop the dry ice cubes one by one by tapping the tray, stir three times after each cube and wait for equilibrium, then read the balance and thermometer and record the portion.")+"</li>"
-    +"<li>"+L72("كرر حتى أربع حصص محسوبة على الأقل بانخفاض حراري كلي 15 °C على الأقل، فكل حصة نقطة تراكمية على الرسم.","Repeat to at least four counted portions with a total temperature fall of at least 15 °C, for every portion is a cumulative point on the graph.")+"</li>"
+    +"<li>"+L72("كرر حتى ست حصص محسوبة على الأقل بانخفاض حراري كلي 15 °C على الأقل، فكل حصة نقطة تراكمية على الرسم.","Repeat to at least six counted portions with a total temperature fall of at least 15 °C, for every portion is a cumulative point on the graph.")+"</li>"
     +"<li>"+L72("افتح لوحة الرسم والاستخراج: حرارة الانصهار التراكمية مقابل كتلة الجليد التراكمية وخط من الأصل ميله L بخطوات التعويض، ثم اضغط زر الإنهاء.","Open the graph and extraction panel: the cumulative melting heat against the cumulative ice mass with a line through the origin whose slope is L in substitution steps, then press the finish button.")+"</li>"
     +"</ol>";
   obj.innerHTML="<h2>"+L72("هتتعلم ايه","What you will learn")+"</h2><ul>"
@@ -107,13 +107,13 @@ function showPredResult(exp){
     }
   }catch(e){}
   var verdict=PRED72.correct
-    ?L72("والحكم على توقعك: اتفق مع القانون فعلًا. PV ثابت عند ثبات الحرارة، فتنصيف الحجم يضاعف الضغط، ولهذا يرسم P مقابل 1/V خطًا مستقيمًا ميله k.",
-      "Verdict on your prediction: it agrees with the law. PV is constant at constant temperature, so halving the volume doubles the pressure, which is why P against 1/V is a straight line of slope k.")
+    ?L72("والحكم على توقعك: اتفق مع القانون فعلًا. ما فقده الماء والمسعر يذيب الجليد ويرفع ماء الذوبان إلى حرارة الخليط، والصافي على 40 g يعطي نحو 333 kJ/kg.",
+      "Verdict on your prediction: it agrees with the law. What the water and calorimeter lost melts the ice and warms the melt water to the mixture temperature, and the net over 40 g gives about 333 kJ/kg.")
     :PRED72.i===1
-    ?L72("والحكم على توقعك: كمية الغاز ثابتة فعلًا، لكن ضغطها ليس ثابتًا. الجزيئات نفسها في نصف الحيز تصطدم بالجدران ضعف عدد المرات فيتضاعف الضغط.",
-      "Verdict on your prediction: the amount of gas is indeed fixed, but its pressure is not. The same molecules in half the space strike the walls twice as often, so the pressure doubles.")
-    :L72("والحكم على توقعك: عكست العلاقة. الحيز الأصغر يعني اصطدامات أكثر بالجدران لا أقل، فيتضاعف الضغط عند تنصيف الحجم.",
-      "Verdict on your prediction: you inverted the relation. A smaller space means more wall collisions, not fewer, so the pressure doubles when the volume halves.");
+    ?L72("والحكم على توقعك: نسيت رفع ماء الذوبان. جزء مما فقده الماء والمسعر يسخّن الماء الناتج من 0 إلى 28 °C، فالصافي للانصهار وحده أصغر، نحو 333 kJ/kg.",
+      "Verdict on your prediction: you forgot warming the melt water. Part of what the water and calorimeter lost heats the melted water from 0 to 28 °C, so the net for melting alone is smaller, about 333 kJ/kg.")
+    :L72("والحكم على توقعك: الحرارة لا تضيع في الهواء بهذا القدر في مسعر معزول. الحساب الكامل، انصهارًا ورفعًا لماء الذوبان، يعطي نحو 333 kJ/kg.",
+      "Verdict on your prediction: heat is not lost to the air on that scale in an insulated calorimeter. The full account, melting plus warming the melt water, gives about 333 kJ/kg.");
   var div=document.createElement("div");
   div.className="c99-result";div.id="exp72Result";
   div.innerHTML="<b>"+L72("توقعك قبل دخول المعمل: ","Your prediction before entering the lab: ")+"</b>"

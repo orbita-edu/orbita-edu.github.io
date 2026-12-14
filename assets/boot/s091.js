@@ -6,7 +6,8 @@ const LAB_HK={
   K1S:[24,27,30,33,36],   /* generatable true constants of spring 1, N/m */
   K2S:[55,60,66,72,80],   /* generatable true constants of spring 2, N/m */
   L1:[0,100,200,300,400,500], /* stage 1 load set, grams: zero plus five loads */
-  L2:[0,100,200,300,400],     /* stage 2 load sets, grams: zero plus four loads */
+  L2:[0,100,200,300,400,500], /* spring 2 alone load set, grams: zero plus five loads */
+  LS:[0,100,200,300,400],     /* series load set, grams: zero plus four loads */
   LIM1:240,               /* stated elastic-limit extension of spring 1, mm */
   LIM2:100,               /* stated elastic-limit extension of spring 2, mm */
   SC:0.62                 /* scene scale, px per mm of pointer travel */
@@ -36,10 +37,10 @@ const LAB_HK={
 };
 function hkK(b,cfg){return cfg==="s1"?b.k1:cfg==="s2"?b.k2:b.k1*b.k2/(b.k1+b.k2);}
 function hkP0(b,cfg){return cfg==="s1"?b.p01:cfg==="s2"?b.p02:b.p0s;}
-function hkLoads(cfg){return cfg==="s1"?LAB_HK.L1:LAB_HK.L2;}
+function hkLoads(cfg){return cfg==="s1"?LAB_HK.L1:cfg==="s2"?LAB_HK.L2:LAB_HK.LS;}
 function hkCfgName(cfg){return cfg==="s1"?"Spring 1 alone":cfg==="s2"?"Spring 2 alone":"Springs in series";}
 function hkXTrue(b,cfg,m){
-  var sc=(typeof orbScatter==="function"&&m>0)?orbScatter("hk70:"+hkK(b,cfg).toFixed(2)+":"+cfg+":"+m,0.004):0;
+  var sc=(typeof orbScatter==="function"&&m>0)?orbScatter("hk70:"+hkK(b,cfg).toFixed(2)+":"+cfg+":"+m,0.001):0;
   return (m/1000*LAB_HK.G)/hkK(b,cfg)*1000*(1+sc);
 }
 function hkDispX(b){
@@ -96,7 +97,7 @@ function hkSceneSVG(b){
   for(let i=0;i<nMass;i++){
     masses+=`<g><rect x="90" y="${(py+5+i*5.5).toFixed(1)}" width="40" height="5" rx="2" fill="var(--surface2)" stroke="var(--ink)" stroke-width="1"/><rect x="106" y="${(py+3+i*5.5).toFixed(1)}" width="8" height="2.4" fill="var(--ink)"/></g>`;
   }
-  const trayN=(cfg==="s1"?5:4)-nMass;
+  const trayN=(cfg==="ser"?4:5)-nMass;
   let tray="";
   for(let j=0;j<trayN;j++){
     tray+=`<rect x="288" y="${(238-j*9).toFixed(1)}" width="46" height="7" rx="2.5" fill="var(--surface2)" stroke="var(--muted)" stroke-width="1.4"/>`;

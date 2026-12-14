@@ -109,7 +109,7 @@ function lh3DispT(sm){
   let t=sm.Tcur;
   if(sm.phase==="ice"&&sm.pending)
     t+=((typeof orbScatter==="function")
-      ?orbScatter("lh72t:"+sm.key+":"+sm.cubesIn,0.12):0);
+      ?orbScatter("lh72t:"+sm.key+":"+sm.cubesIn,0.06):0);
   return Math.round(t*2)/2;
 }
 function lh3Balance(sm){
@@ -411,7 +411,7 @@ function buildLh3Bench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp(),st=lh3State(b,sm);
     if(sm.phase==="calA"){
-      typeRec([{title:"Cold water T1",unit:"°C",min:0,max:100,_true:st.dispT,
+      typeRec([{title:"Cold water T1",unit:"°C",min:-10,max:80,_true:st.dispT,
         hint:T("اقرأ ترمومتر المسعر واكتب حرارة الماء البارد بنفسك؛ تتسجل كما كتبتها.","Read the calorimeter thermometer and type the cold water temperature yourself; recorded as typed.")}],
       function(vals){
       sm.cal={T1:vals[0],T2:null,Tm:null};
@@ -424,7 +424,7 @@ function buildLh3Bench(session){
     }
     if(sm.phase==="calB"){
       if(sm.cal&&sm.cal.T2!=null){pour();return;}
-      typeRec([{title:"Warm water T2",unit:"°C",min:0,max:100,_true:sm.calTrue.T2,
+      typeRec([{title:"Warm water T2",unit:"°C",min:-10,max:80,_true:sm.calTrue.T2,
         hint:T("اقرأ ترمومتر الكأس واكتب حرارة الماء الدافئ بنفسك؛ تتسجل كما كتبتها.","Read the beaker thermometer and type the warm water temperature yourself; recorded as typed.")}],
       function(vals){
       sm.cal.T2=vals[0];
@@ -437,7 +437,7 @@ function buildLh3Bench(session){
     if(sm.phase==="calMix"){
       if(b.moving){hint.textContent=T("التسجيل مرفوض الآن: حرارة الخليط ما زالت تتحرك نحو اتزانها فلا قراءة واقفة تُختم. قلّب وانتظر استقرار الترمومتر ثم سجّل.","Recording is refused now: the mixture temperature is still moving toward its equilibrium, so there is no standing reading to stamp. Stir, wait for the thermometer to settle, then record.");return;}
       if(sm.stirs<3){hint.textContent=T("التسجيل مرفوض الآن: الخليط لم يُقلَّب بما يكفي ("+sm.stirs+" من 3) فحرارته غير متجانسة وقراءة الترمومتر لا تمثله كله. قلّب بالمقلّب بيدك حتى ثلاث مرات ثم سجّل.","Recording is refused now: the mixture has not been stirred enough ("+sm.stirs+" of 3), so its temperature is not uniform and the thermometer reading does not represent the whole of it. Stir with the stirrer by hand up to three times, then record.");return;}
-      typeRec([{title:"Mixture temperature Tm",unit:"°C",min:0,max:100,_true:st.dispT,
+      typeRec([{title:"Mixture temperature Tm",unit:"°C",min:-10,max:80,_true:st.dispT,
         hint:T("اقرأ ترمومتر المسعر واكتب حرارة الخليط بنفسك؛ تتسجل كما كتبتها.","Read the calorimeter thermometer and type the mixture temperature yourself; recorded as typed.")}],
       function(vals){
       if(!(vals[0]>sm.cal.T1&&vals[0]<sm.cal.T2)){hint.textContent=T("قراءة مستحيلة: حرارة الخليط التي كتبتها ليست بين الحرارتين الباردة والدافئة اللتين كتبتهما، فلا مكافئ مائي يخرج منها. اقرأ الترمومتر واكتب قيمته الحقيقية.","Impossible reading: the mixture temperature you typed is not between the cold and warm temperatures you typed, so no water equivalent comes from it. Read the thermometer and type its true value.");return;}
@@ -454,9 +454,9 @@ function buildLh3Bench(session){
     }
     if(sm.phase==="setup"){
       typeRec([
-        {title:"Warm water mass",unit:"g",min:1,max:1000,_true:st.bal,
+        {title:"Warm water mass",unit:"g",min:1,max:400,_true:st.bal,
          hint:T("اقرأ الميزان القرصي واكتب كتلة الماء الدافئ بنفسك.","Read the dial balance and type the warm water mass yourself.")},
-        {title:"Warm water T1",unit:"°C",min:0,max:100,_true:st.dispT,
+        {title:"Warm water T1",unit:"°C",min:-10,max:80,_true:st.dispT,
          hint:T("اقرأ الترمومتر واكتب حرارة الماء الدافئ بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the warm water temperature yourself; recorded as typed.")}],
       function(vals){
       sm.setup={mw:vals[0],T1:vals[1]};
@@ -477,9 +477,9 @@ function buildLh3Bench(session){
     if(sm.stirs<3){hint.textContent=T("التسجيل مرفوض الآن: الخليط لم يُقلَّب بما يكفي ("+sm.stirs+" من 3) فحرارته غير متجانسة. قلّب بالمقلّب بيدك حتى ثلاث مرات ثم سجّل الحصة.","Recording is refused now: the mixture has not been stirred enough ("+sm.stirs+" of 3), so its temperature is not uniform. Stir with the stirrer by hand up to three times, then record the portion.");return;}
     if(sm.rows.length>=LAB_LH3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لحصص هذا المسعر: أكمل من الرسم والاستخراج.","You reached the maximum number of portions for this calorimeter: continue from the graph and extraction.");return;}
     typeRec([
-      {title:"Balance reading",unit:"g",min:1,max:1000,_true:st.bal,
+      {title:"Balance reading",unit:"g",min:1,max:400,_true:st.bal,
        hint:T("اقرأ الميزان القرصي واكتب قراءته بنفسك.","Read the dial balance and type its reading yourself.")},
-      {title:"Equilibrium Tf",unit:"°C",min:0,max:100,_true:st.dispT,
+      {title:"Equilibrium Tf",unit:"°C",min:-10,max:80,_true:st.dispT,
        hint:T("اقرأ الترمومتر واكتب حرارة الاتزان بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the equilibrium temperature yourself; recorded as typed.")}],
     function(vals){
     sm.rows.push({bal:vals[0],Tf:vals[1],counted:true,cause:null});
@@ -510,7 +510,7 @@ function paintLh3Data(session){
   }</tbody></table>`;
   if(smp.rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="lh3ClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل حصص هذا المسعر والبدء من جديد","Clear all portions of this calorimeter and start afresh")}</button>`;
   pT.innerHTML=th;
-  pT.querySelectorAll("button[data-dellh3]").forEach(bt=>bt.onclick=()=>{smp.rows.splice(+bt.dataset.dellh3,1);if(session._lh3Paint)session._lh3Paint();});
+  pT.querySelectorAll("button[data-dellh3]").forEach(bt=>bt.onclick=()=>{smp.rows.splice(+bt.dataset.dellh3,1);if(smp.phase==="ice"&&!smp.pending){smp.cubesIn=Math.max(0,smp.cubesIn-1);smp.Tcur=lh3Target(smp);}if(session._lh3Paint)session._lh3Paint();});
   const clr=pT.querySelector("#lh3ClearSmp");
   if(clr)clr.onclick=()=>{
     const fresh=lh3GenSamples()[b.ix];

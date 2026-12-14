@@ -29,7 +29,7 @@
    Constants honest: mu0 = 4 pi x 10^-7, length 0.50 m, radius
    0.04 m, end ratio 0.5047 from the full formula. Per-session
    seeded scatter at instrument granularity: the Hall meter
-   carries orbScatter amp 0.004 relative on its 0.01 mT grid,
+   carries orbScatter amp 0.004 relative on its 0.001 mT grid,
    so no two students record identical stamped readings while
    the extraction stays inside tolerance (200-seed audit, worst
    slope error 0.33 percent).
@@ -78,6 +78,7 @@ const LAB_SM3={
   ]
 };
 function sm3Fmt2(v){return (Math.round(v*100)/100).toFixed(2);}
+function sm3Fmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
 function sm3GenSamples(){
   return LAB_SM3.SAMPLES.map((def,i)=>({key:def.key,ix0:i,n:def.n,rows:[]}));
 }
@@ -99,7 +100,7 @@ function sm3Ieff(b,now){
 function sm3Unsettled(b,now){
   return !!b.power&&!!b.changeT&&(now-b.changeT)<LAB_SM3.SETTLE_MS;
 }
-/* Standing Hall-meter reading on its 0.01 mT grid with seeded
+/* Standing Hall-meter reading on its 0.001 mT grid with seeded
    scatter; the current ramps after a change until it settles. */
 function sm3Bdisp(b,sm,now){
   if(!b.power)return 0;
@@ -109,7 +110,7 @@ function sm3Bdisp(b,sm,now){
   const sc=(typeof orbScatter==="function")
     ?orbScatter("sm81:"+sm.key+":"+b.x+":"+b.ist+":"+b.tilt,0.004):0;
   mT*=1+sc;
-  return Math.round(Math.max(0,mT)*100)/100;
+  return Math.round(Math.max(0,mT)*1000)/1000;
 }
 function sm3NextX(sm){
   const counted=sm.rows.filter(r=>r.counted).map(r=>r.x);
@@ -128,7 +129,9 @@ function sm3State(b,sm){
    axial factor f(x) through the origin, slope = mu0 n, plus
    the end-to-centre ratio from the normalised rows. Opens
    with eight distinct counted positions spanning 55 cm,
-   including the centre, both end faces (within 2 cm) and a
+   including the centre, both end faces exactly at x = -25 cm
+    and x = +25 cm (the ratio is taken at the faces themselves,
+    where the axial factor falls steeply) and a
    position outside the solenoid. */
 function sm3Extract(rows,sm){
   const counted=[],excluded=[];
@@ -143,8 +146,8 @@ function sm3Extract(rows,sm){
     -Math.min.apply(null,pts.map(p=>p.x)):0;
   const near=(v,tol)=>pts.some(p=>Math.abs(p.x-v)<=tol);
   const gates={counted:counted.length,distinct:distinct,need:LAB_SM3.NEED,
-    span:span,hasCentre:near(0,1),hasLeftEnd:near(-LAB_SM3.XEND,2),
-    hasRightEnd:near(LAB_SM3.XEND,2),
+    span:span,hasCentre:near(0,1),hasLeftEnd:near(-LAB_SM3.XEND,0),
+    hasRightEnd:near(LAB_SM3.XEND,0),
     hasOutside:pts.some(p=>Math.abs(p.x)>LAB_SM3.XEND),
     repeat:excluded.some(r=>r.cause==="repeat"),
     tilted:excluded.some(r=>r.cause==="tilted"),
@@ -157,7 +160,7 @@ function sm3Extract(rows,sm){
   const slope=sxy/sxx,acc=LAB_SM3.MU0*sm.n*1000;
   const err=Math.abs(slope-acc)/acc*100;
   const centre=pts.filter(p=>Math.abs(p.x)<=1);
-  const ends=pts.filter(p=>Math.abs(Math.abs(p.x)-LAB_SM3.XEND)<=2);
+  const ends=pts.filter(p=>Math.abs(p.x)===LAB_SM3.XEND);
   const mean=a=>a.reduce((s,p)=>s+p.boI,0)/a.length;
   const ratio=ends.length&&centre.length?mean(ends)/mean(centre):null;
   const ratioAcc=sm3EndRatio();
@@ -209,7 +212,7 @@ function sm3SceneInner(b){
       w:SM3G.amm.w,h:SM3G.amm.h,valueText:sm3Fmt2(st.I),
       label:T("أميتر الملف اللولبي","SOLENOID AMMETER"),unit:"A"})
    +MK.digitalMeter({p:"sm3",x:SM3G.hall.x,y:SM3G.hall.y,
-      w:SM3G.hall.w,h:SM3G.hall.h,valueText:sm3Fmt2(st.B),
+      w:SM3G.hall.w,h:SM3G.hall.h,valueText:sm3Fmt3(st.B),
       label:T("مجال المجس B","PROBE FIELD B"),unit:"mT"})
    +MK.psu({p:"sm3",x:SM3G.psu.x,y:SM3G.psu.y,w:SM3G.psu.w,h:SM3G.psu.h,
       on:b.power,label:T("مصدر مستمر","DC SUPPLY")})
@@ -318,8 +321,8 @@ function buildSm3Bench(session){
     const st=sm3State(b,smp());
     hint.textContent=!b.power
       ?T("المصدر مطفأ فلا مجال على المحور بعد. شغّل المصدر لترسم خريطة المجال.","The supply is off, so there is no field on the axis yet. Switch the supply on to map the field.")
-      :T("المجس عند x = "+b.x+" cm والمجال على مجس هول "+sm3Fmt2(st.B)+" mT عند تيار "+sm3Fmt2(st.I)+" A"+(st.settled?". اقرأ المسطرة والمقياس وسجّل الصف.":" والتيار يستقر بعد تغييره، انتظر مصباح الاستقرار."),
-        "The probe stands at x = "+b.x+" cm and the field is "+sm3Fmt2(st.B)+" mT at a current of "+sm3Fmt2(st.I)+" A"+(st.settled?". Read the ruler and the meter and record the row.":" while the current settles after its change; wait for the settling lamp."));
+      :T("المجس عند x = "+b.x+" cm والمجال على مجس هول "+sm3Fmt3(st.B)+" mT عند تيار "+sm3Fmt2(st.I)+" A"+(st.settled?". اقرأ المسطرة والمقياس وسجّل الصف.":" والتيار يستقر بعد تغييره، انتظر مصباح الاستقرار."),
+        "The probe stands at x = "+b.x+" cm and the field is "+sm3Fmt3(st.B)+" mT at a current of "+sm3Fmt2(st.I)+" A"+(st.settled?". Read the ruler and the meter and record the row.":" while the current settles after its change; wait for the settling lamp."));
   };
   const setIst=v=>{
     const nv=Math.max(0,Math.min(LAB_SM3.CURR.length-1,Math.round(v)));
@@ -348,7 +351,7 @@ function buildSm3Bench(session){
     const st=sm3State(b,smp());
     hint.textContent=LAB_SM3.TILTS[b.tilt]===0
       ?T("أعدت ميل مجس هول إلى صفر: المجس على المحور تمامًا وقراءته على مجس هول هي المجال الكامل. اقرأ وسجّل.","You returned the Hall-probe tilt to zero: the probe lies exactly on the axis and its reading on the Hall probe is the whole field. Read and record.")
-      :T("أملت مجس هول "+LAB_SM3.TILTS[b.tilt]+"° بمقبض الميل: القراءة صارت "+sm3Fmt2(st.B)+" mT، مركبة المجال على اتجاه المجس فقط، فأي صف الآن مستبعد وسببه مسمّى. أعد الميل إلى صفر قبل القياس.","You tilted the Hall probe "+LAB_SM3.TILTS[b.tilt]+"° with the tilt knob: the reading became "+sm3Fmt2(st.B)+" mT, only the field component along the probe, so any row now is excluded with its cause named. Return the tilt to zero before measuring.");
+      :T("أملت مجس هول "+LAB_SM3.TILTS[b.tilt]+"° بمقبض الميل: القراءة صارت "+sm3Fmt3(st.B)+" mT، مركبة المجال على اتجاه المجس فقط، فأي صف الآن مستبعد وسببه مسمّى. أعد الميل إلى صفر قبل القياس.","You tilted the Hall probe "+LAB_SM3.TILTS[b.tilt]+"° with the tilt knob: the reading became "+sm3Fmt3(st.B)+" mT, only the field component along the probe, so any row now is excluded with its cause named. Return the tilt to zero before measuring.");
   };
   session._orbMenuControls=()=>{
     const sm=smp(),sd=LAB_SM3.SAMPLES[sm.ix0],ex=sm3Extract(sm.rows,sm);
@@ -449,7 +452,7 @@ function buildSm3Bench(session){
     typeRec([
       {title:"Probe position x",unit:"cm",min:-35,max:35,_true:b.x,
        hint:T("اقرأ موضع المجس على المسطرة واكتبه بنفسك بإشارته.","Read the probe position on the ruler and type it yourself with its sign.")},
-      {title:"Current I",unit:"A",min:0.1,max:4,_true:st.I,
+      {title:"Current I",unit:"A",min:0.1,max:3,_true:st.I,
        hint:T("اقرأ الأميتر واكتب التيار بنفسك.","Read the ammeter and type the current yourself.")},
       {title:"Field B",unit:"mT",min:0,max:10,_true:st.B,
        hint:T("اقرأ مجس هول واكتب المجال بنفسك؛ يتسجل كما كتبته.","Read the Hall probe and type the field yourself; recorded as typed.")}],
@@ -462,14 +465,14 @@ function buildSm3Bench(session){
     const f=sm3Factor(xv);
     sm.rows.push({x:xv,ist:b.ist,I:Iv,B:Bv,f:f,boI:Bv/Iv,
       counted:!cause,cause:cause});
-    if(cause==="tilted")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: مجس هول مائل "+LAB_SM3.TILTS[b.tilt]+"° فقراءته "+sm3Fmt2(Bv)+" mT مركبة المجال على اتجاهه فقط وتهبط دون الخط. المطلوب: ميل صفر، والموضع التالي المقترح x = "+sm3NextX(sm)+" cm.",
-      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the Hall probe is tilted "+LAB_SM3.TILTS[b.tilt]+"°, so its reading "+sm3Fmt2(Bv)+" mT is only the field component along itself and falls below the line. What is required: zero tilt, the next suggested position being x = "+sm3NextX(sm)+" cm.");
-    else if(cause==="unsettled")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: التيار لم يستقر بعد تغييره فقراءتك "+sm3Fmt2(Bv)+" mT لمجال تيار ما زال يصعد. المطلوب: انتظر انطفاء مصباح الاستقرار، والموضع التالي المقترح x = "+sm3NextX(sm)+" cm.",
-      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the current had not settled after its change, so your reading "+sm3Fmt2(Bv)+" mT belongs to a current still ramping. What is required: wait for the settling lamp to go out, the next suggested position being x = "+sm3NextX(sm)+" cm.");
+    if(cause==="tilted")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: مجس هول مائل "+LAB_SM3.TILTS[b.tilt]+"° فقراءته "+sm3Fmt3(Bv)+" mT مركبة المجال على اتجاهه فقط وتهبط دون الخط. المطلوب: ميل صفر، والموضع التالي المقترح x = "+sm3NextX(sm)+" cm.",
+      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the Hall probe is tilted "+LAB_SM3.TILTS[b.tilt]+"°, so its reading "+sm3Fmt3(Bv)+" mT is only the field component along itself and falls below the line. What is required: zero tilt, the next suggested position being x = "+sm3NextX(sm)+" cm.");
+    else if(cause==="unsettled")hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: التيار لم يستقر بعد تغييره فقراءتك "+sm3Fmt3(Bv)+" mT لمجال تيار ما زال يصعد. المطلوب: انتظر انطفاء مصباح الاستقرار، والموضع التالي المقترح x = "+sm3NextX(sm)+" cm.",
+      "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the current had not settled after its change, so your reading "+sm3Fmt3(Bv)+" mT belongs to a current still ramping. What is required: wait for the settling lamp to go out, the next suggested position being x = "+sm3NextX(sm)+" cm.");
     else if(cause)hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف، لكنه مستبعد من الاستخراج: الموضع x = "+xv+" cm عند هذا التيار محسوب في جدولك من قبل وتكراره لا يضيف نقطة جديدة للخط. المطلوب: مواضع مختلفة من خارج الطرف إلى خارجه، والموضع التالي المقترح x = "+sm3NextX(sm)+" cm.",
       "You recorded row "+rowN+" for this solenoid, but it is excluded from the extraction: the position x = "+xv+" cm at this current is already counted in your table, and repeating it adds no new point to the line. What is required: different positions from outside one end to outside the other, the next suggested being x = "+sm3NextX(sm)+" cm.");
-    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف: المجس عند x = "+xv+" cm والمجال على مجس هول "+sm3Fmt2(Bv)+" mT عند تيار "+sm3Fmt2(Iv)+" A، وهو محسوب في الاستخراج. الموضع التالي المقترح x = "+sm3NextX(sm)+" cm.",
-      "You recorded row "+rowN+" for this solenoid: the probe at x = "+xv+" cm and the field "+sm3Fmt2(Bv)+" mT at a current of "+sm3Fmt2(Iv)+" A, and it counts in the extraction. The next position suggested is x = "+sm3NextX(sm)+" cm.");
+    else hint.textContent=T("سجّلت الصف "+rowN+" لهذا الملف: المجس عند x = "+xv+" cm والمجال على مجس هول "+sm3Fmt3(Bv)+" mT عند تيار "+sm3Fmt2(Iv)+" A، وهو محسوب في الاستخراج. الموضع التالي المقترح x = "+sm3NextX(sm)+" cm.",
+      "You recorded row "+rowN+" for this solenoid: the probe at x = "+xv+" cm and the field "+sm3Fmt3(Bv)+" mT at a current of "+sm3Fmt2(Iv)+" A, and it counts in the extraction. The next position suggested is x = "+sm3NextX(sm)+" cm.");
     paintAll();
     });
   };
@@ -491,7 +494,7 @@ function paintSm3Data(session){
     :T("محسوب","Counted");
   let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,"the "+sd.nameEn.toLowerCase())}</b>${T(" · الطول 50 cm ونصف القطر 4 cm ووجها الطرفين عند x = ±25 cm"," · length 50 cm, radius 4 cm, end faces at x = ±25 cm")}</p>`;
   th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>x (cm)</th><th>${T("التيار I (A)","Current I (A)")}</th><th>B (mT)</th><th>f(x)</th><th>B/I (mT/A)</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${
-    smp.rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.x}</td><td dir="ltr">${sm3Fmt2(r.I)}</td><td dir="ltr">${sm3Fmt2(r.B)}</td><td dir="ltr">${r.f.toFixed(3)}</td><td dir="ltr">${sm3Fmt2(r.boI)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsm3="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")
+    smp.rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.x}</td><td dir="ltr">${sm3Fmt2(r.I)}</td><td dir="ltr">${sm3Fmt3(r.B)}</td><td dir="ltr">${r.f.toFixed(3)}</td><td dir="ltr">${sm3Fmt2(r.boI)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsm3="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")
   }</tbody></table>`;
   if(smp.rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="sm3ClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل صفوف هذا الملف والبدء من جديد","Clear all rows of this solenoid and start afresh")}</button>`;
   pT.innerHTML=th;
@@ -516,9 +519,9 @@ function paintSm3Data(session){
   }
   let rows="";
   ex.pts.forEach((p,pi)=>{
-    rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": موضع "," : position ")}x = ${p.x} cm${T(" ومجال "," and field ")}${sm3Fmt2(p.B)} mT</span><b dir="ltr">f(x) = ${p.f.toFixed(3)}, B/I = ${sm3Fmt2(p.boI)} mT/A</b></div>`;
+    rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": موضع "," : position ")}x = ${p.x} cm${T(" ومجال "," and field ")}${sm3Fmt3(p.B)} mT</span><b dir="ltr">f(x) = ${p.f.toFixed(3)}, B/I = ${sm3Fmt2(p.boI)} mT/A</b></div>`;
   });
-  const score=orbGradeB(ex.err);
+  const score=orbGradeB(Math.max(ex.err,ex.ratioErr||0));
   out+=`<div class="lab-extract">
    ${rows}
    <div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("المجاميع عبر نقاطك كلها","The sums across all your points")}</span><b dir="ltr">points n = ${ex.n}, Σf² = ${ex.sumXX.toFixed(3)}, Σ(f·B/I) = ${ex.sumXY.toFixed(3)}</b></div>

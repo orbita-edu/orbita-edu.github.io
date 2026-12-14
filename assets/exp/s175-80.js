@@ -15,7 +15,7 @@ Object.assign(LAB_DEFS,{80:{
           "بدّل الملفات اللولبية من قائمة العينات في الدوك: أ وب وج بكثافات لفات معلنة، وصفوف كل ملف محفوظة كما تركتها، وإكمال أي ملف واحد يكفي.",
           "شغّل المصدر بمفتاحه واضبط التيار بمقبضه من 0.5 إلى 3 A أو من القائمة الجانبية، واختر حركة القلب أو السحب بجسر الحركة، وتأكد أن ميل ملف البحث صفر.",
           "اسحب ملف البحث نفسه بيدك في حركة واحدة سريعة حاسمة حتى نهاية القلب أو السحب، وراقب قفزة الجلفانومتر الباليستي وعلامة القمة الواقفة عندها.",
-          "اقرأ التيار على الأميتر والقفزة على تدريج الجلفانومتر لأقرب نصف تدريج، ثم سجّل الصف قبل تغيير أي إعداد، فتغيير الإعدادات يزيل القفزة الواقفة.",
+          "اقرأ التيار على الأميتر والقفزة على تدريج الجلفانومتر لأقرب ربع تدريج، ثم سجّل الصف قبل تغيير أي إعداد، فتغيير الإعدادات يزيل القفزة الواقفة.",
           "كرر عند ستة تيارات مختلفة على الأقل بمدى 2.0 A وبينها تيار عند 2.5 A أو أكثر وقلب وسحب محسوبان، فالصف المائل أو البطيء أو المكرر مستبعد وسببه مسمّى.",
           "افتح لوحة الرسم والاستخراج: B ضد I وخط من الأصل ميله μ₀n بخطوات التعويض، ثم اضغط زر الإنهاء."
         ],
@@ -31,7 +31,7 @@ Object.assign(LAB_DEFS,{80:{
           "Switch solenoids from the dock sample popover: A, B and C with stated turns densities, with every solenoid keeping its own preserved rows exactly as you left them, and completing any one solenoid is enough.",
           "Switch the supply on with its rocker and set the current with its knob from 0.5 to 3 A or from the side menu, choose the flip or withdrawal movement at the movement bridge, and make sure the search-coil tilt is zero.",
           "Drag the search coil itself by hand in one quick decisive movement to the end of the flip or the withdrawal, and watch the ballistic galvanometer throw and the peak marker standing at it.",
-          "Read the current on the ammeter and the throw on the galvanometer scale to the nearest half division, then record the row before changing any setting, for changing the settings clears the standing throw.",
+          "Read the current on the ammeter and the throw on the galvanometer scale to the nearest quarter division, then record the row before changing any setting, for changing the settings clears the standing throw.",
           "Repeat at at least six different currents spanning 2.0 A with a current at 2.5 A or more among them and a counted flip and withdrawal; a tilted, slow or repeated row is excluded with its cause named.",
           "Open the graph and extraction panel: B against I with a line through the origin whose slope is mu0 n in substitution steps, then press the finish button."
         ],

@@ -81,12 +81,14 @@ function ld3SlopeTrue(c){
   return LAB_LD3.K*ld3Area(c.d)*(c.T1-c.T2)/((c.m/1000)*LAB_LD3.C*(c.L/1000));
 }
 function ld3BetaTrue(c){return ld3SlopeTrue(c)/(c.T2-c.Tr);}
-function ld3Marks(c,Tstart){
+function ld3Marks(c,Tstart,key){
   const beta=ld3BetaTrue(c),pts=[];
   for(let k=1;k<=LAB_LD3.MAXMARKS;k++){
     const t=LAB_LD3.INT*k,Tt=c.Tr+(Tstart-c.Tr)*Math.exp(-beta*t);
     if(Tt-c.Tr<12)break;
-    pts.push({t:t,T:ld3R05(Tt)});
+    const sc=(key&&typeof orbScatter==="function")
+      ?orbScatter("ld74t:"+key+":"+k,0.06):0;
+    pts.push({t:t,T:ld3R05(Tt+sc)});
   }
   return pts;
 }
@@ -134,47 +136,47 @@ function ld3FitK(rows,m,d,L,T1,T2,Tr){
   return {ok:true,gates:gates,pts:pts,beta:beta,a:a,slope:slope,A:A,K:K,
     err:Math.abs(K-LAB_LD3.K)/LAB_LD3.K*100,tStar:tStar,n:pts.length};
 }
-function ld3GenCheck(c){
+function ld3GenCheck(c,key){
   const s=ld3SlopeTrue(c),beta=ld3BetaTrue(c);
   if(s<0.042||s>0.075)return false;
   if(beta<0.0013||beta>0.0022)return false;
   const tSpan=(1/beta)*Math.log((c.T2+12-c.Tr)/(c.T2-10-c.Tr));
   if(tSpan>540)return false;
   for(let k=0;k<=6;k++){
-    const pts=ld3Marks(c,c.T2+9+1.5*k);
+    const pts=ld3Marks(c,c.T2+9+1.5*k,key);
     const full=ld3FitK(pts,c.m,c.d,c.L,c.T1,c.T2,c.Tr);
-    if(!full.ok||full.err>2.0)return false;
+    if(!full.ok||full.err>1.2)return false;
     const subs=[pts.filter((_,i)=>i%2===0),pts.filter((_,i)=>i%2===1)];
     for(let n=12;n<pts.length;n++){subs.push(pts.slice(0,n));subs.push(pts.slice(pts.length-n));}
     for(let sj=0;sj<subs.length;sj++){
       if(subs[sj].length<12)continue;
       const f=ld3FitK(subs[sj],c.m,c.d,c.L,c.T1,c.T2,c.Tr);
-      if(f.ok&&f.err>2.6)return false;
+      if(f.ok&&f.err>1.5)return false;
     }
     for(let wa=0;wa<pts.length;wa++)for(let wb=wa+12;wb<=pts.length;wb+=2){
       const f=ld3FitK(pts.slice(wa,wb),c.m,c.d,c.L,c.T1,c.T2,c.Tr);
-      if(f.ok&&f.err>2.9)return false;
+      if(f.ok&&f.err>1.5)return false;
     }
   }
   return true;
 }
-function ld3Gen(){
+function ld3Gen(key){
   for(let guard=0;guard<2000;guard++){
     const c={m:[900,950,1000,1050][ri(0,3)],d:[99,100,101][ri(0,2)],
       L:[2.2,2.4,2.6,2.8][ri(0,3)],T1:[98,99,100][ri(0,2)],
       T2:[57,59,61,63][ri(0,3)],Tr:[24,25,26][ri(0,2)]};
-    if(ld3GenCheck(c))return c;
+    if(ld3GenCheck(c,key||"setup1"))return c;
   }
   return {m:1000,d:100,L:2.6,T1:99,T2:61,Tr:25};
 }
 function ld3GenSamples(){
   const picked=[],usedL={};let guard=0;
-  while(picked.length<3&&guard<80){guard++;const c=ld3Gen();
+  while(picked.length<3&&guard<80){guard++;const c=ld3Gen("setup"+(picked.length+1));
     if(usedL[c.L])continue;usedL[c.L]=1;picked.push(c);}
   guard=0;
-  while(picked.length<3&&guard<200){guard++;const c=ld3Gen();
+  while(picked.length<3&&guard<200){guard++;const c=ld3Gen("setup"+(picked.length+1));
     if(picked.some(p=>p.L===c.L&&p.m===c.m&&p.T2===c.T2))continue;picked.push(c);}
-  while(picked.length<3)picked.push(ld3Gen());
+  while(picked.length<3)picked.push(ld3Gen("setup"+(picked.length+1)));
   return picked.map((c,i)=>({key:"setup"+(i+1),ix0:i,gen:c,phase:"dims1",
     dims:null,steady:null,valve:false,Tcur:c.Tr,rows:[],coolT:0,
     markK:1,atMark:false,coolDone:false,Tstart:null}));
@@ -184,7 +186,7 @@ function ld3DispT(sm){
   let t=sm.Tcur;
   if(sm.phase==="cool"&&sm.atMark)
     t+=((typeof orbScatter==="function")
-      ?orbScatter("ld74t:"+sm.key+":"+sm.markK,0.12):0);
+      ?orbScatter("ld74t:"+sm.key+":"+sm.markK,0.06):0);
   return ld3R05(t);
 }
 function ld3SteamT(sm){
@@ -370,10 +372,10 @@ function buildLd3Bench(session){
           step74=T("الخطوة: ","Step: ")+id74+T(": سجّلت الاستقرار "+ld3Fmt1(sm.steady.T1)+"/"+ld3Fmt1(sm.steady.T2)+" °C والصندوق ما زال على الإبونيت.",": you recorded the steady state "+ld3Fmt1(sm.steady.T1)+"/"+ld3Fmt1(sm.steady.T2)+" °C and the chest still stands on the ebonite.");
           nxt74=T("ارفع صندوق البخار وقرص الإبونيت بيدك بلمس الصندوق أو من القائمة الجانبية، فيجلس الصندوق على النحاس مباشرة ويسخّنه فوق الاستقرار.","Lift the steam chest and ebonite disc by hand by tapping the chest or from the side menu, so the chest sits directly on the brass and heats it above the steady temperature.");
         }else if(sm.phase==="reheat"){
-          const ready=sm.Tcur>=sm.gen.T2+LAB_LD3.MINSTART;
+          const ready=sm.Tcur>=Math.min(sm.gen.T2+LAB_LD3.MAXSTART,sm.gen.T1-6)-0.05;
           step74=T("الخطوة: ","Step: ")+id74+T(": النحاس يسخن فوق الاستقرار"+(ready?" بالمقدار الكافي لبدء التبريد.":"."),": the brass is heating above the steady temperature"+(ready?", enough to start the cooling.":"."));
           nxt74=ready?T("ارفع صندوق البخار بيدك لبدء التبريد وانطلاق ساعة الإيقاف، وسجّل عند علامات 30 s.","Lift the steam chest by hand to start the cooling and the stopwatch, and record at the 30 s marks.")
-            :T("انتظر حتى تتجاوز حرارة النحاس الاستقرار بتسع درجات على الأقل، فمنحنى يبدأ أقرب من ذلك لا يعبر الاستقرار بصفوف كافية فوقه.","Wait until the brass temperature exceeds the steady temperature by at least nine degrees, for a curve starting closer than that does not cross the steady temperature with enough rows above it.");
+            :T("انتظر حتى تستقر حرارة النحاس عند حرارة إعادة التسخين، ثماني عشرة درجة فوق الاستقرار، فمنحنى التبريد يبدأ من تلك الحرارة المستقرة ويعبر الاستقرار بصفوف كافية فوقه.","Wait until the brass temperature settles at the reheating temperature, eighteen degrees above the steady temperature, for the cooling curve starts from that settled temperature and crosses the steady temperature with enough rows above it.");
         }else if(ex.ok){
           step74=T("الخطوة: ","Step: ")+id74+T(": منحنى التبريد كافٍ والاستخراج مفتوح.",": the cooling curve is sufficient and the extraction is open.");
           nxt74=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
@@ -461,15 +463,15 @@ function buildLd3Bench(session){
     const sm=smp();
     if(sm.phase==="lift"){
       sm.phase="reheat";
-      hint.textContent=T("رفعت صندوق البخار وقرص الإبونيت بيدك: جلس الصندوق على قرص النحاس مباشرة فبدأت حرارته تصعد من الاستقرار. انتظر حتى تتجاوز الاستقرار بتسع درجات على الأقل ثم ارفع الصندوق لبدء التبريد.",
-        "You lifted the steam chest and ebonite disc by hand: the chest now sits directly on the brass disc and its temperature climbs from the steady state. Wait until it exceeds the steady temperature by at least nine degrees, then lift the chest to start the cooling.");
+      hint.textContent=T("رفعت صندوق البخار وقرص الإبونيت بيدك: جلس الصندوق على قرص النحاس مباشرة فبدأت حرارته تصعد من الاستقرار. انتظر حتى تستقر حرارته عند ثماني عشرة درجة فوق الاستقرار ثم ارفع الصندوق لبدء التبريد.",
+        "You lifted the steam chest and ebonite disc by hand: the chest now sits directly on the brass disc and its temperature climbs from the steady state. Wait until it settles eighteen degrees above the steady temperature, then lift the chest to start the cooling.");
       moveTo(Math.min(sm.gen.T2+LAB_LD3.MAXSTART,sm.gen.T1-6),2200);
       paintAll();return;
     }
     if(sm.phase==="reheat"){
-      if(sm.Tcur<sm.gen.T2+LAB_LD3.MINSTART){
-        hint.textContent=T("الرفع مرفوض الآن: حرارة النحاس على الترمومتر لم تتجاوز الاستقرار على الترمومتر بالمقدار الكافي بعد، فمنحنى يبدأ أقرب من تسع درجات لا يعبر الاستقرار بصفوف كافية فوقه. انتظر صعودها ثم ارفع الصندوق.",
-          "Lifting is refused now: the brass temperature of "+ld3Fmt1(ld3DispT(sm))+" °C has not exceeded the steady temperature of "+ld3Fmt1(sm.gen.T2)+" °C by enough yet, for a curve starting closer than nine degrees does not cross the steady temperature with enough rows above it. Wait for it to climb, then lift the chest.");
+      if(sm.Tcur<Math.min(sm.gen.T2+LAB_LD3.MAXSTART,sm.gen.T1-6)-0.05){
+        hint.textContent=T("الرفع مرفوض الآن: حرارة النحاس على الترمومتر لم تستقر بعد عند حرارة إعادة التسخين، ثماني عشرة درجة فوق الاستقرار، فمنحنى التبريد يبدأ من تلك الحرارة المستقرة. انتظر استقرارها ثم ارفع الصندوق.",
+          "Lifting is refused now: the brass temperature of "+ld3Fmt1(ld3DispT(sm))+" °C has not exceeded the steady temperature of "+ld3Fmt1(sm.gen.T2)+" °C at the reheating temperature yet, eighteen degrees above the steady temperature, for the cooling curve starts from that settled temperature. Wait for it to settle, then lift the chest.");
         return;
       }
       sm.phase="cool";sm.Tstart=sm.Tcur;sm.coolT=0;sm.markK=1;
@@ -550,7 +552,7 @@ function buildLd3Bench(session){
       typeRec([
         {title:"Ebonite thickness L",unit:"mm",min:0.1,max:20,_true:g.L,
          hint:T("اقرأ الميكرومتر واكتب سُمك الإبونيت بنفسك.","Read the micrometer and type the ebonite thickness yourself.")},
-        {title:"Room temperature Tr",unit:"°C",min:0,max:50,_true:g.Tr,
+        {title:"Room temperature Tr",unit:"°C",min:0,max:40,_true:g.Tr,
          hint:T("اقرأ الترمومتر واكتب حرارة الغرفة بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the room temperature yourself; recorded as typed.")}],
       function(vals){
       sm.dims.L=vals[0];sm.dims.Tr=vals[1];
@@ -631,7 +633,7 @@ function paintLd3Data(session){
   }</tbody></table>`;
   if(smp.rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="ld3ClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل صفوف هذا الإعداد والبدء من جديد","Clear all rows of this setup and start afresh")}</button>`;
   pT.innerHTML=th;
-  pT.querySelectorAll("button[data-delld3]").forEach(bt=>bt.onclick=()=>{smp.rows.splice(+bt.dataset.delld3,1);if(session._ld3Paint)session._ld3Paint();});
+  pT.querySelectorAll("button[data-delld3]").forEach(bt=>bt.onclick=()=>{const di=+bt.dataset.delld3,wasLast=di===smp.rows.length-1;smp.rows.splice(di,1);if(wasLast&&smp.coolDone&&smp.Tstart!=null){smp.coolDone=false;smp.markK=smp.rows.length+1;smp.coolT=LAB_LD3.INT*smp.markK;smp.atMark=true;smp.Tcur=smp.gen.Tr+(smp.Tstart-smp.gen.Tr)*Math.exp(-ld3BetaTrue(smp.gen)*smp.coolT);}if(session._ld3Paint)session._ld3Paint();});
   const clr=pT.querySelector("#ld3ClearSmp");
   if(clr)clr.onclick=()=>{
     const fresh=ld3GenSamples()[b.ix];

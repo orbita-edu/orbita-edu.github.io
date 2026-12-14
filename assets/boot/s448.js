@@ -95,8 +95,8 @@ function steps72(sn){
   steps.push({id:"extract",txt:ex.ok?G(
     "الاستخراج مفتوح: ميل خط حرارة الانصهار يعطي L يساوي "+Math.round(ex.slope)+" kJ/kg ومتوسط الحصص "+Math.round(ex.mean)+". افتح لوحة الرسم والاستخراج لترى النقاط والخط وخطوات التعويض، ثم اضغط زر الإنهاء.",
     "The extraction is open: the slope of the melting heat line gives L of "+Math.round(ex.slope)+" kJ/kg and the portion mean is "+Math.round(ex.mean)+". Open the graph and extraction panel to see the points, the line and the substitution steps, then press the finish button.")
-    :G("افتح لوحة الرسم والاستخراج: نقاط حرارة الانصهار التراكمية ضد كتلة الجليد مرسومة من حصصك، وخط الأصل يظهر مع النقاط الكافية وميله L. يفتح الاستخراج بأربع حصص محسوبة وانخفاض كلي 15 °C على الأقل.",
-       "Open the graph and extraction panel: the cumulative melting heat points against ice mass are drawn from your portions, and the origin line appears with enough points, its slope L. The extraction opens with four counted portions and a total fall of at least 15 °C.")});
+    :G("افتح لوحة الرسم والاستخراج: نقاط حرارة الانصهار التراكمية ضد كتلة الجليد مرسومة من حصصك، وخط الأصل يظهر مع النقاط الكافية وميله L. يفتح الاستخراج بست حصص محسوبة وانخفاض كلي 15 °C على الأقل.",
+       "Open the graph and extraction panel: the cumulative melting heat points against ice mass are drawn from your portions, and the origin line appears with enough points, its slope L. The extraction opens with six counted portions and a total fall of at least 15 °C.")});
   steps.push({id:"finish",txt:G(
     "زر الإنهاء في لوحة الرسم والاستخراج يثبّت L للإعداد قيد القياس ويقارنه بالمقبول 334 kJ/kg ونسبة خطئه، وإكمال أي إعداد واحد يكفي.",
     "The finish button in the graph and extraction panel fixes L for the setup in use and compares it with the accepted 334 kJ/kg and its percentage error, and completing any one setup is enough.")});

@@ -29,7 +29,7 @@
    resistance 120 ohm, calibration 8 x 10^-8 C per division.
    Per-session seeded scatter at instrument granularity: the
    ammeter carries orbScatter amp 0.003 relative on its 0.01 A
-   grid and the throw amp 0.008 relative on its half-division
+   grid and the throw amp 0.004 relative on its quarter-division
    grid, so no two students record identical stamped readings
    while the extraction stays inside tolerance (200-seed audit,
    worst slope error 1.37 percent).
@@ -103,9 +103,9 @@ function sc3ThrowTrue(b,sm,leak){
 function sc3ThrowDisp(b,sm,leak){
   let th=sc3ThrowTrue(b,sm,leak);
   const sc=(typeof orbScatter==="function")
-    ?orbScatter("sc80T:"+sm.key+":"+b.ist+":"+b.mode+":"+b.tilt,0.008):0;
+    ?orbScatter("sc80T:"+sm.key+":"+b.ist+":"+b.mode+":"+b.tilt,0.004):0;
   th*=1+sc;
-  return Math.max(0,Math.min(LAB_SC3.DIVMAX,Math.round(th*2)/2));
+  return Math.max(0,Math.min(LAB_SC3.DIVMAX,Math.round(th*4)/4));
 }
 function sc3Bof(theta,mode){
   return LAB_SC3.KCAL*theta*LAB_SC3.RTOT
@@ -182,7 +182,7 @@ function sc3SceneInner(b){
       w:SC3G.amm.w,h:SC3G.amm.h,valueText:sc3Fmt2(st.I),
       label:T("أميتر الملف اللولبي","SOLENOID AMMETER"),unit:"A"})
    +MK.dialMeter({p:"sc3",cx:SC3G.galv.cx,cy:SC3G.galv.cy,r:SC3G.galv.r,
-      min:0,max:50,major:5,value:b.thrown==null?0:b.thrown,
+      min:0,max:50,major:10,value:b.thrown==null?0:b.thrown,
       peak:b.thrown==null?null:b.thrown,
       label:T("جلفانومتر باليستي","BALLISTIC"),unit:"div"})
    +MK.psu({p:"sc3",x:SC3G.psu.x,y:SC3G.psu.y,w:SC3G.psu.w,h:SC3G.psu.h,
@@ -360,7 +360,7 @@ function buildSc3Bench(session){
       ?T("حرّكت ملف البحث والمصدر مطفأ: لا مجال فلا فيض يتغير والقفزة صفر. شغّل المصدر أولًا.","You moved the search coil with the supply off: no field, so no flux changes and the throw is zero. Switch the supply on first.")
       :slow
       ?T("حركتك أخذت "+sc3Fmt1(dt)+" ثانية، أبطأ من حد الحركة الحاسمة المعلن 0.8 ثانية: تسرّب جزء من الشحنة أثناء الحركة فجاءت القفزة دون قيمتها، وأي صف الآن مستبعد وسببه مسمّى. أعد الحركة بضربة واحدة سريعة.","Your movement took "+sc3Fmt1(dt)+" seconds, slower than the stated decisive limit of 0.8 seconds: part of the charge leaked during the motion, so the throw fell short of its true value, and any row now is excluded with its cause named. Repeat the movement in one quick stroke.")
-      :T("قفز الجلفانومتر الباليستي إلى "+sc3Fmt1(b.thrown)+" تدريجًا ووقف عندها. اقرأ الأميتر والقفزة وسجّل الصف قبل تغيير أي إعداد.","The ballistic galvanometer threw to "+sc3Fmt1(b.thrown)+" divisions and stands there. Read the ammeter and the throw and record the row before changing any setting.");
+      :T("قفز الجلفانومتر الباليستي إلى "+sc3Fmt2(b.thrown)+" تدريجًا ووقف عندها. اقرأ الأميتر والقفزة وسجّل الصف قبل تغيير أي إعداد.","The ballistic galvanometer threw to "+sc3Fmt2(b.thrown)+" divisions and stands there. Read the ammeter and the throw and record the row before changing any setting.");
   };
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
@@ -443,7 +443,7 @@ function buildSc3Bench(session){
     }
     if(sm.rows.length>=LAB_SC3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا الملف: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this solenoid: continue from the graph and extraction, or delete a row from its table.");return;}
     typeRec([
-      {title:"Current I",unit:"A",min:0,max:4,_true:st.I,
+      {title:"Current I",unit:"A",min:0,max:3,_true:st.I,
        hint:T("اقرأ الأميتر واكتب التيار بنفسك.","Read the ammeter and type the current yourself.")},
       {title:"Throw θ",unit:"div",min:0,max:50,_true:b.thrown,
        hint:T("اقرأ قفزة الجلفانومتر على تدريجه واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the galvanometer throw on its scale and type it yourself; recorded as typed.")}],
@@ -487,7 +487,7 @@ function paintSc3Data(session){
     :T("محسوب","Counted");
   let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,"the "+sd.nameEn.toLowerCase())}</b>${T(" · ملف البحث 200 لفة × 2.5 cm² · المقاومة الكلية 120 Ω · المعايرة 8×10⁻⁸ C/div"," · search coil 200 turns × 2.5 cm² · total resistance 120 Ω · calibration 8×10⁻⁸ C/div")}</p>`;
   th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("التيار I (A)","Current I (A)")}</th><th>${T("الحركة","Movement")}</th><th>${T("القفزة θ (div)","Throw θ (div)")}</th><th>B (mT)</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${
-    smp.rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${sc3Fmt2(r.I)}</td><td>${r.mode==="flip"?T("قلب","Flip"):T("سحب","Withdraw")}</td><td dir="ltr">${sc3Fmt1(r.theta)}</td><td dir="ltr">${sc3Fmt2(r.B)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsc3="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")
+    smp.rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${sc3Fmt2(r.I)}</td><td>${r.mode==="flip"?T("قلب","Flip"):T("سحب","Withdraw")}</td><td dir="ltr">${sc3Fmt2(r.theta)}</td><td dir="ltr">${sc3Fmt2(r.B)}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delsc3="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")
   }</tbody></table>`;
   if(smp.rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="sc3ClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل صفوف هذا الملف والبدء من جديد","Clear all rows of this solenoid and start afresh")}</button>`;
   pT.innerHTML=th;
@@ -512,7 +512,7 @@ function paintSc3Data(session){
   }
   let rows="";
   ex.pts.forEach((p,pi)=>{
-    rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": تيار "," : current ")}${sc3Fmt2(p.I)} A${T(" وقفزة "," and throw ")}${sc3Fmt1(p.theta)} div (${p.mode==="flip"?T("قلب","flip"):T("سحب","withdrawal")})</span><b dir="ltr">B = kθR/(${sc3Factor(p.mode)}NA) = ${sc3Fmt2(p.B)} mT</b></div>`;
+    rows+=`<div class="lab-xrow" style="flex-wrap:wrap"><span style="flex:1 1 160px">${T("النقطة ","Point ")}${AR(pi+1)}${T(": تيار "," : current ")}${sc3Fmt2(p.I)} A${T(" وقفزة "," and throw ")}${sc3Fmt2(p.theta)} div (${p.mode==="flip"?T("قلب","flip"):T("سحب","withdrawal")})</span><b dir="ltr">B = kθR/(${sc3Factor(p.mode)}NA) = ${sc3Fmt2(p.B)} mT</b></div>`;
   });
   const score=orbGradeB(ex.err);
   out+=`<div class="lab-extract">

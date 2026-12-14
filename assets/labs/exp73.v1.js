@@ -117,7 +117,7 @@ function jl3DispT(b,sm){
   let t=b.Tcur;
   if(b.phase==="run"&&sm.atMark)
     t+=((typeof orbScatter==="function")
-      ?orbScatter("jl73t:"+sm.key+":"+sm.markK,0.12):0);
+      ?orbScatter("jl73t:"+sm.key+":"+sm.markK,0.03):0);
   return Math.round(t*2)/2;
 }
 function jl3Balance(b,sm){
@@ -170,7 +170,7 @@ function jl3KnobAngle(V){return -120+120*(V-6)/3;}
 function jl3SceneInner(b){
   const HK=ORB_HEAT_KIT,P="jl3";
   const sm=jl3Smp(b),st=jl3State(b,sm);
-  const tempF=Math.max(0,Math.min(1,st.dispT/80));
+  const tempF=Math.max(0,Math.min(1,st.dispT/100));
   const knobTicks=LAB_JL3.VS.map(V=>({a:jl3KnobAngle(V),label:V}));
   const calPhase=b.phase==="calA"||b.phase==="calB"||b.phase==="calMix";
   const right=calPhase
@@ -195,7 +195,7 @@ function jl3SceneInner(b){
      tempF:tempF,on:!!b.swOn&&b.phase==="run",stirY:(sm.stirs%2)?7:0,
      label:T("مسعر بسخّان غاطس","CALORIMETER · COIL 3 Ω"),labelW:190})}
    <text x="186" y="164" text-anchor="middle" font-size="10" fill="#d7dee6">${T("المقلّب · المسه للتقليب","Stirrer · tap to stir")}</text>
-   ${HK.thermometer({p:P,x:330,top:64,bot:252,tMin:-10,tMax:80,
+   ${HK.thermometer({p:P,x:330,top:64,bot:252,tMin:-10,tMax:100,
      value:st.dispT,label:"T °C",step:0.5,numEvery:10,
      strip:{x:366,w:40,win:6,label:T("مكبّر","Magnified")}})}
    ${HK.cable({p:P,x1:250,y1:230,x2:500,y2:230,sag:34})}
@@ -498,7 +498,7 @@ function buildJl3Bench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp(),st=jl3State(b,sm);
     if(b.phase==="calA"){
-      typeRec([{title:"Cold water T1",unit:"°C",min:0,max:100,_true:st.dispT,
+      typeRec([{title:"Cold water T1",unit:"°C",min:-10,max:100,_true:st.dispT,
         hint:T("اقرأ الترمومتر واكتب حرارة الماء البارد بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the cold water temperature yourself; recorded as typed.")}],
       function(vals){
       b.cal={T1:vals[0],T2:null,Tm:null};
@@ -511,7 +511,7 @@ function buildJl3Bench(session){
     }
     if(b.phase==="calB"){
       if(b.cal&&b.cal.T2!=null){pour();return;}
-      typeRec([{title:"Warm water T2",unit:"°C",min:0,max:100,_true:b.calTrue.T2,
+      typeRec([{title:"Warm water T2",unit:"°C",min:-10,max:100,_true:b.calTrue.T2,
         hint:T("اقرأ ترمومتر الكأس واكتب حرارة الماء الدافئ بنفسك؛ تتسجل كما كتبتها.","Read the beaker thermometer and type the warm water temperature yourself; recorded as typed.")}],
       function(vals){
       b.cal.T2=vals[0];
@@ -524,7 +524,7 @@ function buildJl3Bench(session){
     if(b.phase==="calMix"){
       if(b.moving){hint.textContent=T("التسجيل مرفوض الآن: حرارة الخليط ما زالت تتحرك نحو اتزانها فلا قراءة واقفة تُختم. قلّب وانتظر استقرار الترمومتر ثم سجّل.","Recording is refused now: the mixture temperature is still moving toward its equilibrium, so there is no standing reading to stamp. Stir, wait for the thermometer to settle, then record.");return;}
       if(b.stirs<3){hint.textContent=T("التسجيل مرفوض الآن: الخليط لم يُقلَّب بما يكفي ("+b.stirs+" من 3) فحرارته غير متجانسة. قلّب بالمقلّب بيدك حتى ثلاث مرات ثم سجّل.","Recording is refused now: the mixture has not been stirred enough ("+b.stirs+" of 3), so its temperature is not uniform. Stir with the stirrer by hand up to three times, then record.");return;}
-      typeRec([{title:"Mixture temperature Tm",unit:"°C",min:0,max:100,_true:st.dispT,
+      typeRec([{title:"Mixture temperature Tm",unit:"°C",min:-10,max:100,_true:st.dispT,
         hint:T("اقرأ الترمومتر واكتب حرارة الخليط بنفسك؛ تتسجل كما كتبتها.","Read the thermometer and type the mixture temperature yourself; recorded as typed.")}],
       function(vals){
       if(!(vals[0]>b.cal.T1&&vals[0]<b.cal.T2)){hint.textContent=T("قراءة مستحيلة: حرارة الخليط التي كتبتها ليست بين الحرارتين الباردة والدافئة اللتين كتبتهما، فلا مكافئ مائي يخرج منها. اقرأ الترمومتر واكتب قيمته الحقيقية.","Impossible reading: the mixture temperature you typed is not between the cold and warm temperatures you typed, so no water equivalent comes from it. Read the thermometer and type its true value.");return;}
@@ -551,9 +551,9 @@ function buildJl3Bench(session){
         return;
       }
       typeRec([
-        {title:"Water mass",unit:"g",min:1,max:1000,_true:sm.mwTrue,
+        {title:"Water mass",unit:"g",min:1,max:400,_true:sm.mwTrue,
          hint:T("اقرأ الميزان واكتب كتلة الماء بنفسك.","Read the balance and type the water mass yourself.")},
-        {title:"Initial temperature T0",unit:"°C",min:0,max:100,_true:st.dispT,
+        {title:"Initial temperature T0",unit:"°C",min:-10,max:100,_true:st.dispT,
          hint:T("اقرأ الترمومتر واكتب الحرارة الابتدائية بنفسك.","Read the thermometer and type the initial temperature yourself.")},
         {title:"Voltage V",unit:"V",min:0,max:15,_true:sm.V,
          hint:T("اقرأ الفولتميتر واكتب الجهد بنفسك.","Read the voltmeter and type the voltage yourself.")},
@@ -584,7 +584,7 @@ function buildJl3Bench(session){
         "Recording is refused now: the water has not been stirred enough at this mark ("+sm.stirs+" of 3), so its temperature is not uniform around the coil. Stir with the stirrer by hand up to three times, then record the row.");
       return;
     }
-    typeRec([{title:"Temperature T",unit:"°C",min:0,max:100,_true:st.dispT,
+    typeRec([{title:"Temperature T",unit:"°C",min:-10,max:100,_true:st.dispT,
       hint:T("اقرأ الترمومتر عند العلامة واكتب الحرارة بنفسك؛ تتسجل كما كتبتها، والزمن من علامة ساعة الإيقاف.","Read the thermometer at the mark and type the temperature yourself; recorded as typed, with the time from the stopwatch mark.")}],
     function(vals){
     sm.rows.push({t:sm.heatT,T:vals[0],counted:true,cause:null});
@@ -614,7 +614,7 @@ function paintJl3Data(session){
   }</tbody></table>`;
   if(smp.rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="jl3ClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل صفوف هذه المرحلة والبدء من جديد","Clear all rows of this stage and start afresh")}</button>`;
   pT.innerHTML=th;
-  pT.querySelectorAll("button[data-deljl3]").forEach(bt=>bt.onclick=()=>{smp.rows.splice(+bt.dataset.deljl3,1);if(session._jl3Paint)session._jl3Paint();});
+  pT.querySelectorAll("button[data-deljl3]").forEach(bt=>bt.onclick=()=>{const di=+bt.dataset.deljl3,wasLast=di===smp.rows.length-1;smp.rows.splice(di,1);if(wasLast&&smp.markK>LAB_JL3.MAXR){smp.markK=LAB_JL3.MAXR;smp.heatT=LAB_JL3.INT*LAB_JL3.MAXR;smp.atMark=true;}if(session._jl3Paint)session._jl3Paint();});
   const clr=pT.querySelector("#jl3ClearSmp");
   if(clr)clr.onclick=()=>{
     smp.rows=[];smp.setup=null;smp.V=null;smp.heatT=0;smp.markK=1;smp.atMark=false;
@@ -628,7 +628,7 @@ function paintJl3Data(session){
     aria:T("رسم ارتفاع الحرارة ضد الزمن من صفوف علاماتك","Graph of the temperature rise against time from your mark rows"),
     xTitle:T("زمن التسخين t (s)","Heating time t (s)"),
     yTitle:T("ارتفاع الحرارة ΔT (K)","Temperature rise ΔT (K)"),
-    xMin:0,yMin:0,xMax:620,yMax:36,fit:fit,
+    xMin:0,yMin:0,xMax:620,yMax:70,fit:fit,
     xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   if(!(ex1.ok&&ex2.ok)){
     out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد مرحلتين بجهدين مختلفين: ستة صفوف علامات على الأقل في كل مرحلة، وارتفاع كل منهما 10 °C على الأقل. صفوف هذه المرحلة المحسوبة الآن ","The extraction opens after two stages at different voltages: at least six mark rows in each stage, each with a rise of at least 10 °C. This stage's counted rows now are ")}${AR(g.counted)}${T(" وارتفاعها "," with a rise of ")}${jl3Fmt1(g.rise)} °C${T(". أكمل علامات 60 s والتقليب والتسجيل حتى يثبت ميل الخط، وبدّل المرحلة من قائمة العينات في الدوك.",". Complete the 60 s marks, stirring and recording so the slope of the line is pinned down, and switch stage from the dock sample popover.")}</p>`;
@@ -646,7 +646,8 @@ function paintJl3Data(session){
   const Jmean=(ex1.J+ex2.J)/2;
   const err=Math.abs(Jmean-LAB_JL3.J)/LAB_JL3.J*100;
   const agree=Math.abs(ex1.J-ex2.J)/Jmean*100;
-  const score=orbGradeB(err);
+  const scoreErr=Math.max(err,ex1.err,ex2.err);
+  const score=orbGradeB(scoreErr);
   out+=`<div class="lab-extract">
    ${stageRows(ex1,0)}
    ${stageRows(ex2,1)}
@@ -664,7 +665,7 @@ function paintJl3Data(session){
       meta:{W:b.W,V1:b.samples[0].setup.V,V2:b.samples[1].setup.V,
         slope1:+ex1.slope.toFixed(5),slope2:+ex2.slope.toFixed(5),Jmean:+Jmean.toFixed(3)},
       graph:{pts:ex1.pts.map(p=>[p.t,+p.dT.toFixed(1)])},
-      result:{sym:"J",value:+Jmean.toFixed(3),unit:"J/cal",accepted:4.186,errPct:err}};}catch(e){}
+      result:{sym:"J",value:+Jmean.toFixed(3),unit:"J/cal",accepted:4.186,errPct:scoreErr}};}catch(e){}
     const explain=T(
       "قست المكافئ الميكانيكي للحرارة بقانون جول: عايرت المكافئ المائي للمسعر بخلط ماء بارد ودافئ فخرج W = "+b.W+" g من أرقامك، ثم سخّنت الماء كهربائيًا في مرحلتين بجهدين مختلفين "+b.samples[0].setup.V+" V و"+b.samples[1].setup.V+" V وسجّلت الترمومتر عند علامات 60 s بعد التقليب بيدك. رسمت ارتفاع الحرارة ضد الزمن في كل مرحلة فجاء ميلا الخطين "+ex1.slope.toFixed(5)+" و"+ex2.slope.toFixed(5)+" K/s، وعوّضت J = P/((m+W)·slope) فخرج مكافئا المرحلتين "+jl3Fmt3(ex1.J)+" و"+jl3Fmt3(ex2.J)+" J/cal ومتوسطهما "+jl3Fmt3(Jmean)+" ضد المقبول 4.186 بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: الطاقة الكهربائية تتحول إلى حرارة بمعدل ثابت، وميل خطك هو سعر السعرة الواحدة بالجول.",
       "You measured the mechanical equivalent of heat by Joule's law: you calibrated the calorimeter water equivalent by mixing cold and warm water and W = "+b.W+" g came out of your numbers, then heated water electrically in two stages at different voltages of "+b.samples[0].setup.V+" V and "+b.samples[1].setup.V+" V and recorded the thermometer at the 60 s marks after stirring by hand. You plotted the temperature rise against time in each stage and the two slopes came out "+ex1.slope.toFixed(5)+" and "+ex2.slope.toFixed(5)+" K/s, and substituting J = P/((m+W) slope) gave the stage equivalents "+jl3Fmt3(ex1.J)+" and "+jl3Fmt3(ex2.J)+" J/cal with a mean of "+jl3Fmt3(Jmean)+" against the accepted 4.186, an error of "+err.toFixed(2)+" percent. The lesson: electrical energy becomes heat at a fixed rate, and the slope of your line is the price of one calorie in joules.");

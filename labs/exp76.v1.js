@@ -31,12 +31,12 @@ function state(b,sm){
   var Iset=b.Iset==null?0.5:b.Iset,dur=b.dur==null?600:b.dur;
   var t=b.t||0,on=stage==="running";
   var gainMg=ZTRUE*Iset*dur;
-  var mBefore=sm.m0+(b.runIx||0)*0.11;
+  var mBefore=sm.m0+Math.min(b.runIx||0,30)*0.11;
   var mAfter=mBefore+gainMg/1000;
   var k="76|"+sm.key+"|"+(b.runIx||0);
   var dMass=Math.round(((stage==="weigh2"?mAfter:mBefore)
     +sc(k+"m"+stage,0.0005))*1000)/1000;
-  var dI=Math.max(0,Math.round((Iset+sc(k+"i"+Iset,0.005))/0.01)*0.01);
+  var dI=Math.max(0,Math.round((Iset+sc(k+"i"+Iset,0.002))/0.01)*0.01);
   return{stage:stage,Iset:Iset,dur:dur,t:t,on:on,
     mBefore:mBefore,mAfter:mAfter,dMass:dMass,dI:on||stage==="set"?dI:0,
     gainMg:gainMg};
@@ -161,7 +161,7 @@ var spec={
  keypad:function(b,sm,st){
    if(st.stage==="weigh1"||st.stage==="weigh2")
      return[{title:st.stage==="weigh1"?"Cathode mass before":"Cathode mass after",
-       unit:"g",min:1,max:30,
+       unit:"g",min:1,max:20,
        hint:T("اقرأ الميزان لأقرب 0.001 g واكتب الكتلة بنفسك؛ تتسجل كما كتبتها.","Read the balance to the nearest 0.001 g and type the mass yourself; it is recorded as typed.")}];
    if(st.stage==="set")
      return[{title:"Ammeter reading",unit:"A",min:0,max:1,
@@ -196,9 +196,9 @@ var spec={
  menu:function(b,sm,st,api){
    var ex=extract(sm.rows,sm);
    return[
-    {title:"Current setting",options:[0.2,0.35,0.5,0.65,0.8,0.9].map(function(v){
+    {title:"Current setting",options:[0.2,0.3,0.5,0.7,0.8,0.9].map(function(v){
        return{label:v.toFixed(2)+" A",on:st.Iset===v,sub:st.Iset===v?"Setting now":""};}),
-     pick:function(i){setI(b,[0.2,0.35,0.5,0.65,0.8,0.9][i],api);api.snd("tap");}},
+     pick:function(i){setI(b,[0.2,0.3,0.5,0.7,0.8,0.9][i],api);api.snd("tap");}},
     {title:"Duration",options:[300,450,600,750,900].map(function(v){
        return{label:v+" s",on:st.dur===v,sub:st.dur===v?"Duration now":""};}),
      pick:function(i){b.dur=[300,450,600,750,900][i];api.paintAll();api.snd("tap");}},

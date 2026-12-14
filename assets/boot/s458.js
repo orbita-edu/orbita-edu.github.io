@@ -50,7 +50,7 @@ function gateName74(k){
 function gateRemedy74(k){
   if(k==="valve")return G("العلاج إجرائي: افتح صمّام البخار بلمس عجلته أو من القائمة الجانبية وانتظر الاستقرار ثم سجّل.","The remedy is procedural: open the steam valve by tapping its wheel or from the side menu, wait for settling, then record.");
   if(k==="moving")return G("العلاج إجرائي: انتظر استقرار ترمومتر النحاس ثم اقرأ حرارتي الاستقرار وسجّلهما.","The remedy is procedural: wait for the brass thermometer to settle, then read the two steady temperatures and record them.");
-  if(k==="earlylift")return G("العلاج إجرائي: انتظر حتى تتجاوز حرارة النحاس الاستقرار بتسع درجات على الأقل ثم ارفع الصندوق.","The remedy is procedural: wait until the brass temperature exceeds the steady temperature by at least nine degrees, then lift the chest.");
+  if(k==="earlylift")return G("العلاج إجرائي: انتظر حتى تستقر حرارة النحاس ثماني عشرة درجة فوق الاستقرار ثم ارفع الصندوق.","The remedy is procedural: wait until the brass temperature settles eighteen degrees above the steady temperature, then lift the chest.");
   if(k==="mark")return G("العلاج إجرائي: انتظر علامة 30 s التالية حيث تتجمد الساعة والترمومتر، واقرأ وسجّل الصف.","The remedy is procedural: wait for the next 30 s mark, where the watch and thermometer freeze, then read and record the row.");
   return G("العلاج إجرائي: راجع خطوتك الحالية في شريط الحالة ثم سجّل.","The remedy is procedural: review your current step in the state strip, then record.");
 }
@@ -75,8 +75,8 @@ function steps74(sn){
     "ارفع صندوق البخار وقرص الإبونيت بيدك بلمس الصندوق فيجلس على النحاس مباشرة ويسخّنه فوق الاستقرار.",
     "Lift the steam chest and ebonite disc by hand by tapping the chest so it sits directly on the brass and heats it above the steady temperature.");
   else if(sn.phase==="reheat")stageTxt=G(
-    "حرارة النحاس تصعد فوق الاستقرار. انتظر تجاوزها الاستقرار بتسع درجات على الأقل ثم ارفع الصندوق لبدء التبريد وساعة الإيقاف.",
-    "The brass temperature is climbing above the steady temperature. Wait for it to exceed the steady temperature by at least nine degrees, then lift the chest to start the cooling and the stopwatch.");
+    "حرارة النحاس تصعد فوق الاستقرار. انتظر استقرارها ثماني عشرة درجة فوق الاستقرار ثم ارفع الصندوق لبدء التبريد وساعة الإيقاف.",
+    "The brass temperature is climbing above the steady temperature. Wait for it to settle eighteen degrees above the steady temperature, then lift the chest to start the cooling and the stopwatch.");
   else stageTxt=G(
     "النحاس يبرد وحده بمقياس زمن ×١٠ ويتجمد عند كل علامة 30 s: اقرأ ترمومتر النحاس وسجّل الصف. صفوفك "+sn.counted+" من 12.",
     "The brass cools alone at the x10 time scale and freezes at each 30 s mark: read the brass thermometer and record the row. Your rows are "+sn.counted+" of 12.");

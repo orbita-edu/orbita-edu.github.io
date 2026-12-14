@@ -46,7 +46,7 @@ function render74(){
     +"<li>"+L74("بدّل إعدادات القرص من قائمة العينات في الدوك: ثلاثة إعدادات بأبعاد وحالات استقرار مختلفة، وصفوف كل إعداد واستخراجها محفوظة كما تركتها، وإكمال أي إعداد واحد يكفي.","Switch disc setups from the dock sample popover: three setups of different dimensions and steady states, with every setup keeping its own preserved rows and extraction exactly as you left them, and completing any one setup is enough.")+"</li>"
     +"<li>"+L74("قِس الأبعاد أولًا: كتلة قرص النحاس على الميزان القرصي وقطر القرصين على الفرجار الفيرنيري وسجّلهما، ثم سُمك الإبونيت على الميكرومتر وحرارة الغرفة وسجّلهما.","Measure the dimensions first: the brass disc mass on the dial balance and the disc diameter on the vernier caliper and record them, then the ebonite thickness on the micrometer and the room temperature and record them.")+"</li>"
     +"<li>"+L74("افتح صمّام البخار بلمس عجلته أو من القائمة الجانبية وانتظر استقرار حرارة النحاس، ثم اقرأ حرارتي البخار والنحاس وسجّل حرارتي الاستقرار.","Open the steam valve by tapping its wheel or from the side menu and wait for the brass temperature to settle, then read the steam and brass temperatures and record the two steady temperatures.")+"</li>"
-    +"<li>"+L74("ارفع صندوق البخار وقرص الإبونيت بيدك بلمس الصندوق فيجلس على النحاس مباشرة ويسخّنه فوق الاستقرار بتسع درجات على الأقل.","Lift the steam chest and ebonite disc by hand by tapping the chest so it sits directly on the brass and heats it at least nine degrees above the steady temperature.")+"</li>"
+    +"<li>"+L74("ارفع صندوق البخار وقرص الإبونيت بيدك بلمس الصندوق فيجلس على النحاس مباشرة ويسخّنه حتى تستقر حرارته ثماني عشرة درجة فوق الاستقرار.","Lift the steam chest and ebonite disc by hand by tapping the chest so it sits directly on the brass and heats it until its temperature settles eighteen degrees above the steady temperature.")+"</li>"
     +"<li>"+L74("ارفع الصندوق من جديد لبدء التبريد: زمن التجربة يمرّ بمقياس ×١٠ المعلن ويتجمد عند كل علامة 30 s، فاقرأ ترمومتر النحاس وسجّل الصف حتى اثني عشر صفًا على الأقل يعبر الاستقرار.","Lift the chest again to start the cooling: experiment time runs at the stated x10 scale and freezes at each 30 s mark, so read the brass thermometer and record the row to at least twelve rows crossing the steady temperature.")+"</li>"
     +"<li>"+L74("افتح لوحة الرسم والاستخراج: منحنى التبريد وتوفيق نيوتن وميله عند الاستقرار وخطوات التعويض حتى K، ثم اضغط زر الإنهاء.","Open the graph and extraction panel: the cooling curve, the Newton fit, its slope at the steady temperature and the substitution steps to K, then press the finish button.")+"</li>"
     +"</ol>";
@@ -107,13 +107,13 @@ function showPredResult(exp){
     }
   }catch(e){}
   var verdict=PRED74.correct
-    ?L74("والحكم على توقعك: اتفق مع القانون فعلًا. PV ثابت عند ثبات الحرارة، فتنصيف الحجم يضاعف الضغط، ولهذا يرسم P مقابل 1/V خطًا مستقيمًا ميله k.",
-      "Verdict on your prediction: it agrees with the law. PV is constant at constant temperature, so halving the volume doubles the pressure, which is why P against 1/V is a straight line of slope k.")
+    ?L74("والحكم على توقعك: اتفق مع القانون فعلًا. من K = m c L × الميل على (A × فرق الحرارة) يخرج نحو 0.17 W/(m·K) للإبونيت.",
+      "Verdict on your prediction: it agrees with the law. From K = m c L × slope over (A × temperature difference) comes about 0.17 W/(m·K) for ebonite.")
     :PRED74.i===1
-    ?L74("والحكم على توقعك: كمية الغاز ثابتة فعلًا، لكن ضغطها ليس ثابتًا. الجزيئات نفسها في نصف الحيز تصطدم بالجدران ضعف عدد المرات فيتضاعف الضغط.",
-      "Verdict on your prediction: the amount of gas is indeed fixed, but its pressure is not. The same molecules in half the space strike the walls twice as often, so the pressure doubles.")
-    :L74("والحكم على توقعك: عكست العلاقة. الحيز الأصغر يعني اصطدامات أكثر بالجدران لا أقل، فيتضاعف الضغط عند تنصيف الحجم.",
-      "Verdict on your prediction: you inverted the relation. A smaller space means more wall collisions, not fewer, so the pressure doubles when the volume halves.");
+    ?L74("والحكم على توقعك: لا تسرب جانبي بهذا القدر في طريقة لي، فالقرص النحاس يبرد من وجهه الملامس للإبونيت أساسًا. الحساب يعطي نحو 0.17 W/(m·K).",
+      "Verdict on your prediction: there is no side leakage on that scale in Lee's method, for the brass disc cools mainly through its face against the ebonite. The calculation gives about 0.17 W/(m·K).")
+    :L74("والحكم على توقعك: السُمك يدخل مرة واحدة لا مربعًا، فالتدفق يتناسب عكسيًا مع السُمك. الحساب يعطي نحو 0.17 W/(m·K) لا 0.34.",
+      "Verdict on your prediction: the thickness enters once, not squared, for the flow is inversely proportional to the thickness. The calculation gives about 0.17 W/(m·K), not 0.34.");
   var div=document.createElement("div");
   div.className="c99-result";div.id="exp74Result";
   div.innerHTML="<b>"+L74("توقعك قبل دخول المعمل: ","Your prediction before entering the lab: ")+"</b>"

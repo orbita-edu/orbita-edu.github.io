@@ -22,11 +22,17 @@ var CHANGED={58:1,127:1,596:1,"cfg579-52":1,"th600-52":1,
   75:1,76:1,178:1,190:1,269:1,271:1,274:1,
   "cfg579-59":1,"th600-59":1,"cfg593-61":1,"th597-62":1,
   "cfg583-64":1,"th600-64":1,"th602-65":1,
-  "cfg588-67":1,"cfg588-68":1,"cfg588-69":1};
+  "cfg588-67":1,"cfg588-68":1,"cfg588-69":1,
+  90:1,91:1,98:1,100:1,102:1,104:1,105:1,106:1,109:1,110:1,115:1,
+  279:1,281:1,441:1,444:1,446:1,448:1,451:1,456:1,458:1,461:1,562:1,590:1,
+  "s175-72":1,"s175-73":1,"s175-74":1,"s175-80":1,
+  "th599-71":1,"th599-72":1,"th599-73":1,"th599-74":1,"th599-75":1,
+  "th599-80":1,"th599-81":1,"th602-70":1,
+  "th603-76":1,"th603-77":1,"th603-78":1,"th603-79":1,"th605-71":1};
 function urlOf(it){
   /* version query matches the boot loader: no stale cached layers;
      only layers changed in this pass carry the new tag */
-  var v=CHANGED[it]?"?v=20261214h":"?v=20261214e";
+  var v=CHANGED[it]?"?v=20261214i":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;

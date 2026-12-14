@@ -40,7 +40,7 @@ function state(b,sm){
   var f=zeroing?1:frac(TRUE[ix],mult);
   var scale=(15*(1-f)/f); /* ohms-scale reading at centre model */
   var dScale=zeroing?0:Math.round((scale+sc("79s|"+ix+"|"+mult,
-    Math.max(0.15,scale*0.012)))*10)/10;
+    scale*0.006))*10)/10;
   return{ix:ix,mult:mult,zeroed:zeroed,zeroing:zeroing,
     frac:f,scale:scale,dScale:Math.max(0,dScale),
     suitable:f>=0.15&&f<=0.85};
@@ -164,7 +164,7 @@ var spec={
    "Zero the ohms scale with the probes shorted, then measure the six unknowns on suitable ranges typing the scale reading yourself, with two repeats on another range.");},
  keypad:function(b,sm,st){
    if(!st.zeroed||st.zeroing)return null;
-   return[{title:"Ohms scale reading",unit:"Ω scale",min:0,max:1000,
+   return[{title:"Ohms scale reading",unit:"Ω scale",min:0,max:100,
      hint:T("اقرأ تدريج الأوم المعكوس أعلى العداد واكتب قيمته بنفسك؛ المقاسة = قراءتك × المضاعف ×"+st.mult+".","Read the reversed ohms scale at the top of the meter and type its value yourself; measured = your reading x the x"+st.mult+" multiplier.")}];},
  record:function(b,sm,st,api,vals){
    if(st.zeroing||!st.zeroed)

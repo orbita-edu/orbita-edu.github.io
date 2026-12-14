@@ -1,7 +1,7 @@
 
 "use strict";
 /* =====================================================================
-   Exp 71 ONLY (Heat Batch 2): FREE PLAY for the Boyle law
+   Exp 71 ONLY (Heat Batch 2): FREE PLAY for the Stefan-Boltzmann
    bench, mirroring the optics blocks: a free play button
    in the tools rail snapshots the bench, lets the student
    explore with recording, finishing, deleting and clearing

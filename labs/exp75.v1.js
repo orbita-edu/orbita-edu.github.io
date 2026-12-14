@@ -544,7 +544,7 @@ function paintMp3Data(session){
   }</tbody></table>`;
   if(smp.rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="mp3ClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل صفوف هذا الأنبوب والبدء من جديد","Clear all rows of this tube and start afresh")}</button>`;
   pT.innerHTML=th;
-  pT.querySelectorAll("button[data-delmp3]").forEach(bt=>bt.onclick=()=>{smp.rows.splice(+bt.dataset.delmp3,1);if(session._mp3Paint)session._mp3Paint();});
+  pT.querySelectorAll("button[data-delmp3]").forEach(bt=>bt.onclick=()=>{const di=+bt.dataset.delmp3,wasLast=di===smp.rows.length-1,wasCooling=wasLast&&smp.rows[di]&&smp.rows[di].phase==="cooling";smp.rows.splice(di,1);if(wasCooling&&smp.phase==="done"){smp.phase="cooling";smp.coolDone=false;smp.markK=smp.rows.filter(r=>r.phase==="cooling").length+1;smp.t=LAB_MP3.INT*smp.markK;smp.atMark=true;}if(session._mp3Paint)session._mp3Paint();});
   const clr=pT.querySelector("#mp3ClearSmp");
   if(clr)clr.onclick=()=>{
     const amt=LAB_MP3.AMOUNTS[b.ix],Tr=smp.Tr;

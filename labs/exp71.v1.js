@@ -456,7 +456,7 @@ function buildSb3Bench(session){
         return;
       }
       typeRec([
-        {title:"Room temperature T0",unit:"°C",min:0,max:60,_true:sm.T0,
+        {title:"Room temperature T0",unit:"°C",min:0,max:40,_true:sm.T0,
          hint:T("اقرأ البيرومتر على القرص البارد واكتب حرارة الغرفة بنفسك.","Read the pyrometer on the cold disc and type the room temperature yourself.")},
         {title:"Baseline thermopile V",unit:"mV",min:0,max:100,_true:st.V,
          hint:T("اقرأ المللي فولتميتر واكتب قراءة الأساس بنفسك؛ تتسجل كما كتبتها.","Read the millivoltmeter and type the baseline reading yourself; recorded as typed.")}],

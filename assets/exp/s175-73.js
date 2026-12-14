@@ -14,7 +14,7 @@ Object.assign(LAB_DEFS,{73:{
           "بدّل مرحلتي الجهد من قائمة العينات في الدوك: مرحلتان بجهدين مختلفين حتمًا، وصفوف كل مرحلة محفوظة كما تركتها، ولا بد من إكمال المرحلتين معًا.",
           "اختر جهد المرحلة بمقبض الجهد أو وسادتيه أو من القائمة الجانبية، 6 أو 9 أو 12 V، وسجّل إعداد المرحلة بكتلة الماء وحرارته الابتدائية.",
           "شغّل السخّان بمفتاح مصدر القدرة: زمن التجربة يمرّ بمقياس ×٢٠ المعلن ويتجمد عند كل علامة 60 s، فقلّب ثلاث مرات واقرأ الترمومتر وسجّل الصف ثم استأنف.",
-          "أكمل صفوف المرحلة الأولى خمسة على الأقل بارتفاع 10 °C على الأقل، ثم المرحلة الثانية أربعة على الأقل عند جهد مختلف.",
+          "أكمل صفوف المرحلة الأولى ستة على الأقل بارتفاع 10 °C على الأقل، ثم المرحلة الثانية ستة على الأقل بارتفاع 10 °C على الأقل عند جهد مختلف.",
           "افتح لوحة الرسم والاستخراج: ارتفاع الحرارة ضد الزمن لكل مرحلة وخط من الأصل ميله يعطي J، ومتوسط المرحلتين نتيجتك، ثم اضغط زر الإنهاء."
         ],
         extract:"افتح لوحة الرسم والاستخراج: ارتفاع الحرارة ضد الزمن لكل مرحلة وخط من الأصل ميله يعطي J، ومتوسط المرحلتين نتيجتك، ثم اضغط زر الإنهاء.",
@@ -28,7 +28,7 @@ Object.assign(LAB_DEFS,{73:{
           "Switch the two voltage stages from the dock sample popover: two stages at necessarily different voltages, with every stage keeping its own preserved rows, and both stages must be completed.",
           "Choose the stage voltage with the voltage knob, its pads or from the side menu, 6, 9 or 12 V, and record the stage setup with the water mass and its initial temperature.",
           "Switch the heater on at the power supply rocker: experiment time runs at the stated x20 scale and freezes at each 60 s mark, so stir three times, read the thermometer, record the row, then resume.",
-          "Complete at least five mark rows in stage 1 with a rise of at least 10 °C, then at least four in stage 2 at a different voltage.",
+          "Complete at least six mark rows in stage 1 with a rise of at least 10 °C, then at least six in stage 2 with a rise of at least 10 °C at a different voltage.",
           "Open the graph and extraction panel: the temperature rise against time for each stage with a line through the origin whose slope gives J, the mean of the two stages being your result, then press the finish button."
         ],
         extract:"Open the graph and extraction panel: the temperature rise against time for each stage with a line through the origin whose slope gives J, the mean of the two stages being your result, then press the finish button.",

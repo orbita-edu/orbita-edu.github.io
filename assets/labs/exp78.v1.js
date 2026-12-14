@@ -32,8 +32,8 @@ function state(b,sm){
   var E=emf(sm),V=E-Iset*sm.r;
   var k="78|"+sm.key+"|"+Iset;
   var dDens=Math.round((sm.dens+sc("78d|"+sm.key,0.005))*100)/100;
-  var dV=Math.max(0,Math.round((V+sc(k+"v",0.001))/0.002)*0.002);
-  var dI=Math.max(0,Math.round((Iset+sc(k+"i",0.025))/0.05)*0.05);
+  var dV=Math.max(0,Math.round((V+sc(k+"v",0.0005))/0.001)*0.001);
+  var dI=Math.max(0,Math.round((Iset+sc(k+"i",0.01))/0.05)*0.05);
   return{stage:stage,Iset:Iset,on:on,E:E,V:V,dDens:dDens,
     dV:on||stage==="dens"?dV:0,dI:on?dI:0};
 }
@@ -78,7 +78,7 @@ function scene(b,sm,st){
     label:"HYDROMETER"});
   s+=EK.counter({p:"e78",x:400,y:18,w:200,h:110,
     value:st.dV.toFixed(3)+" V",label:"DIGITAL VOLTMETER",
-    sub:"Terminal voltage · least count 0.002 V"});
+    sub:"Terminal voltage · least count 0.001 V"});
   s+=EK.meterAnalog({p:"e78",x:512,y:186,w:168,h:128,value:st.dI,max:6,
     label:"AMMETER",sub:"Load current · 0-6 A",
     fmt:function(v){return v.toFixed(0);}});
@@ -123,7 +123,7 @@ var spec={
    xMin:0,xMax:5.5,yMin:1.6,yMax:2.3,
    xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(2);}},
  rowCells:function(r,i){return[i+1,r.kind==="dens"?"Density":"Load",
-   r.kind==="dens"?r.dens.toFixed(2):"—",
+   r.kind==="dens"?r.dens.toFixed(2):"·",
    r.kind==="load"?r.I.toFixed(2):"0.00",r.V.toFixed(2)];},
  causeText:function(c){
    if(c==="repeat")return "repeated current, already counted";
@@ -158,14 +158,14 @@ var spec={
    "Read the acid density and open-circuit voltage and type them, then load the cell at at least six currents typing the voltage and current yourself.");},
  keypad:function(b,sm,st){
    if(st.stage==="dens")return[
-    {title:"Hydrometer density",unit:"g/cm³",min:1,max:1.4,
+    {title:"Hydrometer density",unit:"g/cm³",min:1.1,max:1.3,
      hint:T("اقرأ تدريج الهيدروميتر عند سطح الحمض لأقرب 0.01 واكتبه بنفسك.","Read the hydrometer scale at the acid surface to the nearest 0.01 and type it yourself.")},
     {title:"Open-circuit voltage",unit:"V",min:0,max:3,
-     hint:T("اقرأ الفولتميتر الرقمي لأقرب 0.002 V واكتبه بنفسك.","Read the digital voltmeter to the nearest 0.002 V and type it yourself.")}];
+     hint:T("اقرأ الفولتميتر الرقمي لأقرب 0.001 V واكتبه بنفسك.","Read the digital voltmeter to the nearest 0.001 V and type it yourself.")}];
    if(!st.on)return null;
    return[
     {title:"Terminal voltage",unit:"V",min:0,max:3,
-     hint:T("اقرأ الفولتميتر الرقمي لأقرب 0.002 V واكتبه بنفسك؛ يتسجل كما كتبته.","Read the digital voltmeter to the nearest 0.002 V and type it yourself; it is recorded as typed.")},
+     hint:T("اقرأ الفولتميتر الرقمي لأقرب 0.001 V واكتبه بنفسك؛ يتسجل كما كتبته.","Read the digital voltmeter to the nearest 0.001 V and type it yourself; it is recorded as typed.")},
     {title:"Load current",unit:"A",min:0,max:6,
      hint:T("اقرأ إبرة الأميتر لأقرب 0.05 A واكتبها بنفسك.","Read the ammeter needle to the nearest 0.05 A and type it yourself.")}];},
  record:function(b,sm,st,api,vals){

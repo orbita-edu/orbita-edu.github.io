@@ -4,12 +4,12 @@
 const LAB_SCO={
   MU0:4*Math.PI*1e-7,     /* permeability of free space, H/m */
   NSET:[900,1000,1100],   /* generatable solenoid turns per metre */
-  ISET:[1,1.5,2,2.5,3],   /* settable solenoid currents, A (rheostat detents) */
+  ISET:[0.5,0.75,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3],   /* settable solenoid currents, A (rheostat detents) */
   NC:200,                 /* search coil turns */
   AC:2.5e-4,              /* search coil area, m^2 (2.5 cm^2) */
   RTOT:120,               /* total resistance of the search coil circuit, ohm */
   KCAL:8e-8,              /* ballistic galvanometer calibration constant, C per division */
-  DIVMAX:50,              /* galvanometer scale, divisions, read to half a division */
+  DIVMAX:50,              /* galvanometer scale, divisions, read to a quarter division */
   SLOW_T:0.8,             /* decisive movement limit, s: slower than this the charge leaks during the motion */
   LEAK_TAU:1.0,           /* leak time constant of a slow movement, s */
   RUNS:4,                 /* stated counted runs at distinct currents the extraction needs */
@@ -23,7 +23,7 @@ const LAB_SCO={
      change is NAB). A perfect learner (coil aligned on the axis,
      one quick decisive movement, reading the ammeter exactly on
      its detent and the galvanometer throw exactly where the
-     needle stands at the stated half division resolution)
+     needle stands at the stated quarter division resolution)
      extracts a slope whose worst error over the whole space is
      1.08 percent, far inside the standing 3.5 percent rule, and
      every throw of the space lies between 5.9 and 43.2 divisions

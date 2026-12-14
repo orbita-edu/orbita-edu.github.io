@@ -527,7 +527,10 @@ window.ORB_ELEC_KIT=(function(){
     var marks=[0,1,2,3,5,7,10,15,20,30,50,70,100];
     marks.forEach(function(v){var f=15/(15+v);var t=(-160+140*f)*Math.PI/180;
       s+='<line x1="'+n(cx+Math.cos(t)*(R-10))+'" y1="'+n(cy+Math.sin(t)*(R-10))+'" x2="'+n(cx+Math.cos(t)*R)+'" y2="'+n(cy+Math.sin(t)*R)+'" stroke="#39414a" stroke-width="1.5"/>'
-      +'<text x="'+n(cx+Math.cos(t)*(R-21))+'" y="'+n(cy+Math.sin(t)*(R-21)+3.5)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#39414a" font-family="ui-monospace,Menlo,Consolas,monospace">'+(v===100?"∞":v)+'</text>';});
+      +'<text x="'+n(cx+Math.cos(t)*(R-21))+'" y="'+n(cy+Math.sin(t)*(R-21)+3.5)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#39414a" font-family="ui-monospace,Menlo,Consolas,monospace">'+v+'</text>';});
+    var ti=(-160)*Math.PI/180;
+    s+='<line x1="'+n(cx+Math.cos(ti)*(R-10))+'" y1="'+n(cy+Math.sin(ti)*(R-10))+'" x2="'+n(cx+Math.cos(ti)*R)+'" y2="'+n(cy+Math.sin(ti)*R)+'" stroke="#39414a" stroke-width="1.5"/>'
+      +'<text x="'+n(cx+Math.cos(ti)*(R-21))+'" y="'+n(cy+Math.sin(ti)*(R-21)+3.5)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#39414a" font-family="ui-monospace,Menlo,Consolas,monospace">∞</text>';
     s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+n(cx+Math.cos(a)*(R-4))+'" y2="'+n(cy+Math.sin(a)*(R-4))+'" stroke="#c0392b" stroke-width="2.6" stroke-linecap="round"/>'
     +'<circle cx="'+cx+'" cy="'+cy+'" r="6" fill="#39414a" stroke="#10141a"/>'
     +'<text x="'+cx+'" y="'+(o.y+26)+'" text-anchor="middle" font-size="10.5" font-weight="800" fill="#39414a" letter-spacing="1">Ω SCALE</text>'
