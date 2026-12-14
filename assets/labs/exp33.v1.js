@@ -70,7 +70,7 @@ var KNOB={cx:104,cy:392,r:40};
 function scene(b,sm,st){
   var s=EK.room("m33");
   s+=EK.meterAnalog({p:"m33",x:252,y:16,w:196,h:146,value:st.dV,max:2.5,
-    label:"VOLTMETER",sub:"0-2.5 V · least count 0.05 V",
+    label:"VOLTMETER",sub:"0-2.5 V · read to 0.01 V",
     fmt:function(v){return v.toFixed(1);}});
   s+=EK.meterAnalog({p:"m33",x:472,y:16,w:196,h:146,value:st.dI,max:10,
     label:"PHOTOCURRENT",sub:"0-10 uA · least count 0.25 uA",
@@ -89,7 +89,7 @@ function scene(b,sm,st){
     label:st.on?"POWER: ON":"POWER: OFF",on:st.on});
   s+=EK.plate({p:"m33",x:566,y:384,w:124,text:"TAP TO SWITCH"});
   s+=EK.pads({p:"m33",minus:{x:300,y:420,w:52,h:42},plus:{x:392,y:420,w:52,h:42}});
-  s+=EK.plate({p:"m33",x:300,y:468,w:144,text:"FINE STEP 0.05 V"});
+  s+=EK.plate({p:"m33",x:300,y:468,w:144,text:"FINE STEP 0.01 V"});
   return s;
 }
 function setV(b,v,api){
@@ -144,7 +144,7 @@ var spec={
  keypad:function(b,sm,st){
    if(!st.on||!st.emit)return null;
    return[{title:"Stopping voltage",unit:"V",min:0,max:2.5,
-     hint:T("اقرأ إبرة الفولتميتر على تدريج 0-2.5 V لأقرب 0.05 V واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the voltmeter needle on the 0-2.5 V scale to the nearest 0.05 V and type it yourself; it is recorded as typed.")}];},
+     hint:T("اقرأ إبرة الفولتميتر على تدريج 0-2.5 V لأقرب 0.01 V واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the voltmeter needle on the 0-2.5 V scale to the nearest 0.01 V and type it yourself; it is recorded as typed.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: المصدر مطفأ فلا قراءة تُقاس. شغّل وسادة الطاقة أولًا.","Recording refused now: the source is off, so there is no reading to measure. Switch the power pad on first.")};
    if(!st.emit){
@@ -200,12 +200,12 @@ var spec={
      return;}
    if(p.x>=566&&p.x<=690&&p.y>=330&&p.y<=376){
      b.on=!b.on;api.paintAll();api.snd("tap");return;}
-   if(p.x>=300&&p.x<=352&&p.y>=420&&p.y<=462){setV(b,(b.Vret||0)-0.05,api);return;}
-   if(p.x>=392&&p.x<=444&&p.y>=420&&p.y<=462){setV(b,(b.Vret||0)+0.05,api);return;}
+   if(p.x>=300&&p.x<=352&&p.y>=420&&p.y<=462){setV(b,(b.Vret||0)-0.01,api);return;}
+   if(p.x>=392&&p.x<=444&&p.y>=420&&p.y<=462){setV(b,(b.Vret||0)+0.01,api);return;}
  },
  keys:function(b,sm,st,e,api){
-   if(e.key==="ArrowRight"||e.key==="ArrowUp"){setV(b,(b.Vret||0)+0.05,api);return true;}
-   if(e.key==="ArrowLeft"||e.key==="ArrowDown"){setV(b,(b.Vret||0)-0.05,api);return true;}
+   if(e.key==="ArrowRight"||e.key==="ArrowUp"){setV(b,(b.Vret||0)+0.01,api);return true;}
+   if(e.key==="ArrowLeft"||e.key==="ArrowDown"){setV(b,(b.Vret||0)-0.01,api);return true;}
    return false;},
  sortRows:function(rows){rows.sort(function(a,b){return a.f-b.f;});},
  reportRows:function(rows){return rows.map(function(r){return[r.f,r.Vs];});},

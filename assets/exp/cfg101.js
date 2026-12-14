@@ -50,7 +50,7 @@ EXPS.push({
  scene:function(p,b,sm,st){
    var s="";
    var cx=300,cy=250,R=150;
-   var ang=st.on?(Date.now()/900)%(2*Math.PI):-0.7;
+   var ang=st.on?((Date.now()/1000)*(st.x/0.60))%(2*Math.PI):-0.7;
    var bx=cx+R*Math.cos(ang),by=cy+R*Math.sin(ang)*0.62;
    s+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+R+'" ry="'+(R*0.62)+'" fill="none" stroke="#3d5a73" stroke-width="2" stroke-dasharray="7 6"/>';
    s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+bx.toFixed(1)+'" y2="'+by.toFixed(1)+'" stroke="#c9d4de" stroke-width="7" stroke-linecap="round"/>';

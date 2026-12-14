@@ -13,7 +13,7 @@ Object.assign(LAB_DEFS,{13:{
           "بدّل أبعاد البوصلة من قائمة العينات في الدوك: 1.0 و1.5 و2.0 cm، وصفوف كل بعد محفوظة كما تركتها، وإكمال أي بعد واحد يكفي.",
           "شغّل المصدر بمفتاحه واسحب ممسحة الريوستات بيدك بين مواضعها الثمانية من 0.4 إلى 3.2 A، أو اختر التيار من القائمة الجانبية.",
           "اقرأ التيار على الأميتر وانحراف الإبرة على منقلة البوصلة لأقرب درجة، ثم سجّل الصف بقراءتي الأداتين الواقفتين.",
-          "اقلب جسر عكس التيار بلمسه وسجّل صفًا عكسيًا واحدًا على الأقل، فعكس التيار يلغي أي خطأ صفري في استقامة الإبرة.",
+          "اقلب جسر عكس التيار بلمسه وسجّل صفًا عكسيًا واحدًا على الأقل، فعكس التيار يتحقق من التماثل: الزاوية نفسها على الجانب المقابل.",
           "كرر عند تيارات مختلفة حتى ستة تيارات محسوبة على الأقل بمدى 2.0 A، وتكرار التيار والاتجاه نفسهما مستبعد وسببه مسمّى.",
           "افتح لوحة الرسم والاستخراج: tan θ مقابل I وخط من الأصل ميله يعطي Bh بخطوات التعويض، ثم اضغط زر الإنهاء."
         ],
@@ -27,7 +27,7 @@ Object.assign(LAB_DEFS,{13:{
           "Switch compass distances from the dock sample popover: 1.0, 1.5 and 2.0 cm, with every distance keeping its own preserved rows exactly as you left them, and completing any one distance is enough.",
           "Switch the supply on with its rocker and drag the rheostat wiper by hand between its eight detents from 0.4 to 3.2 A, or choose the current from the side menu.",
           "Read the current on the ammeter and the needle deflection on the compass protractor to the nearest degree, then record the row with the two standing instrument readings.",
-          "Flip the reversing bridge by tapping it and record at least one reversed row, for reversing the current cancels any zero error in the needle's alignment.",
+          "Flip the reversing bridge by tapping it and record at least one reversed row, for reversing the current checks the symmetry: the same angle on the opposite side.",
           "Repeat at different currents to at least six counted currents spanning 2.0 A; repeating the same current and direction is excluded with its cause named.",
           "Open the graph and extraction panel: tan θ against I with a line through the origin whose slope gives Bh in substitution steps, then press the finish button."
         ],

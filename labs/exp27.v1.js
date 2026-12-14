@@ -71,6 +71,9 @@ function extract(rows,sm){
     "f1 = "+f1.toFixed(0)+" Hz · f2 = "+f2.toFixed(0)+" Hz"],
    ["تردد الرنين وعامل الجودة","Resonance frequency and quality factor",
     "f0 = sqrt(f1·f2) = "+f0.toFixed(0)+" Hz · Q = f0/(f2-f1) = "+Q.toFixed(2)],
+   ["عامل الجودة Q للدائرة كلها شاملًا مقاومة الاستشعار 10 Ω، فالمقاومة التسلسلية الكلية 40 Ω",
+    "Q is the whole-circuit quality factor, including the 10 ohm sense resistor, so the total series resistance is 40 ohm",
+    "Q = ω0L/40 = "+Q.toFixed(2)],
    ["التعويض: الحث من f0 والسعة المعلنة","Substituting: the inductance from f0 and the stated capacitance",
     "L = 1/((2πf0)²C) = "+L.toFixed(1)+" mH (accepted "+sm.L+" mH, deviation "+err.toFixed(2)+"%)"]];
   return{ok:true,pts:pts,excluded:excluded,gates:gates,
@@ -159,7 +162,7 @@ var spec={
  keypad:function(b,sm,st){
    if(!st.on)return null;
    return[{title:"CH2 amplitude",unit:"div",min:0,max:4,
-     hint:T("اقرأ سعة موجة الاستشعار الصفراء بالأقسام لأقرب 0.1 قسم واكتبها بنفسك.","Read the yellow sense wave amplitude in divisions to the nearest 0.1 div and type it yourself.")}];},
+     hint:T("اقرأ سعة موجة الاستشعار الصفراء بالأقسام لأقرب 0.05 قسم واكتبها بنفسك.","Read the yellow sense wave amplitude in divisions to the nearest 0.05 div and type it yourself.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: المولد مطفأ فلا موجة تُقاس. شغّله أولًا.","Recording refused now: the generator is off, so there is no wave to measure. Switch it on first.")};
    var a2=vals?vals[0]:st.d2;

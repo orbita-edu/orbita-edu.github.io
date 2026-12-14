@@ -449,7 +449,9 @@ function pendExtract(rows){
   if(!(slope>0))return {ok:false,distinct:distinct,need:6};
   var g=4*Math.PI*Math.PI/slope,acc=LAB_PEND.G;
   var pctErr=Math.abs(g-acc)/acc*100;
-  var score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  var score=(typeof orbGrade==="function")?orbGrade(pctErr):
+    (pctErr<=1.5?100:pctErr<=2.5?95:pctErr<=3.5?90:pctErr<=5?80:
+     pctErr<=7.5?65:pctErr<=10?50:pctErr<=15?35:pctErr<=25?20:10);
   return {ok:true,distinct:distinct,slope:slope,inter:inter,g:g,acc:acc,pctErr:pctErr,score:score};
 }
 

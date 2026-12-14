@@ -171,7 +171,7 @@ var GRAPH_SPEC={
     and 69 graph axes, standing from empty. */
  6:{p:"f6G",xAr:"الحجم V (cm³)",xEn:"Volume V (cm³)",yAr:"الكتلة m (g)",yEn:"Mass m (g)",xMin:0,xMax:80,yMin:0,yMax:700,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"g/cm³"},
  7:{p:"f7G",xAr:"مقلوب نصف القطر 1/r (mm⁻¹)",xEn:"Reciprocal radius 1/r (mm⁻¹)",yAr:"الارتفاع h (mm)",yEn:"Height h (mm)",xMin:0,xMax:4.5,yMin:0,yMax:65,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm²"},
- 8:{p:"f8G",xAr:"مربع نصف القطر r² (mm²)",xEn:"Radius squared r² (mm²)",yAr:"السرعة الحدية v (mm/s)",yEn:"Terminal speed v (mm/s)",xMin:0,xMax:7,yMin:0,yMax:220,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"1/(mm·s)"},
+ 8:{p:"f8G",xAr:"مربع نصف القطر r² (mm²)",xEn:"Radius squared r² (mm²)",yAr:"السرعة الحدية v (mm/s)",yEn:"Terminal speed v (mm/s)",xMin:0,xMax:2.5,yMin:0,yMax:120,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"1/(mm·s)"},
  9:{p:"f9G",xAr:"العمق h (m)",xEn:"Depth h (m)",yAr:"الضغط P (kPa)",yEn:"Pressure P (kPa)",xMin:0,xMax:0.65,yMin:0,yMax:7.5,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"kPa/m"},
  24:{p:"f24G",xAr:"الحجم المغمور V (cm³)",xEn:"Immersed volume V (cm³)",yAr:"قوة الدفع Fb (N)",yEn:"Upthrust Fb (N)",xMin:0,xMax:330,yMin:0,yMax:3.8,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"N/cm³"},
  67:{p:"m67G",xAr:"الحمل W (N)",xEn:"Load W (N)",yAr:"الانحراف δ (mm)",yEn:"Deflection δ (mm)",xMin:0,xMax:32,yMin:0,yMax:10,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm/N"},
@@ -225,7 +225,7 @@ var TABLE_SPEC={
  65:{ar:["الكتلة m (kg)","زمن السقوط t (s)","زمن التباطؤ (s)","n2 (rev)","I للصف (kg·m²)",""],en:["Mass m (kg)","Fall time t (s)","Rundown time (s)","n2 (rev)","I of the row (kg·m²)",""]},
  66:{ar:["h (cm)","زمن 10 ذبذبات t (s)","الزمن الدوري T (s)","h² (m²)","T²h (s²·m)",""],en:["h (cm)","Time for 10 oscillations t (s)","Period T (s)","h² (m²)","T²h (s²·m)",""]},
  70:{ar:["الكتلة m (g)","القوة F (N)","موضع المؤشر (mm)","الاستطالة x (mm)",""],en:["Mass m (g)","Force F (N)","Pointer position (mm)","Extension x (mm)",""]},
- 92:{ar:["القياس","الهدب المعدودة N","إزاحة المرآة d (µm)","λ للقياس: 2d/N (nm)","الحالة"],en:["Run","Fringes counted N","Mirror travel d (µm)","[lambda] of the row: 2d/N (nm)","Status"]},
+ 92:{ar:["القياس","الهدب المعدودة N","إزاحة المرآة d (µm)","λ للقياس: 2d/N (nm)","الحالة"],en:["Run","Fringes counted N","Mirror travel d (µm)","λ of the row: 2d/N (nm)","Status"]},
  93:{ar:["القياس","رتبة الحلقة p","القطر D (mm)","الزاوية θ (°)","1 − cos θ","الحالة"],en:["Run","Ring index p","Diameter D (mm)","Angle theta (degrees)","1 − cos θ","Status"]},
  94:{ar:["القياس","زاوية اللوح θ (°)","θ² (rad²)","إزاحة الهدب N","n للقياس وحده","الحالة"],en:["Run","Plate angle theta (degrees)","theta squared (rad squared)","Fringe shift N","n of the row alone","Status"]},
  95:{ar:["القياس","رتبة الحلقة m","القراءة اليسرى (mm)","القراءة اليمنى (mm)","القطر D (mm)","D² (mm²)","الحالة"],en:["Run","Ring order m","Left reading (mm)","Right reading (mm)","Diameter D (mm)","D² (mm²)","Status"]},
@@ -256,7 +256,7 @@ var TABLE_SPEC={
  85:{matchAr:"موضع العدسة",matchEn:"Lens position",ar:["القياس","موضع العدسة (cm)","بعد الجسم التقديري a (cm)","بعد الصورة b (cm)","مقلوب بعد الجسم 1/a (cm⁻¹)","مقلوب بعد الصورة 1/b (cm⁻¹)","الحالة",""],en:["Run","Lens position (cm)","Virtual object distance a (cm)","Image distance b (cm)","Reciprocal object distance 1/a (cm⁻¹)","Reciprocal image distance 1/b (cm⁻¹)","Status",""]},
  86:{matchAr:"عمق الصب",matchEn:"Poured depth",ar:["القياس","عمق الصب (cm)","قراءة السطح S (cm)","قراءة الصورة I (cm)","العمق الحقيقي d (cm)","العمق الظاهري d′ (cm)","n للقياس: d/d′","الحالة",""],en:["Run","Poured depth (cm)","Surface reading S (cm)","Image reading I (cm)","Real depth d (cm)","Apparent depth d′ (cm)","n of the run: d/d′","Status",""]},
  87:{matchAr:"التركيز c",matchEn:"Concentration c",ar:["القياس","التركيز c (g/mL)","قراءة المحلّل A (درجة)","زاوية الصفر (درجة)","الدوران α (درجة)","[α] للقياس: α/(l·c)","الحالة",""],en:["Run","Concentration c (g/mL)","Analyser reading A (deg)","Zero angle (deg)","Rotation α (deg)","[α] of the run: α/(l·c)","Status",""]},
- 88:{matchAr:"المسافة L",matchEn:"Distance L",ar:["القياس","المسافة L (m)","العرض W (mm)","[lambda] للقياس: W·a/(2L) (nm)","الحالة",""],en:["Run","Distance L (m)","Width W (mm)","[lambda] of the run: W a/(2L) (nm)","Status",""]},
+ 88:{matchAr:"المسافة L",matchEn:"Distance L",ar:["القياس","المسافة L (m)","العرض W (mm)","λ للقياس: W·a/(2L) (nm)","الحالة",""],en:["Run","Distance L (m)","Width W (mm)","λ of the run: W a/(2L) (nm)","Status",""]},
  /* Magnetism Batch 1 (2026-12-11): Exp 13, 14, 15, 20 and 28
     academic table headers, standing from empty. */
  13:{ar:["القياس","التيار I (A)","الانحراف θ (°)","tan θ","الاتجاه","الحالة",""],en:["Run","Current I (A)","Deflection θ (°)","tan θ","Direction","Status",""]},

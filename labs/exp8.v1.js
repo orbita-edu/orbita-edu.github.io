@@ -3,7 +3,7 @@
    Fluids conversion to the optics standard). Aim audit
    (2026-12-12): the shipped bench timed four ball diameters in
    castor oil; the redesign authorised for this batch widens it to
-   six steel balls (diameter 1.5 to 5.0 mm, steel density 7800
+   six steel balls (diameter 1.5 to 3.0 mm, steel density 7800
    kg/m3 stated) over three oils with honest constants (castor
    rho 961 eta 0.68 Pa s, glycerol 1260 and 1.41, silicone oil 970
    and 0.35), photogates 0.40 m apart in a wide tube so the wall
@@ -29,7 +29,7 @@
    instrument itself is the reading source. */
 (function(){
 var FK=window.ORB_FLUID_KIT;
-var DIAMS=[1.5,2.0,2.5,3.0,4.0,5.0],NEED=6,G=9.81,RHOS=7800,DIST=0.40;
+var DIAMS=[1.5,1.8,2.1,2.4,2.7,3.0],NEED=6,G=9.81,RHOS=7800,DIST=0.40;
 var SAMPLES=[
  {key:"a",rho:961,eta:0.68,col:"#c98a2d",
   nameAr:"زيت الخروع · الكثافة 961 kg/m³",nameEn:"Castor oil · density 961 kg/m³"},
@@ -120,8 +120,8 @@ var spec={
  graphIntro:function(){return T(" : السرعة الحدية ضد مربع نصف القطر"," : terminal speed against radius squared");},
  graph:{prefix:"f8G",xAr:"مربع نصف القطر r² (mm²)",xEn:"Radius squared r² (mm²)",
    yAr:"السرعة الحدية v (mm/s)",yEn:"Terminal speed v (mm/s)",
-   xMin:0,xMax:7,yMin:0,yMax:220,
-   xFmt:function(v){return v.toFixed(0);},
+   xMin:0,xMax:2.5,yMin:0,yMax:120,
+   xFmt:function(v){return v.toFixed(1);},
    yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){var rm=r.d/2;
    return[i+1,r.d.toFixed(1),(rm*rm).toFixed(2),r.t.toFixed(2),
