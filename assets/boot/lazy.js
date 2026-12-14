@@ -356,13 +356,25 @@ if(typeof showScreen==="function"){
   var screenPacks={"scr-orbi":MANIFEST.orbi,
     "scr-courses":MANIFEST.courses,"scr-course":MANIFEST.courses,
     "scr-teacher":MANIFEST.courses};
-  /* Images: only what can actually be seen is fetched. The old
-     version hydrated every deferred image on entering Home --
-     seven stacked Orbi poses (~280 KB) for one visible pose.
-     Now: the active screen's non-pose images, the FAB/nav icon,
-     and only the pose matching each rig's current state. Other
-     poses load when their state activates (observer below) or
-     quietly at idle on a connection that can spare it. */
+  /* Images (reworked 2026-12-14, Mohamed: "الصور محتاجة وقت تتحمل"):
+     the files were never the problem — every photo/pose is already a
+     tight WebP (5-44 KB). They FELT slow because of scheduling:
+     (1) the home greeting + nav icon waited for this whole boot chain
+         before their src was even set (now real src + low-priority
+         preload in index.html, downloading alongside the boot);
+     (2) a restored session lands on Home BEFORE this wrapper exists,
+         so nothing hydrated the visible images until the next
+         navigation (fixed by the initial hydrateImgs call below);
+     (3) pose warm-up was skipped entirely on slow connections, so
+         exactly the students on slow links watched each new pose
+         load from zero (now: one-by-one at low priority during idle
+         on every connection except Data Saver, so warming never
+         competes with what is on screen);
+     (4) theory photos were fetchpriority="low" with no dimensions
+         (fixed in s020 + the theory queue below, warmed when the
+         lab catalogue opens and on card intent).
+     Visible images always win: the active pose loads at high
+     priority, everything warmed loads sequentially at low. */
   function hydrateOne(im){
     if(!im||!im.hasAttribute("data-lazy-src"))return;
     im.src=im.getAttribute("data-lazy-src");
@@ -374,10 +386,64 @@ if(typeof showScreen==="function"){
       var map={talking:"present",explaining:"present"};
       var pose=map[st]||st;
       rig.querySelectorAll("img.orbi-pose").forEach(function(im){
-        if(im.classList.contains("pose-"+pose))hydrateOne(im);
+        if(im.classList.contains("pose-"+pose)){
+          try{im.fetchPriority="high";}catch(e){}
+          hydrateOne(im);
+        }
       });
     });
   }
+  /* sequential low-priority warm queue (poses + theory photos) */
+  var warmQueue=[],warmSeen={},warmRunning=false,warmScheduled=false;
+  function queueWarm(src){
+    if(!src||warmSeen[src])return;
+    warmSeen[src]=1;warmQueue.push(src);
+  }
+  function pumpWarm(){
+    if(warmRunning)return;
+    var src=warmQueue.shift();
+    if(!src)return;
+    warmRunning=true;
+    var im=new Image(),settled=false;
+    im.decoding="async";
+    try{im.fetchPriority="low";}catch(e){}
+    var done=function(){
+      if(settled)return;settled=true;
+      warmRunning=false;
+      /* brief breather between files: warming must never crowd the
+         connection the visible screen is using */
+      setTimeout(pumpWarm,120);
+    };
+    im.onload=done;im.onerror=done;
+    im.src=src;
+    if(im.complete&&im.naturalWidth>0)done();
+  }
+  function scheduleWarm(){
+    if(warmScheduled)return;
+    try{
+      var c=navigator.connection;
+      if(c&&c.saveData)return; /* Data Saver: never warm unasked */
+    }catch(e){}
+    warmScheduled=true;
+    var run=function(){warmScheduled=false;pumpWarm();};
+    if(window.requestIdleCallback)requestIdleCallback(run,{timeout:2500});
+    else setTimeout(run,1200);
+  }
+  function queuePoses(){
+    document.querySelectorAll("img.orbi-pose[data-lazy-src]").forEach(function(im){
+      queueWarm(im.getAttribute("data-lazy-src"));
+    });
+  }
+  function queueTheory(n){
+    try{
+      if(typeof THEORY_IMG==="undefined")return;
+      if(n){var one=THEORY_IMG[n];if(one)queueWarm(one.src);return;}
+      Object.keys(THEORY_IMG).forEach(function(k){queueWarm(THEORY_IMG[k].src);});
+    }catch(e){}
+  }
+  /* catalogue intent (below) warms that experiment's theory photo
+     immediately — one small file, ahead of the tap */
+  window.__orbWarmTheory=function(n){queueTheory(n);pumpWarm();};
   function hydrateImgs(id){
     var scr=id?document.getElementById(id):document.querySelector(".screen.on");
     if(scr)scr.querySelectorAll("img[data-lazy-src]").forEach(function(im){
@@ -387,17 +453,9 @@ if(typeof showScreen==="function"){
     document.querySelectorAll("#orbiFab img[data-lazy-src],.bnav img[data-lazy-src]")
       .forEach(hydrateOne);
     hydrateActivePoses(scr||document);
-    /* idle warm-up of remaining poses: good connections only */
-    try{
-      var c=navigator.connection;
-      if(c&&(c.saveData||/2g|3g/.test(c.effectiveType||"")||(c.downlink&&c.downlink<4)))return;
-      var warm=function(){
-        document.querySelectorAll("img.orbi-pose[data-lazy-src]").forEach(function(im){
-          im.fetchPriority="low";hydrateOne(im);});
-      };
-      if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:6000});
-      else setTimeout(warm,3500);
-    }catch(e){}
+    queuePoses();
+    if(id==="scr-exps")queueTheory(0);
+    scheduleWarm();
   }
   window.__orbHydrateImgs=hydrateImgs;
   try{
@@ -406,6 +464,24 @@ if(typeof showScreen==="function"){
         if(m.attributeName==="data-state")hydrateActivePoses(m.target.parentNode||document);
       });
     }).observe(document.body,{attributes:true,attributeFilter:["data-state"],subtree:true});
+  }catch(e){}
+  /* restored session: Home may already be on screen before this
+     wrapper existed — hydrate what is visible right now */
+  try{
+    var cur=document.querySelector(".screen.on");
+    if(cur&&cur.id!=="scr-login")hydrateImgs(cur.id);
+  }catch(e){}
+  /* intent: hovering/touching Orbi's nav button or floating circle
+     starts the pose queue immediately, ahead of the tap */
+  try{
+    var orbiIntent=function(ev){
+      var el=ev.target&&ev.target.closest?
+        ev.target.closest('[data-nav="scr-orbi"],#orbiFab'):null;
+      if(!el)return;
+      hydrateActivePoses(document);queuePoses();pumpWarm();
+    };
+    document.addEventListener("pointerover",orbiIntent,{passive:true});
+    document.addEventListener("touchstart",orbiIntent,{passive:true});
   }catch(e){}
   showScreen=function(id){
     if(id!=="scr-login")hydrateImgs(id);
@@ -462,6 +538,10 @@ try{
     var el=ev.target&&ev.target.closest?ev.target.closest("[data-exp],[data-openexp],[data-openexp101]"):null;
     if(!el)return;
     var n=+(el.dataset.exp||el.dataset.openexp||el.dataset.openexp101||0);
+    if(n>=1&&n<=130){
+      /* theory photo first: one small file, ready before the tap lands */
+      if(window.__orbWarmTheory)window.__orbWarmTheory(n);
+    }
     if(n>=1&&n<=130&&!expReady[n]&&!prefetched[n]){
       prefetched[n]=true;
       /* quiet: no card, just warm the pack */

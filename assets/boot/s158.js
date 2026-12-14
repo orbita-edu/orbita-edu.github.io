@@ -14,7 +14,7 @@ function visPose(pose){
   return "assets/orbi-pose-"+pose+".webp";
 }
 function visOrbiImg(pose,cls){
-  return `<img class="orbi-pose pose-${pose} ${cls||""}" src="${visPose(pose)}" alt="" loading="lazy" decoding="async">`;
+  return `<img class="orbi-pose pose-${pose} ${cls||""}" src="${visPose(pose)}" alt="" width="400" height="560" loading="lazy" decoding="async">`;
 }
 
 /* ---------- specialty identities in the catalogue ---------- */

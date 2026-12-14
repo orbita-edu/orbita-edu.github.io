@@ -170,7 +170,7 @@ function orbiCardFoot(it,equipped){
 function orbiHeroHTML(){
   const tier=(typeof rankOf==="function")?rankOf(S.xp||0):null;
   const tierName=tier?tier.cur[0]:"";
-  const hero=`<div class="storecard orbi-hero"><div class="orbi-hero-stage"><img class="orbi-hero-img" id="orbiHeroImg" src="${orbiPoseSrc("greeting")}" alt=""><div class="orbi-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`
+  const hero=`<div class="storecard orbi-hero"><div class="orbi-hero-stage"><img class="orbi-hero-img" id="orbiHeroImg" src="${orbiPoseSrc("greeting")}" alt="" width="400" height="560" decoding="async"><div class="orbi-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`
     +`<div class="grow"><div class="sc-name" style="font-size:1.05rem">${T("أوربي بشكله الحالي","Orbi in its current look")}</div>`
     +`<div style="margin-top:2px"><b>${escHTML(orbiLookName())}</b></div>`
     +`<div class="small" style="margin-top:6px">${T("رصيدك: ","Your balance: ")}<b>💠 ${AR(S.gems||0)}</b>${tierName?T(" · مستواك: "," · Your tier: ")+escHTML(tierName):""}</div>`
@@ -178,7 +178,7 @@ function orbiHeroHTML(){
   const glows=ORBI_GLOWS.map(g=>{
     const equipped=ORBI_LOOK.glow===g.k;
     return `<div class="storecard">`+(equipped?`<span class="sc-ribbon">${T("مجهّز ✓","Equipped ✓")}</span>`:"")
-    +`<div class="sc-band" style="background:${g.band}"><span class="glowdot" style="background:${g.col};box-shadow:0 0 14px 3px ${g.col}"></span><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?g.en:g.ar)}</div><div class="sc-bandsub">${T("توهج يلوّن هالة أوربي وحلقة زره العائم","A glow that colors Orbi's halo and its floating button ring")}</div></div><span class="sc-preview"><span class="orbi-mini" style="--mini-glow:${g.col}"><img loading="lazy" decoding="async" src="${orbiPoseSrc("greeting")}" alt=""></span></span></div>`
+    +`<div class="sc-band" style="background:${g.band}"><span class="glowdot" style="background:${g.col};box-shadow:0 0 14px 3px ${g.col}"></span><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?g.en:g.ar)}</div><div class="sc-bandsub">${T("توهج يلوّن هالة أوربي وحلقة زره العائم","A glow that colors Orbi's halo and its floating button ring")}</div></div><span class="sc-preview"><span class="orbi-mini" style="--mini-glow:${g.col}"><img loading="lazy" decoding="async" src="${orbiPoseSrc("greeting")}" alt="" width="400" height="560"></span></span></div>`
     +`<div class="sc-body"><div class="sc-foot">${orbiCardFoot({item:g.item,price:g.price,kind:"glow",k:g.k},equipped)}</div></div></div>`;
   }).join("");
   const fxs=ORBI_FX.map(f=>{
@@ -197,7 +197,7 @@ function orbiStoreHTML(){
   const glows=ORBI_GLOWS.map(g=>{
     const equipped=ORBI_LOOK.glow===g.k;
     return `<div class="storecard">`+(equipped?`<span class="sc-ribbon">${T("مجهّز ✓","Equipped ✓")}</span>`:"")
-    +`<div class="sc-band" style="background:${g.band}"><span class="glowdot" style="background:${g.col};box-shadow:0 0 14px 3px ${g.col}"></span><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?g.en:g.ar)}</div><div class="sc-bandsub">${T("توهج يلوّن هالة أوربي وحلقة زره العائم","A glow that colors Orbi's halo and its floating button ring")}</div></div><span class="sc-preview"><span class="orbi-mini" style="--mini-glow:${g.col}"><img loading="lazy" decoding="async" src="${orbiPoseSrc("greeting")}" alt=""></span></span></div>`
+    +`<div class="sc-band" style="background:${g.band}"><span class="glowdot" style="background:${g.col};box-shadow:0 0 14px 3px ${g.col}"></span><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?g.en:g.ar)}</div><div class="sc-bandsub">${T("توهج يلوّن هالة أوربي وحلقة زره العائم","A glow that colors Orbi's halo and its floating button ring")}</div></div><span class="sc-preview"><span class="orbi-mini" style="--mini-glow:${g.col}"><img loading="lazy" decoding="async" src="${orbiPoseSrc("greeting")}" alt="" width="400" height="560"></span></span></div>`
     +`<div class="sc-body"><div class="sc-foot">${orbiCardFoot({item:g.item,price:g.price,kind:"glow",k:g.k},equipped)}</div></div></div>`;
   }).join("");
   const fxs=ORBI_FX.map(f=>{

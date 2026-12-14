@@ -67,9 +67,34 @@ html[data-theme="dark"] .lg-l{display:none}html[data-theme="dark"] .lg-d{display
 body:has(#scr-login.on) #orbiFab{display:none!important}
 #orbiFab img{object-fit:cover;object-position:68% 10%}
 .home-brand img{width:38px;height:38px;object-fit:contain}
+/* Critical layout guards (2026-12-14 image/formatting pass): the main
+   stylesheet loads async so the splash can paint first; these exact
+   replicas of its core layout values keep every screen correctly
+   formatted even if that sheet is the last thing to arrive on a slow
+   connection (no stacked screens, no giant unstyled images, no text
+   spilling sideways). The main sheet re-declares the same values and
+   simply takes over when it lands — nothing here changes the design. */
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:#f7f9f7;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;line-height:1.65}
+@media (prefers-color-scheme:dark){body{background:#0c1512}}
+html[data-theme="dark"] body{background:#0c1512}
+html[data-theme="light"] body{background:#f7f9f7}
+.screen{display:none}
+.screen.on{display:block}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 8px;width:100%}
+img,svg,canvas,video{max-width:100%}
+.authlogo{width:112px;height:auto;aspect-ratio:320/308;object-fit:contain}
+@media (max-width:560px){.authlogo{width:96px}}
+.orbi-welcome-img{height:64px;width:auto;aspect-ratio:400/560;object-fit:contain;flex:0 0 auto}
+.ann-orbi{width:52px;height:88px;aspect-ratio:104/183;object-fit:contain}
+.orbi-nav-ic{width:27px;height:27px;object-fit:cover;border-radius:50%;flex:0 0 auto}
+p,li,h1,h2,h3{overflow-wrap:break-word}
 </style><link rel="preload" as="image" type="image/webp" href="assets/orb-logo-l.webp" media="(prefers-color-scheme: light)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="assets/orb-logo-d.webp" media="(prefers-color-scheme: dark)" fetchpriority="high">
-<link rel="preload" as="style" href="assets/boot/app.css?v=20261214e" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="assets/boot/app.css?v=20261214e"></noscript>
+<link rel="preload" as="image" type="image/webp" href="assets/orbi-pose-greeting.webp" fetchpriority="low">
+<link rel="preload" as="image" type="image/webp" href="assets/orbi-fab.webp" fetchpriority="low">
+<link rel="preload" as="style" href="assets/boot/app.css?v=20261214f" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="assets/boot/app.css?v=20261214f"></noscript>
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <link rel="manifest" href="assets/manifest.webmanifest" />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f9f7" />
@@ -258,7 +283,7 @@ __orbLogoEarly(document.getElementById("bootSplash"));</script>
       <div class="home-brand" aria-hidden="true"><img class="lg-l" data-logo="l" alt="" width="320" height="308" loading="lazy" decoding="async"><img class="lg-d" data-logo="d" alt="" width="320" height="307" loading="lazy" decoding="async"><span data-i18n="auth_name">أوربيتا</span></div>
     </header>
     <div class="card orbi-welcome" id="orbiWelcome">
-      <img class="orbi-pose pose-greeting orbi-welcome-img" data-lazy-src="assets/orbi-pose-greeting.webp" alt="" loading="lazy" decoding="async" width="400" height="560">
+      <img class="orbi-pose pose-greeting orbi-welcome-img" src="assets/orbi-pose-greeting.webp" alt="" fetchpriority="low" decoding="async" width="400" height="560">
       <div class="grow" style="min-width:0">
         <b id="orbiWelcomeGreet">أوربي</b>
         <p class="small" id="orbiWelcomeSub" style="margin:3px 0 0">اسأل أوربي عن أي تجربة.</p>
@@ -1270,7 +1295,7 @@ __orbLogoEarly(document.getElementById("bootSplash"));</script>
   <button data-nav="scr-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7h-6v7H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="nav_home">الرئيسية</span></button>
   <button data-nav="scr-exps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3"/></svg><span data-i18n="nav_exps">المختبر</span></button>
   <button data-nav="scr-courses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span data-i18n="nav_courses">الكورسات</span></button>
-  <button data-nav="scr-orbi"><img class="orbi-nav-ic" data-lazy-src="assets/orbi-fab.webp" alt="" width="112" height="128" loading="lazy" decoding="async"><span data-i18n="nav_orbi">أوربي</span></button>
+  <button data-nav="scr-orbi"><img class="orbi-nav-ic" src="assets/orbi-fab.webp" alt="" width="112" height="128" fetchpriority="low" decoding="async"><span data-i18n="nav_orbi">أوربي</span></button>
   <button data-nav="scr-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="nav_account">حسابي</span></button>
 </nav>
 
@@ -2309,6 +2334,13 @@ __orbLogoEarly(document.getElementById("bootSplash"));</script>
      measured faster on throttled 4G/3G than eight) keeps downloads
      ahead of the ordered execution queue without the flood. */
   var ix=0,BATCH=16;
+  /* Per-layer cache version (2026-12-14): only layers changed in this
+     pass carry the new tag; every unchanged layer keeps its cached
+     copy on the student's phone instead of re-downloading the whole
+     boot chain after each publish. */
+  var CHANGED={"assets/boot/s020.js":1,"assets/boot/s049.js":1,
+    "assets/boot/s158.js":1,"assets/boot/lazy.js":1};
+  function verOf(src){return CHANGED[src]?"?v=20261214f":"?v=20261214e";}
   function fin(){
     if(ix>=SEQ.length){
       window.__orbBootLoaded=true;
@@ -2321,7 +2353,7 @@ __orbLogoEarly(document.getElementById("bootSplash"));</script>
         var sc=document.createElement("script");
         /* version query: a phone holding a stale cached build must
            fetch this build's layers, never mix old JS with new HTML */
-        sc.src=it.src+(it.src.indexOf("assets/")===0?"?v=20261214e":"");sc.async=false;
+        sc.src=it.src+(it.src.indexOf("assets/")===0?verOf(it.src):"");sc.async=false;
         if(it.integrity){sc.integrity=it.integrity;sc.crossOrigin=it.crossorigin||"anonymous";}
         sc.onload=sc.onerror=function(){if(--left===0){ix=end;fin();}};
         document.head.appendChild(sc);
@@ -2340,7 +2372,7 @@ __orbLogoEarly(document.getElementById("bootSplash"));</script>
       for(var p=a;p<b&&p<SEQ.length;p++){
         var it2=SEQ[p],lk=document.createElement("link");
         lk.rel="preload";lk.as="script";
-        lk.href=it2.src+(it2.src.indexOf("assets/")===0?"?v=20261214e":"");
+        lk.href=it2.src+(it2.src.indexOf("assets/")===0?verOf(it2.src):"");
         if(it2.integrity){lk.integrity=it2.integrity;lk.crossOrigin=it2.crossorigin||"anonymous";}
         else lk.fetchPriority="low";
         document.head.appendChild(lk);
