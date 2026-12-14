@@ -9,10 +9,12 @@
    axis, demands eight fields, and names the shutter-closed
    refusal, the repeated-field and off-grid-diameter
    exclusions and the voltmeter-range refusal. Constants
-   honest: V = 150/200/250 V, B = 0.5 to 2 mT, path diameters
-   2.2 to 15 cm on the tube grid; diameter read to 0.1 cm
-   with seeded scatter, field scatter 0.5 percent (200-seed
-   audit, worst p/q error 1.5 percent).
+   honest: V = 150/200/250 V, eight field stations per gun
+   (A 0.6 to 2.0, B 0.7 to 2.1, C 0.8 to 2.2 mT), path
+   diameters on the 2.2 to 15 cm tube grid, read to 0.1 cm
+   with seeded Gaussian scatter of 0.05 cm standard
+   deviation (20000-seed audit, worst p/q error about
+   1.1 percent).
    Registration via ORB_NUC_ENGINE; apparatus ORB_NUC_KIT;
    samples in the dock popover only, shutter/voltage/field/
    range stations in the glass side menu, knobs and diameter
@@ -42,7 +44,7 @@ function pqTrue(V){
 }
 function diamOf(sm,BmT){
   var r=pqTrue(sm.V)/(BmT*1e-3)*100;
-  var d=2*r+0.1*window.orbGauss("59|"+sm.key+"|"+BmT);
+  var d=2*r+0.05*window.orbGauss("59|"+sm.key+"|"+BmT);
   return Math.round(d*10)/10;
 }
 function extract(rows,sm){
@@ -141,8 +143,8 @@ var spec={
    if(c==="offgrid")return T("قطر خارج شبكة القياس","diameter outside the measuring grid");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){
-   return T("الاستخراج يفتح بعد ثمانية مجالات محسوبة عند جهد ثابت: مجالاتك المحسوبة "+ex.gates.distinct+" من 8. أكمل القياس عند مجالات متباعدة من 0.5 إلى 2 mT.",
-     "The extraction opens after eight counted fields at fixed voltage: your counted fields are "+ex.gates.distinct+" of 8. Complete the measurement at well-spread fields from 0.5 to 2 mT.");},
+   return T("الاستخراج يفتح بعد ثمانية مجالات محسوبة عند جهد ثابت: مجالاتك المحسوبة "+ex.gates.distinct+" من 8. أكمل القياس عند مجالات المحطات الثماني لمسدسك، من 0.6 إلى 2.2 mT بحسب البندقية.",
+     "The extraction opens after eight counted fields at fixed voltage: your counted fields are "+ex.gates.distinct+" of 8. Complete the measurement at the eight field stations of your gun, spanning 0.6 to 2.2 mT depending on the gun.");},
  gatesList:function(ex){return[
    [T("مجالات محسوبة ","Counted fields ")+ex.gates.distinct+"/8",
      ex.gates.distinct>=8],
@@ -183,7 +185,7 @@ var spec={
    "Open the gun shutter, set the field with its knob, drag the diameter marker to the far edge and record.");},
  keypad:function(b,sm,st){
    if(!st.shutter||st.V>st.range)return null;
-   return[{title:"Path diameter 2r",unit:"cm",min:0,max:15,
+   return[{title:"Path diameter 2r",unit:"cm",min:2.2,max:15,
      hint:T("اقرأ قطر المسار المضيء على شبكة الأنبوبة لأقرب 0.1 cm واكتبه بنفسك؛ يتسجل كما كتبته.","Read the glowing path diameter on the tube grid to the nearest 0.1 cm and type it yourself; recorded as typed.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.shutter)

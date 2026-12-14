@@ -137,8 +137,8 @@ var spec={
    "Switch the laser on, move the detector arm by hand to well-spaced angles, read the decay rate on the correlator display and type it yourself at every angle.");},
  keypad:function(b,sm,st){
    if(!st.on)return null;
-   return[{title:"Decay rate",unit:"/s",min:0,max:6000,
-     hint:T("اقرأ معدل الاضمحلال على شاشة المترابط واكتبه بنفسك؛ يتسجل كما كتبته.","Read the decay rate on the correlator display and type it yourself; it is recorded as typed.")}];},
+   return[{title:"Decay rate",unit:"/s",min:5,max:6000,
+     hint:T("اقرأ معدل الاضمحلال على شاشة المترابط لأقرب 5 /s واكتبه بنفسك؛ يتسجل كما كتبته.","Read the decay rate on the correlator display to the nearest 5 /s and type it yourself; it is recorded as typed.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: الليزر مطفأ فلا تشتت يُقاس. شغّل وسادة الليزر أولًا.","Recording refused now: the laser is off, so there is no scattering to measure. Switch the laser pad on first.")};
    var gamma=vals?vals[0]:st.dG,cause=null;

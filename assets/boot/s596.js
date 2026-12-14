@@ -174,9 +174,9 @@ var GRAPH_SPEC={
  8:{p:"f8G",xAr:"مربع نصف القطر r² (mm²)",xEn:"Radius squared r² (mm²)",yAr:"السرعة الحدية v (mm/s)",yEn:"Terminal speed v (mm/s)",xMin:0,xMax:2.5,yMin:0,yMax:120,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"1/(mm·s)"},
  9:{p:"f9G",xAr:"العمق h (m)",xEn:"Depth h (m)",yAr:"الضغط P (kPa)",yEn:"Pressure P (kPa)",xMin:0,xMax:0.65,yMin:0,yMax:7.5,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"kPa/m"},
  24:{p:"f24G",xAr:"الحجم المغمور V (cm³)",xEn:"Immersed volume V (cm³)",yAr:"قوة الدفع Fb (N)",yEn:"Upthrust Fb (N)",xMin:0,xMax:330,yMin:0,yMax:3.8,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"N/cm³"},
- 67:{p:"m67G",xAr:"الحمل W (N)",xEn:"Load W (N)",yAr:"الانحراف δ (mm)",yEn:"Deflection δ (mm)",xMin:0,xMax:32,yMin:0,yMax:10,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm/N"},
- 68:{p:"m68G",xAr:"الحمل W (N)",xEn:"Load W (N)",yAr:"الانحراف δ (mm)",yEn:"Deflection δ (mm)",xMin:0,xMax:13,yMin:0,yMax:16,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm/N"},
- 69:{p:"m69G",xAr:"عزم القصور المضاف ΔI (10⁻³ kg·m²)",xEn:"Added moment of inertia ΔI (10⁻³ kg·m²)",yAr:"مربع الزمن الدوري T² (s²)",yEn:"Period squared T² (s²)",xMin:0,xMax:4.4,yMin:0,yMax:16,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"s²/(10⁻³ kg·m²)"},
+ 67:{p:"m67G",xAr:"الحمل W (N)",xEn:"Load W (N)",yAr:"الانحراف δ (mm)",yEn:"Deflection δ (mm)",xMin:0,xMax:32,yMin:0,yMax:12,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm/N"},
+ 68:{p:"m68G",xAr:"الحمل W (N)",xEn:"Load W (N)",yAr:"الانحراف δ (mm)",yEn:"Deflection δ (mm)",xMin:0,xMax:13,yMin:0,yMax:30,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mm/N"},
+ 69:{p:"m69G",xAr:"عزم القصور المضاف ΔI (10⁻³ kg·m²)",xEn:"Added moment of inertia ΔI (10⁻³ kg·m²)",yAr:"مربع الزمن الدوري T² (s²)",yEn:"Period squared T² (s²)",xMin:0,xMax:4.4,yMin:0,yMax:56,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"s²/(10⁻³ kg·m²)"},
  /* Electricity retrofit (2026-12-12): Exp 11, 12, 16, 17, 18,
     19, 26, 27, 50, 61, 76, 77, 78 and 79 graph axes standing
     from empty, English workspace labels in both modes. */
@@ -280,7 +280,7 @@ var TABLE_SPEC={
  59:{ar:["القياس","المجال B (mT)","1/B (mT⁻¹)","القطر 2r (cm)","نصف القطر r (cm)","الحالة",""],en:["Run","Field B (mT)","1/B (per mT)","Diameter 2r (cm)","Radius r (cm)","Status",""]},
  25:{ar:["الشوكة","التردد f (Hz)","L1 (cm)","L2 (cm)","الفرق (cm)","λ (m)","الحالة",""],en:["Fork","Frequency f (Hz)","L1 (cm)","L2 (cm)","Difference (cm)","λ (m)","Status",""]},
  63:{ar:["التركيبة","التردد f (Hz)","الكتلة (kg)","الشد T (N)","الطول L (cm)","(2fL)² ((m/s)²)","الحالة",""],en:["Combination","Frequency f (Hz)","Load (kg)","Tension T (N)","Length L (cm)","(2fL)² ((m/s)²)","Status",""]},
- 64:{ar:["القياس","التردد f (Hz)","المدى (cm)","الفترات","λ/2 (cm)","λ (m)","الحالة",""],en:["Run","Frequency f (Hz)","Span (cm)","Intervals","λ/2 (cm)","λ (m)","Status",""]},
+ 64:{ar:["القياس","التردد f (Hz)","المدى (cm)","الفترات","λ/2 (cm)","λ (cm)","الحالة",""],en:["Run","Frequency f (Hz)","Span (cm)","Intervals","λ/2 (cm)","λ (cm)","Status",""]},
  89:{ar:["النهاية العظمى","الرتبة m","الموضع y (cm)","الحالة",""],en:["Maximum","Order m","Position y (cm)","Status",""]},
  90:{ar:["التشغيلة","الكتلة (g)","الشد T (N)","الطول L (cm)","الحلقات n","السرعة v (m/s)","v² ((m/s)²)","الحالة",""],en:["Run","Mass (g)","Tension T (N)","Length L (cm)","Loops n","Speed v (m/s)","v² ((m/s)²)","Status",""]},
  /* Fluids and matter (2026-12-12): Exp 6, 7, 8, 9, 24, 67, 68

@@ -57,18 +57,22 @@
    guards, so nothing else had to stay behind for other benches.
    The pure fwExtract below mirrors, formula for formula, the
    gate and the fit the bench itself applies inside
-   paintFlyData (at least four distinct hanging masses in stage
+   paintFlyData (at least six distinct hanging masses in stage
    1, the through-origin least squares slope
    sum(X Y)/sum(X squared) of the driving quantity against the
    response factor, the percentage error against the true I
    from the wheel's rim geometry, and, when the session's check
    row is passed in, the check difference and the bench's score
-   rule of 100 minus ten times the larger of the two percentage
-   errors, clamped to 0..100), so tests can drive the extraction
+   by the orbGrade deviation bands on the larger of the two
+   percentage errors), so tests can drive the extraction
    without a DOM; the bench's own paint path remains the one
    that runs for the learner.
    ===================================================================== */
 "use strict";
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
 /* Typed readings (keypad campaign, final batch): Record opens
    the Orbita keypad; the student reads the ruler, stopwatch or
    counter display and types the values, recorded exactly as
@@ -611,7 +615,7 @@ function paintFlyData(session){
    </div>
    <p class="small" style="margin:10px 0 0">${diff<=3.5?T("حكم مرحلة التحقق: قيمة الارتفاع المختلف تطابق نتيجتك ضمن حد الدقة (3.5٪)، فقد أثبتّ بقياسك أن عزم القصور الذاتي لا يعتمد على ارتفاع السقوط: الارتفاع غيّر زمن السقوط والسرعة واللفات كلها، وبقي I نفسه.","Check stage verdict: the different-height value matches your result within the accuracy bound (3.5%), so you have proved by your own measurement that the moment of inertia does not depend on the drop height: the height changed the fall time, the speed and the revolutions, and I stayed the same."):T("حكم مرحلة التحقق: قيمة الارتفاع المختلف أبعد من حد الدقة (3.5٪) عن نتيجتك من المرحلة الأولى: أعد صف التحقق بضغط LAP بعد انفصال الخيط لا أثناء السقوط، وبانتظار الوقوف التام للعجلة قبل إيقاف الساعة.","Check stage verdict: the different-height value is farther than the accuracy bound (3.5%) from your stage 1 result: redo the check row, pressing LAP after the cord has detached and not during the fall, and waiting for the wheel to stop fully before stopping the watch.")}</p>`;
   const errScore=Math.max(errI,diff);
-  const score=(typeof orbGrade==="function")?orbGrade(errScore):Math.max(0,Math.min(100,Math.round(100-10*errScore)));
+  const score=orbGradeB(errScore);
   out+=`<button class="btn primary block" id="fwFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   pG.innerHTML=out;
   const fb=pG.querySelector("#fwFinish");
@@ -637,9 +641,9 @@ LAB_BENCH_BUILDERS[65]=buildFlyBench;
    wheel's rim geometry). When the session's stage 2 check row
    is passed as the second argument, it also returns that row's
    own I, its percentage difference from the stage 1 slope, and
-   the bench's score rule (100 minus ten times the larger of the
-   extraction error and the check difference, clamped to
-   0..100); without a check row it reports the gate and the
+   the bench's score by the orbGrade deviation bands on the
+   larger of the extraction error and the check difference);
+   without a check row it reports the gate and the
    slope only. */
 function fwExtract(rows,check){
   rows=rows||[];
@@ -655,7 +659,7 @@ function fwExtract(rows,check){
     var zc=fwYX(check);
     var diff=Math.abs(zc.Ii-sl.slope)/sl.slope*100;
     out.checkI=zc.Ii;out.diff=diff;
-    out.score=Math.max(0,Math.min(100,Math.round(100-10*Math.max(errI,diff))));
+    out.score=orbGradeB(Math.max(errI,diff));
   }
   return out;
 }

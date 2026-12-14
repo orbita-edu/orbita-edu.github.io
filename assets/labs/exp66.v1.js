@@ -61,12 +61,16 @@
    T squared h against h squared, g = 4 pi squared / slope,
    k = sqrt(intercept / slope), the percentage errors against
    the accepted g and the true k of the uniform bar, and the
-   bench's score rule of 100 minus ten times the larger of the
-   two percentage errors, clamped to 0..100), so tests can drive
+   bench's score by the orbGrade deviation bands on the larger
+   of the two percentage errors), so tests can drive
    the extraction without a DOM; the bench's own paint path
    remains the one that runs for the learner.
    ===================================================================== */
 "use strict";
+var orbGradeB=function(e){e=Math.abs(+e||0);
+  return typeof orbGrade==="function"?orbGrade(e):
+    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
+    e<=10?50:e<=15?35:e<=25?20:10;};
 /* Typed readings (keypad campaign, final batch): Record opens
    the Orbita keypad; the student reads the ruler, stopwatch or
    counter display and types the values, recorded exactly as
@@ -91,7 +95,7 @@ const LAB_CPD={
 /* The exact period at a pivot distance h, from the one live
    model of the bench at every hole: T = 2 pi sqrt((k^2+h^2)/(g h)). */
 function cpT(h){
-  var sc=(typeof orbScatter==="function")?orbScatter("cp66:"+h.toFixed(2),0.003):0;
+  var sc=(typeof orbScatter==="function")?orbScatter("cp66:"+h.toFixed(2),0.002):0;
   return 2*Math.PI*Math.sqrt((LAB_CPD.K*LAB_CPD.K+h*h)/(LAB_CPD.G*h))*(1+sc);
 }
 function cpWatchDisp(b){
@@ -333,9 +337,9 @@ function buildCp2Bench(session){
     if(b.phase==="pulled"||b.phase==="swinging"){hint.textContent=T("التوقيت لم يكتمل: أوقف ساعة الإيقاف لحظة إتمام عشر ذبذبات كاملة أولًا، ثم سجّل الصف.","The timing is not complete: stop the stopwatch at the instant ten complete oscillations finish first, then record the row.");return;}
     if(b.stopCount!==LAB_CPD.N){hint.textContent=T("هذا التشغيل لا يصلح صفًا: أُوقفت الساعة عند ","This run cannot be a row: the watch was stopped at ")+(b.stopCount!=null?b.stopCount:0)+T(" ذبذبات لا عشرًا كاملة. صفّر التشغيل وكرر التوقيت."," oscillations, not ten complete ones. Reset the run and repeat the timing.");return;}
     typeRec([
-      {title:"Pivot distance h",unit:"cm",min:0,max:60,_true:+(b.hole*100).toFixed(0),
+      {title:"Pivot distance h",unit:"cm",min:5,max:45,_true:+(b.hole*100).toFixed(0),
        hint:T("عدّ الثقوب من علامة المركز (كل ثقب 5 cm) واكتب بعد الثقب h بنفسك؛ يتسجل كما كتبته.","Count the holes from the centre mark (each hole 5 cm) and type the pivot distance h yourself; recorded as typed.")},
-      {title:"Time of 10 oscillations",unit:"s",min:0,max:120,_true:b.watch.total,
+      {title:"Time of 10 oscillations",unit:"s",min:0.01,max:120,_true:b.watch.total,
        hint:T("اقرأ زمن عشر ذبذبات على ساعة الإيقاف لأقرب 0.01 s واكتبه بنفسك؛ يتسجل كما كتبته.","Read the ten-oscillation time on the stopwatch to the nearest 0.01 s and type it yourself; recorded as typed.")}],
     function(vals){
     const row={h:vals[0]/100,t:vals[1],T:vals[1]/LAB_CPD.N};
@@ -548,7 +552,7 @@ function paintCp2Data(session){
    </div>
    <p class="small" style="margin:10px 0 0">${errG<=3.5&&errK<=3.5?T("حكم الاستخراج: قيمتا g وk المستخرجتان من خطك تطابقان القيمة المقبولة ونصف قطر الدوران الحقيقي ضمن حد الدقة المطلوب (3.5٪)، وصفوفك على جانبي الأدنى متسقة على خط واحد.","Extraction verdict: the values of g and k extracted from your line match the accepted value and the true radius of gyration within the required accuracy bound (3.5%), and your rows on both sides of the minimum are consistent on one line."):T("حكم الاستخراج: إحدى القيمتين المستخرجتين أبعد من حد الدقة المطلوب (3.5٪) عن مرجعها: راجع صفوفك، فالصف الشاذ عن الخط هو غالبًا توقيت أُوقف متأخرًا أو مبكرًا عن إتمام الذبذبة العاشرة.","Extraction verdict: one of the two extracted values is farther than the required accuracy bound (3.5%) from its reference: review your rows, for the row off the line is most likely a timing stopped late or early relative to the completion of the tenth oscillation.")}</p>`;
   const errScore=Math.max(errG,errK);
-  const score=(typeof orbGrade==="function")?orbGrade(errScore):Math.max(0,Math.min(100,Math.round(100-10*errScore)));
+  const score=orbGradeB(errScore);
   out+=`<button class="btn primary block" id="cp2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   pG.innerHTML=out;
   const fb=pG.querySelector("#cp2Finish");
@@ -569,8 +573,8 @@ function paintCp2Data(session){
    the period minimum, the least squares line of T squared h
    against h squared, g from its slope and k from its intercept
    over its slope, the percentage errors against the accepted g
-   and the true k, and the score rule 100 minus ten times the
-   larger error, clamped to 0..100). */
+   and the true k, and the score by the orbGrade deviation
+   bands on the larger error). */
 function cpExtract(rows){
   rows=rows||[];
   var gates=cpGates(rows);
@@ -579,7 +583,7 @@ function cpExtract(rows){
   if(!(fit.slope>0&&fit.inter>0&&fit.k>0))return {ok:false,distinct:gates.distinct,below:gates.below,above:gates.above,need:6,fitBad:true};
   var errG=Math.abs(fit.g-LAB_CPD.G)/LAB_CPD.G*100;
   var errK=Math.abs(fit.k-LAB_CPD.K)/LAB_CPD.K*100;
-  var score=Math.max(0,Math.min(100,Math.round(100-10*Math.max(errG,errK))));
+  var score=orbGradeB(Math.max(errG,errK));
   return {ok:true,distinct:gates.distinct,below:gates.below,above:gates.above,
     slope:fit.slope,inter:fit.inter,g:fit.g,k:fit.k,errG:errG,errK:errK,score:score};
 }

@@ -156,8 +156,8 @@ function steps62(sn){
       "You have "+sn.ptsN+" points from your survey and rows, enough to draw the curve: open the Graph panel from the tools rail and watch the deviation against the incidence angle with the bottom of the curve marked, every point of it from your own readings.")});
   }else{
     steps.push({id:"plot",txt:G(
-      "الرسم يبدأ من نقطتين على الأقل من نقاط مسحك أثناء الصيد: سجّل نقطتي مسح عند زاويتي سقوط مختلفتين أولًا، ثم افتح لوحة «الرسم» من شريط الأدوات.",
-      "The graph starts from at least two of your survey points during the hunt: note two survey points at two different incidence angles first, then open the Graph panel from the tools rail.")});
+      "الرسم يبدأ من أول نقطة مسح تسجّلها أثناء الصيد: سجّل نقطة مسح أولًا، ثم افتح لوحة «الرسم» من شريط الأدوات.",
+      "The graph starts from the first survey point you note during the hunt: note a survey point first, then open the Graph panel from the tools rail.")});
   }
   steps.push({id:"extract",txt:ex.ok?G(
     "استخراج هذه العينة اكتمل من صيودك: افتح لوحة «الرسم» واقرأ خطواته وقيم n الثلاث ومتوسطها وزجاج العينة الذي كُشف الآن، وقارن متوسطك بالحقيقي بنفسك.",

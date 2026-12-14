@@ -592,8 +592,8 @@ function buildPrBench(session){
     const sm=smp();
     if(sm.target!=="dev"){
       if(!alignedCheck())return;
-      typeRec([{title:"Telescope angle",unit:"deg",min:-90,max:90,_true:prRound1(sm.tel),
-        hint:T("اقرأ زاوية التلسكوب على الدائرة والورنية بإشارتها واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the signed telescope angle on the circle and vernier and type it yourself; recorded as typed.")}],
+      typeRec([{title:"Telescope angle",unit:"deg",min:-70,max:70,_true:prRound1(sm.tel),
+        hint:T("اقرأ زاوية التلسكوب على الدائرة والورنية بإشارتها لأقرب 0.1° واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the signed telescope angle on the circle and vernier to the nearest 0.1 degree and type it yourself; recorded as typed.")}],
       function(vals){
       const v=vals[0];
       if(sm.target==="f1")sm.T1=v;else sm.T2=v;
@@ -611,9 +611,9 @@ function buildPrBench(session){
     if(!alignedCheck())return;
     if(!prAtMin(sm)){
       typeRec([
-        {title:"Incidence angle i",unit:"deg",min:30,max:80,_true:prRound1(prInc(sm)),
-         hint:T("اقرأ زاوية السقوط من ورنية الطاولة واكتبها بنفسك.","Read the incidence angle from the table vernier and type it yourself.")},
-        {title:"Deviation angle",unit:"deg",min:0,max:90,_true:prRound1(sm.tel),
+        {title:"Incidence angle i",unit:"deg",min:45,max:67,_true:prRound1(prInc(sm)),
+         hint:T("اقرأ زاوية السقوط من ورنية الطاولة لأقرب 0.1° واكتبها بنفسك.","Read the incidence angle from the table vernier to the nearest 0.1 degree and type it yourself.")},
+        {title:"Deviation angle",unit:"deg",min:0,max:70,_true:prRound1(sm.tel),
          hint:T("اقرأ زاوية التلسكوب على الدائرة والورنية واكتب الانحراف بنفسك؛ يتسجل كما كتبته.","Read the telescope angle on the circle and vernier and type the deviation yourself; recorded as typed.")}],
       function(vals){
       const i=vals[0],d=vals[1];
@@ -646,9 +646,9 @@ function buildPrBench(session){
       return;
     }
     typeRec([
-      {title:"Incidence angle i",unit:"deg",min:30,max:80,_true:prRound1(prInc(sm)),
-       hint:T("اقرأ زاوية السقوط من ورنية الطاولة واكتبها بنفسك.","Read the incidence angle from the table vernier and type it yourself.")},
-      {title:"Minimum deviation Dm",unit:"deg",min:0,max:90,_true:prRound1(sm.tel),
+      {title:"Incidence angle i",unit:"deg",min:45,max:67,_true:prRound1(prInc(sm)),
+       hint:T("اقرأ زاوية السقوط من ورنية الطاولة لأقرب 0.1° واكتبها بنفسك.","Read the incidence angle from the table vernier to the nearest 0.1 degree and type it yourself.")},
+      {title:"Minimum deviation Dm",unit:"deg",min:0,max:70,_true:prRound1(sm.tel),
        hint:T("اقرأ زاوية التلسكوب على الدائرة والورنية واكتب أصغر انحراف بنفسك؛ يتسجل كما كتبته.","Read the telescope angle on the circle and vernier and type the minimum deviation yourself; recorded as typed.")}],
     function(vals){
     const Dm=vals[1],nv=prIndex(A,Dm);
@@ -702,7 +702,7 @@ function paintPrData(session){
     out+=labPlot12(pts,{prefix:"prG",aria:T("رسم زاوية الانحراف مقابل زاوية السقوط من نقاط مسحك وصفوفك، وقاع المنحنى مُعلَّم","Graph of the angle of deviation against the angle of incidence from your survey points and rows, with the bottom of the curve marked"),xTitle:T("زاوية السقوط i (درجة)","Incidence angle i (deg)"),yTitle:T("زاوية الانحراف δ (درجة)","Deviation δ (deg)"),xMin:44,xMax:68,yMin:30,yMax:72,mark:{x:mn.x,y:mn.y},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
     out+=`<p class="small" style="margin:6px 0 0">${T("قاع منحنى نقاطك عند i = "+AR(mn.x.toFixed(1))+"° بانحراف "+AR(mn.y.toFixed(1))+"°: هذا هو موضع المسار المتماثل الذي يصطاده كل صيد من صيودك الثلاثة.","The bottom of your points' curve is at i = "+mn.x.toFixed(1)+"° with deviation "+mn.y.toFixed(1)+"°: this is the symmetric path position that each of your three hunts catches.")}</p>`;
   }else{
-    out+=`<p class="small" style="margin:8px 0 0">${T("يرسم منحنى الانحراف نفسه حين تسجّل نقطتي مسح على الأقل أثناء صيودك: كل نقطة هي زاوية سقوط ضبطتها بالورنية وانحراف قرأته على التلسكوب.","The deviation curve draws itself once you note at least two survey points during your hunts: each point is an incidence angle you set on the vernier and a deviation you read on the telescope.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("يبدأ منحنى الانحراف في الظهور من أول نقطة مسح تسجّلها أثناء صيودك: كل نقطة هي زاوية سقوط ضبطتها بالورنية وانحراف قرأته على التلسكوب.","The deviation curve starts to appear from the first survey point you note during your hunts: each point is an incidence angle you set on the vernier and a deviation you read on the telescope.")}</p>`;
   }
   if(!ex.ok){
     const missing=LAB_PRISM.STARTS.filter(s0=>!rows.some(r=>r.start===s0.k)).map(s0=>prStartName(s0.k));

@@ -94,7 +94,7 @@ function scene(b,sm,st){
   s+=MK.massStack({p:"m68",x:570,yTop:252,discs:Math.max(1,Math.round(st.m*5)),
     label:st.m.toFixed(1)+" kg"});
   s+=MK.dialGauge({p:"m68",cx:612,cy:398,r:46,
-    frac:Math.min(1,st.defl/16),valueText:st.defl.toFixed(2),unit:"mm",
+    frac:Math.min(1,st.defl/30),valueText:st.defl.toFixed(2),unit:"mm",
     label:T("مؤشر قياس الانحراف","DEFLECTION GAUGE")});
   s+=MK.caliper({p:"m68",x:56,y:330,
     valueText:st.measured?("b "+st.b.toFixed(2)+" · d "+st.d.toFixed(2)):"—",
@@ -122,9 +122,9 @@ var spec={
  tableIntro:function(sm){return T("، وانحراف كل حمل من قراءتك أنت ومقطع العارضة من قدمتك، والرسم δ ضد W وميله يحمل معامل يونج. المطلوب ستة أحمال محسوبة على الأقل.",
    ", each load's deflection from your own reading and the beam section from your caliper, and the graph delta against W whose slope carries Young's modulus. At least six counted loads are required.");},
  graphIntro:function(){return T(" : الانحراف ضد الحمل"," : deflection against load");},
- graph:{prefix:"m67G",xAr:"الحمل W (N)",xEn:"Load W (N)",
+ graph:{prefix:"m68G",xAr:"الحمل W (N)",xEn:"Load W (N)",
    yAr:"الانحراف δ (mm)",yEn:"Deflection δ (mm)",
-   xMin:0,xMax:13,yMin:0,yMax:16,
+   xMin:0,xMax:13,yMin:0,yMax:30,
    xFmt:function(v){return v.toFixed(0);},
    yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){
@@ -171,12 +171,12 @@ var spec={
    if(!st.measured)return null;
    var f=[];
    if(!sm._sec){
-     f.push({title:"Section width b",unit:"mm",min:0,max:100,
-       hint:T("اكتب عرض المقطع كما قرأته على القدمة؛ يتسجل كما كتبته ويدخل عزم القصور.","Type the section width as you read it on the caliper; recorded as typed and enters the second moment.")});
-     f.push({title:"Section thickness d",unit:"mm",min:0,max:100,
-       hint:T("اكتب سمك المقطع كما قرأته على القدمة؛ يتسجل كما كتبته ويدخل عزم القصور.","Type the section thickness as you read it on the caliper; recorded as typed and enters the second moment.")});
+     f.push({title:"Section width b",unit:"mm",min:0.1,max:100,
+       hint:T("اكتب عرض المقطع كما قرأته على القدمة لأقرب 0.05 mm؛ يتسجل كما كتبته ويدخل عزم القصور.","Type the section width as you read it on the caliper to the nearest 0.05 mm; recorded as typed and enters the second moment.")});
+     f.push({title:"Section thickness d",unit:"mm",min:0.1,max:100,
+       hint:T("اكتب سمك المقطع كما قرأته على القدمة لأقرب 0.05 mm؛ يتسجل كما كتبته ويدخل عزم القصور.","Type the section thickness as you read it on the caliper to the nearest 0.05 mm; recorded as typed and enters the second moment.")});
    }
-   f.push({title:"Deflection δ",unit:"mm",min:0,max:40,
+   f.push({title:"Deflection δ",unit:"mm",min:0,max:30,
      hint:T("اقرأ الانحراف على مؤشر القياس لأقرب 0.01 mm واكتبه بنفسك؛ يتسجل كما كتبته.","Read the deflection on the dial gauge to the nearest 0.01 mm and type it yourself; recorded as typed.")});
    return f;},
  record:function(b,sm,st,api,vals){

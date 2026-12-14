@@ -73,7 +73,7 @@ function atPeak(b,sm){
   b.L=Math.max(LMIN,save-0.1);var rl=resp(b,sm);
   b.L=Math.min(LMAX,save+0.1);var rr=resp(b,sm);
   b.L=save;
-  return r>=rl&&r>=rr;
+  return r>=0.5&&r>=rl&&r>=rr;
 }
 /* heap positions in cm from the speaker face, anchored at the
    piston face and spaced lambda/2; drawn positions carry the

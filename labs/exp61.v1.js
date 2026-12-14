@@ -136,7 +136,7 @@ var spec={
  keypad:function(b,sm,st){
    if(!st.on||!st.key||Math.abs(st.defl)>2)return null;
    return[{title:"Decade box reading R3",unit:"Ω",min:0,max:999.9,
-     hint:T("اقرأ عجلات علبة المقاومات الأربع واكتب قيمة R3 بنفسك؛ تتسجل كما كتبتها.","Read the four decade dials and type the R3 value yourself; it is recorded as typed.")}];},
+     hint:T("اقرأ عجلات علبة المقاومات الأربع لأقرب 0.1 Ω واكتب قيمة R3 بنفسك؛ تتسجل كما كتبتها.","Read the four decade dials to the nearest 0.1 ohm and type the R3 value yourself; it is recorded as typed.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: مصدر القنطرة مطفأ فلا انحراف يُوازَن. شغّله أولًا.","Recording refused now: the bridge supply is off, so there is no deflection to balance. Switch it on first.")};
    if(!st.key)return{refuse:T("التسجيل مرفوض الآن: مفتاح اللمس مفتوح ففرع الكاشف مقطوع. أغلقه أولًا.","Recording refused now: the tap key is open, so the detector branch is cut. Close it first.")};
@@ -158,14 +158,14 @@ var spec={
        return{label:r[0]+" / "+r[1]+" Ω",on:st.ri===i,
          sub:st.ri===i?"Ratio now":""};}),
      pick:function(i){b.ri=i;api.paintAll();api.snd("tap");}},
-    {title:"Decade box R3",options:[10,50,100,200,500,1000,2000].map(function(v){
+    {title:"Decade box R3",options:[10,50,100,200,500,900].map(function(v){
        return{label:v+" Ω",on:st.R3===v,sub:st.R3===v?"Dials now":""};})
        .concat([{label:st.on?"Supply ON":"Supply OFF",on:st.on,sub:"Tap to switch"},
                 {label:st.key?"Key CLOSED":"Key OPEN",on:st.key,sub:"Tap to switch"}]),
      pick:function(i){
        if(i===7){b.on=!b.on;api.paintAll();api.snd("tap");return;}
        if(i===8){b.key=!b.key;api.paintAll();api.snd("tap");return;}
-       setR3(b,[10,50,100,200,500,1000,2000][i],api);api.snd("tap");}},
+       setR3(b,[10,50,100,200,500,900][i],api);api.snd("tap");}},
     {title:"Unknown in use",lines:[sm.nameEn,
       "Counted balances "+ex.gates.rows+"/6"]}];
  },

@@ -241,7 +241,7 @@ var spec={
    "Tap the fork to strike it, drag the movable bridge by hand along the ruler to the peak of the vibration amplitude where the rider jumps, then record the resonant length.");},
  keypad:function(b,sm,st){
    if(!st.sounding)return null;
-   return[{title:"Resonant length L",unit:"cm",min:0,max:100,
+   return[{title:"Resonant length L",unit:"cm",min:12,max:90,
      hint:T("اقرأ موضع الجسر على المسطرة لأقرب 0.1 cm واكتبه بنفسك؛ يتسجل كما كتبته.","Read the bridge position on the ruler to the nearest 0.1 cm and type it yourself; recorded as typed.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.sounding)return{refuse:T("التسجيل مرفوض الآن: الشوكة خفتت إلى الصمت فالوتر غير مدفوع ولا رنين يُصطاد. المس الشوكة لضربها من جديد ثم اصطد وسجّل.",

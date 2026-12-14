@@ -11,7 +11,7 @@
    on the custom keypad; wrong-but-plausible typed values are
    recorded as typed, impossible values outside the counter
    range are rejected by name. Displayed counts carry seeded
-   Poisson-like scatter. Aim: all eight settings counted; the
+   Poisson-like scatter of amplitude 0.8 sqrt(mean). Aim: all sixteen settings counted; the
    four correlation values from the student's own counts give
    the CHSH combination S against the classical bound 2,
    compared with the accepted S at extraction. Samples in
@@ -39,7 +39,7 @@ function meanCount(sm,s){
 function state(b,sm){
   var ix=b.setting==null?0:b.setting,on=!!b.on;
   var s=SETTINGS[ix],mean=meanCount(sm,s);
-  var disp=Math.max(0,Math.round(mean+sc("60n|"+sm.key+"|"+ix,Math.sqrt(mean)*0.9)));
+  var disp=Math.max(0,Math.round(mean+sc("60n|"+sm.key+"|"+ix,Math.sqrt(mean)*0.8)));
   return{ix:ix,s:s,on:on,mean:mean,disp:on?disp:0};
 }
 function corr(rows,a,b){

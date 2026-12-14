@@ -125,7 +125,7 @@ var spec={
  graphIntro:function(){return T(" : مربع الزمن الدوري ضد عزم القصور المضاف"," : period squared against added moment of inertia");},
  graph:{prefix:"m69G",xAr:"عزم القصور المضاف ΔI (10⁻³ kg·m²)",xEn:"Added moment of inertia ΔI (10⁻³ kg·m²)",
    yAr:"مربع الزمن الدوري T² (s²)",yEn:"Period squared T² (s²)",
-   xMin:0,xMax:4.4,yMin:0,yMax:16,
+   xMin:0,xMax:4.4,yMin:0,yMax:56,
    xFmt:function(v){return v.toFixed(1);},
    yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){
@@ -177,8 +177,8 @@ var spec={
  keypad:function(b,sm,st){
    if(!st.measured||!st.twisted)return null;
    var f=[];
-   if(sm._rad==null)f.push({title:"Wire radius r",unit:"mm",min:0,max:5,
-     hint:T("اكتب نصف قطر السلك كما قرأته على الميكرومتر؛ يتسجل كما كتبته ويدخل معامل الجساءة.","Type the wire radius as you read it on the micrometer; recorded as typed and enters the rigidity modulus.")});
+   if(sm._rad==null)f.push({title:"Wire radius r",unit:"mm",min:0.01,max:5,
+     hint:T("اكتب نصف قطر السلك كما قرأته على الميكرومتر لأقرب 0.01 mm؛ يتسجل كما كتبته ويدخل معامل الجساءة.","Type the wire radius as you read it on the micrometer to the nearest 0.01 mm; recorded as typed and enters the rigidity modulus.")});
    f.push({title:"Time of 10 oscillations",unit:"s",min:0,max:120,
      hint:T("اقرأ زمن عشر ذبذبات على ساعة الإيقاف لأقرب 0.1 s واكتبه بنفسك؛ يتسجل كما كتبته.","Read the ten-oscillation time on the stopwatch to the nearest 0.1 s and type it yourself; recorded as typed.")});
    return f;},
