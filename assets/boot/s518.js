@@ -64,7 +64,7 @@ function refreshRail98(){
     var counted=ex.gates.distinct;
     var doneN=b.samples.filter(function(sm){return lloyExtract(sm.runs,sm.hRuns,LAB_LLOY.SAMPLES[sm.ix0],sm.verdict).ok;}).length;
     var prog=document.getElementById("fs98Prog");
-    if(prog)prog.textContent=TT("مسافات محسوبة ","Counted distances ")+NUM(counted)+" / "+NUM(4)+TT(" · عينات مكتملة "," · samples complete ")+NUM(doneN)+" / "+NUM(3);
+    if(prog)prog.textContent=TT("مسافات محسوبة ","Counted distances ")+NUM(counted)+" / "+NUM(6)+TT(" · عينات مكتملة "," · samples complete ")+NUM(doneN)+" / "+NUM(3);
     var railSig98=(typeof LANG!=="undefined"?LANG:"")+"|"+b.ix+"|"+(b.power?1:0)
       +"|"+smp.L+"|"+(smp.gaugeIn?1:0)+"|"+smp.jaw+"|"+(s.finished?1:0)
       +"|"+b.samples.map(function(sm){return sm.runs.map(function(r){return r.counted?"1":(r.cause||"x");}).join("")+"~"+sm.hRuns.map(function(r){return r.counted?"1":(r.cause||"x");}).join("");}).join(";");
@@ -74,9 +74,9 @@ function refreshRail98(){
     if(gates&&railStale98){
       var rows=[
         [TT("هدب التداخل على وجه الشاشة: طاقة الليزر تعمل","Interference fringes on the screen face: the laser power is on"),!!b.power],
-        [TT("مسافات محسوبة بهذه البطاقة ","Counted distances with this card ")+NUM(counted)+" / "+NUM(4),counted>=4],
+        [TT("مسافات محسوبة بهذه البطاقة ","Counted distances with this card ")+NUM(counted)+" / "+NUM(6),counted>=6],
         [TT("أطول مسافة L = 1100 mm محسوبة","The longest distance, L = 1100 mm, is counted"),ex.gates.hasLong],
-        [TT("قراءات ارتفاع محسوبة ","Counted height readings ")+NUM(ex.gates.hN)+" / "+NUM(3),ex.gates.hasH],
+        [TT("قراءات ارتفاع محسوبة ","Counted height readings ")+NUM(ex.gates.hN)+" / "+NUM(6),ex.gates.hasH],
         [TT("حكم التلامس: الهدبة الصفرية مظلمة","Contact verdict: the zero-order fringe is dark"),ex.gates.verdictOk],
         [TT("الاستخراج مفتوح من قياساتك","The extraction is open from your rows"),ex.ok],
         [TT("عينات مكتملة ","Completed samples ")+NUM(doneN)+" / "+NUM(3)+TT(" (يكفي أي واحدة)"," (any one is enough)"),doneN>=1]
@@ -90,7 +90,7 @@ function refreshRail98(){
         var e2=lloyExtract(sm.runs,sm.hRuns,LAB_LLOY.SAMPLES[sm.ix0],sm.verdict);
         var fitted=(b.ix||0)===i;
         var stat=fitted?TT("قيد القياس الآن","In use now"):e2.ok?TT("مكتمل","Complete")
-          :TT("مسافات محسوبة ","Counted distances ")+NUM(e2.gates.distinct)+" / "+NUM(4);
+          :TT("مسافات محسوبة ","Counted distances ")+NUM(e2.gates.distinct)+" / "+NUM(6);
         html+='<button type="button" class="fs98-srow'+(fitted?" on":"")+'" data-smp98="'+i+'"><span class="fs98-snum">'+NUM(i+1)+'</span><span class="grow">'+names[i]+' · <span dir="ltr">532 nm</span></span>'+'<span class="fs98-sstat">'+stat+"</span></button>";
       });
       list.innerHTML=html;

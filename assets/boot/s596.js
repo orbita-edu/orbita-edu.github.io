@@ -89,7 +89,7 @@ var GRAPH_SPEC={
  96:{xAr:"البعد البؤري للعدسة f (mm)",xEn:"Lens focal length f (mm)",yAr:"D (mm)",yEn:"D (mm)",xMax:725,yMax:2.8,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"mm/mm"},
  97:{xAr:"المسافة من الشق إلى الشاشة L (mm)",xEn:"Slit-to-screen distance L (mm)",yAr:"β (mm)",yEn:"β (mm)",xMax:1150,yMax:1.8,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"mm/mm"},
  98:{xAr:"المسافة من المصدر إلى الشاشة L (mm)",xEn:"Source-to-screen distance L (mm)",yAr:"β (mm)",yEn:"β (mm)",xMax:1150,yMax:0.9,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"mm/mm"},
- 99:{xAr:"زاوية السقوط θ (°)",xEn:"Incidence angle theta (degrees)",yAr:"I (div)",yEn:"I (div)",xMin:40,xMax:75,yMax:80,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"div/degree"},
+ 99:{xAr:"زاوية السقوط θ (°)",xEn:"Incidence angle theta (degrees)",yAr:"I (div)",yEn:"I (div)",xMin:40,xMax:75,yMax:100,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"div/degree"},
  100:{xAr:"الطول الموجي λ (nm)",xEn:"Wavelength lambda (nm)",yAr:"sin θ",yEn:"sin theta",xMin:380,xMax:700,yMax:0.42,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"1/nm"},
  /* The original fourteen optics benches, retrofitted to the
     same standard (2026-12-11): the titles, units and ranges

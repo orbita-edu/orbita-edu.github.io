@@ -75,7 +75,7 @@ function refreshRail95(){
       var rows=[
         [TT("حلقات في منظر العينية: طاقة مصباح الصوديوم تعمل","Rings in the eyepiece field: the sodium lamp power is on"),!!b.power],
         [TT("حلقات مظلمة محسوبة بهذه العدسة ","Counted dark rings with this lens ")+NUM(counted)+" / "+NUM(6),counted>=6],
-        [TT("مدى رتب الحلقات المحسوبة ","Order span of the counted rings ")+NUM(span)+" / "+NUM(10),span>=10],
+        [TT("مدى رتب الحلقات المحسوبة ","Order span of the counted rings ")+NUM(span)+" / "+NUM(14),span>=14],
         [TT("الاستخراج مفتوح من قياساتك","The extraction is open from your rows"),ex.ok],
         [TT("عينات مكتملة ","Completed samples ")+NUM(doneN)+" / "+NUM(3)+TT(" (يكفي أي واحدة)"," (any one is enough)"),doneN>=1]
       ];

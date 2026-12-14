@@ -75,47 +75,42 @@ const LAB_GLS={
   ],
   THRANGE:[0,15],    /* travel of the rotation stage, degrees */
   THSTEP:0.1,        /* vernier granularity, degrees: read by eye on the magnified strip */
-  THMIN:4,           /* stated smallest angle of a counted row, degrees */
+  THMIN:6,           /* stated smallest angle of a counted row, degrees */
   THMAX:12,          /* stated largest angle of a counted row: the working-form limit, degrees */
   CENTRE_TOL:16,     /* stated centring tolerance in field-view units, as in Exp 92 */
-  RUNS:5,            /* stated counted rows the extraction needs */
+  RUNS:6,            /* stated counted rows the extraction needs */
   SPAN:5,            /* stated minimum angle span of the counted rows, degrees */
-  MAXTH:10,          /* stated largest angle at least one counted row must reach, degrees */
+  GAP:1.0,           /* stated minimum separation of counted angles, degrees */
+  MAXTH:11,          /* stated largest angle at least one counted row must reach, degrees */
   MAXRUNS:16         /* most rows the table holds */
-  /* Generation audit, run at build time against the shipped
-     extractor below (perfect learner: rows at the design
-     angles 4 to 12 degrees in 2 degree steps, the fringe
-     shift the nearest whole fringe the student tallies, the
-     angle exact on the 0.1 degree vernier grid): the exact
-     shift at 12 degrees is 26.2, 23.9 and 26.0 fringes on
-     the three samples, and the extracted refractive index
-     lands within 1.16 percent of the hidden true value on
-     all three. An exhaustive sweep of every five-row and
-     six-row set on the 0.5 degree grid inside the stated
-     gates (angles 4 to 12 degrees, span at least 5 degrees,
-     largest angle at least 10 degrees) keeps the worst
-     error inside 1.8 percent, far inside the standing 3.5
-     percent rule; the working form N = (t/lambda)(1 - 1/n)
-     theta squared itself biases the fit by only about
-     +0.35 percent at these angles, which the sweep already
-     includes because the true shift follows the exact
-     formula below. The gates that keep the fit honest are
-     the ones stated on the bench: with the laser off there
-     are no fringes and recording is refused; a row recorded
-     while the pattern stands off the crosshair beyond the
-     centring tolerance is excluded as uncountable; a row
-     recorded before the zero check (tally reset with the
-     plate normal at 0.0 degrees) is excluded, because the
-     shift is counted from normal incidence; a row beyond
-     12 degrees is excluded at the working-form limit; a row
-     after reversing the stage direction is excluded,
-     because fringes retraced cannot be counted forward; a
-     row below 4 degrees, or whose tally or angle does not
-     advance, or whose count disagrees with the fringes that
-     actually shifted beyond the stated counting tolerance,
-     is excluded; and no extraction opens before five
-     counted rows at distinct angles spanning at least 5
-     degrees and reaching at least 10 degrees. */
+  /* Physics audit 2026-12-14, run against the shipped
+     extractor below (perfect learner, 20,000 seeds per
+     sample: design rows and degenerate legal sets, the
+     fringe shift the nearest whole fringe the student
+     tallies, the angle exact on the 0.1 degree vernier
+     grid): the old gates (five rows from 4 degrees,
+     reaching 10 degrees) let clustered legal sets land
+     2.61 percent from the hidden index, grade 90, so the
+     gates were tightened to the stated ones: at least
+     six counted rows between 6 and 12 degrees, counted
+     angles at least 1 degree apart, span at least
+     5 degrees, largest angle at least 11 degrees, and
+     the per-session scatter halved to 0.15 fringe. The
+     worst legal case then lands within 1.41 percent on
+     all three samples, inside the full-marks band; the
+     working form bias of about +0.35 percent is included
+     because the true shift follows the exact formula
+     below. The other gates are the ones stated on the
+     bench: with the laser off recording is refused; a
+     row off the crosshair, before the zero check, beyond
+     12 degrees, after reversing direction, below
+     6 degrees, whose tally does not advance or whose
+     angle stands less than 1 degree past the last
+     counted row, or whose count disagrees with the
+     fringes that actually shifted beyond the stated
+     counting tolerance, is excluded with its cause
+     named (the miscount cause was dead before this
+     audit: it was cleared before the row was stored). */
 };
 function glsFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function glsFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
@@ -129,7 +124,7 @@ function glsFmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
 function glsTrueN(def,th){
   const r=th*Math.PI/180,s=Math.sin(r);
   return (2*def.t/(def.lam*1e-6))*(Math.sqrt(def.n*def.n-s*s)-Math.cos(r)-(def.n-1))
-    +((typeof orbScatter==="function")?orbScatter("gls94:"+def.nameEn,0.3):0);
+    +((typeof orbScatter==="function")?orbScatter("gls94:"+def.nameEn,0.15):0);
 }
 /* The live state of the bench for one sample: whether any
    fringes exist at all (laser power on), the true fringe
@@ -156,8 +151,8 @@ function glsState(b,sm){
    fourth, the slope equals (t/lambda)(1 - 1/n), and the
    refractive index is 1/(1 - slope lambda/t), compared
    with the hidden true value. The extraction opens only
-   with at least five counted rows at distinct angles
-   spanning at least 5 degrees and reaching 10 degrees. */
+   with at least six counted rows at distinct angles
+   spanning at least 5 degrees and reaching 11 degrees. */
 function glsExtract(runs,def){
   const counted=[],excluded=[];
   runs.forEach(r=>{
@@ -443,11 +438,11 @@ function buildGlsBench(session){
           step94=T("الخطوة: ","Step: ")+id94+T(": النمط موسّط، لكن فحص الصفر لم يتم بعد، وإزاحة الهدب تُعدّ من التعامد.",": the pattern is centred, but the zero check is not done yet, and the fringe shift is counted from normal incidence.");
           nxt94=T("اسحب حول طاولة الدوران حتى تقرأ الورنية المكبّرة 0.0° واللوح عمودي على الشعاع، ثم صفّر العدّاد هناك، وبعدها أدر اللوح وعدّ.","Drag around the rotation stage until the magnified vernier reads 0.0 degrees with the plate normal to the beam, reset the tally there, and only then turn the plate and count.");
         }else if(ex.ok){
-          step94=T("الخطوة: ","Step: ")+id94+T(": خمسة قياسات محسوبة بمدى زاوية كافٍ والاستخراج مفتوح.",": five counted rows over a wide enough angle span are complete and the extraction is open.");
+          step94=T("الخطوة: ","Step: ")+id94+T(": ستة قياسات محسوبة بمدى زاوية كافٍ والاستخراج مفتوح.",": six counted rows over a wide enough angle span are complete and the extraction is open.");
           nxt94=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else{
           step94=T("الخطوة: ","Step: ")+id94+T(": فحص الصفر تم وعدّادك عند "," : the zero check is done and your tally stands at ")+sm.tally+T(" هدبة.", " fringes.");
-          nxt94=T("اسحب حول طاولة الدوران ببطء في اتجاه واحد، وعدّ الهدب المنزاحة عند الصليب بالعدّاد، واقرأ زاوية اللوح على شريط الورنية المكبّر، وسجّل عند زوايا مختارة بين 4° و12°.","Drag slowly around the rotation stage in one direction, tally the fringes shifting at the crosshair, read the plate angle on the magnified vernier strip, and record at angles you choose between 4 and 12 degrees.");
+          nxt94=T("اسحب حول طاولة الدوران ببطء في اتجاه واحد، وعدّ الهدب المنزاحة عند الصليب بالعدّاد، واقرأ زاوية اللوح على شريط الورنية المكبّر، وسجّل عند زوايا مختارة بين 6° و12°.","Drag slowly around the rotation stage in one direction, tally the fringes shifting at the crosshair, read the plate angle on the magnified vernier strip, and record at angles you choose between 6 and 12 degrees.");
         }
         stx.textContent=step94+"\n"+rec94+"\n"+T("اللي جاي: ","Next: ")+nxt94;
       }
@@ -484,7 +479,7 @@ function buildGlsBench(session){
       {title:T("اللوح المركّب","Fitted plate"),
        lines:[T(sd.nameAr,sd.nameEn)+" · λ = "+sd.lam+" nm · t = "+glsFmt2(sd.t)+" mm",
          T("فحص الصفر: ","Zero check: ")+(sm.zeroSet?T("تم عند التعامد","done at normal incidence"):T("لم يتم بعد","not done yet")),
-         T("قياسات محسوبة ","Counted rows ")+ex.gates.counted+"/5",
+         T("قياسات محسوبة ","Counted rows ")+ex.gates.counted+"/6",
          T("مدى الزاوية ","Angle span ")+glsFmt1(ex.gates.span)+" / "+LAB_GLS.SPAN+"°",
          T("عدّاد الهدب ","Fringe tally ")+"N = "+sm.tally]}
     ];
@@ -629,12 +624,11 @@ function buildGlsBench(session){
     else if(sm.th>LAB_GLS.THMAX)cause="range";
     else if(sm.peak-sm.th>0.3)cause="reverse";
     else if(sm.th<LAB_GLS.THMIN)cause="small";
-    else if(last!==null&&(sm.tally<=last.N||sm.th<=last.th))cause="count";
+    else if(last!==null&&(sm.tally<=last.N||sm.th-last.th<LAB_GLS.GAP))cause="count";
     else if(Math.abs(sm.tally-st.trueN)>Math.max(2,0.09*st.trueN))cause="miscount";
     typeRec([{title:"Plate angle θ",unit:"deg",min:0,max:15,_true:sm.th,
       hint:T("اقرأ زاوية اللوح على ورنية طاولة الدوران واكتبها بنفسك؛ تتسجل كما كتبتها مع عدّك اليدوي.","Read the plate angle on the rotation stage vernier and type it yourself; recorded as typed with your hand tally.")}],
     function(vals){
-    if(cause==="miscount")cause=null;
     sm.runs.push({th:vals[0],N:sm.tally,counted:!cause,cause:cause});
     sm.peak=sm.th;
     const rowN=sm.runs.length;
@@ -642,12 +636,12 @@ function buildGlsBench(session){
       "You recorded row "+rowN+" for this plate, but it is excluded from the extraction: the pattern stands off the crosshair, so the fringes at the counting mark are not centred and the count is not honest. What is required: drag the two tilt screws of the fixed mirror until the heart of the pattern rests on the crosshair, do the zero check afresh, and count afresh.");
     else if(cause==="zero")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: فحص الصفر لم يتم، وإزاحة الهدب في القانون تُعدّ من وضع التعامد عند 0.0° لا من زاوية مائلة. المطلوب: أعد اللوح إلى 0.0° على شريط الورنية المكبّر حتى يكون عموديًا على الشعاع، وصفّر العدّاد هناك، ثم أدر وعدّ من جديد.",
       "You recorded row "+rowN+" for this plate, but it is excluded from the extraction: the zero check was not done, and the fringe shift in the law is counted from the normal position at 0.0 degrees, not from a tilted angle. What is required: return the plate to 0.0 degrees on the magnified vernier strip until it stands normal to the beam, reset the tally there, then turn and count afresh.");
-    else if(cause==="range")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: زاوية اللوح تجاوزت 12°، وهو حد صيغة العمل N تساوي (t على λ) في (1 ناقص 1 على n) في θ²، فبعدها لا تعود الصيغة صادقة بما يكفي. المطلوب: سجّل قياساتك عند زوايا بين 4° و12° فقط.",
-      "You recorded row "+rowN+" for this plate, but it is excluded from the extraction: the plate angle passed 12 degrees, the limit of the working form N equals (t over lambda) times (1 minus 1 over n) times theta squared, beyond which the form is no longer honest enough. What is required: record your rows at angles between 4 and 12 degrees only.");
+    else if(cause==="range")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: زاوية اللوح تجاوزت 12°، وهو حد صيغة العمل N تساوي (t على λ) في (1 ناقص 1 على n) في θ²، فبعدها لا تعود الصيغة صادقة بما يكفي. المطلوب: سجّل قياساتك عند زوايا بين 6° و12° فقط.",
+      "You recorded row "+rowN+" for this plate, but it is excluded from the extraction: the plate angle passed 12 degrees, the limit of the working form N equals (t over lambda) times (1 minus 1 over n) times theta squared, beyond which the form is no longer honest enough. What is required: record your rows at angles between 6 and 12 degrees only.");
     else if(cause==="reverse")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: عكست اتجاه طاولة الدوران أثناء العدّ، فالهدب التي تراجعت لا تُعدّ إلى الأمام. المطلوب: أدر اللوح في اتجاه واحد فقط أثناء أي عدّ، وإن تجاوزت زاويتك المستهدفة فلا ترجع، بل سجّل عند الزاوية التي وصلتها أو ابدأ عدًّا جديدًا من فحص الصفر.",
       "You recorded row "+rowN+" for this plate, but it is excluded from the extraction: you reversed the rotation stage direction while counting, and fringes retraced cannot be counted forward. What is required: turn the plate in one direction only during any count, and if you overshoot your target angle do not go back; record at the angle you reached, or start a fresh count from the zero check.");
-    else if(cause==="small")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: زاوية اللوح أصغر من 4°، فإزاحة الهدب عندها هدب قليلة لا تحمل قياسًا، وخطأ هدبة واحدة يبتلعها. المطلوب: واصل تدوير اللوح وعدّ الهدب المنزاحة حتى تتجاوز زاويتك 4°، ثم سجّل.",
-      "You recorded row "+rowN+" for this plate, but it is excluded from the extraction: the plate angle is below 4 degrees, where the fringe shift is only a few fringes and cannot carry a measurement, for a one-fringe error swallows it. What is required: keep turning the plate and counting the shifting fringes until your angle passes 4 degrees, then record.");
+    else if(cause==="small")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: زاوية اللوح أصغر من 6°، فإزاحة الهدب عندها هدب قليلة لا تحمل قياسًا، وخطأ هدبة واحدة يبتلعها. المطلوب: واصل تدوير اللوح وعدّ الهدب المنزاحة حتى تتجاوز زاويتك 6°، ثم سجّل.",
+      "You recorded row "+rowN+" for this plate, but it is excluded from the extraction: the plate angle is below 6 degrees, where the fringe shift is only a few fringes and cannot carry a measurement, for a one-fringe error swallows it. What is required: keep turning the plate and counting the shifting fringes until your angle passes 6 degrees, then record.");
     else if(cause==="count")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: عدّادك أو زاويتك لم يتقدّم عن آخر قياس محسوب، فلا نقطة جديدة في الرسم. المطلوب: واصل تدوير اللوح في الاتجاه نفسه وعدّ هدبًا جديدة حتى تتجاوز زاويتك وعدّادك آخر قياس مسجل، ثم سجّل.",
       "You recorded row "+rowN+" for this plate, but it is excluded from the extraction: your tally or your angle has not advanced past the last counted row, so there is no new point for the graph. What is required: keep turning the plate in the same direction and count new fringes until your angle and tally pass the last recorded row, then record.");
     else if(cause==="miscount")hint.textContent=T("سجّلت القياس "+rowN+" لهذا اللوح، لكنه مستبعد من الاستخراج: عدّك لا يطابق الهدب التي انزاحت فعلًا عند زاويتك الواقفة، ففُقدت هدب أو عُدّت مرتين أثناء التدوير. المطلوب: اعمل فحص الصفر من جديد، وأدر طاولة الدوران ببطء شديد، وعدّ كل هدبة تعبر الصليب بالعدّاد أولًا بأول، وسجّل عند زوايا مختارة.",
@@ -677,7 +671,7 @@ function paintGls2Data(session){
     :c==="zero"?T("مستبعد: فحص الصفر لم يتم فالعدّ ليس من التعامد","Excluded: the zero check was not done, so the count is not from normal incidence")
     :c==="range"?T("مستبعد: الزاوية تجاوزت حد صيغة العمل 12°","Excluded: the angle passed the 12 degree working-form limit")
     :c==="reverse"?T("مستبعد: عُكس اتجاه طاولة الدوران أثناء العدّ","Excluded: the rotation stage direction was reversed while counting")
-    :c==="small"?T("مستبعد: الزاوية أصغر من الحد المعلن 4°","Excluded: the angle is below the stated minimum of 4 degrees")
+    :c==="small"?T("مستبعد: الزاوية أصغر من الحد المعلن 6°","Excluded: the angle is below the stated minimum of 6 degrees")
     :c==="count"?T("مستبعد: العدّاد أو الزاوية لم يتقدّم عن آخر قياس محسوب","Excluded: the tally or the angle did not advance past the last counted row")
     :c==="miscount"?T("مستبعد: العدّ لا يطابق الهدب التي انزاحت فعلًا","Excluded: the count does not match the fringes that actually shifted")
     :T("محسوب","Counted");
@@ -692,7 +686,7 @@ function paintGls2Data(session){
     +(g.reverse?T("، ويوجد قياس مستبعد لعكس اتجاه طاولة الدوران أثناء العدّ"," , and there is a row excluded for reversing the rotation stage while counting"):"")
     +(g.miscount?T("، ويوجد قياس مستبعد لعدّ لا يطابق الهدب المنزاحة"," , and there is a row excluded for a count that does not match the fringes that shifted"):"");
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of the ")}<b>${T(sd.nameAr,sd.nameEn)}</b>${T("، طوله الموجي المعلن "," , stated wavelength ")}<b dir="ltr">λ = ${sd.lam} nm</b>${T(" وسمك لوحه المعلن "," and stated plate thickness ")}<b dir="ltr">t = ${glsFmt2(sd.t)} mm</b>${T(". ثوابت المنصة المعلنة: زاوية اللوح تُقرأ بعينك على شريط الورنية المكبّر لأقرب "," . The stated bench constants: the plate angle is read by eye on the magnified vernier strip to the nearest ")}<b dir="ltr">0.1°</b>${T("، وصيغة العمل "," , and the working form ")}<b dir="ltr">N = (t/λ)(1 − 1/n)θ²</b>${T(" بزاوية θ بالراديان صادقة حتى "," with the angle theta in radians is honest up to ")}<b dir="ltr">12°</b>${T(". معامل انكسار الزجاج مخفي حتى الاستخراج. القياس المحسوب هو ما سُجّل والنمط موسّط على الصليب وفحص الصفر تم عند التعامد واللوح يدور في اتجاه واحد وزاويته بين 4° و12° وعدّك مطابق للهدب المنزاحة، والمطلوب 5 قياسات محسوبة عند زوايا مختلفة بمدى زاوية 5° على الأقل وأكبر زاوية 10° على الأقل. كل قيمة في الجدول موضع واقف وعدّ سجّلته بنفسك: زاوية لوحك وعدّادك."," . The refractive index of the glass is hidden until the extraction. A row counts when it was recorded with the pattern centred on the crosshair, the zero check done at normal incidence, the plate turning in one direction, its angle between 4 and 12 degrees, and your count matching the fringes that shifted, and 5 counted rows at distinct angles spanning at least 5 degrees and reaching at least 10 degrees are required. Every value in the table is a standing position and a count you recorded yourself: your plate angle and your tally.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of the ")}<b>${T(sd.nameAr,sd.nameEn)}</b>${T("، طوله الموجي المعلن "," , stated wavelength ")}<b dir="ltr">λ = ${sd.lam} nm</b>${T(" وسمك لوحه المعلن "," and stated plate thickness ")}<b dir="ltr">t = ${glsFmt2(sd.t)} mm</b>${T(". ثوابت المنصة المعلنة: زاوية اللوح تُقرأ بعينك على شريط الورنية المكبّر لأقرب "," . The stated bench constants: the plate angle is read by eye on the magnified vernier strip to the nearest ")}<b dir="ltr">0.1°</b>${T("، وصيغة العمل "," , and the working form ")}<b dir="ltr">N = (t/λ)(1 − 1/n)θ²</b>${T(" بزاوية θ بالراديان صادقة حتى "," with the angle theta in radians is honest up to ")}<b dir="ltr">12°</b>${T(". معامل انكسار الزجاج مخفي حتى الاستخراج. القياس المحسوب هو ما سُجّل والنمط موسّط على الصليب وفحص الصفر تم عند التعامد واللوح يدور في اتجاه واحد وزاويته بين 6° و12° وعدّك مطابق للهدب المنزاحة، والمطلوب 5 قياسات محسوبة عند زوايا مختلفة بمدى زاوية 5° على الأقل وأكبر زاوية 11° على الأقل. كل قيمة في الجدول موضع واقف وعدّ سجّلته بنفسك: زاوية لوحك وعدّادك."," . The refractive index of the glass is hidden until the extraction. A row counts when it was recorded with the pattern centred on the crosshair, the zero check done at normal incidence, the plate turning in one direction, its angle between 6 and 12 degrees, and your count matching the fringes that shifted, and 5 counted rows at distinct angles spanning at least 5 degrees and reaching at least 11 degrees are required. Every value in the table is a standing position and a count you recorded yourself: your plate angle and your tally.")}</p>`;
   if(smp.runs.length){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("زاوية اللوح θ (°)","Plate angle theta (degrees)")}</th><th>${T("θ² (rad²)","theta squared (rad squared)")}</th><th>${T("إزاحة الهدب N","Fringe shift N")}</th><th>${T("n للقياس وحده","n of the row alone")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${smp.runs.map((r,i)=>{
       const rad=r.th*Math.PI/180,x=rad*rad;
@@ -700,7 +694,7 @@ function paintGls2Data(session){
       const n1=(r.counted&&x>0&&k1<1)?glsFmt3(1/(1-k1)):"·";
       return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${glsFmt1(r.th)}</td><td dir="ltr">${x.toFixed(4)}</td><td dir="ltr">${r.N}</td><td dir="ltr">${n1}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delgls2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
-    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذا اللوح: شغّل طاقة الليزر، ووسّط النمط بمسامير إمالة المرآة الثابتة حتى يستقر قلبه على الصليب، ثم اعمل فحص الصفر عند 0.0° وصفّر العدّاد، وبعدها اسحب حول طاولة الدوران ببطء وعدّ الهدب المنزاحة عند الصليب بالعدّاد، واقرأ زاوية اللوح على شريط الورنية المكبّر، وسجّل عند زوايا مختارة بين 4° و12°.","No rows yet for this plate: switch the laser power on, centre the pattern with the tilt screws of the fixed mirror until its heart rests on the crosshair, then do the zero check at 0.0 degrees and reset the tally, and after that drag slowly around the rotation stage, tally the fringes shifting at the crosshair, read the plate angle on the magnified vernier strip, and record at angles you choose between 4 and 12 degrees.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذا اللوح: شغّل طاقة الليزر، ووسّط النمط بمسامير إمالة المرآة الثابتة حتى يستقر قلبه على الصليب، ثم اعمل فحص الصفر عند 0.0° وصفّر العدّاد، وبعدها اسحب حول طاولة الدوران ببطء وعدّ الهدب المنزاحة عند الصليب بالعدّاد، واقرأ زاوية اللوح على شريط الورنية المكبّر، وسجّل عند زوايا مختارة بين 6° و12°.","No rows yet for this plate: switch the laser power on, centre the pattern with the tilt screws of the fixed mirror until its heart rests on the crosshair, then do the zero check at 0.0 degrees and reset the tally, and after that drag slowly around the rotation stage, tally the fringes shifting at the crosshair, read the plate angle on the magnified vernier strip, and record at angles you choose between 6 and 12 degrees.")}</p>`;
   }
   th+=`<p class="small" style="margin:8px 0 0">${gateLine}</p>`;
   if(smp.runs.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="glsClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل قياسات هذا اللوح والبدء من جديد","Clear all rows of this plate and start afresh")}</button>`;
@@ -716,7 +710,7 @@ function paintGls2Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت: إحداثيها الأفقي مربع زاوية اللوح التي قرأتها على شريط الورنية المكبّر محوّلة إلى الراديان، وإحداثيها الرأسي عدّك للهدب المنزاحة عند الصليب من وضع التعامد، والخط هو خط صيغة العمل المار بالأصل لأن الإزاحة تصفر عند زاوية صفر، وميله (t على λ) في (1 ناقص 1 على n) لأن اللوح يُقطع ذهابًا وعودة ومساره البصري يطول بمربع الزاوية.","Every point is a counted row from your own measurements: its horizontal coordinate is the square of the plate angle you read on the magnified vernier strip, converted to radians, and its vertical coordinate is your count of the fringes shifting at the crosshair from the normal position, and the line is the line of the working form through the origin, because the shift vanishes at zero angle, and its slope is (t over lambda) times (1 minus 1 over n), because the plate is crossed twice and its optical path lengthens with the square of the angle.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 5 قياسات محسوبة عند زوايا مختلفة بمدى زاوية 5° على الأقل وأكبر زاوية 10° على الأقل بهذا اللوح: قياساتك المحسوبة الآن ","The extraction opens after 5 counted rows at distinct angles spanning at least 5 degrees and reaching at least 10 degrees with this plate: your counted rows now are ")}${AR(g.counted)}${T(" بمدى زاوية "," spanning an angle of ")}${glsFmt1(g.span)}°${T(" وأكبر زاوية "," with a largest angle of ")}${glsFmt1(g.maxTh)}°${T(". أكمل قياساتك والنمط موسّط على الصليب، وفحص الصفر تم، واللوح يدور في اتجاه واحد، وعدّك مطابق للهدب المنزاحة.",". Complete your rows with the pattern centred on the crosshair, the zero check done, the plate turning in one direction, and your count matching the fringes that shift.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 قياسات محسوبة عند زوايا مختلفة متباعدة درجة على الأقل بمدى زاوية 5° على الأقل وأكبر زاوية 11° على الأقل بهذا اللوح: قياساتك المحسوبة الآن ","The extraction opens after 6 counted rows at distinct angles at least 1 degree apart, spanning at least 5 degrees and reaching at least 11 degrees with this plate: your counted rows now are ")}${AR(g.counted)}${T(" بمدى زاوية "," spanning an angle of ")}${glsFmt1(g.span)}°${T(" وأكبر زاوية "," with a largest angle of ")}${glsFmt1(g.maxTh)}°${T(". أكمل قياساتك والنمط موسّط على الصليب، وفحص الصفر تم، واللوح يدور في اتجاه واحد، وعدّك مطابق للهدب المنزاحة.",". Complete your rows with the pattern centred on the crosshair, the zero check done, the plate turning in one direction, and your count matching the fringes that shift.")}</p>`;
     if(g.centre){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل والنمط خارج الصليب. إمالة المرآة الثابتة تُزيح قلب النمط عن موضع العدّ، فالهدب التي تعبر الصليب عندئذ ليست هدب المركز المنتظمة، وأي عدّ مبني عليها يدخل في الخط رقمًا لم يُعدّ بصدق. المطلوب بالضبط: اسحب مسماري الإمالة حتى يستقر قلب النمط على الصليب قبل فحص الصفر، وتأكد من التوسيط قبل كل تسجيل.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: it was recorded with the pattern off the crosshair. Tilting the fixed mirror walks the heart of the pattern away from the counting mark, so the fringes crossing the crosshair are then not the regular central fringes, and any count built on them enters the line as a number never honestly counted. Exactly what is required: drag the two tilt screws until the heart of the pattern rests on the crosshair before the zero check, and check the centring before every record.")}</p>`;
     }
@@ -724,7 +718,7 @@ function paintGls2Data(session){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: فحص الصفر لم يتم. إزاحة الهدب في القانون تُقاس من وضع التعامد، فالعدّ الذي يبدأ واللوح مائل يخلط إزاحة البداية بإزاحة الزاوية ويدخل في ميل الخط خطأ بقدر ما فات من التعامد. المطلوب بالضبط: أعد اللوح إلى 0.0° على الورنية حتى يكون عموديًا على الشعاع، وصفّر العدّاد هناك، ثم أدر وعدّ.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: the zero check was not done. The fringe shift in the law is measured from the normal position, so a count that starts with the plate already tilted mixes the starting shift with the shift of the angle and enters the slope with an error of all that was missed from normal incidence. Exactly what is required: return the plate to 0.0 degrees on the vernier until it stands normal to the beam, reset the tally there, then turn and count.")}</p>`;
     }
     if(g.range){
-      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: الزاوية تجاوزت 12°. صيغة العمل التي يبنى عليها الرسم تقريب صادق حتى هذا الحد، وبعده تنحني العلاقة الحقيقية عن خط مربع الزاوية فيدخل الانحناء في الميل. المطلوب بالضبط: سجّل قياساتك عند زوايا بين 4° و12° فقط.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: the angle passed 12 degrees. The working form the graph is built on is an honest approximation up to that limit, and beyond it the true relation bends away from the theta squared line, so the bending enters the slope. Exactly what is required: record your rows at angles between 4 and 12 degrees only.")}</p>`;
+      out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: الزاوية تجاوزت 12°. صيغة العمل التي يبنى عليها الرسم تقريب صادق حتى هذا الحد، وبعده تنحني العلاقة الحقيقية عن خط مربع الزاوية فيدخل الانحناء في الميل. المطلوب بالضبط: سجّل قياساتك عند زوايا بين 6° و12° فقط.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: the angle passed 12 degrees. The working form the graph is built on is an honest approximation up to that limit, and beyond it the true relation bends away from the theta squared line, so the bending enters the slope. Exactly what is required: record your rows at angles between 6 and 12 degrees only.")}</p>`;
     }
     if(g.reverse){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: عكست اتجاه طاولة الدوران أثناء العدّ. الهدبة التي تتراجع عبر الصليب هي الهدبة نفسها عائدة، فعدّها إلى الأمام يضيف إلى العدد هدبًا لم يتقدم بها اللوح، ويدخل في ميل الخط خطأ بقدر التراجع كله. المطلوب بالضبط: أدر اللوح في اتجاه واحد فقط أثناء أي عدّ، وإن تجاوزت زاويتك المستهدفة سجّل عند الزاوية التي وصلتها ولا ترجع.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: you reversed the rotation stage direction while counting. A fringe retreating across the crosshair is the same fringe returning, so counting it forward adds to the count fringes the plate never advanced through, entering the slope with an error of the whole retreat. Exactly what is required: turn the plate in one direction only during any count, and if you overshoot your target angle, record at the angle you reached and do not go back.")}</p>`;
@@ -734,7 +728,7 @@ function paintGls2Data(session){
     }
     const sumLine94a=b.samples.map((s2,i2)=>{
       const e2x=glsExtract(s2.runs,LAB_GLS.SAMPLES[s2.ix0]);
-      return T("اللوح ","Plate ")+(i2+1)+" (λ = "+LAB_GLS.SAMPLES[s2.ix0].lam+" nm): "+(e2x.ok?T("مكتمل","complete"):T("قياسات محسوبة ","counted rows ")+e2x.gates.counted+"/5");
+      return T("اللوح ","Plate ")+(i2+1)+" (λ = "+LAB_GLS.SAMPLES[s2.ix0].lam+" nm): "+(e2x.ok?T("مكتمل","complete"):T("قياسات محسوبة ","counted rows ")+e2x.gates.counted+"/6");
     }).join(T(" · "," · "));
     out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine94a}</p>`;
     pD.innerHTML=out;
@@ -757,7 +751,7 @@ function paintGls2Data(session){
   out+=`<button class="btn primary block" id="glsFinish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
   const sumLine94=b.samples.map((s2,i2)=>{
     const sd2=LAB_GLS.SAMPLES[s2.ix0],e2x=glsExtract(s2.runs,sd2);
-    return T("اللوح ","Plate ")+(i2+1)+" (λ = "+sd2.lam+" nm): "+(e2x.ok?T("مكتمل، مستخرجه n = ","complete, its extraction n = ")+e2x.n.toFixed(3)+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("قياسات محسوبة ","counted rows ")+e2x.gates.counted+"/5");
+    return T("اللوح ","Plate ")+(i2+1)+" (λ = "+sd2.lam+" nm): "+(e2x.ok?T("مكتمل، مستخرجه n = ","complete, its extraction n = ")+e2x.n.toFixed(3)+T(" بخطأ "," with an error of ")+e2x.err.toFixed(2)+"%":T("قياسات محسوبة ","counted rows ")+e2x.gates.counted+"/6");
   }).join(T(" · "," · "));
   out+=`<p class="small" style="margin:10px 0 0">${T("تقدّم العينات: ","Samples progress: ")}${sumLine94}</p>`;
   pD.innerHTML=out;

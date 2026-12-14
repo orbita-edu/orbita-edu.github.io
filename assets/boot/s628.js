@@ -296,7 +296,7 @@ function doc101(e,cfg){
   var need=cfg.need||6;
   var title=en?cfg.titleEn:cfg.titleAr;
   var lab=en?((typeof LAB_EN!=="undefined"&&LAB_EN[e.lab])||cfg.lab):cfg.lab;
-  var brand=(en?"Orbita — ":"أوربيتا — ")+lab+" · "+cfg.bookTag;
+  var brand=(en?"Orbita · ":"أوربيتا · ")+lab+" · "+cfg.bookTag;
   var aim=en?ins.aimEn:ins.aimAr;
   var sampleNames=cfg.samples.map(function(sm){return en?sm.nameEn:sm.nameAr;}).join(en?", ":"، ");
   var tools=en?[

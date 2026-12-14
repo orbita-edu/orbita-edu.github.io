@@ -69,7 +69,7 @@ EXPS.push({
    s+='<circle cx="'+bx.toFixed(1)+'" cy="'+by.toFixed(1)+'" r="24" fill="#2e6f8e" stroke="#9fd4ef" stroke-width="2.5"/>';
    s+=txt(bx,by+5,"m","#ffffff",17);
    s+=H.box(p,60,86,230,58,L(sm.nameAr,sm.nameEn),L("كتلة مخفية تستخرج من الميل","hidden mass from the slope"));
-   s+=disp(p,470,300,210,104,"FORCE SENSOR",st.on?st.read.toFixed(2):"— —","N · LC 0.01 N");
+   s+=disp(p,470,300,210,104,"FORCE SENSOR",st.on?st.read.toFixed(2):"- -","N · LC 0.01 N");
    s+=txt(180,404,st.on?("v = "+st.x.toFixed(1)+" m/s"):L("المحرك صامت","motor silent"),"#5ef2c0",15);
    s+=psuBox(p,st.on);
    return s;

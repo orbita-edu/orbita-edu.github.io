@@ -64,7 +64,7 @@ function refreshRail97(){
     var counted=ex.gates.distinct;
     var doneN=b.samples.filter(function(sm){return biprExtract(sm.runs,sm.lensRuns,LAB_BIPR.SAMPLES[sm.ix0]).ok;}).length;
     var prog=document.getElementById("fs97Prog");
-    if(prog)prog.textContent=TT("مسافات محسوبة ","Counted distances ")+NUM(counted)+" / "+NUM(4)+TT(" · عينات مكتملة "," · samples complete ")+NUM(doneN)+" / "+NUM(3);
+    if(prog)prog.textContent=TT("مسافات محسوبة ","Counted distances ")+NUM(counted)+" / "+NUM(6)+TT(" · عينات مكتملة "," · samples complete ")+NUM(doneN)+" / "+NUM(3);
     var railSig97=(typeof LANG!=="undefined"?LANG:"")+"|"+b.ix+"|"+(b.power?1:0)
       +"|"+smp.L+"|"+(smp.lensIn?1:0)+"|"+smp.lensX+"|"+(s.finished?1:0)
       +"|"+b.samples.map(function(sm){return sm.runs.map(function(r){return r.counted?"1":(r.cause||"x");}).join("")+"~"+sm.lensRuns.map(function(r){return r.counted?"1":(r.cause||"x");}).join("");}).join(";");
@@ -74,7 +74,7 @@ function refreshRail97(){
     if(gates&&railStale97){
       var rows=[
         [TT("هدب التداخل على وجه الشاشة: طاقة المصباح تعمل","Interference fringes on the screen face: the lamp power is on"),!!b.power],
-        [TT("مسافات محسوبة بهذا المنشور ","Counted distances with this biprism ")+NUM(counted)+" / "+NUM(4),counted>=4],
+        [TT("مسافات محسوبة بهذا المنشور ","Counted distances with this biprism ")+NUM(counted)+" / "+NUM(6),counted>=6],
         [TT("أطول مسافة L = 1100 mm محسوبة","The longest distance, L = 1100 mm, is counted"),ex.gates.hasLong],
         [TT("تباعد الصورتين الأول d1 محسوب","The first image separation d1 is counted"),ex.gates.hasD1],
         [TT("تباعد الصورتين الثاني d2 محسوب","The second image separation d2 is counted"),ex.gates.hasD2],
@@ -90,7 +90,7 @@ function refreshRail97(){
         var e2=biprExtract(sm.runs,sm.lensRuns,LAB_BIPR.SAMPLES[sm.ix0]);
         var fitted=(b.ix||0)===i;
         var stat=fitted?TT("قيد القياس الآن","In use now"):e2.ok?TT("مكتمل","Complete")
-          :TT("مسافات محسوبة ","Counted distances ")+NUM(e2.gates.distinct)+" / "+NUM(4);
+          :TT("مسافات محسوبة ","Counted distances ")+NUM(e2.gates.distinct)+" / "+NUM(6);
         html+='<button type="button" class="fs97-srow'+(fitted?" on":"")+'" data-smp97="'+i+'"><span class="fs97-snum">'+NUM(i+1)+'</span><span class="grow">'+names[i]+' · <span dir="ltr">589 nm</span></span>'+'<span class="fs97-sstat">'+stat+"</span></button>";
       });
       list.innerHTML=html;

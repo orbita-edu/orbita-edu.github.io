@@ -84,7 +84,7 @@ const LAB_AIRY={
   MAXROWS:20         /* most rows the table holds */
   /* Generation audit, run at build time against the shipped
      extractor below (perfect learner: markers set on the
-     first dark ring at all five focal lengths, each marker
+     first dark ring at all six focal lengths, each marker
      rounded to the 0.02 mm ruler grid): the extracted
      aperture diameter lands within 0.50 percent of the
      hidden true value on all three samples, far inside the
@@ -92,8 +92,8 @@ const LAB_AIRY={
      a full 0.01 mm outward or inward before rounding, the
      worst diameter error is 2.62 percent, still inside the
      band. The design check of the expansion spec holds at
-     D = 0.50 mm: D_ring = 0.78, 0.97, 1.17, 1.36 and
-     1.56 mm at f = 300, 375, 450, 525 and 600 mm. The
+     D = 0.50 mm: D_ring = 0.78, 0.97, 1.17, 1.36, 1.56 and
+     1.75 mm at f = 300, 375, 450, 525, 600 and 675 mm. The
      gates that keep the fit honest are the ones stated on
      the bench: with the laser off there is no pattern and
      recording is refused; a marker that does not stand on
@@ -101,7 +101,7 @@ const LAB_AIRY={
      the first bright ring is named as such; crossed
      markers are excluded; a focal length already counted
      is excluded as a repeat; and no extraction opens
-     before four counted focal lengths including the
+     before six counted focal lengths including the
      longest, f = 675 mm. */
 };
 function airyFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
@@ -154,7 +154,7 @@ function airyState(b,sm){
    diameter D_ring against the focal length f through the
    origin: the slope is 2.44 lambda / D, so the aperture
    diameter is 2.44 lambda over the slope. The extraction
-   opens only with at least four counted focal lengths
+   opens only with at least six counted focal lengths
    including the longest, f = 675 mm. */
 function airyExtract(runs,def){
   const counted=[],excluded=[];
@@ -209,7 +209,7 @@ function airyClassify(def,f,mkL,mkR){
    interchangeable lens on its carrier and the screen
    carriage standing at the focal plane of the fitted
    lens, dragged by hand along the engraved rail between
-   the focal stations; the lens rack with the five stated
+   the focal stations; the lens rack with the six stated
    focal lengths stands at the back of the bench and a
    lens is fitted by tapping or dragging it. Below the
    table the screen face carries the Airy pattern with
@@ -271,7 +271,7 @@ function airy2SceneInner(b){
     ${OK.screw(AIRY2.apX-26,axisY+46,3,80,P)}${OK.screw(AIRY2.apX+26,axisY+46,3,160,P)}
     ${OK.plate({x:AIRY2.apX,y:axisY+70,w:148,h:17,label:T("فتحة دائرية · d مخفي","CIRCULAR APERTURE · d HIDDEN"),fs:9})}
   </g>`;
-  /* ----- lens rack with the five stated focal lengths ----- */
+  /* ----- lens rack with the six stated focal lengths ----- */
   let rackLenses="";
   LAB_AIRY.FS.forEach((f,i)=>{
     const x=492+i*38,fitted=f===sm.f;
@@ -613,6 +613,8 @@ function buildAiryBench(session){
     const rowN=sm.runs.length+1;
     let cause=null;
     if(left>=-0.06||right<=0.06)cause="swap";
+    else if(cls.bright)cause="bright";
+    else if(cls.err>LAB_AIRY.TOL)cause="offring";
     else if(sm.runs.some(r=>r.counted&&r.f===sm.f))cause="repeat";
     typeRec([{title:"First dark ring diameter D",unit:"mm",min:0.05,max:3,_true:D,
       hint:T("اقرأ العلامتين على مسطرة الشاشة المكبرة واكتب قطر أول حلقة مظلمة بنفسك؛ يتسجل كما كتبته.","Read the two markers on the magnified screen ruler and type the first dark ring diameter yourself; recorded as typed.")}],
@@ -667,7 +669,7 @@ function paintAiry2Data(session){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("البعد البؤري f (mm)","Focal length f (mm)")}</th><th>${T("العلامة اليسرى (mm)","Left marker (mm)")}</th><th>${T("العلامة اليمنى (mm)","Right marker (mm)")}</th><th>${T("قطر الحلقة D (mm)","Ring diameter D (mm)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${smp.runs.map((r,i)=>{
       return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.f}</td><td dir="ltr">${r.left!=null?airyFmt2(r.left):"·"}</td><td dir="ltr">${r.right!=null?airyFmt2(r.right):"·"}</td><td dir="ltr">${r.D!=null?airyFmt2(r.D):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delairy2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
-    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه الفتحة: شغّل طاقة الليزر، وركّب عدسة f = 300 mm من الرف، واسحب العلامتين بيدك حتى تقف كل واحدة على قلب أول حلقة مظلمة في نمط آيري من جانبها وسجّل، ثم كرر عند الأبعاد البؤرية الأكبر حتى أربعة أبعاد محسوبة منها الأطول f = 675 mm.","No rows yet for this aperture: switch the laser power on, fit the f = 300 mm lens from the rack, drag the markers by hand until each stands on the heart of the first dark ring of the Airy pattern on its own side and record, then repeat at the longer focal lengths to six counted focal lengths including the longest, f = 675 mm.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه الفتحة: شغّل طاقة الليزر، وركّب عدسة f = 300 mm من الرف، واسحب العلامتين بيدك حتى تقف كل واحدة على قلب أول حلقة مظلمة في نمط آيري من جانبها وسجّل، ثم كرر عند الأبعاد البؤرية الأكبر حتى ستة أبعاد محسوبة منها الأطول f = 675 mm.","No rows yet for this aperture: switch the laser power on, fit the f = 300 mm lens from the rack, drag the markers by hand until each stands on the heart of the first dark ring of the Airy pattern on its own side and record, then repeat at the longer focal lengths to six counted focal lengths including the longest, f = 675 mm.")}</p>`;
   }
   th+=`<p class="small" style="margin:8px 0 0">${gateLine}</p>`;
   if(smp.runs.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="airyClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل قياسات هذه الفتحة والبدء من جديد","Clear all rows of this aperture and start afresh")}</button>`;
@@ -679,7 +681,7 @@ function paintAiry2Data(session){
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T(sd.nameAr,sd.nameEn)}${T(" : قطر أول حلقة مظلمة D ضد البعد البؤري f، وقطر الفتحة من ميل الخط"," : the first dark ring diameter D against the focal length f, and the aperture diameter from the slope of the line")}</h3>`;
   if(ex.pts&&ex.pts.length>=1){
     const fit=ex.ok?{slope:ex.slope,inter:0}:null;
-    out+=labPlot12(ex.pts.map(p=>({x:p.f,y:p.D})),{prefix:"airyG",aria:T("رسم قطر أول حلقة مظلمة ضد البعد البؤري من قياساتك","Graph of the first dark ring diameter against the focal length from your rows"),xTitle:T("البعد البؤري للعدسة f (mm)","Lens focal length f (mm)"),yTitle:"D (mm)",xMin:0,yMin:0,xMax:650,yMax:2.6,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    out+=labPlot12(ex.pts.map(p=>({x:p.f,y:p.D})),{prefix:"airyG",aria:T("رسم قطر أول حلقة مظلمة ضد البعد البؤري من قياساتك","Graph of the first dark ring diameter against the focal length from your rows"),xTitle:T("البعد البؤري للعدسة f (mm)","Lens focal length f (mm)"),yTitle:"D (mm)",xMin:0,yMin:0,xMax:725,yMax:2.8,fit:fit,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة بعد بؤري محسوب من قياساتك أنت: إحداثيها الأفقي البعد البؤري المعلن للعدسة المركّبة، وإحداثيها الرأسي قطر أول حلقة مظلمة الذي قسته بعلامتيك. الخط يمر بالأصل لأن قطر الحلقة يتناسب طرديًا مع البعد البؤري: عند f تساوي صفرًا ينكمش النمط إلى نقطة، فميل الخط وحده هو 2.44λ على قطر الفتحة، لأن نصف قطر أول حلقة مظلمة يساوي 1.22λf على قطر الفتحة.","Every point is a counted focal length from your own measurements: its horizontal coordinate is the stated focal length of the fitted lens, and its vertical coordinate is the first dark ring diameter you measured with your two markers. The line passes through the origin because the ring diameter is directly proportional to the focal length: at f equal to zero the pattern shrinks to a point, so the slope of the line alone is 2.44 lambda over the aperture diameter, because the radius of the first dark ring equals 1.22 lambda f over the aperture diameter.")}</p>`;
   }
   if(!ex.ok){

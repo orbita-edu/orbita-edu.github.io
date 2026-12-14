@@ -93,7 +93,7 @@ const LAB_BIPR={
   TOL:0.10,          /* stated marker setting tolerance on a bright fringe, mm */
   MSTEP:0.05,        /* fringe marker granularity on the magnified ruler, mm */
   LTOL:0.03,         /* stated marker tolerance on a slit image centre, mm */
-  LMSTEP:0.01,       /* lens marker granularity on the magnified ruler, mm */
+  LMSTEP:0.005,       /* lens marker granularity on the magnified ruler, mm */
   SHARP:5,           /* stated sharpness window of a lens position, mm */
   MAXROWS:24         /* most rows each table holds */
   /* Generation audit, run at build time against the shipped
@@ -101,7 +101,7 @@ const LAB_BIPR={
      ten bright fringes at all six distances, each marker
      rounded to the 0.05 mm ruler grid, and the two image
      separations measured at the exact sharp lens positions
-     with markers rounded to the 0.01 mm grid): the
+     with markers rounded to the 0.005 mm grid): the
      extracted wavelength lands within 1.7 percent of
      589 nm on all three samples, far inside the standing
      3.5 percent rule. With every fringe marker displaced a
@@ -131,14 +131,14 @@ function biprFmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
    screen at slit-to-screen distance L. */
 function biprBeta(def,L){
   return (LAB_BIPR.LAM*1e-6)*L/def.d
-    *(1+((typeof orbScatter==="function")?orbScatter("bipr97:"+def.nameEn+":"+L,0.004):0));
+    *(1+((typeof orbScatter==="function")?orbScatter("bipr97:"+def.nameEn+":"+L,0.002):0));
 }
 /* The true image separation in mm when the displacement
    lens stands x mm from the slit with the screen fixed at
    LENS_L: the magnification is (LENS_L - x) / x. */
 function biprImgSep(def,x){
   return def.d*(LAB_BIPR.LENS_L-x)/x
-    *(1+((typeof orbScatter==="function")?orbScatter("bipr97lens:"+def.nameEn+":"+x,0.003):0));
+    *(1+((typeof orbScatter==="function")?orbScatter("bipr97lens:"+def.nameEn+":"+x,0.0015):0));
 }
 /* The next distance the bench suggests measuring. */
 function biprNextL(sm){
@@ -151,7 +151,7 @@ function biprState(b,sm){
   const sharp=LAB_BIPR.LENS_X.some(x=>Math.abs(sm.lensX-x)<=LAB_BIPR.SHARP);
   return {on:!!b.power,L:sm.L,lensIn:!!sm.lensIn,lensX:sm.lensX,sharp:sharp,
     W:Math.round((sm.mkR-sm.mkL)*100)/100,
-    sep:Math.round((sm.lmkR-sm.lmkL)*100)/100,nextL:biprNextL(sm)};
+    sep:Math.round((sm.lmkR-sm.lmkL)*1000)/1000,nextL:biprNextL(sm)};
 }
 /* The shipped extraction, pure: it takes the learner's own
    recorded fringe rows and lens rows for one biprism
@@ -368,7 +368,7 @@ function bipr2SceneInner(b){
    <rect x="${fx0}" y="466" width="${fW}" height="28" fill="#14181d" stroke="#3c454f" stroke-width=".8"/>
    ${scale}
    <text x="${vx0}" y="312" font-size="10" font-weight="700" fill="#9fb0bd">${sm.lensIn
-     ?T("مسطرة الشاشة مكبرة عند العلامة المحددة · أصغر قسم 0.01 mm","SCREEN RULER MAGNIFIED AT THE SELECTED MARKER · LC 0.01 mm")
+     ?T("مسطرة الشاشة مكبرة عند العلامة المحددة · أصغر قسم 0.005 mm","SCREEN RULER MAGNIFIED AT THE SELECTED MARKER · LC 0.005 mm")
      :T("مسطرة الشاشة مكبرة عند العلامة المحددة · أصغر قسم 0.05 mm","SCREEN RULER MAGNIFIED AT THE SELECTED MARKER · LC 0.05 mm")}</text>
    <rect x="${vx0}" y="318" width="${vx1-vx0}" height="82" rx="8" fill="#10141a" stroke="#3c454f" stroke-width="1"/>
    ${vticks}
@@ -490,7 +490,7 @@ function buildBiprBench(session){
           step97=T("الخطوة: ","Step: ")+id97+T(": عدسة الإزاحة مدخلة عند x = "+sm.lensX+" mm من الشق والشاشة عند L = "+sm.L+" mm.",": the displacement lens is inserted at x = "+sm.lensX+" mm from the slit and the screen stands at L = "+sm.L+" mm.");
           nxt97=sm.L!==LAB_BIPR.LENS_L
             ?T("مرحلة العدسة تحتاج الشاشة عند L = 1000 mm بالضبط: اسحب عربة الشاشة إلى محطة 1000 mm أو اخترها من القائمة الجانبية، ثم اسحب عربة العدسة حتى تحتد صورتا الشق.","The lens stage needs the screen at exactly L = 1000 mm: drag the screen carriage to the 1000 mm station or choose it in the side menu, then drag the lens carriage until the two slit images sharpen.")
-            :T("اسحب عربة العدسة بيدك ببطء حتى تحتد صورتا الشق على وجه الشاشة، فموضعان حادان فقط على السكة، وضع العلامتين على قلبي الصورتين واقرأ المسطرة المكبرة لأقرب 0.01 mm وسجّل، ثم حرّك العدسة إلى الموضع الحاد الثاني وكرر.","Drag the lens carriage by hand slowly until the two slit images sharpen on the screen face, for only two sharp positions stand on the rail, stand the markers on the hearts of the two images, read the magnified ruler to the nearest 0.01 mm and record, then move the lens to the second sharp position and repeat.");
+            :T("اسحب عربة العدسة بيدك ببطء حتى تحتد صورتا الشق على وجه الشاشة، فموضعان حادان فقط على السكة، وضع العلامتين على قلبي الصورتين واقرأ المسطرة المكبرة لأقرب 0.005 mm وسجّل، ثم حرّك العدسة إلى الموضع الحاد الثاني وكرر.","Drag the lens carriage by hand slowly until the two slit images sharpen on the screen face, for only two sharp positions stand on the rail, stand the markers on the hearts of the two images, read the magnified ruler to the nearest 0.005 mm and record, then move the lens to the second sharp position and repeat.");
         }else{
           step97=T("الخطوة: ","Step: ")+id97+T(": الشاشة عند L = "+sm.L+" mm والمسافة التالية المقترحة L = "+st.nextL+" mm.",": the screen stands at L = "+sm.L+" mm and the next distance suggested is L = "+st.nextL+" mm.");
           nxt97=T("اسحب عربة الشاشة إلى محطة L = "+st.nextL+" mm على السكة أو اخترها من القائمة الجانبية، ثم اسحب علامتي القياس بيدك حتى تقف كل واحدة على قلب هدبة مضيئة وبينهما عشر هدب بالضبط، واقرأ المسطرة المكبرة لأقرب 0.05 mm، وسجّل. عرض الهدبة الواحدة هو المسافة بين العلامتين على عشرة. وبعد المسافات أدخل عدسة الإزاحة من القائمة الجانبية لقياس تباعد المصدرين الافتراضيين.","Drag the screen carriage to the L = "+st.nextL+" mm station on the rail or choose it in the side menu, then drag the two measuring markers by hand until each stands on the heart of a bright fringe with exactly ten fringes between them, read the magnified ruler to the nearest 0.05 mm, and record. The fringe width is the distance between the markers over ten. After the distances, insert the displacement lens from the side menu to measure the virtual source separation.");
@@ -578,7 +578,7 @@ function buildBiprBench(session){
     const sm=smp();
     if(sm.lensIn){
       const v=Math.round((x-BIPR2.fCx)/BIPR2.pxMmL/LAB_BIPR.LMSTEP)*LAB_BIPR.LMSTEP;
-      return clamp(Math.round(v*100)/100,-0.55,0.55);
+      return clamp(Math.round(v*1000)/1000,-0.55,0.55);
     }
     const v=Math.round((x-BIPR2.fCx)/BIPR2.pxMm/LAB_BIPR.MSTEP)*LAB_BIPR.MSTEP;
     return clamp(Math.round(v*100)/100,-10,10);
@@ -670,8 +670,8 @@ function buildBiprBench(session){
     e.preventDefault();
     const lim=sm.lensIn?0.55:10;
     if(sm.lensIn){
-      if(sm.selMk==="L")sm.lmkL=clamp(Math.round((sm.lmkL+dlt)*100)/100,-lim,lim);
-      else sm.lmkR=clamp(Math.round((sm.lmkR+dlt)*100)/100,-lim,lim);
+      if(sm.selMk==="L")sm.lmkL=clamp(Math.round((sm.lmkL+dlt)*1000)/1000,-lim,lim);
+      else sm.lmkR=clamp(Math.round((sm.lmkR+dlt)*1000)/1000,-lim,lim);
     }else{
       if(sm.selMk==="L")sm.mkL=clamp(Math.round((sm.mkL+dlt)*100)/100,-lim,lim);
       else sm.mkR=clamp(Math.round((sm.mkR+dlt)*100)/100,-lim,lim);
@@ -695,15 +695,17 @@ function buildBiprBench(session){
       if(sm.lensRuns.length>=LAB_BIPR.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لقياسات العدسة لهذا المنشور: أكمل من الرسم والاستخراج، أو احذف قياسًا من جدوله، أو امسح قياساته وابدأ من جديد.","You reached the maximum number of lens rows for this biprism: continue from the graph and extraction, or delete a row from its table, or clear its rows and start afresh.");return;}
       /* Displayed equals stored equals scored: the recorded
          separation is the distance between the two standing
-         markers themselves on their 0.01 mm ruler grid. */
-      const left=Math.round(sm.lmkL*100)/100,right=Math.round(sm.lmkR*100)/100;
-      const sep=Math.round((right-left)*100)/100;
+         markers themselves on their 0.005 mm ruler grid. */
+      const left=Math.round(sm.lmkL*1000)/1000,right=Math.round(sm.lmkR*1000)/1000;
+      const sep=Math.round((right-left)*1000)/1000;
       const pos=Math.abs(sm.lensX-400)<=Math.abs(sm.lensX-600)?0:1;
       const trueSep=biprImgSep(sd,LAB_BIPR.LENS_X[pos]);
       const err=Math.max(Math.abs(Math.abs(left)-trueSep/2),Math.abs(Math.abs(right)-trueSep/2));
       const rowN=sm.lensRuns.length+1;
       let cause=null;
       if(left>=-0.02||right<=0.02)cause="swap";
+      else if(!st.sharp)cause="blur";
+      else if(err>LAB_BIPR.LTOL)cause="offimage";
       else if(sm.lensRuns.some(r=>r.counted&&r.pos===pos))cause="repeat";
       typeRec([{title:"Image separation",unit:"mm",min:0.02,max:5,_true:sep,
         hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب تباعد صورتي الشق بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the slit image separation yourself; recorded as typed.")}],
@@ -711,8 +713,8 @@ function buildBiprBench(session){
       sm.lensRuns.push({x:sm.lensX,pos:pos,left:left,right:right,
         sep:cause==="swap"?null:vals[0],counted:!cause,cause:cause});
       if(cause)hint.textContent=biprLensCauseHint(cause,rowN,sm);
-      else hint.textContent=T("سجّلت قياس العدسة "+rowN+" لهذا المنشور: تباعد صورتي الشق عند موضع العدسة الحاد "+(pos===0?"الأول":"الثاني")+" x = "+sm.lensX+" mm من علامتيك "+biprFmt2(right)+" ناقص ("+biprFmt2(left)+") يساوي "+biprFmt2(sep)+" mm، وهو محسوب في الاستخراج بوصفه "+(pos===0?"d1":"d2")+". "+(pos===0?"حرّك العدسة الآن إلى موضعها الحاد الثاني قرب الطرف الآخر من السكة وقِس التباعد الثاني.":"تباعدا الصورتين اكتملا: أخرج العدسة من القائمة الجانبية وأكمل مسافات الهدب إن نقصت."),
-        "You recorded lens row "+rowN+" for this biprism: the slit image separation at the "+(pos===0?"first":"second")+" sharp lens position x = "+sm.lensX+" mm from your two markers, "+biprFmt2(right)+" minus ("+biprFmt2(left)+"), equals "+biprFmt2(sep)+" mm, and it counts in the extraction as "+(pos===0?"d1":"d2")+". "+(pos===0?"Move the lens now to its second sharp position toward the other end of the rail and measure the second separation.":"Both image separations are complete: take the lens out from the side menu and complete the fringe distances if any are missing."));
+      else hint.textContent=T("سجّلت قياس العدسة "+rowN+" لهذا المنشور: تباعد صورتي الشق عند موضع العدسة الحاد "+(pos===0?"الأول":"الثاني")+" x = "+sm.lensX+" mm من علامتيك "+biprFmt3(right)+" ناقص ("+biprFmt3(left)+") يساوي "+biprFmt3(sep)+" mm، وهو محسوب في الاستخراج بوصفه "+(pos===0?"d1":"d2")+". "+(pos===0?"حرّك العدسة الآن إلى موضعها الحاد الثاني قرب الطرف الآخر من السكة وقِس التباعد الثاني.":"تباعدا الصورتين اكتملا: أخرج العدسة من القائمة الجانبية وأكمل مسافات الهدب إن نقصت."),
+        "You recorded lens row "+rowN+" for this biprism: the slit image separation at the "+(pos===0?"first":"second")+" sharp lens position x = "+sm.lensX+" mm from your two markers, "+biprFmt3(right)+" minus ("+biprFmt3(left)+"), equals "+biprFmt3(sep)+" mm, and it counts in the extraction as "+(pos===0?"d1":"d2")+". "+(pos===0?"Move the lens now to its second sharp position toward the other end of the rail and measure the second separation.":"Both image separations are complete: take the lens out from the side menu and complete the fringe distances if any are missing."));
       paintAll();});
       return;
     }
@@ -728,6 +730,8 @@ function buildBiprBench(session){
     const rowN=sm.runs.length+1;
     let cause=null;
     if(left>=-0.10||right<=0.10)cause="swap";
+    else if(cls.miscount)cause="count";
+    else if(cls.err>LAB_BIPR.TOL)cause="offringe";
     else if(sm.runs.some(r=>r.counted&&r.L===sm.L))cause="repeat";
     typeRec([{title:"Width of ten fringes W",unit:"mm",min:0.1,max:20,_true:W,
       hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب عرض عشر هدب بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the width of ten fringes yourself; recorded as typed.")}],
@@ -795,7 +799,7 @@ function paintBipr2Data(session){
     +(g.swap?T("، ويوجد قياس مستبعد لتقاطع علامتيه"," , and there is a row excluded for crossed markers"):"")
     +(g.repeat?T("، ويوجد قياس مستبعد لتكرار مسافته أو موضع عدسته"," , and there is a row excluded for a repeated distance or lens position"):"");
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,sd.nameEn)}</b>${T("، الطول الموجي المعلن على لوحة المصباح "," , stated wavelength on the lamp plate ")}<b dir="ltr">λ = ${LAB_BIPR.LAM} nm</b>${T(". ثوابت المنصة المعلنة: مواضع العلامتين تُقرأ بعينك على المسطرة المكبرة لأقرب "," . The stated bench constants: the marker positions are read by eye on the magnified ruler to the nearest ")}<b dir="ltr">0.05 mm</b>${T(" في مرحلة الهدب و"," in the fringe stage and ")}<b dir="ltr">0.01 mm</b>${T(" في مرحلة العدسة، وعرض الهدبة الواحدة β هو عرض عشر هدب على عشرة، والرسم β ضد المسافة L وخطه يمر بالأصل وميله λ على تباعد المصدرين الافتراضيين d، وd هو الجذر التربيعي لحاصل ضرب تباعدي صورتي الشق d1 في d2 بطريقة إزاحة العدسة f = "," in the lens stage, the fringe width beta is the width of ten fringes over ten, and the graph is beta against the distance L, its line through the origin and its slope lambda over the virtual source separation d, and d is the square root of the product of the two slit image separations d1 times d2 by the displacement lens method, f = ")}<b dir="ltr">${LAB_BIPR.LENS_F} mm</b>${T(" والشاشة عند L = 1000 mm. تباعد المصدرين مخفي حتى الاستخراج. القياس المحسوب هو مسافة وضعت علامتيك فيها على هدبتين مضيئتين بينهما عشر هدب بالضبط، والمطلوب 6 مسافات محسوبة منها الأطول L = 1100 mm وتباعدا الصورتين عند موضعي العدسة الحادين. كل قيمة في الجدول مواضع علامات سجّلتها بنفسك."," with the screen at L = 1000 mm. The source separation is hidden until the extraction. A row counts when it is a distance at which you stood your markers on two bright fringes with exactly ten fringes between them, and 6 counted distances including the longest, L = 1100 mm, and both image separations at the two sharp lens positions are required. Every value in the table is marker positions you recorded yourself.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,sd.nameEn)}</b>${T("، الطول الموجي المعلن على لوحة المصباح "," , stated wavelength on the lamp plate ")}<b dir="ltr">λ = ${LAB_BIPR.LAM} nm</b>${T(". ثوابت المنصة المعلنة: مواضع العلامتين تُقرأ بعينك على المسطرة المكبرة لأقرب "," . The stated bench constants: the marker positions are read by eye on the magnified ruler to the nearest ")}<b dir="ltr">0.05 mm</b>${T(" في مرحلة الهدب و"," in the fringe stage and ")}<b dir="ltr">0.005 mm</b>${T(" في مرحلة العدسة، وعرض الهدبة الواحدة β هو عرض عشر هدب على عشرة، والرسم β ضد المسافة L وخطه يمر بالأصل وميله λ على تباعد المصدرين الافتراضيين d، وd هو الجذر التربيعي لحاصل ضرب تباعدي صورتي الشق d1 في d2 بطريقة إزاحة العدسة f = "," in the lens stage, the fringe width beta is the width of ten fringes over ten, and the graph is beta against the distance L, its line through the origin and its slope lambda over the virtual source separation d, and d is the square root of the product of the two slit image separations d1 times d2 by the displacement lens method, f = ")}<b dir="ltr">${LAB_BIPR.LENS_F} mm</b>${T(" والشاشة عند L = 1000 mm. تباعد المصدرين مخفي حتى الاستخراج. القياس المحسوب هو مسافة وضعت علامتيك فيها على هدبتين مضيئتين بينهما عشر هدب بالضبط، والمطلوب 6 مسافات محسوبة منها الأطول L = 1100 mm وتباعدا الصورتين عند موضعي العدسة الحادين. كل قيمة في الجدول مواضع علامات سجّلتها بنفسك."," with the screen at L = 1000 mm. The source separation is hidden until the extraction. A row counts when it is a distance at which you stood your markers on two bright fringes with exactly ten fringes between them, and 6 counted distances including the longest, L = 1100 mm, and both image separations at the two sharp lens positions are required. Every value in the table is marker positions you recorded yourself.")}</p>`;
   if(smp.runs.length){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("المسافة L (mm)","Distance L (mm)")}</th><th>${T("العلامة اليسرى (mm)","Left marker (mm)")}</th><th>${T("العلامة اليمنى (mm)","Right marker (mm)")}</th><th>${T("عرض عشر هدب (mm)","Width of ten fringes (mm)")}</th><th>${T("عرض الهدبة β (mm)","Fringe width β (mm)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${smp.runs.map((r,i)=>{
       return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.L}</td><td dir="ltr">${r.left!=null?biprFmt2(r.left):"·"}</td><td dir="ltr">${r.right!=null?biprFmt2(r.right):"·"}</td><td dir="ltr">${r.W!=null?biprFmt2(r.W):"·"}</td><td dir="ltr">${r.beta!=null?biprFmt3(r.beta):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delbipr2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
@@ -804,7 +808,7 @@ function paintBipr2Data(session){
   }
   if(smp.lensRuns.length){
     th+=`<table class="tt"><thead><tr><th>${T("قياس العدسة","Lens run")}</th><th>${T("موضع العدسة x (mm)","Lens position x (mm)")}</th><th>${T("العلامة اليسرى (mm)","Left marker (mm)")}</th><th>${T("العلامة اليمنى (mm)","Right marker (mm)")}</th><th>${T("تباعد الصورتين (mm)","Image separation (mm)")}</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${smp.lensRuns.map((r,i)=>{
-      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.x}</td><td dir="ltr">${r.left!=null?biprFmt2(r.left):"·"}</td><td dir="ltr">${r.right!=null?biprFmt2(r.right):"·"}</td><td dir="ltr">${r.sep!=null?biprFmt2(r.sep):"·"}</td><td>${r.counted?T("محسوب","Counted")+" "+(r.pos===0?"d1":"d2"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delbipr2l="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
+      return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.x}</td><td dir="ltr">${r.left!=null?biprFmt3(r.left):"·"}</td><td dir="ltr">${r.right!=null?biprFmt3(r.right):"·"}</td><td dir="ltr">${r.sep!=null?biprFmt3(r.sep):"·"}</td><td>${r.counted?T("محسوب","Counted")+" "+(r.pos===0?"d1":"d2"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delbipr2l="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
     th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات عدسة بعد لهذا المنشور: بعد مسافات الهدب ضع الشاشة عند L = 1000 mm وأدخل عدسة الإزاحة من القائمة الجانبية واسحب عربتها بيدك حتى تحتد صورتا الشق عند موضعها الحاد الأول وقِس تباعدهما بالعلامتين وسجّل، ثم عند موضعها الحاد الثاني.","No lens rows yet for this biprism: after the fringe distances, stand the screen at L = 1000 mm, insert the displacement lens from the side menu, drag its carriage by hand until the two slit images sharpen at its first sharp position, measure their separation with the markers and record, then at its second sharp position.")}</p>`;
   }
@@ -851,7 +855,7 @@ function paintBipr2Data(session){
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها: عدد النقاط ومجموع المسافات ومجموع عروض الهدبة ومجموع مربعات المسافات ومجموع حواصل الضرب","The sums across all your points: the number of points, the sum of the distances, the sum of the fringe widths, the sum of the squares of the distances, and the sum of the products")}</span><b dir="ltr">n = ${ex.n}, ΣL = ${ex.sumL} mm, Σβ = ${biprFmt3(ex.sumY)} mm, ΣL² = ${ex.sumLL} mm², Σ(L·β) = ${biprFmt1(ex.sumLy)} mm²</b></div>
    <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة مار بالأصل لنقاطك، وهو λ على d لأن عرض الهدبة يساوي λL على d","The slope of the best fit line through the origin through your points, which is lambda over d, because the fringe width equals lambda L over d")}</span><b dir="ltr">slope = Σ(L·β) / ΣL² = ${biprFmt1(ex.sumLy)} / ${ex.sumLL} = ${ex.slope.toFixed(6)} mm/mm</b></div>
-   <div class="lab-xrow"><span>${T("تباعد المصدرين الافتراضيين من مرحلة العدسة: الوسط الهندسي لتباعدي صورتي الشق عند موضعي العدسة الحادين، لا الوسط الحسابي","The virtual source separation from the lens stage: the geometric mean of the two slit image separations at the two sharp lens positions, not the arithmetic mean")}</span><b dir="ltr">d = √(d1·d2) = √(${biprFmt2(ex.d1)} mm × ${biprFmt2(ex.d2)} mm) = ${biprFmt3(ex.dmm)} mm</b></div>
+   <div class="lab-xrow"><span>${T("تباعد المصدرين الافتراضيين من مرحلة العدسة: الوسط الهندسي لتباعدي صورتي الشق عند موضعي العدسة الحادين، لا الوسط الحسابي","The virtual source separation from the lens stage: the geometric mean of the two slit image separations at the two sharp lens positions, not the arithmetic mean")}</span><b dir="ltr">d = √(d1·d2) = √(${biprFmt3(ex.d1)} mm × ${biprFmt3(ex.d2)} mm) = ${biprFmt3(ex.dmm)} mm</b></div>
    <div class="lab-xrow"><span>${T("التعويض: الطول الموجي هو الميل في تباعد المصدرين، ويخرج بالمليمتر ثم يحوَّل إلى نانومتر","Substituting: the wavelength is the slope times the source separation, coming out in millimetres and then converted to nanometres")}</span><b dir="ltr">λ = slope × d = ${ex.slope.toFixed(6)} × ${biprFmt3(ex.dmm)} mm = ${(ex.slope*ex.dmm).toFixed(6)} mm = ${biprFmt1(ex.lamNm)} nm</b></div>
    <div class="lab-xrow"><span>${T("القيمة المعلنة على لوحة المصباح ونسبة خطأ مستخرجك عنها، وتباعد المصدرين الحقيقي لهذا المنشور","The stated value on the lamp plate and the percentage error of your extraction against it, and the true source separation of this biprism")}</span><b dir="ltr">λ stated = ${LAB_BIPR.LAM} nm (error ${ex.err.toFixed(2)}%) · d true = ${biprFmt3(sd.d)} mm</b></div>
   </div>`;
@@ -868,8 +872,8 @@ function paintBipr2Data(session){
     session.finished=true;fb.disabled=true;
     try{const rows97=smp.runs.filter(r=>r.counted).map(r=>[r.L,r.beta]);window.LAB_REPORT={n:97,rows:rows97,cols:{L:["المسافة L (mm)","Distance L (mm)"],beta:["عرض الهدبة β (mm)","Fringe width β (mm)"]},meta:{runs:rows97.length,slope:+ex.slope.toFixed(6),d1:ex.d1,d2:ex.d2,dExt:+ex.dmm.toFixed(3),dTrue:sd.d,lamExt:+ex.lamNm.toFixed(1)},graph:{pts:ex.pts.map(p=>[p.L,p.beta])},result:{sym:"λ",value:+ex.lamNm.toFixed(1),unit:"nm",accepted:LAB_BIPR.LAM,errPct:errPct}};}catch(e){}
     const explain=T(
-      "قست الطول الموجي لضوء الصوديوم بمنشور فرينل الثنائي: ركّبت "+sd.nameAr+" والطول الموجي المعلن على لوحة المصباح "+LAB_BIPR.LAM+" nm، وشغّلت المصباح فظهرت هدب التداخل على وجه الشاشة، وسحبت عربة الشاشة على السكة وسحبت علامتي القياس بيدك عبر عشر هدب مضيئة عند كل مسافة، فبنيت جدول عرض الهدبة β ضد المسافة L من قياساتك أنت. ثم وضعت الشاشة عند L = 1000 mm وأدخلت عدسة الإزاحة وسحبت عربتها حتى احتدت صورتا الشق عند موضعيها الحادين وقست تباعديهما d1 = "+biprFmt2(ex.d1)+" mm وd2 = "+biprFmt2(ex.d2)+" mm، فخرج تباعد المصدرين الافتراضيين بالوسط الهندسي d = "+biprFmt3(ex.dmm)+" mm. رسمت β ضد L فجاءت نقاطك على خط مستقيم مار بالأصل ميله "+ex.slope.toFixed(6)+" mm لكل mm، وعوّضت فخرج طولك الموجي المستخرج "+biprFmt1(ex.lamNm)+" nm ضد المعلن "+LAB_BIPR.LAM+" nm بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: المنشور الثنائي يقسم جبهة الموجة نصفين فيصنع مصدرين افتراضيين متماسكين من مصدر واحد، وعرض الهدبة β يساوي λL على d، فميل الخط مع تباعد المصدرين من إزاحة العدسة يكشف طولًا موجيًا بجزء من المليون من المليمتر من عروض هدب بالمليمترات.",
-      "You measured the wavelength of sodium light with the Fresnel biprism: you fitted "+sd.nameEn+" with the stated wavelength "+LAB_BIPR.LAM+" nm on the lamp plate, switched the lamp on and the interference fringes stood on the screen face, dragged the screen carriage along the rail and dragged the two measuring markers by hand across ten bright fringes at each distance, building your table of the fringe width beta against the distance L from your own measurements. Then you stood the screen at L = 1000 mm, inserted the displacement lens and dragged its carriage until the two slit images sharpened at its two sharp positions and measured their separations d1 = "+biprFmt2(ex.d1)+" mm and d2 = "+biprFmt2(ex.d2)+" mm, giving the virtual source separation by the geometric mean d = "+biprFmt3(ex.dmm)+" mm. You plotted beta against L and your points fell on a straight line through the origin whose slope is "+ex.slope.toFixed(6)+" mm per mm, and substituting gave your extracted wavelength of "+biprFmt1(ex.lamNm)+" nm against the stated "+LAB_BIPR.LAM+" nm, with an error of "+ex.err.toFixed(2)+" percent. The lesson: the biprism divides the wavefront in two and makes two coherent virtual sources from one source, and the fringe width beta equals lambda L over d, so the slope of the line with the source separation from the lens displacement reveals a wavelength of a millionth of a millimetre from fringe widths of millimetres.");
+      "قست الطول الموجي لضوء الصوديوم بمنشور فرينل الثنائي: ركّبت "+sd.nameAr+" والطول الموجي المعلن على لوحة المصباح "+LAB_BIPR.LAM+" nm، وشغّلت المصباح فظهرت هدب التداخل على وجه الشاشة، وسحبت عربة الشاشة على السكة وسحبت علامتي القياس بيدك عبر عشر هدب مضيئة عند كل مسافة، فبنيت جدول عرض الهدبة β ضد المسافة L من قياساتك أنت. ثم وضعت الشاشة عند L = 1000 mm وأدخلت عدسة الإزاحة وسحبت عربتها حتى احتدت صورتا الشق عند موضعيها الحادين وقست تباعديهما d1 = "+biprFmt3(ex.d1)+" mm وd2 = "+biprFmt3(ex.d2)+" mm، فخرج تباعد المصدرين الافتراضيين بالوسط الهندسي d = "+biprFmt3(ex.dmm)+" mm. رسمت β ضد L فجاءت نقاطك على خط مستقيم مار بالأصل ميله "+ex.slope.toFixed(6)+" mm لكل mm، وعوّضت فخرج طولك الموجي المستخرج "+biprFmt1(ex.lamNm)+" nm ضد المعلن "+LAB_BIPR.LAM+" nm بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: المنشور الثنائي يقسم جبهة الموجة نصفين فيصنع مصدرين افتراضيين متماسكين من مصدر واحد، وعرض الهدبة β يساوي λL على d، فميل الخط مع تباعد المصدرين من إزاحة العدسة يكشف طولًا موجيًا بجزء من المليون من المليمتر من عروض هدب بالمليمترات.",
+      "You measured the wavelength of sodium light with the Fresnel biprism: you fitted "+sd.nameEn+" with the stated wavelength "+LAB_BIPR.LAM+" nm on the lamp plate, switched the lamp on and the interference fringes stood on the screen face, dragged the screen carriage along the rail and dragged the two measuring markers by hand across ten bright fringes at each distance, building your table of the fringe width beta against the distance L from your own measurements. Then you stood the screen at L = 1000 mm, inserted the displacement lens and dragged its carriage until the two slit images sharpened at its two sharp positions and measured their separations d1 = "+biprFmt3(ex.d1)+" mm and d2 = "+biprFmt3(ex.d2)+" mm, giving the virtual source separation by the geometric mean d = "+biprFmt3(ex.dmm)+" mm. You plotted beta against L and your points fell on a straight line through the origin whose slope is "+ex.slope.toFixed(6)+" mm per mm, and substituting gave your extracted wavelength of "+biprFmt1(ex.lamNm)+" nm against the stated "+LAB_BIPR.LAM+" nm, with an error of "+ex.err.toFixed(2)+" percent. The lesson: the biprism divides the wavefront in two and makes two coherent virtual sources from one source, and the fringe width beta equals lambda L over d, so the slope of the line with the source separation from the lens displacement reveals a wavelength of a millionth of a millimetre from fringe widths of millimetres.");
     completeExp(session.exp,score,explain);
     if(session._biprPaint)session._biprPaint();
   };

@@ -646,7 +646,7 @@ function buildSpec100Bench(session){
     if(!sm.zeroed)cause="zero";
     else if(sm.slit>LAB_SPEC100.SLIT_MAX)cause="slit";
     else if(sm.lamp==="unk"&&st.cal<LAB_SPEC100.NEED_CAL)cause="nocal";
-    else if(!near)cause="offcentre";
+    else if(!near||Math.abs(near.off)>LAB_SPEC100.CENTRE)cause="offcentre";
     else if(sm.runs.some(r=>r.counted&&r.lamp===sm.lamp&&r.lineIx===near.ix))cause="repeat";
     typeRec([{title:"Diffraction angle θ",unit:"deg",min:0,max:40,_true:th,
       hint:T("اقرأ زاوية الحيود على ورنية التلسكوب واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the diffraction angle on the telescope vernier and type it yourself; recorded as typed.")}],

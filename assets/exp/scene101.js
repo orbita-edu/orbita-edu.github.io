@@ -52,7 +52,7 @@ SCENES[101]=function(p,b,sm,st){
   s+=arrow(bx+fx*26,by+fy*26,bx+fx*74,by+fy*74,"#ff9a8a",3.4)
     +txt(bx+fx*88,by+fy*88-8,"F","#ff9a8a",16);
   s+=txt(cx,cy+R+30,L(sm.nameAr,sm.nameEn)+" · v = "+st.x.toFixed(1)+" m/s","#c9d4de",13);
-  s+=disp(p,500,250,180,104,"FORCE SENSOR",st.on?st.read.toFixed(2):"— —","N · LC 0.01 N");
+  s+=disp(p,500,250,180,104,"FORCE SENSOR",st.on?st.read.toFixed(2):"- -","N · LC 0.01 N");
   s+=txt(405,390,L("السرعة مماسية والقوة نحو المركز: F = m v² / r","Velocity is tangent, force is toward the centre: F = m v² / r"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };

@@ -55,7 +55,7 @@ SCENES[103]=function(p,b,sm,st){
   s+=H.scope(p,360,232,300,150,"OSCILLOSCOPE · Vin / Vout",
     st.on?function(t){return Math.sin(t*Math.PI*4);} :null,"#5ef2c0",
     st.on?function(t){return ratio*Math.sin(t*Math.PI*4-ph);} :null,"#f0b93e");
-  s+=disp(p,52,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(0):"— —","mV · LC 1 mV");
+  s+=disp(p,52,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(0):"- -","mV · LC 1 mV");
   s+=txt(510,390,st.on?("Vout/Vin = "+ratio.toFixed(3)+" · "+L("عند القطع تساوي 0.707","at cutoff it is 0.707"))
                        :L("شغّل الطاقة لترى الخرج","Switch the power on to see the output"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;

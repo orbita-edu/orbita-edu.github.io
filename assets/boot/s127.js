@@ -37,7 +37,7 @@
       };
       document.head.appendChild(el);
     }
-    attempt("assets/labs/exp"+n+".v1.js?v=20261214j","labs/exp"+n+".v1.js?v=20261214j");
+    attempt("assets/labs/exp"+n+".v1.js?v=20261214k","labs/exp"+n+".v1.js?v=20261214k");
   }
   window.__orbEnsureLab=ensureLab;
   startBenchLab=function(exp){

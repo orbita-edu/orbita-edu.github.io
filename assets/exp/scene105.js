@@ -59,8 +59,8 @@ SCENES[105]=function(p,b,sm,st){
     +wire(414,188,414,220)+txt(422,238,"−12 V","#9fb0bd",11,"start");
   s+=txt(430,306,L(sm.nameAr,sm.nameEn)+" · R1 = ?","#c9d4de",13);
   var sat=st.on&&0.50*st.x/sm.R1>9.5;
-  s+=disp(p,42,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"— —","V · LC 0.01 V");
-  s+=txt(430,390,sat?L("الخرج مشبّع عند حد التغذية — مستبعد وسببه مسمّى","Output saturated at the supply limit — excluded, cause named")
+  s+=disp(p,42,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"- -","V · LC 0.01 V");
+  s+=txt(430,390,sat?L("الخرج مشبّع عند حد التغذية: مستبعد وسببه مسمّى","Output saturated at the supply limit: excluded, cause named")
                      :L("الكسب نسبة مقاومتين فقط وبإشارة سالبة","Gain is a ratio of two resistors only, with a negative sign"),
          sat?"#ff9a8a":"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;

@@ -684,7 +684,7 @@ function brewCauseHint(cause,rowN,sm){
    extraction opens. */
 function brewGraph(pts,fit,tb,markMin){
   const W=360,H=300,ml=54,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
-  const xMin=40,xMax=75,yMin=0,yMax=80;
+  const xMin=40,xMax=75,yMin=0,yMax=100;
   const X=v=>ml+(v-xMin)/(xMax-xMin)*pw, Y=v=>mt+ph-(v-yMin)/(yMax-yMin)*ph;
   let grid="";
   for(let i=0;i<=4;i++){

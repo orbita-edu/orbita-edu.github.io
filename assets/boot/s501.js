@@ -55,7 +55,7 @@ function gateName96(k){
 }
 function gateRemedy96(k){
   if(k==="offring"||k==="bright")return G("العلاج إجرائي: اسحب كل علامة بيدك ببطء حتى تستقر على أظلم نقطة في الحلقة السوداء المحيطة بالقرص المركزي من جانبها، لا على الحلقة المضيئة التي بعدها، ثم سجّل.","The remedy is procedural: drag each marker by hand slowly until it rests on the darkest point of the black ring surrounding the central disc on its own side, not on the bright ring beyond it, then record.");
-  if(k==="repeat")return G("العلاج إجرائي: ركّب عدسة بعد بؤري آخر من الرف أو اسحب الشاشة إلى محطته، وقِس قطر الحلقة عنده، حتى أربعة أبعاد محسوبة منها الأطول.","The remedy is procedural: fit a lens of another focal length from the rack or drag the screen to its station, and measure the ring diameter there, to four counted focal lengths including the longest.");
+  if(k==="repeat")return G("العلاج إجرائي: ركّب عدسة بعد بؤري آخر من الرف أو اسحب الشاشة إلى محطته، وقِس قطر الحلقة عنده، حتى ستة أبعاد محسوبة منها الأطول.","The remedy is procedural: fit a lens of another focal length from the rack or drag the screen to its station, and measure the ring diameter there, to six counted focal lengths including the longest.");
   if(k==="swap")return G("العلاج إجرائي: العلامة اليسرى على يسار المركز على قلب أول حلقة مظلمة، واليمنى على يمينه على الحلقة نفسها، فالقطر هو اليمنى ناقص اليسرى.","The remedy is procedural: the left marker left of the centre on the heart of the first dark ring, and the right marker right of it on the same ring, so the diameter is the right minus the left.");
   if(k==="nopattern")return G("العلاج إجرائي: شغّل طاقة الليزر من مفاتيح المنصة في القائمة الجانبية أو من مفتاح وحدة التغذية حتى يظهر نمط آيري، ثم قِس وسجّل.","The remedy is procedural: switch the laser power on at the bench switches in the side menu or at the supply rocker until the Airy pattern stands, then measure and record.");
   return G("العلاج إجرائي: افتح جدول الفتحة من شريط الأدوات واحذف قياسًا لا تحتاجه، أو امسح قياسات الفتحة وابدأ من جديد، ثم سجّل.","The remedy is procedural: open the aperture table from the tools rail and delete a row you do not need, or clear the rows of the aperture and start afresh, then record.");
@@ -97,8 +97,8 @@ function steps96(sn){
       "The last record press in this aperture did not count in the extraction, and the reason is the gate's own: "+gateName96(lastRej96.gate)+". "+gateRemedy96(lastRej96.gate))});
   }
   steps.push({id:"progress",txt:G(
-    "تقدّم الفتحة "+(sn.ix+1)+": قياسات مسجلة "+sn.runsN+"، منها أبعاد بؤرية محسوبة "+sn.counted+" من 4"+(sn.hasLong?" والأطول محسوب":" والأطول f تساوي 600 mm لم يُحسب بعد")+"، والاستخراج "+(ex.ok?"مفتوح من قياساتك":"مقفول حتى تكتمل الأبعاد الأربعة منها الأطول")+"، وعينات مكتملة "+sn.doneN+" من 3 ويكفي أي واحدة.",
-    "Progress of aperture "+(sn.ix+1)+": recorded rows "+sn.runsN+", of which "+sn.counted+" are counted focal lengths of the 4"+(sn.hasLong?" with the longest counted":" with the longest, f equals 600 mm, not counted yet")+", and the extraction is "+(ex.ok?"open from your rows":"locked until the four focal lengths including the longest are complete")+", with "+sn.doneN+" of 3 samples complete and any one enough.")});
+    "تقدّم الفتحة "+(sn.ix+1)+": قياسات مسجلة "+sn.runsN+"، منها أبعاد بؤرية محسوبة "+sn.counted+" من 6"+(sn.hasLong?" والأطول محسوب":" والأطول f تساوي 675 mm لم يُحسب بعد")+"، والاستخراج "+(ex.ok?"مفتوح من قياساتك":"مقفول حتى تكتمل الأبعاد الستة منها الأطول")+"، وعينات مكتملة "+sn.doneN+" من 3 ويكفي أي واحدة.",
+    "Progress of aperture "+(sn.ix+1)+": recorded rows "+sn.runsN+", of which "+sn.counted+" are counted focal lengths of the 6"+(sn.hasLong?" with the longest counted":" with the longest, f equals 675 mm, not counted yet")+", and the extraction is "+(ex.ok?"open from your rows":"locked until the six focal lengths including the longest are complete")+", with "+sn.doneN+" of 3 samples complete and any one enough.")});
   if(sn.runsN>=1){
     steps.push({id:"table",txt:G(
       "عندك "+sn.runsN+" من قياسات هذه الفتحة في الجدول: افتح لوحة «الجدول» من شريط الأدوات وراجع كل قياس ببعده البؤري وموضعي علامتيه وقطر حلقته وحالته، فالمستبعد مكتوب بجانبه سبب استبعاده باسمه، واحذف أي قياس لا تريده بزر الحذف بجانبه.",
@@ -112,8 +112,8 @@ function steps96(sn){
     "استخراج هذه الفتحة مفتوح من قياساتك: افتح لوحة «الرسم» واقرأ نقاط قطر الحلقة D ضد البعد البؤري f من أبعادك المحسوبة، وخطوات الميل والتعويض بأرقامها، وقطر الفتحة المستخرج بالمليمتر.",
     "The extraction of this aperture is open from your rows: open the Graph panel and read the points of the ring diameter D against the focal length f from your counted focal lengths, the slope and substitution steps with their numbers, and the extracted aperture diameter in millimetres.")
     :G(
-    "استخراج هذه الفتحة مقفول حتى تكتمل أربعة أبعاد بؤرية محسوبة منها الأطول f تساوي 600 mm بها، وعندما يفتح يُحسب من قياساتك أنت داخل لوحة الرسم والاستخراج: خط مار بالأصل ميله 2.44λ على قطر الفتحة.",
-    "The extraction of this aperture is locked until four counted focal lengths including the longest, f equals 600 mm, with it are complete, and when it opens it is computed from your own rows inside the graph and extraction panel: a line through the origin whose slope is 2.44 lambda over the aperture diameter.")});
+    "استخراج هذه الفتحة مقفول حتى تكتمل ستة أبعاد بؤرية محسوبة منها الأطول f تساوي 675 mm بها، وعندما يفتح يُحسب من قياساتك أنت داخل لوحة الرسم والاستخراج: خط مار بالأصل ميله 2.44λ على قطر الفتحة.",
+    "The extraction of this aperture is locked until six counted focal lengths including the longest, f equals 675 mm, with it are complete, and when it opens it is computed from your own rows inside the graph and extraction panel: a line through the origin whose slope is 2.44 lambda over the aperture diameter.")});
   steps.push({id:"finish",txt:sn.finished?G(
     "التجربة انتهت ونتيجتها محفوظة، فهذا الإرشاد للمراجعة فقط. ولو أردت إعادتها اخرج من المعمل وادخل التجربة من جديد.",
     "The experiment is finished and its result is saved, so this guidance is for review only. To redo it, leave the lab and enter the experiment afresh.")
@@ -121,8 +121,8 @@ function steps96(sn){
     "هذه الفتحة مكتملة: افتح لوحة «الرسم» واضغط زر «إنهاء التجربة وحفظ النتيجة» هناك، وتذكّر أن المعتمد هو الفتحة المركّبة وقت الضغط، فلو أردت اعتماد فتحة أخرى ركّبها أولًا من قائمة العينات.",
     "This aperture is complete: open the Graph panel and press the Finish the experiment and save my result button there, remembering that what is adopted is the aperture fitted when you press it, so if you want another aperture adopted, fit it first from the sample popover.")
     :G(
-    "زر الإنهاء يظهر داخل استخراج الفتحة حين تكتمل أبعادها البؤرية الأربعة المحسوبة منها الأطول، فركّب الفتحة المكتملة التي تريد اعتماد نتيجتها واضغطه من لوحة الرسم والاستخراج.",
-    "The finish button appears inside the extraction of an aperture when its four counted focal lengths including the longest are complete, so fit the completed aperture whose result you want adopted and press it from the graph and extraction panel.")});
+    "زر الإنهاء يظهر داخل استخراج الفتحة حين تكتمل أبعادها البؤرية الستة المحسوبة منها الأطول، فركّب الفتحة المكتملة التي تريد اعتماد نتيجتها واضغطه من لوحة الرسم والاستخراج.",
+    "The finish button appears inside the extraction of an aperture when its six counted focal lengths including the longest are complete, so fit the completed aperture whose result you want adopted and press it from the graph and extraction panel.")});
   return steps;
 }
 function activeId96(sn){

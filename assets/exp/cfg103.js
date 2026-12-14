@@ -65,7 +65,7 @@ EXPS.push({
      +'<text x="392" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#c9d4de">'+L(sm.nameAr,sm.nameEn)+" · C = ?</text>"
      +'<text x="452" y="150" font-size="12" font-weight="800" fill="#f0b93e">Vout</text></g>';
    s+=H.wire(392,250,129,250)+H.wire(129,250,129,216);
-   s+=disp(p,44,286,210,104,"VOLTMETER · Vout",st.on?String(Math.round(st.read)):"— —","mV · LC 1 mV");
+   s+=disp(p,44,286,210,104,"VOLTMETER · Vout",st.on?String(Math.round(st.read)):"- -","mV · LC 1 mV");
    s+=H.scope(p,286,262,300,150,"OSCILLOSCOPE · Vin / Vout",
      st.on?function(t){return Math.sin(t*4*Math.PI);}:null,"#f0b93e",
      st.on?function(t){return ratio*Math.sin(t*4*Math.PI+phi);}:null,"#5ef2c0");

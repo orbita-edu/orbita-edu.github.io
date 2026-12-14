@@ -61,12 +61,12 @@ EXPS.push({
    var coils="";for(var i=0;i<5;i++)coils+='<path d="M'+(362+i*22)+' 140 a11 11 0 0 1 22 0" fill="none" stroke="#e0a06a" stroke-width="4"/>';
    s+=coils+'<text x="417" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#c9d4de">'+L(sm.nameAr,sm.nameEn)+" · L = ?</text>";
    s+=H.wire(472,140,520,140)+H.wire(520,140,520,250)+H.wire(520,250,129,250)+H.wire(129,250,129,216);
-   s+=disp(p,44,286,210,104,"AMMETER · I",st.on?(st.read).toFixed(1):"— —","mA · LC 0.1 mA");
+   s+=disp(p,44,286,210,104,"AMMETER · I",st.on?(st.read).toFixed(1):"- -","mA · LC 0.1 mA");
    s+=H.scope(p,286,262,300,150,"OSCILLOSCOPE · V / I",
      st.on?function(t){return Math.sin(t*4*Math.PI);}:null,"#f0b93e",
      st.on?function(t){return amp*Math.sin(t*4*Math.PI-phi);}:null,"#5ef2c0");
    s+='<text x="436" y="432" text-anchor="middle" font-size="12" font-weight="700" fill="#c9d4de">'
-     +(st.on?("φ = "+(phi*180/Math.PI).toFixed(0)+"° "+L("التيار متأخر","current lags")):L("الأوسيلوسكوب صامت","scope silent"))+'</text>';
+     +(st.on?L("التيار متأخر عن الجهد","current lags the voltage"):L("الأوسيلوسكوب صامت","scope silent"))+'</text>';
    s+=psuBox(p,st.on);
    return s;
  },

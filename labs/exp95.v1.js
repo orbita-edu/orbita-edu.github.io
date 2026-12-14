@@ -82,7 +82,7 @@ const LAB_NEWT={
     {R:1187,delta:0.18,nameAr:"عدسة ج",nameEn:"Lens C"}
   ],
   RINGS:6,           /* stated counted rings the extraction needs */
-  SPAN:10,           /* stated least order span of the counted rings */
+  SPAN:14,           /* stated least order span of the counted rings */
   MINM:4,            /* innermost ring order that counts */
   MAXM:25,           /* outermost ring order that counts */
   TOL:0.035,         /* stated crosshair setting tolerance on a ring, mm */
@@ -109,7 +109,7 @@ const LAB_NEWT={
      increasing order, a right reading on a different ring
      than its left reading, and rings inside m = 4 or beyond
      m = 25 are excluded; and no extraction opens before
-     six counted rings spanning at least ten orders. */
+     six counted rings spanning at least fourteen orders. */
 };
 function newtFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
 function newtFmt2(v){return (Math.round(v*100)/100).toFixed(2);}
@@ -120,7 +120,7 @@ function newtFmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
    the square root of lambda R (m minus delta). */
 function newtRingR(def,m){
   return Math.sqrt((LAB_NEWT.LAM*1e-6)*def.R*Math.max(0,m-def.delta))
-    *(1+((typeof orbScatter==="function")?orbScatter("newt95:"+def.nameEn+":"+m,0.0025):0));
+    *(1+((typeof orbScatter==="function")?orbScatter("newt95:"+def.nameEn+":"+m,0.00125):0));
 }
 /* The order coordinate at radius r in mm: dark rings stand
    where it is a whole number, bright rings halfway. */
@@ -146,7 +146,7 @@ function newtState(b,sm){
    is slope over 4 lambda, and the intercept absorbs the
    imperfect contact of the lens on its plate. The
    extraction opens only with at least six counted rings
-   spanning at least ten orders. */
+   spanning at least fourteen orders. */
 function newtExtract(runs,def){
   const counted=[],excluded=[];
   runs.forEach(r=>{
@@ -594,7 +594,9 @@ function buildNewtBench(session){
       let cause=null;
       if(sm.x>=-0.20)cause="swap";
       else if(cls.m<LAB_NEWT.MINM&&cls.err<=LAB_NEWT.TOL)cause="small";
-      else if(cls.m>LAB_NEWT.MAXM)cause="range";
+      else if(cls.m>LAB_NEWT.MAXM&&cls.err<=LAB_NEWT.TOL)cause="range";
+      else if(cls.bright)cause="bright";
+      else if(cls.err>LAB_NEWT.TOL)cause="offring";
       else{
         const countedMs=sm.runs.filter(r=>r.counted).map(r=>r.m);
         if(countedMs.length&&cls.m<=Math.max.apply(null,countedMs))cause="order";
@@ -611,10 +613,13 @@ function buildNewtBench(session){
       /* right reading completes the row */
       const pend=sm.pending;sm.pending=null;
       let cause=null;
-      if(sm.x<=pend.x||sm.x<0.20)cause="swap";
+      if(sm.x<=pend.x||sm.x<0.20||reading<=pend.reading)cause="swap";
+      else if(cls.bright)cause="bright";
+      else if(cls.err>LAB_NEWT.TOL)cause="offring";
+      else if(cls.m!==pend.m)cause="mismatch";
       const D=Math.round((reading-pend.reading)*100)/100;
       sm.runs.push({m:pend.m,left:pend.reading,right:reading,
-        D:cause==="swap"?null:D,counted:!cause,cause:cause});
+        D:(cause==="swap"||cause==="mismatch")?null:D,counted:!cause,cause:cause});
       if(cause)hint.textContent=newtCauseHint(cause,rowN,cls,sm,pend);
       else hint.textContent=T("سجّلت القياس "+rowN+" لهذه العدسة: قطر الحلقة m = "+pend.m+" من قراءتيك "+newtFmt2(reading)+" ناقص "+newtFmt2(pend.reading)+" يساوي "+newtFmt2(D)+" mm، ومربعه "+newtFmt2(D*D)+" mm²، وهو محسوب في الاستخراج. الحلقة التالية المقترحة m = "+newtNextM(sm)+": ضع الصليب على يسارها وسجّل.",
         "You recorded row "+rowN+" for this lens: the diameter of ring m = "+pend.m+" from your two readings, "+newtFmt2(reading)+" minus "+newtFmt2(pend.reading)+", equals "+newtFmt2(D)+" mm, and its square is "+newtFmt2(D*D)+" mm squared, and it counts in the extraction. The next ring suggested is m = "+newtNextM(sm)+": stand the crosshair on its left side and record.");
@@ -669,12 +674,12 @@ function paintNewt2Data(session){
     +(g.swap?T("، ويوجد قياس مستبعد لانقلاب قراءتيه"," , and there is a row excluded for swapped readings"):"")
     +(g.mismatch?T("، ويوجد قياس مستبعد لاختلاف حلقتي قراءتيه"," , and there is a row excluded for its two readings standing on different rings"):"");
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,sd.nameEn)}</b>${T("، الطول الموجي المعلن لمصباح الصوديوم "," , stated sodium wavelength ")}<b dir="ltr">λ = ${LAB_NEWT.LAM} nm</b>${T(". ثوابت المنصة المعلنة: قراءة العربة تُقرأ بعينك على الورنية لأقرب "," . The stated bench constants: the carriage reading is read by eye on the vernier to the nearest ")}<b dir="ltr">0.01 mm</b>${T("، وقطر الحلقة هو القراءة اليمنى ناقص اليسرى، والرسم مربع القطر ضد رتبة الحلقة وميله 4λR بمقطع حر يمتص عدم كمال التلامس بين العدسة واللوح. نصف قطر انحناء العدسة مخفي حتى الاستخراج. القياس المحسوب هو حلقة مظلمة قِست جانبيها بالصليب على قلبها، برتبة متزايدة بين m = 4 وm = 25، والمطلوب 6 حلقات محسوبة بمدى رتب 10 على الأقل. كل قيمة في الجدول قراءات ورنية سجّلتها بنفسك."," , the ring diameter is the right reading minus the left, and the graph is the diameter squared against the ring order, its slope 4 lambda R with a free intercept absorbing the imperfect contact of the lens on its plate. The radius of curvature of the lens is hidden until the extraction. A row counts when it is a dark ring whose two sides you measured with the crosshair on its heart, in increasing order between m = 4 and m = 25, and 6 counted rings spanning at least 10 orders are required. Every value in the table is vernier readings you recorded yourself.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول ","Table of ")}<b>${T(sd.nameAr,sd.nameEn)}</b>${T("، الطول الموجي المعلن لمصباح الصوديوم "," , stated sodium wavelength ")}<b dir="ltr">λ = ${LAB_NEWT.LAM} nm</b>${T(". ثوابت المنصة المعلنة: قراءة العربة تُقرأ بعينك على الورنية لأقرب "," . The stated bench constants: the carriage reading is read by eye on the vernier to the nearest ")}<b dir="ltr">0.01 mm</b>${T("، وقطر الحلقة هو القراءة اليمنى ناقص اليسرى، والرسم مربع القطر ضد رتبة الحلقة وميله 4λR بمقطع حر يمتص عدم كمال التلامس بين العدسة واللوح. نصف قطر انحناء العدسة مخفي حتى الاستخراج. القياس المحسوب هو حلقة مظلمة قِست جانبيها بالصليب على قلبها، برتبة متزايدة بين m = 4 وm = 25، والمطلوب 6 حلقات محسوبة بمدى رتب 14 على الأقل. كل قيمة في الجدول قراءات ورنية سجّلتها بنفسك."," , the ring diameter is the right reading minus the left, and the graph is the diameter squared against the ring order, its slope 4 lambda R with a free intercept absorbing the imperfect contact of the lens on its plate. The radius of curvature of the lens is hidden until the extraction. A row counts when it is a dark ring whose two sides you measured with the crosshair on its heart, in increasing order between m = 4 and m = 25, and 6 counted rings spanning at least 10 orders are required. Every value in the table is vernier readings you recorded yourself.")}</p>`;
   if(smp.runs.length){
     th+=`<table class="tt"><thead><tr><th>${T("القياس","Run")}</th><th>${T("رتبة الحلقة m","Ring order m")}</th><th>${T("القراءة اليسرى (mm)","Left reading (mm)")}</th><th>${T("القراءة اليمنى (mm)","Right reading (mm)")}</th><th>${T("القطر D (mm)","Diameter D (mm)")}</th><th>D² (mm²)</th><th>${T("الحالة","Status")}</th><th></th></tr></thead><tbody>${smp.runs.map((r,i)=>{
       return `<tr><td dir="ltr">${i+1}</td><td dir="ltr">${r.m}</td><td dir="ltr">${r.left!=null?newtFmt2(r.left):"·"}</td><td dir="ltr">${r.right!=null?newtFmt2(r.right):"·"}</td><td dir="ltr">${r.D!=null?newtFmt2(r.D):"·"}</td><td dir="ltr">${r.D!=null?newtFmt2(r.D*r.D):"·"}</td><td>${r.counted?T("محسوب","Counted"):causeTxt(r.cause)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delnewt2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`;}).join("")}</tbody></table>`;
   }else{
-    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه العدسة: شغّل طاقة مصباح الصوديوم، واسحب عربة المجهر بيدك حتى يقف الصليب على يسار الحلقة المظلمة m = 5 في منظر العينية وسجّل قراءتها اليسرى على الورنية، ثم على يمين الحلقة نفسها وسجّل اليمنى، وكرر كل ثالث حلقة إلى الخارج حتى ست حلقات محسوبة بمدى رتب عشر على الأقل.","No rows yet for this lens: switch the sodium lamp power on, drag the microscope carriage by hand until the crosshair stands on the left side of dark ring m = 5 in the eyepiece field and record its left reading on the vernier, then on the right side of the same ring and record the right reading, and repeat every third ring outward to six counted rings spanning at least ten orders.")}</p>`;
+    th+=`<p class="small" style="margin:10px 0 0">${T("لا قياسات بعد لهذه العدسة: شغّل طاقة مصباح الصوديوم، واسحب عربة المجهر بيدك حتى يقف الصليب على يسار الحلقة المظلمة m = 5 في منظر العينية وسجّل قراءتها اليسرى على الورنية، ثم على يمين الحلقة نفسها وسجّل اليمنى، وكرر كل ثالث حلقة إلى الخارج حتى ست حلقات محسوبة بمدى رتب أربع عشرة على الأقل.","No rows yet for this lens: switch the sodium lamp power on, drag the microscope carriage by hand until the crosshair stands on the left side of dark ring m = 5 in the eyepiece field and record its left reading on the vernier, then on the right side of the same ring and record the right reading, and repeat every third ring outward to six counted rings spanning at least fourteen orders.")}</p>`;
   }
   th+=`<p class="small" style="margin:8px 0 0">${gateLine}</p>`;
   if(smp.runs.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="newtClearSmp" style="margin-top:8px;min-height:44px">${T("مسح كل قياسات هذه العدسة والبدء من جديد","Clear all rows of this lens and start afresh")}</button>`;
@@ -690,7 +695,7 @@ function paintNewt2Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة حلقة مظلمة محسوبة من قياساتك أنت: إحداثيها الأفقي رتبة الحلقة بعدّك من المركز إلى الخارج، وإحداثيها الرأسي مربع قطرك المقاس بقراءتي الورنية. الخط لا يُفرض مارًا بالأصل: مقطعه الحر يمتص فجوة التلامس الصغيرة بين العدسة واللوح، فميله وحده هو 4λR لأن سمك طبقة الهواء عند الحلقة المظلمة m يحقق 2t يساوي mλ وسمكها ينمو كمربع البعد عن نقطة التلامس.","Every point is a counted dark ring from your own measurements: its horizontal coordinate is the ring order by your count from the centre outward, and its vertical coordinate is the square of your diameter measured by the two vernier readings. The line is not forced through the origin: its free intercept absorbs the small contact gap between the lens and the plate, so its slope alone is 4 lambda R, because the air film thickness at dark ring m satisfies 2t equals m lambda and the thickness grows as the square of the distance from the contact point.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 حلقات مظلمة محسوبة برتب متزايدة ومدى رتب 10 على الأقل بهذه العدسة: حلقاتك المحسوبة الآن ","The extraction opens after 6 counted dark rings in increasing order spanning at least 10 orders with this lens: your counted rings now are ")}${AR(g.counted)}${T(" ومدى رتبها "," and their order span is ")}${AR(g.span)}${T(". أكمل القياس بالصليب على جانبي كل حلقة، كل ثالث حلقة إلى الخارج حتى m = 23.",". Complete the measurement with the crosshair on the two sides of each ring, every third ring outward up to m = 23.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 حلقات مظلمة محسوبة برتب متزايدة ومدى رتب 14 على الأقل بهذه العدسة: حلقاتك المحسوبة الآن ","The extraction opens after 6 counted dark rings in increasing order spanning at least 10 orders with this lens: your counted rings now are ")}${AR(g.counted)}${T(" ومدى رتبها "," and their order span is ")}${AR(g.span)}${T(". أكمل القياس بالصليب على جانبي كل حلقة، كل ثالث حلقة إلى الخارج حتى m = 23.",". Complete the measurement with the crosshair on the two sides of each ring, every third ring outward up to m = 23.")}</p>`;
     if(g.offring||g.bright){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: الصليب لم يقف على قلب حلقة مظلمة. قراءة عند موضع لا حلقة مظلمة عنده ليست موضع حلقة، وإدخالها في الرسم يضع نقطة عند رتبة لا تخصها فيُزيح الميل كله. المطلوب بالضبط: اسحب العربة بيدك ببطء حتى يستقر الصليب على أظلم نقطة في الحلقة المطلوبة من جانبها، على الحلقة نفسها يسارًا ويمينًا، قبل التسجيل.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: the crosshair did not stand on the heart of a dark ring. A reading at a position where no dark ring stands is not the position of a ring, and entering it in the graph puts a point at an order it does not belong to and shifts the whole slope. Exactly what is required: drag the carriage by hand slowly until the crosshair rests on the darkest point of the required ring on its own side, on the same ring left and right, before recording.")}</p>`;
     }

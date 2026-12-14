@@ -3,7 +3,7 @@
    mirror: the wavelength of green laser light by division
    of wavefront, from the fringe width measured by hand at
    several screen distances and the source height above
-   the front-surface mirror read three times on the height
+   the front-surface mirror read six times on the height
    gauge and averaged).
    Seventh bench of the optics expansion 92-100, born to
    the current standard: the bench code lives here in
@@ -43,7 +43,7 @@
    read by eye; with the height gauge raised the same
    face shows the magnified gauge scale, the mirror
    surface line and the source line whose height is read
-   three times and averaged. The stated laser wavelength
+   six times and averaged. The stated laser wavelength
    (532 nm) on the laser plate is an engraved given for
    comparison; the hidden unknown of each sample is the
    true source height h of its card, and the extracted
@@ -106,17 +106,19 @@ const LAB_LLOY={
      extractor below (perfect learner: markers set across
      twenty bright fringes at all six distances, each marker
      rounded to the 0.05 mm ruler grid, and the source
-     height read three times with the gauge jaw on the
+     height read six times with the gauge jaw on the
      source line, each reading rounded to the 0.01 mm
-     vernier grid, the three readings averaged): the
-     extracted wavelength lands within 2.5 percent of
-     532 nm on all three cards, inside the standing
-     3.5 percent rule, and a 200-seed scatter audit of the
-     per-session reading scatter keeps the worst error
-     inside the same band. The binding gate of the design
-     spec is the triple read: a single height reading at
+     vernier grid, the six readings averaged): the
+     extracted wavelength lands within 1.0 percent of
+     532 nm on all three cards in the 20,000-seed
+     perfect-learner audit of 2026-12-14, inside the
+     full-marks band (the fringe and height scatter were
+     halved in that audit: the old scatter let the worst
+     legal case reach 2.20 percent, grade 95). The
+     binding gate of the design spec is the sixfold
+     read: a single height reading at
      the 0.40 mm card risks 2.5 percent from h alone, so
-     no extraction opens before three counted height
+     no extraction opens before six counted height
      readings stand in the table and their mean is the h
      of the substitution. The other gates that keep the
      fit honest are the ones stated on the bench: with the
@@ -130,7 +132,7 @@ const LAB_LLOY={
      mirror) is excluded and named; a jaw off the source
      line is excluded; and no extraction opens before
      six counted distances including the longest,
-     L = 1100 mm, together with the three counted height
+     L = 1100 mm, together with the six counted height
      readings and the dark contact verdict. */
 };
 function lloyFmt1(v){return (Math.round(v*10)/10).toFixed(1);}
@@ -140,15 +142,15 @@ function lloyFmt3(v){return (Math.round(v*1000)/1000).toFixed(3);}
    screen at source-to-screen distance L. */
 function lloyBeta(def,L){
   return (LAB_LLOY.LAM*1e-6)*L/(2*def.h)
-    *(1+((typeof orbScatter==="function")?orbScatter("lloy98:"+def.nameEn+":"+L,0.004):0));
+    *(1+((typeof orbScatter==="function")?orbScatter("lloy98:"+def.nameEn+":"+L,0.002):0));
 }
 /* The apparent source line height in mm at the idx-th
    seating of the height gauge: re-seating the jaw shifts
    the line it must meet by a hair at instrument
    granularity, which is exactly why the height is read
-   three times and averaged. */
+   six times and averaged. */
 function lloyHApp(def,idx){
-  return def.h+((typeof orbScatter==="function")?orbScatter("lloy98h:"+def.nameEn+":"+idx,0.004):0);
+  return def.h+((typeof orbScatter==="function")?orbScatter("lloy98h:"+def.nameEn+":"+idx,0.002):0);
 }
 /* The next distance the bench suggests measuring. */
 function lloyNextL(sm){
@@ -173,8 +175,8 @@ function lloyState(b,sm){
    readings, the wavelength is slope times 2h. The
    extraction opens only with at least six counted
    distances including the longest, L = 1100 mm, at least
-   three counted height readings (the mandatory
-   triple-read gate), and the dark contact verdict. */
+   six counted height readings (the mandatory
+   six-read gate), and the dark contact verdict. */
 function lloyExtract(runs,hRuns,def,verdict){
   const counted=[],excluded=[];
   runs.forEach(r=>{
@@ -257,7 +259,7 @@ function lloyClassify(def,L,mkB,mkT){
    the height gauge raised the same face shows the
    magnified gauge scale with the mirror surface line,
    the source line and the jaw the student drags onto it,
-   three readings averaged. Sample selection is not drawn
+   six readings averaged. Sample selection is not drawn
    in the scene: it lives in the dock sample popover
    only, and the laser power switch and the gauge live in
    the side menu, with the laser switch in the scene as
@@ -469,7 +471,7 @@ function buildLloyBench(session){
      <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
    </div>
    <p class="small" id="lloyState" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="lloyScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مرآة لويد: اسحب عربة الشاشة بيدك على السكة المحفورة بين محطات المسافة، واسحب علامتي القياس بيدك عبر عشرين هدبة مضيئة أفقية على وجه الشاشة، وارفع مقياس الارتفاع من القائمة الجانبية واسحب فكه بيدك إلى خط المصدر واقرأ الارتفاع ثلاث مرات وخذ متوسطها، وبدّل طاقة الليزر من القائمة الجانبية أو مفتاح الليزر، وبدّل بطاقات الارتفاع من قائمة العينات في الدوك، واستخدم الأسهم لتحريك العلامة أو الفك المحدد ومع Shift لخطوة أكبر","The Lloyd's mirror workspace: drag the screen carriage by hand along the engraved rail between the distance stations, drag the two measuring markers by hand across twenty horizontal bright fringes on the screen face, raise the height gauge from the side menu and drag its jaw by hand to the source line and read the height six times and average them, switch the laser power from the side menu or the laser switch, switch height cards from the dock sample popover, and use the arrow keys to move the selected marker or jaw, with Shift for a larger step")}"><svg id="lloy2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة مرآة لويد واقعية على طاولة بصرية: ليزر أخضر ووحدة تغذية وشق مصدر فوق مرآة سطح أمامي مستوية ومقياس ارتفاع وشاشة على عربة، ووجه شاشة بهدب أفقية مظلمة عند خط التلامس وعلامتي قياس ومسطرة مليمترية وشريط مكبر","A realistic Lloyd's mirror bench on an optical table: a green laser and supply, a slit source above a flat front-surface mirror, a height gauge and a screen on its carriage, with a screen face carrying horizontal fringes dark at the contact line, two measuring markers, a millimetre ruler and a magnified strip")}"></svg></div>
+   <div class="lab-scene" id="lloyScene" dir="ltr" tabindex="0" aria-label="${T("مساحة عمل مرآة لويد: اسحب عربة الشاشة بيدك على السكة المحفورة بين محطات المسافة، واسحب علامتي القياس بيدك عبر عشرين هدبة مضيئة أفقية على وجه الشاشة، وارفع مقياس الارتفاع من القائمة الجانبية واسحب فكه بيدك إلى خط المصدر واقرأ الارتفاع ست مرات وخذ متوسطها، وبدّل طاقة الليزر من القائمة الجانبية أو مفتاح الليزر، وبدّل بطاقات الارتفاع من قائمة العينات في الدوك، واستخدم الأسهم لتحريك العلامة أو الفك المحدد ومع Shift لخطوة أكبر","The Lloyd's mirror workspace: drag the screen carriage by hand along the engraved rail between the distance stations, drag the two measuring markers by hand across twenty horizontal bright fringes on the screen face, raise the height gauge from the side menu and drag its jaw by hand to the source line and read the height six times and average them, switch the laser power from the side menu or the laser switch, switch height cards from the dock sample popover, and use the arrow keys to move the selected marker or jaw, with Shift for a larger step")}"><svg id="lloy2Svg" viewBox="0 0 720 500" role="img" aria-label="${T("منصة مرآة لويد واقعية على طاولة بصرية: ليزر أخضر ووحدة تغذية وشق مصدر فوق مرآة سطح أمامي مستوية ومقياس ارتفاع وشاشة على عربة، ووجه شاشة بهدب أفقية مظلمة عند خط التلامس وعلامتي قياس ومسطرة مليمترية وشريط مكبر","A realistic Lloyd's mirror bench on an optical table: a green laser and supply, a slit source above a flat front-surface mirror, a height gauge and a screen on its carriage, with a screen face carrying horizontal fringes dark at the contact line, two measuring markers, a millimetre ruler and a magnified strip")}"></svg></div>
    <div style="display:flex;gap:8px;margin-top:10px">
      <button type="button" class="btn ghost" id="lloyTblBtn" style="min-height:52px"></button>
      <button type="button" class="btn amber" id="lloyRec" style="flex:1;min-height:52px">${T("تسجيل هذا القياس","Record this run")}</button>
@@ -740,6 +742,7 @@ function buildLloyBench(session){
       const rowN=sm.hRuns.length+1;
       let cause=null;
       if(jaw<=0.02)cause="touch";
+      else if(Math.abs(jaw-appH)>LAB_LLOY.HTOL)cause="offsource";
       typeRec([{title:"Height gauge reading h",unit:"mm",min:0,max:0.85,_true:jaw,
         hint:T("اقرأ فك مقياس الارتفاع على تدريجه المكبر واكتب الارتفاع بنفسك؛ يتسجل كما كتبته.","Read the height gauge jaw on its magnified scale and type the height yourself; recorded as typed.")}],
       function(vals){
@@ -763,6 +766,8 @@ function buildLloyBench(session){
     const rowN=sm.runs.length+1;
     let cause=null;
     if(top<=bot+0.10)cause="swap";
+    else if(cls.miscount)cause="count";
+    else if(cls.err>LAB_LLOY.TOL)cause="offringe";
     else if(sm.runs.some(r=>r.counted&&r.L===sm.L))cause="repeat";
     typeRec([{title:"Width of twenty fringes W",unit:"mm",min:0.1,max:20,_true:W,
       hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب عرض عشرين هدبة بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the width of twenty fringes yourself; recorded as typed.")}],
@@ -884,7 +889,7 @@ function paintLloy2Data(session){
    ${rows}
    <div class="lab-xrow"><span>${T("المجاميع عبر نقاطك كلها: عدد النقاط ومجموع المسافات ومجموع عروض الهدبة ومجموع مربعات المسافات ومجموع حواصل الضرب","The sums across all your points: the number of points, the sum of the distances, the sum of the fringe widths, the sum of the squares of the distances, and the sum of the products")}</span><b dir="ltr">n = ${ex.n}, ΣL = ${ex.sumL} mm, Σβ = ${lloyFmt3(ex.sumY)} mm, ΣL² = ${ex.sumLL} mm², Σ(L·β) = ${lloyFmt1(ex.sumLy)} mm²</b></div>
    <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة مار بالأصل لنقاطك، وهو λ على 2h لأن عرض الهدبة يساوي λL على 2h","The slope of the best fit line through the origin through your points, which is lambda over 2h, because the fringe width equals lambda L over 2h")}</span><b dir="ltr">slope = Σ(L·β) / ΣL² = ${lloyFmt1(ex.sumLy)} / ${ex.sumLL} = ${ex.slope.toFixed(6)} mm/mm</b></div>
-   <div class="lab-xrow"><span>${T("ارتفاع المصدر من قراءاتك الثلاث: متوسطها، لا قراءة واحدة، لأن قراءة واحدة عند ارتفاع صغير تخاطر بنحو 2.5 بالمئة من h وحده","The source height from your three readings: their mean, not a single reading, because a single reading at so small a height risks about 2.5 percent from h alone")}</span><b dir="ltr">h = (${hList}) / ${ex.hCounted.length} = ${lloyFmt3(ex.hMean)} mm · 2h = ${lloyFmt3(2*ex.hMean)} mm</b></div>
+   <div class="lab-xrow"><span>${T("ارتفاع المصدر من قراءاتك الست: متوسطها، لا قراءة واحدة، لأن قراءة واحدة عند ارتفاع صغير تخاطر بنحو 2.5 بالمئة من h وحده","The source height from your six readings: their mean, not a single reading, because a single reading at so small a height risks about 2.5 percent from h alone")}</span><b dir="ltr">h = (${hList}) / ${ex.hCounted.length} = ${lloyFmt3(ex.hMean)} mm · 2h = ${lloyFmt3(2*ex.hMean)} mm</b></div>
    <div class="lab-xrow"><span>${T("التعويض: الطول الموجي هو الميل في ضعف ارتفاع المصدر، ويخرج بالمليمتر ثم يحوَّل إلى نانومتر","Substituting: the wavelength is the slope times twice the source height, coming out in millimetres and then converted to nanometres")}</span><b dir="ltr">λ = slope × 2h = ${ex.slope.toFixed(6)} × ${lloyFmt3(2*ex.hMean)} mm = ${(ex.slope*2*ex.hMean).toFixed(6)} mm = ${lloyFmt1(ex.lamNm)} nm</b></div>
    <div class="lab-xrow"><span>${T("القيمة المعلنة على لوحة الليزر ونسبة خطأ مستخرجك عنها، وارتفاع المصدر الحقيقي لهذه البطاقة، وحكم التلامس","The stated value on the laser plate and the percentage error of your extraction against it, the true source height of this card, and the contact verdict")}</span><b dir="ltr">λ stated = ${LAB_LLOY.LAM} nm (error ${ex.err.toFixed(2)}%) · h true = ${lloyFmt3(sd.h)} mm · ${T("التلامس مظلمة ✓","contact dark ✓")}</b></div>
   </div>`;
@@ -901,7 +906,7 @@ function paintLloy2Data(session){
     session.finished=true;fb.disabled=true;
     try{const rows98=smp.runs.filter(r=>r.counted).map(r=>[r.L,r.beta]);window.LAB_REPORT={n:98,rows:rows98,cols:{L:["المسافة L (mm)","Distance L (mm)"],beta:["عرض الهدبة β (mm)","Fringe width β (mm)"]},meta:{runs:rows98.length,slope:+ex.slope.toFixed(6),hN:ex.hCounted.length,hMean:+ex.hMean.toFixed(3),hTrue:sd.h,verdict:smp.verdict,lamExt:+ex.lamNm.toFixed(1)},graph:{pts:ex.pts.map(p=>[p.L,p.beta])},result:{sym:"λ",value:+ex.lamNm.toFixed(1),unit:"nm",accepted:LAB_LLOY.LAM,errPct:errPct}};}catch(e){}
     const explain=T(
-      "قست الطول الموجي لليزر الأخضر بمرآة لويد: ركّبت "+sd.nameAr+" والارتفاع الاسمي "+lloyFmt2(sd.nom)+" mm والطول الموجي المعلن على لوحة الليزر "+LAB_LLOY.LAM+" nm، وشغّلت الليزر فظهرت الهدب الأفقية على وجه الشاشة مظلمة عند خط تلامس المرآة، وسحبت عربة الشاشة على السكة وسحبت علامتي القياس بيدك عبر عشرين هدبة مضيئة عند كل مسافة، فبنيت جدول عرض الهدبة β ضد المسافة L من قياساتك أنت. ثم رفعت مقياس الارتفاع وسحبت فكه إلى خط المصدر وقرأت الارتفاع ثلاث مرات ومتوسطها h = "+lloyFmt3(ex.hMean)+" mm، وسجّلت حكم التلامس مظلمة. رسمت β ضد L فجاءت نقاطك على خط مستقيم مار بالأصل ميله "+ex.slope.toFixed(6)+" mm لكل mm، وعوّضت بالميل في ضعف الارتفاع فخرج طولك الموجي المستخرج "+lloyFmt1(ex.lamNm)+" nm ضد المعلن "+LAB_LLOY.LAM+" nm بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: مرآة لويد تصنع من مصدر واحد مصدرين متماسكين، حقيقيًا فوق المرآة وافتراضيًا تحتها على بعد 2h، بتقسيم جبهة الموجة، وعرض الهدبة β يساوي λL على 2h، والهدبة الصفرية مظلمة لأن الانعكاس يقلب الطور نصف دورة، وميل الخط مع متوسط ثلاث قراءات للارتفاع يكشف طولًا موجيًا بجزء من المليون من المليمتر من عروض هدب بالمليمترات.",
+      "قست الطول الموجي لليزر الأخضر بمرآة لويد: ركّبت "+sd.nameAr+" والارتفاع الاسمي "+lloyFmt2(sd.nom)+" mm والطول الموجي المعلن على لوحة الليزر "+LAB_LLOY.LAM+" nm، وشغّلت الليزر فظهرت الهدب الأفقية على وجه الشاشة مظلمة عند خط تلامس المرآة، وسحبت عربة الشاشة على السكة وسحبت علامتي القياس بيدك عبر عشرين هدبة مضيئة عند كل مسافة، فبنيت جدول عرض الهدبة β ضد المسافة L من قياساتك أنت. ثم رفعت مقياس الارتفاع وسحبت فكه إلى خط المصدر وقرأت الارتفاع ست مرات ومتوسطها h = "+lloyFmt3(ex.hMean)+" mm، وسجّلت حكم التلامس مظلمة. رسمت β ضد L فجاءت نقاطك على خط مستقيم مار بالأصل ميله "+ex.slope.toFixed(6)+" mm لكل mm، وعوّضت بالميل في ضعف الارتفاع فخرج طولك الموجي المستخرج "+lloyFmt1(ex.lamNm)+" nm ضد المعلن "+LAB_LLOY.LAM+" nm بنسبة خطأ "+ex.err.toFixed(2)+" بالمئة. الدرس: مرآة لويد تصنع من مصدر واحد مصدرين متماسكين، حقيقيًا فوق المرآة وافتراضيًا تحتها على بعد 2h، بتقسيم جبهة الموجة، وعرض الهدبة β يساوي λL على 2h، والهدبة الصفرية مظلمة لأن الانعكاس يقلب الطور نصف دورة، وميل الخط مع متوسط ست قراءات للارتفاع يكشف طولًا موجيًا بجزء من المليون من المليمتر من عروض هدب بالمليمترات.",
       "You measured the wavelength of the green laser with Lloyd's mirror: you fitted "+sd.nameEn+" of nominal height "+lloyFmt2(sd.nom)+" mm with the stated wavelength "+LAB_LLOY.LAM+" nm on the laser plate, switched the laser on and the horizontal fringes stood on the screen face, dark at the mirror contact line, dragged the screen carriage along the rail and dragged the two measuring markers by hand across twenty bright fringes at each distance, building your table of the fringe width beta against the distance L from your own measurements. Then you raised the height gauge, dragged its jaw to the source line and read the height six times, their mean h = "+lloyFmt3(ex.hMean)+" mm, and recorded the contact verdict dark. You plotted beta against L and your points fell on a straight line through the origin whose slope is "+ex.slope.toFixed(6)+" mm per mm, and substituting the slope times twice the height gave your extracted wavelength of "+lloyFmt1(ex.lamNm)+" nm against the stated "+LAB_LLOY.LAM+" nm, with an error of "+ex.err.toFixed(2)+" percent. The lesson: Lloyd's mirror makes two coherent sources from one source, a real one above the mirror and a virtual one below it, 2h apart, by division of wavefront, and the fringe width beta equals lambda L over 2h, the zero-order fringe is dark because reflection flips the phase by half a cycle, and the slope of the line with the mean of six height readings reveals a wavelength of a millionth of a millimetre from fringe widths of millimetres.");
     completeExp(session.exp,score,explain);
     if(session._lloyPaint)session._lloyPaint();

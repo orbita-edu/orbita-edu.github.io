@@ -60,8 +60,8 @@ SCENES[104]=function(p,b,sm,st){
     st.on?function(t){return 0.35*Math.sin(t*Math.PI*4);} :null,"#5ef2c0",
     st.on?function(t){var v=-0.92*Math.sin(t*Math.PI*4);
       return sat?Math.max(-0.78,Math.min(0.78,v)):v;} :null,"#f0b93e");
-  s+=disp(p,42,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"— —","V · LC 0.01 V");
-  s+=txt(405,390,sat?L("الخرج مشبّع مقصوص عند حد التغذية — مستبعد وسببه مسمّى","Output saturated and clipped at the supply limit — excluded, cause named")
+  s+=disp(p,42,252,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"- -","V · LC 0.01 V");
+  s+=txt(405,390,sat?L("الخرج مشبّع مقصوص عند حد التغذية: مستبعد وسببه مسمّى","Output saturated and clipped at the supply limit: excluded, cause named")
                      :L("الخرج معكوس الطور عن الدخل","The output is inverted against the input"),
          sat?"#ff9a8a":"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;

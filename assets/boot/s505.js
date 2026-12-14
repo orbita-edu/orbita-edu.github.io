@@ -8,7 +8,7 @@ Object.assign(TOPICS_EN,{
 "طريقة إزاحة العدسة: موضعان حادان وتباعدا صورتين":"The displacement lens method: two sharp positions and two image separations",
 "لماذا الوسط الهندسي لا الحسابي في d":"Why the geometric mean and not the arithmetic in d",
 "رسم β ضد L والميل يحمل λ على d":"The graph of beta against L, and the slope carries lambda over d",
-"أربع مسافات منها الأطول وتباعدا الصورتين":"Four distances including the longest, and both image separations",
+"ست مسافات منها الأطول وتباعدا الصورتين":"Six distances including the longest, and both image separations",
 "مصادر الخطأ: العدّ والضبابية والوسط الحسابي":"Error sources: the count, the blur and the arithmetic mean"
 });
 THEORY[97]={s:"منشور فرينل الثنائي قطعة زجاج رأسها منفرج جدًا، كأنه منشوران رفيعان ملتصقان قاعدتاهما. ضوء الشق الواحد يسقط عليه فينكسر نصفه العلوي في اتجاه ونصفه السفلي في اتجاه آخر، فتتراكب الحزمتان على الشاشة كأنهما صادرتان من مصدرين افتراضيين متماسكين تباعدهما d، وتتداخل الموجتان فتصنعان هدبًا مضيئة ومظلمة متوازية عرض الواحدة β يساوي λL على d. في هذه التجربة تقيس عرض عشر هدب بعلامتين تسحبهما بيدك عند مسافات شاشة معلومة، وترسم β ضد L فيخرج خط مار بالأصل ميله λ على d، ثم تقيس d نفسه بطريقة إزاحة العدسة، فيخرج الطول الموجي بالميل في d.",

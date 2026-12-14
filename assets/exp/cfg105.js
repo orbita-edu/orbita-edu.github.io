@@ -69,10 +69,10 @@ EXPS.push({
      +'<text x="420" y="70" text-anchor="middle" font-size="12" font-weight="800" fill="#2b1d0e">Rf = '+st.x+' kΩ</text></g>';
    s+=H.wire(468,66,520,66)+H.wire(520,66,520,165)+H.wire(470,165,520,165);
    s+='<text x="532" y="170" font-size="12" font-weight="800" fill="#f0b93e">Vout</text>';
-   s+=disp(p,44,286,230,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"— —","V · LC 0.01 V");
+   s+=disp(p,44,286,230,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"- -","V · LC 0.01 V");
    s+='<text x="436" y="340" text-anchor="middle" font-size="13" font-weight="700" fill="'+(sat&&st.on?"#e0655a":"#c9d4de")+'">'
      +(st.on?(sat?L("الخرج مشبع عند حد التغذية","output saturated at the supply limit")
-       :L(sm.nameAr,sm.nameEn)+" · Av = "+(raw/0.50).toFixed(1))
+       :L(sm.nameAr,sm.nameEn)+" · Av = -Rf/R1")
        :L("المنصة مطفأة","bench off"))+'</text>';
    s+=psuBox(p,st.on);
    return s;

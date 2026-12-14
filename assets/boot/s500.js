@@ -61,10 +61,10 @@ function refreshRail96(){
     if(typeof airyExtract!=="function"||typeof airy2Smp!=="function")return;
     var smp=airy2Smp(b);
     var ex=airyExtract(smp.runs,LAB_AIRY.SAMPLES[smp.ix0]);
-    var counted=ex.gates.distinct,span=ex.gates.hasLong?600:0;
+    var counted=ex.gates.distinct,span=ex.gates.hasLong?675:0;
     var doneN=b.samples.filter(function(sm){return airyExtract(sm.runs,LAB_AIRY.SAMPLES[sm.ix0]).ok;}).length;
     var prog=document.getElementById("fs96Prog");
-    if(prog)prog.textContent=TT("أبعاد بؤرية محسوبة ","Counted focal lengths ")+NUM(counted)+" / "+NUM(4)+TT(" · عينات مكتملة "," · samples complete ")+NUM(doneN)+" / "+NUM(3);
+    if(prog)prog.textContent=TT("أبعاد بؤرية محسوبة ","Counted focal lengths ")+NUM(counted)+" / "+NUM(6)+TT(" · عينات مكتملة "," · samples complete ")+NUM(doneN)+" / "+NUM(3);
     var railSig96=(typeof LANG!=="undefined"?LANG:"")+"|"+b.ix+"|"+(b.power?1:0)
       +"|"+smp.f+"|"+(s.finished?1:0)
       +"|"+b.samples.map(function(sm){return sm.runs.map(function(r){return r.counted?"1":(r.cause||"x");}).join("");}).join(";");
@@ -74,8 +74,8 @@ function refreshRail96(){
     if(gates&&railStale96){
       var rows=[
         [TT("نمط آيري على وجه الشاشة: طاقة الليزر تعمل","Airy pattern on the screen face: the laser power is on"),!!b.power],
-        [TT("أبعاد بؤرية محسوبة بهذه الفتحة ","Counted focal lengths with this aperture ")+NUM(counted)+" / "+NUM(4),counted>=4],
-        [TT("أطول بعد f = 600 mm محسوب","The longest focal length, f = 600 mm, is counted"),ex.gates.hasLong],
+        [TT("أبعاد بؤرية محسوبة بهذه الفتحة ","Counted focal lengths with this aperture ")+NUM(counted)+" / "+NUM(6),counted>=6],
+        [TT("أطول بعد f = 675 mm محسوب","The longest focal length, f = 675 mm, is counted"),ex.gates.hasLong],
         [TT("الاستخراج مفتوح من قياساتك","The extraction is open from your rows"),ex.ok],
         [TT("عينات مكتملة ","Completed samples ")+NUM(doneN)+" / "+NUM(3)+TT(" (يكفي أي واحدة)"," (any one is enough)"),doneN>=1]
       ];
@@ -88,7 +88,7 @@ function refreshRail96(){
         var e2=airyExtract(sm.runs,LAB_AIRY.SAMPLES[sm.ix0]);
         var fitted=(b.ix||0)===i;
         var stat=fitted?TT("قيد القياس الآن","In use now"):e2.ok?TT("مكتمل","Complete")
-          :TT("أبعاد محسوبة ","Counted focal lengths ")+NUM(e2.gates.distinct)+" / "+NUM(4);
+          :TT("أبعاد محسوبة ","Counted focal lengths ")+NUM(e2.gates.distinct)+" / "+NUM(6);
         html+='<button type="button" class="fs96-srow'+(fitted?" on":"")+'" data-smp96="'+i+'"><span class="fs96-snum">'+NUM(i+1)+'</span><span class="grow">'+names[i]+' · <span dir="ltr">532 nm</span></span>'+'<span class="fs96-sstat">'+stat+"</span></button>";
       });
       list.innerHTML=html;

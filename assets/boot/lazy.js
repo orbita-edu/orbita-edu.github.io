@@ -28,11 +28,16 @@ var CHANGED={117:1,118:1,119:1,121:1,122:1,574:1,126:1,129:1,131:1,132:1,133:1,1
   "s175-72":1,"s175-73":1,"s175-74":1,"s175-80":1,
   "th599-71":1,"th599-72":1,"th599-73":1,"th599-74":1,"th599-75":1,
   "th599-80":1,"th599-81":1,"th602-70":1,
-  "th603-76":1,"th603-77":1,"th603-78":1,"th603-79":1,"th605-71":1};
+  "th603-76":1,"th603-77":1,"th603-78":1,"th603-79":1,"th605-71":1,
+  476:1,490:1,492:1,493:1,494:1,477:1,478:1,479:1,480:1,497:1,498:1,499:1,500:1,501:1,
+  504:1,505:1,506:1,507:1,508:1,509:1,510:1,517:1,518:1,519:1,529:1,628:1,
+  "th597-94":1,"th597-96":1,"th597-98":1,
+  "cfg101":1,"cfg102":1,"cfg103":1,"cfg104":1,"cfg105":1,
+  "scene101":1,"scene102":1,"scene103":1,"scene104":1,"scene105":1};
 function urlOf(it){
   /* version query matches the boot loader: no stale cached layers;
      only layers changed in this pass carry the new tag */
-  var v=CHANGED[it]?"?v=20261214j":"?v=20261214e";
+  var v=CHANGED[it]?"?v=20261214k":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;
@@ -91,7 +96,7 @@ function showCard(msg){
   document.getElementById("orbLazyMsg").textContent=msg;
   document.getElementById("orbLazySub").textContent=
     L("لحظة واحدة، تُجلب وحدة التجربة عند الطلب بدل تحميل المنصة كلها.",
-      "One moment — this unit is fetched on demand instead of loading the whole platform.");
+      "One moment: this unit is fetched on demand instead of loading the whole platform.");
 }
 function hideCard(){if(card)card.style.display="none";}
 function failCard(retry){
@@ -324,7 +329,7 @@ if(typeof theoryHTML==="function"){
     if(!body||body.dataset.done)return;
     ensureExp(n).then(function(ok){
       if(!ok){body.innerHTML='<p class="small">'+L("تعذّر التحميل، أغلق البطاقة وافتحها للمحاولة مرة أخرى.",
-        "Loading failed — close and reopen this card to retry.")+'</p>';return;}
+        "Loading failed: close and reopen this card to retry.")+'</p>';return;}
       var e=CATALOG.find(function(x){return x.n===n;});
       if(!e)return;
       body.dataset.done="1";

@@ -88,7 +88,7 @@ function refreshRail94(){
     var centred=Math.hypot(smp.tx,smp.ty)<=16;
     var zeroSet=!!smp.zeroSet;
     var prog=document.getElementById("fs94Prog");
-    if(prog)prog.textContent=TT("قياسات محسوبة ","Counted rows ")+NUM(counted)+" / "+NUM(5)+TT(" · عينات مكتملة "," · samples complete ")+NUM(doneN)+" / "+NUM(3);
+    if(prog)prog.textContent=TT("قياسات محسوبة ","Counted rows ")+NUM(counted)+" / "+NUM(6)+TT(" · عينات مكتملة "," · samples complete ")+NUM(doneN)+" / "+NUM(3);
     var railSig94=(typeof LANG!=="undefined"?LANG:"")+"|"+b.ix+"|"+(b.power?1:0)+(centred?1:0)
       +"|"+(zeroSet?1:0)+"|"+(s.finished?1:0)
       +"|"+b.samples.map(function(sm){return sm.runs.map(function(r){return r.counted?"1":(r.cause||"x");}).join("");}).join(";");
@@ -100,7 +100,7 @@ function refreshRail94(){
         [TT("هدب على الشاشة: طاقة الليزر تعمل","Fringes on the screen: the laser power is on"),!!b.power],
         [TT("النمط موسّط على الصليب","The pattern is centred on the crosshair"),centred],
         [TT("فحص الصفر تم عند التعامد","The zero check is done at normal incidence"),zeroSet],
-        [TT("قياسات محسوبة بهذا اللوح ","Counted rows with this plate ")+NUM(counted)+" / "+NUM(5),counted>=5],
+        [TT("قياسات محسوبة بهذا اللوح ","Counted rows with this plate ")+NUM(counted)+" / "+NUM(6),counted>=6],
         [TT("مدى زاوية القياسات المحسوبة ","Angle span of the counted rows ")+span.toFixed(1)+" / 5°",span>=5],
         [TT("الاستخراج مفتوح من قياساتك","The extraction is open from your rows"),ex.ok],
         [TT("عينات مكتملة ","Completed samples ")+NUM(doneN)+" / "+NUM(3)+TT(" (يكفي أي واحدة)"," (any one is enough)"),doneN>=1]

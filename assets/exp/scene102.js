@@ -56,8 +56,8 @@ SCENES[102]=function(p,b,sm,st){
   s+=H.scope(p,360,232,300,150,"OSCILLOSCOPE · V / I",
     st.on?function(t){return Math.sin(t*Math.PI*4);} :null,"#5ef2c0",
     st.on?function(t){return 0.82*Math.sin(t*Math.PI*4-phi);} :null,"#f0b93e");
-  s+=disp(p,52,252,210,104,"AMMETER · I",st.on?st.read.toFixed(1):"— —","mA · LC 0.1 mA");
-  s+=txt(510,390,st.on?("φ = "+(phi*180/Math.PI).toFixed(0)+"° · "+L("التيار يتأخر عن الجهد","current lags the voltage"))
+  s+=disp(p,52,252,210,104,"AMMETER · I",st.on?st.read.toFixed(1):"- -","mA · LC 0.1 mA");
+  s+=txt(510,390,st.on?L("التيار يتأخر عن الجهد","current lags the voltage")
                        :L("شغّل الطاقة لترى الطور","Switch the power on to see the phase"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };

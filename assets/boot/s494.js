@@ -96,8 +96,8 @@ function steps95(sn){
       "The last record press in this lens did not count in the extraction, and the reason is the gate's own: "+gateName95(lastRej95.gate)+". "+gateRemedy95(lastRej95.gate))});
   }
   steps.push({id:"progress",txt:G(
-    "تقدّم العدسة "+(sn.ix+1)+": قياسات مسجلة "+sn.runsN+"، منها حلقات محسوبة "+sn.counted+" من 6 ومدى رتبها "+sn.span+" من 10، والاستخراج "+(ex.ok?"مفتوح من قياساتك":"مقفول حتى تكتمل الحلقات الست ومدى الرتب")+"، وعينات مكتملة "+sn.doneN+" من 3 ويكفي أي واحدة.",
-    "Progress of lens "+(sn.ix+1)+": recorded rows "+sn.runsN+", of which "+sn.counted+" are counted rings of the 6 spanning "+sn.span+" of the 10 orders, and the extraction is "+(ex.ok?"open from your rows":"locked until the six rings and the order span are complete")+", with "+sn.doneN+" of 3 samples complete and any one enough.")});
+    "تقدّم العدسة "+(sn.ix+1)+": قياسات مسجلة "+sn.runsN+"، منها حلقات محسوبة "+sn.counted+" من 6 ومدى رتبها "+sn.span+" من 14، والاستخراج "+(ex.ok?"مفتوح من قياساتك":"مقفول حتى تكتمل الحلقات الست ومدى الرتب")+"، وعينات مكتملة "+sn.doneN+" من 3 ويكفي أي واحدة.",
+    "Progress of lens "+(sn.ix+1)+": recorded rows "+sn.runsN+", of which "+sn.counted+" are counted rings of the 6 spanning "+sn.span+" of the 14 orders, and the extraction is "+(ex.ok?"open from your rows":"locked until the six rings and the order span are complete")+", with "+sn.doneN+" of 3 samples complete and any one enough.")});
   if(sn.runsN>=1){
     steps.push({id:"table",txt:G(
       "عندك "+sn.runsN+" من قياسات هذه العدسة في الجدول: افتح لوحة «الجدول» من شريط الأدوات وراجع كل قياس بقراءتيه وقطره وحالته، فالمستبعد مكتوب بجانبه سبب استبعاده باسمه، واحذف أي قياس لا تريده بزر الحذف بجانبه.",
@@ -111,8 +111,8 @@ function steps95(sn){
     "استخراج هذه العدسة مفتوح من قياساتك: افتح لوحة «الرسم» واقرأ نقاط D² ضد رتبة الحلقة m من حلقاتك المحسوبة، وخطوات الميل والمقطع الحر والتعويض بأرقامها، ونصف قطر انحنائك بالمتر ضد القيمة الحقيقية.",
     "The extraction of this lens is open from your rows: open the Graph panel and read the points of D squared against the ring order m from your counted rings, the slope, free intercept and substitution steps with their numbers, and your radius of curvature in metres against the true value.")
     :G(
-    "استخراج هذه العدسة مقفول حتى تكتمل ست حلقات مظلمة محسوبة برتب متزايدة ومدى رتب عشر على الأقل بها، وعندما يفتح يُحسب من قياساتك أنت داخل لوحة الرسم والاستخراج: النقاط، والمجاميع، والميل، والمقطع الحر الذي يمتص فجوة التلامس، والتعويض بالمعلن λ حتى نصف قطر الانحناء.",
-    "The extraction of this lens is locked until six counted dark rings in increasing order spanning at least ten orders with it are complete, and when it opens it is computed from your own rows inside the graph and extraction panel: the points, the sums, the slope, the free intercept absorbing the contact gap, and the substitution of the stated lambda up to the radius of curvature.")});
+    "استخراج هذه العدسة مقفول حتى تكتمل ست حلقات مظلمة محسوبة برتب متزايدة ومدى رتب أربع عشرة على الأقل بها، وعندما يفتح يُحسب من قياساتك أنت داخل لوحة الرسم والاستخراج: النقاط، والمجاميع، والميل، والمقطع الحر الذي يمتص فجوة التلامس، والتعويض بالمعلن λ حتى نصف قطر الانحناء.",
+    "The extraction of this lens is locked until six counted dark rings in increasing order spanning at least fourteen orders with it are complete, and when it opens it is computed from your own rows inside the graph and extraction panel: the points, the sums, the slope, the free intercept absorbing the contact gap, and the substitution of the stated lambda up to the radius of curvature.")});
   steps.push({id:"finish",txt:sn.finished?G(
     "التجربة انتهت ونتيجتها محفوظة، فهذا الإرشاد للمراجعة فقط. ولو أردت إعادتها اخرج من المعمل وادخل التجربة من جديد.",
     "The experiment is finished and its result is saved, so this guidance is for review only. To redo it, leave the lab and enter the experiment afresh.")
