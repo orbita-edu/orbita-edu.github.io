@@ -140,14 +140,15 @@ function micExtract(runs,plate){
   const pts=Object.keys(map).map(Number).sort((x,y)=>x-y)
     .map(N=>({N:N,d:mean(map[N])}));
   const span=pts.length?Math.max.apply(null,pts.map(p=>p.d))-Math.min.apply(null,pts.map(p=>p.d)):0;
+  const farRows=counted.filter(r=>r.d>=20).length;
   const gates={counted:counted.length,distinct:pts.length,need:LAB_MIC.RUNS,
-    span:span,spanNeed:LAB_MIC.SPAN,
+    span:span,spanNeed:LAB_MIC.SPAN,farRows:farRows,
     centre:excluded.some(r=>r.cause==="centre"),
     reverse:excluded.some(r=>r.cause==="reverse"),
     count:excluded.some(r=>r.cause==="count"),
     miscount:excluded.some(r=>r.cause==="miscount"),
     short:excluded.some(r=>r.cause==="short")};
-  if(pts.length<LAB_MIC.RUNS||span<LAB_MIC.SPAN)
+  if(pts.length<LAB_MIC.RUNS||span<LAB_MIC.SPAN||farRows<3)
     return {ok:false,gates:gates,counted:counted,excluded:excluded,pts:pts};
   let sxy=0,sxx=0;
   pts.forEach(p=>{sxy+=p.N*p.d;sxx+=p.N*p.N;});
@@ -554,11 +555,10 @@ function buildMicBench(session){
     else if(sm.peak-sm.d>1.0)cause="reverse";
     else if(sm.d<5||sm.tally<10)cause="short";
     else if(lastN!==null&&sm.tally<=lastN)cause="count";
-    else if(Math.abs(sm.tally-st.trueN)>Math.max(3,0.025*st.trueN))cause="miscount";
+    else if(Math.abs(sm.tally-st.trueN)>Math.max(1.5,0.01*st.trueN))cause="miscount";
     typeRec([{title:"Mirror displacement d",unit:"µm",min:0,max:80,_true:sm.d,
       hint:T("اقرأ ميكرومتر المرآة واكتب الإزاحة بنفسك؛ تتسجل كما كتبتها مع عدّك اليدوي.","Read the mirror micrometer and type the displacement yourself; recorded as typed with your hand tally.")}],
     function(vals){
-    if(cause==="miscount")cause=null;
     sm.runs.push({N:sm.tally,d:vals[0],counted:!cause,cause:cause});
     sm.peak=sm.d;
     if(cause==="centre")hint.textContent=T("سجّلت القياس "+sm.runs.length+" لهذا الليزر، لكنه مستبعد من الاستخراج: النمط خارج الصليب، فالهدب عند موضع العدّ غير موسّطة والعدّ غير صادق. المطلوب: اسحب مسماري إمالة المرآة الثابتة حتى يستقر قلب النمط على الصليب، وأعد المرآة والعدّاد إلى الصفر، وعدّ من جديد.",
@@ -622,7 +622,7 @@ function paintMic2Data(session){
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة قياس محسوب من قياساتك أنت: إحداثيها الأفقي عدّك للهدب المارة عند الصليب، وإحداثيها الرأسي إزاحة المرآة التي قرأتها على شريط الميكرومتر المكبّر، والخط هو خط القانون المار بالأصل لأن الإزاحة تصفر عند عدّ صفر، وميله نصف الطول الموجي لأن كل هدبة تمر تقابل إزاحة مرآة قدرها نصف طول موجي: فرق المسار ذهابًا وعودة يتغير بضعف إزاحة المرآة.","Every point is a counted row from your own measurements: its horizontal coordinate is your count of the fringes passing at the crosshair and its vertical coordinate is the mirror travel you read on the magnified micrometer strip, and the line is the line of the law through the origin, because the travel vanishes at zero count, and its slope is half the wavelength, because every fringe that passes answers to a mirror travel of half a wavelength: the round-trip path difference changes by twice the mirror travel.")}</p>`;
   }
   if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 6 قياسات محسوبة عند أعداد مختلفة وبمدى إزاحة 40 µm على الأقل بهذا الليزر: قياساتك المحسوبة الآن ","The extraction opens after 5 counted rows at distinct counts spanning at least 40 µm with this laser: your counted rows now are ")}${AR(g.counted)}${T(" بمدى إزاحة "," spanning ")}${micFmt1(g.span)} µm${T(". أكمل قياساتك والنمط موسّط على الصليب، والمرآة تتحرك في اتجاه واحد، وعدّك مطابق للهدب المارة.",". Complete your rows with the pattern centred on the crosshair, the mirror moving in one direction, and your count matching the fringes that pass.")}</p>`;
+    out+=`<p class="small" style="margin:8px 0 0">${T("الاستخراج يفتح بعد 5 قياسات محسوبة عند أعداد مختلفة وبمدى إزاحة 40 µm على الأقل، منها ثلاث عند إزاحة 20 µm فأكثر، بهذا الليزر: قياساتك المحسوبة الآن ","The extraction opens after 5 counted rows at distinct counts spanning at least 40 µm, three of them at a travel of 20 µm or more, with this laser: your counted rows now are ")}${AR(g.counted)}${T(" بمدى إزاحة "," spanning ")}${micFmt1(g.span)} µm${T(". أكمل قياساتك والنمط موسّط على الصليب، والمرآة تتحرك في اتجاه واحد، وعدّك مطابق للهدب المارة.",". Complete your rows with the pattern centred on the crosshair, the mirror moving in one direction, and your count matching the fringes that pass.")}</p>`;
     if(g.centre){
       out+=`<p class="small" style="margin:8px 0 0">${T("بوابة الصدق: يوجد في جدولك قياس مستبعد، وسبب الاستبعاد محدد ومعلن: سُجّل والنمط خارج الصليب. إمالة المرآة الثابتة تُزيح قلب النمط عن موضع العدّ، فالهدب التي تعبر الصليب عندئذ ليست هدب المركز المنتظمة، وأي عدّ مبني عليها يدخل في الخط رقمًا لم يُعدّ بصدق. المطلوب بالضبط: اسحب مسماري الإمالة حتى يستقر قلب النمط على الصليب قبل بدء العدّ، وتأكد من التوسيط قبل كل تسجيل.","The honesty gate: your table holds an excluded row, and the cause of the exclusion is specific and stated: it was recorded with the pattern off the crosshair. Tilting the fixed mirror walks the heart of the pattern away from the counting mark, so the fringes crossing the crosshair are then not the regular central fringes, and any count built on them enters the line as a number never honestly counted. Exactly what is required: drag the two tilt screws until the heart of the pattern rests on the crosshair before counting begins, and check the centring before every record.")}</p>`;
     }

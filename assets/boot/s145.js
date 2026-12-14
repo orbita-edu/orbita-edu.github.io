@@ -11,7 +11,7 @@ const LAB_MEL={
   LSTEP:0.5,              /* bench ruler step, cm: the vibrating length is read to the nearest half centimetre */
   TRIM:0.008,             /* fine tension adjust range, a fraction of the tension: plus or minus 0.8 percent */
   TRIMSTEP:0.0002,        /* fine adjust step, a fraction of the tension */
-  TOL:0.015,              /* stated steadiness tolerance, in loops: the pattern counts as locked when its true loop count stands within this of a whole number */
+  TOL:0.008,              /* stated steadiness tolerance, in loops: the pattern counts as locked when its true loop count stands within this of a whole number */
   NEED:5,                 /* stated counted runs at five different tensions that the extraction needs */
   MAXRUNS:16              /* most runs the table holds */
   /* Generation audit over the full generatable space, run at

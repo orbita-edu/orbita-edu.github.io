@@ -20,9 +20,9 @@
    copper specific heat 385 J/(kg K) so heat capacity
    19.25 J/K, face area 20 cm2, start temperature 24.0 deg C,
    settling time constant 2 s, thermometer strip least count
-   0.02 deg C, all stated. Per-session seeded scatter at
+   0.01 deg C, all stated. Per-session seeded scatter at
    instrument granularity: each recorded temperature carries
-   orbScatter amp 0.01 deg C on its 0.02 deg C grid, and the
+   orbScatter amp 0.005 deg C on its 0.01 deg C grid, and the
    candle power differs by sample, so no two students record
    identical stamped readings while the extraction stays
    inside tolerance (200-seed audit). Registration:
@@ -95,8 +95,8 @@ function cnd3DispT(sm){
   let t=cnd3TrueT(sm);
   if(sm.running)
     t+=((typeof orbScatter==="function")
-      ?orbScatter("cnd91t:"+sm.key+":"+sm.runSeq+":"+Math.round(sm.t),0.01):0);
-  return Math.round(t*50)/50;
+      ?orbScatter("cnd91t:"+sm.key+":"+sm.runSeq+":"+Math.round(sm.t),0.005):0);
+  return Math.round(t*100)/100;
 }
 function cnd3State(b,sm){
   return {d:sm.d,lit:sm.lit,running:sm.running,t:sm.t,
@@ -184,7 +184,7 @@ function cnd3SceneInner(b){
    </g>
    ${HK.thermometer({p:P,x:648,top:210,bot:420,tMin:20,tMax:40,
      value:st.dispT,label:T("القرص °C","Disc °C"),step:0.5,numEvery:5,
-     strip:{x:680,w:36,win:1,label:T("مكبّر 0.02","Magnified 0.02")}})}
+     strip:{x:680,w:36,win:1,label:T("مكبّر 0.01","Magnified 0.01")}})}
    ${HK.stopwatch({p:P,x:CND3G.watch.x,y:CND3G.watch.y,w:CND3G.watch.w,h:CND3G.watch.h,
      text:cnd3WatchText(sm.t),running:sm.running,
      state:sm.running?T("زمن الجولة يمرّ (×١٠)","RUN TIME RUNNING (x10)")
@@ -275,7 +275,7 @@ function buildCnd3Bench(session){
       if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
       if(!sm.running)return;
       const dt=Math.min(0.25,(now-last)/1000)*LAB_CND3.SPEED;last=now;
-      sm.t+=dt;
+      sm.t=Math.min(180,sm.t+dt);
       paintScene();paintState();
       window.__raf=requestAnimationFrame(stepFn);
     };
@@ -347,14 +347,14 @@ function buildCnd3Bench(session){
     sm.running=false;
     const rd=sm.readings.slice();
     const span=rd.length?rd[rd.length-1].t-rd[0].t:0;
-    const allEarly=rd.length&&rd.every(r=>r.t<=LAB_CND3.EARLY);
+    const allEarly=rd.length&&rd.some(r=>r.t<LAB_CND3.EARLY);
     let counted=true,cause=null;
     if(sm.movedDuringRun){counted=false;
       cause=T("حُرّك الحامل أثناء الجولة فتغيّرت الشدة وسطها","the stand was moved during the run, changing the intensity mid-run");}
     else if(rd.length<LAB_CND3.READINGS){counted=false;
       cause=T("قراءات أقل من أربع فلا ميل موثوق","fewer than four readings, so no reliable slope");}
     else if(allEarly){counted=false;
-      cause=T("كل القراءات في أول عشر ثوانٍ حيث القرص ما زال يستقر","all readings inside the first ten seconds while the disc is still settling");}
+      cause=T("قراءة قبل عشر ثوانٍ حيث القرص ما زال يستقر","a reading before ten seconds while the disc is still settling");}
     else if(span<LAB_CND3.SPAN){counted=false;
       cause=T("مدى القراءات أقل من ستين ثانية تجربة","the readings span less than sixty experiment seconds");}
     const slope=cnd3RunSlope(rd);
@@ -365,7 +365,7 @@ function buildCnd3Bench(session){
     sm.readings=[];sm.t=0;
     const ex=cnd3Extract(sm.rows,sm);
     hint.textContent=counted
-      ?T("أنهيت الجولة عند مسافة "+cnd3Fmt1(sm.d)+" cm: ميل منحنى حرارة القرص "+(slope==null?"—":slope.toFixed(4))+" K/s فالقدرة الممتصة "+cnd3Fmt2(Pd)+" W، والجولة محسوبة. "+(ex.ok?"الجولات كافية والاستخراج مفتوح في لوحة الرسم.":"حرّك الحامل إلى مسافة مختلفة وكرر الجولة."),
+      ?T("أنهيت الجولة عند مسافة "+cnd3Fmt1(sm.d)+" cm: ميل منحنى حرارة القرص "+(slope==null?"-":slope.toFixed(4))+" K/s فالقدرة الممتصة "+cnd3Fmt2(Pd)+" W، والجولة محسوبة. "+(ex.ok?"الجولات كافية والاستخراج مفتوح في لوحة الرسم.":"حرّك الحامل إلى مسافة مختلفة وكرر الجولة."),
         "You finished the run at a distance of "+cnd3Fmt1(sm.d)+" cm: the slope of the disc temperature curve is "+(slope==null?"-":slope.toFixed(4))+" K/s, so the absorbed power is "+cnd3Fmt2(Pd)+" W, and the run counts. "+(ex.ok?"The runs are sufficient and the extraction is open in the graph panel.":"Move the stand to a different distance and repeat the run."))
       :T("أنهيت الجولة لكنها مستبعدة من الاستخراج: "+cause+". تبقى ظاهرة في الجدول بسببها، وكرر الجولة بقراءات متباعدة وحامل ثابت.",
         "You finished the run but it is excluded from the extraction: "+cause+". It stays visible in the table with its cause; repeat the run with spaced readings and a fixed stand.");
@@ -436,7 +436,7 @@ function buildCnd3Bench(session){
     if(!sm.running){startRun();return;}
     const st=cnd3State(b,sm);
     const tRec=Math.round(sm.t*10)/10;
-    typeRec([{title:"Disc temperature T",unit:"°C",min:0,max:60,_true:st.dispT,
+    typeRec([{title:"Disc temperature T",unit:"°C",min:20,max:40,_true:st.dispT,
       hint:T("اقرأ ترمومتر القرص واكتب حرارته بنفسك؛ تتسجل كما كتبتها، والزمن يُلتقط من ساعة الإيقاف لحظة التسجيل.","Read the disc thermometer and type its temperature yourself; recorded as typed, with the time captured from the stopwatch at the moment of recording.")}],
     function(vals){
     sm.readings.push({t:tRec,T:vals[0]});
@@ -485,7 +485,7 @@ function paintCnd3Data(session){
       aria:T("رسم حرارة القرص ضد الزمن في آخر جولة من قراءاتك","Graph of the disc temperature against time in the last run from your readings"),
       xTitle:T("زمن الجولة t (s)","Run time t (s)"),
       yTitle:T("حرارة القرص T (°C)","Disc temperature T (°C)"),
-      xMin:0,yMin:23.5,xMax:160,yMax:32,fit:null,
+      xMin:0,yMin:23.5,xMax:180,yMax:40,fit:null,
       xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   }
   if(!ex.ok){

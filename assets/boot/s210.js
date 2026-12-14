@@ -75,8 +75,8 @@ function steps85(sn){
   var ex=sn.ex;
   var steps=[];
   steps.push({id:"overview",txt:G(
-    "العينة قيد القياس الآن هي العدسة المقعرة "+(sn.ix+1)+" من 3، وبعدها البؤري مجهول لا يُعلن، ومرحلتها وجدولها محفوظان وحدها. هدف التجربة يتحقق بإكمال أي عينة واحدة: تثبيت صورتها الأولى I1 بقراءتك، ثم أربعة قياسات محسوبة عند أربعة مواضع مختلفة للعدسة المقعرة، والعينة المعتمدة عند الإنهاء هي قيد القياس وقت الضغط على زر الإنهاء.",
-    "The sample in use now is concave lens "+(sn.ix+1)+" of 3, and its focal length is unknown and not stated, and its stage and table are preserved on their own. The goal of the experiment is satisfied by completing any one sample: fixing its first image I1 by your own recording, then four counted runs at four different placements of the concave lens, and the sample adopted at the finish is the one in use when you press the finish button.")});
+    "العينة قيد القياس الآن هي العدسة المقعرة "+(sn.ix+1)+" من 3، وبعدها البؤري مجهول لا يُعلن، ومرحلتها وجدولها محفوظان وحدها. هدف التجربة يتحقق بإكمال أي عينة واحدة: تثبيت صورتها الأولى I1 بقراءتك، ثم أربعة قياسات محسوبة عند ستة مواضع مختلفة للعدسة المقعرة، والعينة المعتمدة عند الإنهاء هي قيد القياس وقت الضغط على زر الإنهاء.",
+    "The sample in use now is concave lens "+(sn.ix+1)+" of 3, and its focal length is unknown and not stated, and its stage and table are preserved on their own. The goal of the experiment is satisfied by completing any one sample: fixing its first image I1 by your own recording, then six counted runs at four different placements of the concave lens, and the sample adopted at the finish is the one in use when you press the finish button.")});
   if(sn.i1==null){
     steps.push({id:"stage",txt:G(
       "خطوة المرحلة الأولى: العدسة المساعدة وحدها (بعدها المعلن 10 cm) تصنع الصورة الأولى I1. اسحب قائم الشاشة بيدك على القضيب ببطء ذهابًا وإيابًا وأنت تراقب شريط حدة الصورة والسهم المقلوب عليها حتى تبلغ الحدة أقصاها وتستقر الصورة حادة، ثم اضغط «تسجيل موضع I1» فيُثبَّت الموضع بموضع وقوف الشاشة نفسه. الزر يرفض التثبيت ما دامت الشاشة أبعد من نصف سنتيمتر عن الموضع الحقيقي للصورة، لأن تثبيت I1 من موضع خاطئ يزيح كل قياسات المرحلة الثانية معًا.",
@@ -87,7 +87,7 @@ function steps85(sn){
       "The position of the first image I1 is fixed by your recording at "+sn.i1.toFixed(1)+" cm, and its dashed marker shows on the bench. The step now: tap concave lens "+(sn.ix+1)+" waiting on its stand beside the bench and it is mounted on the rail between the auxiliary lens and the I1 marker, and stage two begins, in which the lens is measured by its effect on that image.")});
   }else{
     steps.push({id:"stage",txt:G(
-      "خطوة المرحلة الثانية: العدسة المقعرة مركّبة، والصورة الأولى I1 (المثبّتة بقراءتك عند "+sn.i1.toFixed(1)+" cm) جسم تقديري لها. اسحب قائم العدسة بيدك إلى موضع بين العدسة المساعدة وعلامة I1، ثم اسحب قائم الشاشة بيدك للخارج ذهابًا وإيابًا حتى تحتد الصورة الثانية I2 عليها وتبلغ حدتها أقصاها، ثم اضغط «تسجيل القياس» فيدخل بعد الجسم التقديري a وبعد الصورة b من مواضع الوقوف نفسها. اجمع 4 قياسات محسوبة عند 4 مواضع مختلفة للعدسة.",
+      "خطوة المرحلة الثانية: العدسة المقعرة مركّبة، والصورة الأولى I1 (المثبّتة بقراءتك عند "+sn.i1.toFixed(1)+" cm) جسم تقديري لها. اسحب قائم العدسة بيدك إلى موضع بين العدسة المساعدة وعلامة I1، ثم اسحب قائم الشاشة بيدك للخارج ذهابًا وإيابًا حتى تحتد الصورة الثانية I2 عليها وتبلغ حدتها أقصاها، ثم اضغط «تسجيل القياس» فيدخل بعد الجسم التقديري a وبعد الصورة b من مواضع الوقوف نفسها. اجمع 6 قياسات محسوبة عند 4 مواضع مختلفة للعدسة.",
       "The step of stage two: the concave lens is mounted, and the first image I1 (fixed by your recording at "+sn.i1.toFixed(1)+" cm) is a virtual object for it. Drag the lens upright by hand to a position between the auxiliary lens and the I1 marker, then drag the screen upright by hand outward back and forth until the second image I2 sharpens on it and its sharpness is at its highest, then press Record the run, so the virtual object distance a and the image distance b enter from the standing positions themselves. Gather 4 counted runs at 4 different placements of the lens.")});
   }
   if(sn.mounted&&!sn.real){
@@ -121,7 +121,7 @@ function steps85(sn){
     "استخراج هذه العينة مفتوح من قراءاتك: افتح لوحة «الرسم» واقرأ البعد البؤري المستخرج من تقاطع خط الميل الواحد الذي تمر به نقاط مقلوباتك، ولاحظ إشارته السالبة كما يليق بعدسة مفرّقة، وتذكّر أن قيمته قِيسَت بأثر العدسة على صورة قائمة لا بصورة صنعتها هي.",
     "The extraction of this sample is open from your readings: open the Graph panel and read the extracted focal length from the intercept of the line of slope one that passes through your reciprocal points, and note its negative sign as befits a diverging lens, remembering that its value was measured by the effect of the lens on an existing image, not by an image it formed itself.")
     :G(
-    "استخراج هذه العينة مقفول حتى تثبّت صورتها الأولى وتجمع 4 قياسات محسوبة عند 4 مواضع مختلفة للعدسة، وعندما يفتح يُحسب من قراءاتك أنت داخل لوحة الرسم والاستخراج: خط ميله الواحد الصحيح مار بمتوسط إزاحات نقاطك، ومقدار البعد البؤري من تقاطعه، مبلغًا بإشارته السالبة.",
+    "استخراج هذه العينة مقفول حتى تثبّت صورتها الأولى وتجمع 6 قياسات محسوبة عند 4 مواضع مختلفة للعدسة، وعندما يفتح يُحسب من قراءاتك أنت داخل لوحة الرسم والاستخراج: خط ميله الواحد الصحيح مار بمتوسط إزاحات نقاطك، ومقدار البعد البؤري من تقاطعه، مبلغًا بإشارته السالبة.",
     "The extraction of this sample is locked until you fix its first image and gather 4 counted runs at 4 different placements of the lens, and when it opens it is computed from your own readings inside the graph and extraction panel: a line of slope exactly one passing through the mean of the offsets of your points, and the magnitude of the focal length from its intercept, reported with its negative sign using the ± key.")});
   steps.push({id:"finish",txt:sn.finished?G(
     "التجربة انتهت ونتيجتها محفوظة، فهذا الإرشاد للمراجعة فقط. ولو أردت إعادتها اخرج من المعمل وادخل التجربة من جديد.",
@@ -131,7 +131,7 @@ function steps85(sn){
     "This sample is complete: open the Graph panel and press the Finish the experiment and save my result button there, remembering that what is adopted is the sample fitted when you press it, so if you want another sample adopted, fit it first.")
     :G(
     "زر الإنهاء يظهر داخل استخراج العينة حين تكتمل (صورتها الأولى مثبّتة وأربعة قياسات محسوبة عند أربعة مواضع مختلفة)، فركّب العينة المكتملة التي تريد اعتماد نتيجتها واضغطه من لوحة الرسم والاستخراج.",
-    "The finish button appears inside the extraction of a sample when it is complete (its first image fixed and four counted runs at four different placements), so fit the completed sample whose result you want adopted and press it from the graph and extraction panel.")});
+    "The finish button appears inside the extraction of a sample when it is complete (its first image fixed and six counted runs at four different placements), so fit the completed sample whose result you want adopted and press it from the graph and extraction panel.")});
   return steps;
 }
 function activeId85(sn){

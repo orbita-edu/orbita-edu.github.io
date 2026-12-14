@@ -261,7 +261,7 @@ function thDocHTML(e){
   var h='<div class="thdoc">';
   h+='<div class="thdoc-head"><img class="lg-l" src="assets/orb-logo-l.webp" alt="">'
     +'<img class="lg-d" src="assets/orb-logo-d.webp" alt="">'
-    +'<div><div class="thdoc-brand">'+(en?"Orbita — Optics":"أوربيتا — بصريات")+'</div>'
+    +'<div><div class="thdoc-brand">'+(en?"Orbita · Optics":"أوربيتا · بصريات")+'</div>'
     +'<div class="thdoc-title">'+(en?"Experiment ":"تجربة ")+e.n+': '
     +esc(en?((typeof EN_T!=="undefined"&&EN_T[e.n])||e.t):e.t)+'</div></div></div>';
   h+=secH(1,en?"Aim":"الهدف (Aim)")+'<p>'+rich(d.aim)+'</p>';

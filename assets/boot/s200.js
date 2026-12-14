@@ -79,8 +79,8 @@ function steps86(sn){
     "The sample in use now: "+sn.liqName+", sample "+(sn.ix+1)+" of 3 on the tray, its accepted value hidden from you until its extraction. Every sample keeps its bottom reading and its runs if you swap samples and come back to it later, completing any one sample satisfies the goal of the experiment, and the sample adopted at the finish is the one in use when you press the finish button.")});
   if(sm.bRec==null){
     steps.push({id:"bottom",txt:G(
-      "المرحلة الأولى لهذه العينة: الخزان فارغ. اسحب عربة المجهر إلى أعلى وأسفل على عمودها وأنت تراقب منظر المجهر الدائري وشريط الحدة، حتى تحتد علامة القاع تمامًا، واقرأ موضع العربة من المقياس والورنية المكبرين، ثم اضغط زر «تسجيل قراءة القاع B». التسجيل مرفوض والعلامة خارج البؤرة بما يتجاوز تسامح 0.02 cm، لأن كل أعماق هذه العينة تُبنى على B.",
-      "Phase one of this sample: the tank is empty. Drag the microscope carriage up and down on its column, watching the circular view and the sharpness bar, until the bottom mark is fully sharp; read the carriage position from the magnified scale and vernier, then press the \"Record the bottom reading B\" button. A recording is refused while the mark is out of focus by more than the stated 0.02 cm tolerance, because every depth of this sample builds on B.")});
+      "المرحلة الأولى لهذه العينة: الخزان فارغ. اسحب عربة المجهر إلى أعلى وأسفل على عمودها وأنت تراقب منظر المجهر الدائري وشريط الحدة، حتى تحتد علامة القاع تمامًا، واقرأ موضع العربة من المقياس والورنية المكبرين، ثم اضغط زر «تسجيل قراءة القاع B». التسجيل مرفوض والعلامة خارج البؤرة بما يتجاوز تسامح 0.01 cm، لأن كل أعماق هذه العينة تُبنى على B.",
+      "Phase one of this sample: the tank is empty. Drag the microscope carriage up and down on its column, watching the circular view and the sharpness bar, until the bottom mark is fully sharp; read the carriage position from the magnified scale and vernier, then press the \"Record the bottom reading B\" button. A recording is refused while the mark is out of focus by more than the stated 0.01 cm tolerance, because every depth of this sample builds on B.")});
   }
   if(sm.bRec!=null&&sm.sRec==null){
     steps.push({id:"pour",txt:G(
@@ -141,8 +141,8 @@ function steps86(sn){
     "هذه العينة مكتملة واستخراجها مفتوح: افتح لوحة «الرسم» واضغط زر الإنهاء هناك لحفظ نتيجتك، وتذكّر أن المعتمدة هي العينة قيد القياس وقت الضغط.",
     "This sample is complete and its extraction is open: open the Graph panel and press the finish button there to save your result, remembering that the adopted sample is the one in use when you press it.")
     :G(
-    "زر الإنهاء يظهر داخل استخراج أي عينة تكتمل قياساتها الخمسة المحسوبة عند خمسة أعماق مختلفة، فركّب العينة المكتملة التي تريد اعتمادها واضغطه من لوحة الرسم والاستخراج.",
-    "The finish button appears inside the extraction of any sample whose five counted runs at five different depths are complete, so fit the completed sample you want adopted and press it from the graph and extraction panel.")});
+    "زر الإنهاء يظهر داخل استخراج أي عينة تكتمل قياساتها الخمسة المحسوبة عند ستة أعماق مختلفة بمدى 3 cm على الأقل، فركّب العينة المكتملة التي تريد اعتمادها واضغطه من لوحة الرسم والاستخراج.",
+    "The finish button appears inside the extraction of any sample whose six counted runs at five different depths are complete, so fit the completed sample you want adopted and press it from the graph and extraction panel.")});
   return steps;
 }
 function activeId86(sn){

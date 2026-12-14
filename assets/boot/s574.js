@@ -66,14 +66,14 @@ function steps82(sn){
     "المصدر مطفأ فلا مجال في الملف الدائري ومقياس المجس على الصفر. شغّل المصدر بمفتاحه أو من القائمة الجانبية، ثم اسحب العربة واقرأ وسجّل، وابدأ بالمركز لقيمة b₀.",
     "The supply is off, so there is no field in the circular coil and the probe meter reads zero. Switch the supply on with its rocker or from the side menu, then drag the carriage, read and record, starting at the centre for the b0 value.");
   else if(sn.tilt)stageTxt=G(
-    "مجس هول مائل "+sn.tilt+"° فيقيس مركبة المجال على اتجاهه فقط وقراءته "+sn.B.toFixed(2)+" mT أقصر من الحقيقة. أعد الميل إلى صفر، ثم اقرأ وسجّل.",
-    "The Hall probe is tilted "+sn.tilt+"°, so it measures only the field component along itself and its reading "+sn.B.toFixed(2)+" mT is shorter than the truth. Return the tilt to zero, then read and record.");
+    "مجس هول مائل "+sn.tilt+"° فيقيس مركبة المجال على اتجاهه فقط وقراءته "+sn.B.toFixed(3)+" mT أقصر من الحقيقة. أعد الميل إلى صفر، ثم اقرأ وسجّل.",
+    "The Hall probe is tilted "+sn.tilt+"°, so it measures only the field component along itself and its reading "+sn.B.toFixed(3)+" mT is shorter than the truth. Return the tilt to zero, then read and record.");
   else if(sn.shift)stageTxt=G(
-    "المجس منزاح عن خط المحور فيقيس مجالًا خارج المحور مختلفًا حقًا عن قانون الرسم، وقراءته "+sn.B.toFixed(2)+" mT. أعده إلى خط المحور، ثم اقرأ وسجّل.",
-    "The probe is shifted off the axis line, so it measures an off-axis field genuinely different from the graph law, reading "+sn.B.toFixed(2)+" mT. Return it to the axis line, then read and record.");
+    "المجس منزاح عن خط المحور فيقيس مجالًا خارج المحور مختلفًا حقًا عن قانون الرسم، وقراءته "+sn.B.toFixed(3)+" mT. أعده إلى خط المحور، ثم اقرأ وسجّل.",
+    "The probe is shifted off the axis line, so it measures an off-axis field genuinely different from the graph law, reading "+sn.B.toFixed(3)+" mT. Return it to the axis line, then read and record.");
   else stageTxt=G(
-    "المجس عند x = "+sn.x+" cm من المركز والتيار "+sn.I.toFixed(1)+" A والمجال "+sn.B.toFixed(2)+" mT. اقرأ الموضع على مسطرة المحور والمجال على مقياس المجس وسجّل الصف."+(sn.counted<9?" الموضع المقترح التالي "+sn.nextX+" cm.":" المواضع المقترحة كلها محسوبة."),
-    "The probe stands at x = "+sn.x+" cm from the centre with current "+sn.I.toFixed(1)+" A and field "+sn.B.toFixed(2)+" mT. Read the position on the axis ruler and the field on the probe meter and record the row."+(sn.counted<9?" The next suggested position is "+sn.nextX+" cm.":" All the suggested positions are counted."));
+    "المجس عند x = "+sn.x+" cm من المركز والتيار "+sn.I.toFixed(1)+" A والمجال "+sn.B.toFixed(3)+" mT. اقرأ الموضع على مسطرة المحور والمجال على مقياس المجس وسجّل الصف."+(sn.counted<9?" الموضع المقترح التالي "+sn.nextX+" cm.":" المواضع المقترحة كلها محسوبة."),
+    "The probe stands at x = "+sn.x+" cm from the centre with current "+sn.I.toFixed(1)+" A and field "+sn.B.toFixed(3)+" mT. Read the position on the axis ruler and the field on the probe meter and record the row."+(sn.counted<9?" The next suggested position is "+sn.nextX+" cm.":" All the suggested positions are counted."));
   steps.push({id:"stage",txt:stageTxt});
   var rejTxt=lastRej82?G(
     "آخر قياس رفضته "+gateName82(lastRej82.gate)+". "+gateRemedy82(lastRej82.gate),

@@ -80,7 +80,7 @@ const LAB_FPR={
   RINGS:6,           /* stated counted rings the extraction needs */
   MAXP:8,            /* outermost ring the field carries */
   SCANS:1,           /* stated counted scan rows the extraction needs */
-  TOL_D:0.7,         /* stated marker tolerance on a ring diameter, mm */
+  TOL_D:0.2,         /* stated marker tolerance on a ring diameter, mm */
   SPAN_U:40,         /* trace units between adjacent transmission peaks */
   MAXROWS:20         /* most rows the table holds */
   /* Generation audit, run at build time against the shipped
@@ -430,7 +430,7 @@ function buildFprBench(session){
     const ro=q("#fprReadout");
     if(ro)ro.textContent=st.stage==="rings"
       ?"D = "+fprFmt1(st.D)+" mm"
-      :"S = "+fprFmt1(Math.abs(sm.pk[1]-sm.pk[0]))+" , W = "+fprFmt1(Math.abs(sm.hf[1]-sm.hf[0]));
+      :"S = "+fprFmt2(Math.abs(sm.pk[1]-sm.pk[0]))+" , W = "+fprFmt2(Math.abs(sm.hf[1]-sm.hf[0]));
     const stx=q("#fprState");
     if(stx){
       if(session.finished)stx.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");
@@ -519,6 +519,7 @@ function buildFprBench(session){
   const TX0=90,TX1=630;
   const clamp=(v,a,c)=>Math.max(a,Math.min(c,v));
   const snap1=v=>Math.round(v*10)/10;
+  const snap05=v=>Math.round(v*20)/20;
   svg.addEventListener("pointerdown",e=>{
     if(session.finished||drag)return;
     const p=svgPt(e),sm=smp();
@@ -562,7 +563,7 @@ function buildFprBench(session){
     }else if(drag.role==="mR"){
       sm.mR=clamp(snap1((p.x-FC.x)/FC.pxmm),4,55);
     }else{
-      const u=clamp(snap1((p.x-TX0)/(TX1-TX0)*100),0,100);
+      const u=clamp(snap05((p.x-TX0)/(TX1-TX0)*100),0,100);
       if(drag.role==="pk0")sm.pk[0]=u;
       else if(drag.role==="pk1")sm.pk[1]=u;
       else if(drag.role==="hf0")sm.hf[0]=u;
@@ -586,7 +587,7 @@ function buildFprBench(session){
   if(sceneBox)sceneBox.addEventListener("keydown",e=>{
     if(session.finished)return;
     const sm=smp();
-    const step=(e.shiftKey?10:1)*(sm.stage==="rings"?0.1:0.1);
+    const step=(e.shiftKey?10:1)*(sm.stage==="rings"?0.1:0.05);
     let dlt=0;
     if(e.key==="ArrowRight"||e.key==="ArrowUp")dlt=step;
     else if(e.key==="ArrowLeft"||e.key==="ArrowDown")dlt=-step;
@@ -599,10 +600,10 @@ function buildFprBench(session){
     e.preventDefault();
     if(b.sel==="mL")sm.mL=clamp(snap1(sm.mL+dlt),-55,-4);
     else if(b.sel==="mR")sm.mR=clamp(snap1(sm.mR+dlt),4,55);
-    else if(b.sel==="pk0")sm.pk[0]=clamp(snap1(sm.pk[0]+dlt),0,100);
-    else if(b.sel==="pk1")sm.pk[1]=clamp(snap1(sm.pk[1]+dlt),0,100);
-    else if(b.sel==="hf0")sm.hf[0]=clamp(snap1(sm.hf[0]+dlt),0,100);
-    else if(b.sel==="hf1")sm.hf[1]=clamp(snap1(sm.hf[1]+dlt),0,100);
+    else if(b.sel==="pk0")sm.pk[0]=clamp(snap05(sm.pk[0]+dlt),0,100);
+    else if(b.sel==="pk1")sm.pk[1]=clamp(snap05(sm.pk[1]+dlt),0,100);
+    else if(b.sel==="hf0")sm.hf[0]=clamp(snap05(sm.hf[0]+dlt),0,100);
+    else if(b.sel==="hf1")sm.hf[1]=clamp(snap05(sm.hf[1]+dlt),0,100);
     else if(b.sel==="piezo")sm.phase=((sm.phase+dlt)%LAB_FPR.SPAN_U+LAB_FPR.SPAN_U)%LAB_FPR.SPAN_U;
     paintAll();
   });
@@ -635,8 +636,8 @@ function buildFprBench(session){
       else if(bestP!==expected)cause="order";
       typeRec([{title:"Ring diameter D",unit:"mm",min:0.1,max:110,_true:D,
         hint:T("اقرأ العلامتين على مسطرة الشاشة واكتب قطر الحلقة بنفسك؛ يتسجل كما كتبته.","Read the two markers on the screen ruler and type the ring diameter yourself; recorded as typed.")}],
-      function(vals){D=vals[0];cause=null;
-      sm.runs.push({kind:"ring",p:expected,D:D,counted:true,cause:null});
+      function(vals){D=vals[0];
+      sm.runs.push({kind:"ring",p:expected,D:D,counted:!cause,cause:cause});
       if(cause==="offring")hint.textContent=T("سجّلت القياس "+rowN+" لهذا الإيتالون، لكنه مستبعد من الاستخراج: العلامتان لا تقفان على جانبي حلقة مضيئة، فالقطر المقاس "+fprFmt1(D)+" mm لا يطابق أي حلقة في المنظر. المطلوب: اسحب كل علامة بيدك حتى تستقر على قلب الحلقة التالية المطلوبة p = "+expected+" من جانبها، ثم سجّل.",
         "You recorded row "+rowN+" for this etalon, but it is excluded from the extraction: the markers do not stand on the two sides of a bright ring, for the measured diameter of "+fprFmt1(D)+" mm matches no ring in the field. What is required: drag each marker by hand until it rests on the heart of the next required ring, p = "+expected+", on its own side, then record.");
       else if(cause==="order")hint.textContent=T("سجّلت القياس "+rowN+" لهذا الإيتالون، لكنه مستبعد من الاستخراج: الحلقات تُعدّ وتُسجّل بالترتيب من المركز إلى الخارج، والعلامتان الآن على الحلقة p = "+bestP+" بينما الحلقة التالية المطلوبة هي p = "+expected+". المطلوب: قِس الحلقة "+expected+" أولًا، فترتيب العدّ هو ما يربط كل قطر برتبته في الرسم.",
@@ -648,17 +649,17 @@ function buildFprBench(session){
       }
       paintAll();});
     }else{
-      let S=Math.round(Math.abs(sm.pk[1]-sm.pk[0])*10)/10;
-      let W=Math.round(Math.abs(sm.hf[1]-sm.hf[0])*10)/10;
+      let S=Math.round(Math.abs(sm.pk[1]-sm.pk[0])*20)/20;
+      let W=Math.round(Math.abs(sm.hf[1]-sm.hf[0])*20)/20;
       const peakIx=u=>Math.round((u-sm.phase)/LAB_FPR.SPAN_U);
       const peakErr=u=>Math.abs(u-(sm.phase+peakIx(u)*LAB_FPR.SPAN_U));
-      const onPeaks=peakErr(sm.pk[0])<=0.8&&peakErr(sm.pk[1])<=0.8
+      const onPeaks=peakErr(sm.pk[0])<=0.2&&peakErr(sm.pk[1])<=0.2
         &&Math.abs(peakIx(sm.pk[1])-peakIx(sm.pk[0]))===1;
       const hLo=Math.min(sm.hf[0],sm.hf[1]),hHi=Math.max(sm.hf[0],sm.hf[1]);
       const mid=(hLo+hHi)/2;
-      const halfOk=W>0&&peakErr(mid)<=1.2
-        &&fprAiry(sd,hLo,sm.phase)>=0.32&&fprAiry(sd,hLo,sm.phase)<=0.68
-        &&fprAiry(sd,hHi,sm.phase)>=0.32&&fprAiry(sd,hHi,sm.phase)<=0.68;
+      const halfOk=W>0&&peakErr(mid)<=0.6
+        &&fprAiry(sd,hLo,sm.phase)>=0.45&&fprAiry(sd,hLo,sm.phase)<=0.55
+        &&fprAiry(sd,hHi,sm.phase)>=0.45&&fprAiry(sd,hHi,sm.phase)<=0.55;
       let cause=null;
       if(!onPeaks)cause="peak";
       else if(!halfOk)cause="half";
@@ -668,14 +669,14 @@ function buildFprBench(session){
          hint:T("اقرأ علامتي القمتين على تدريج الأثر واكتب المسافة بنفسك.","Read the two peak markers on the trace scale and type the spacing yourself.")},
         {title:"Half-height width W",unit:"units",min:0.1,max:100,_true:W,
          hint:T("اقرأ علامتي نصف الارتفاع على تدريج الأثر واكتب العرض بنفسك؛ يتسجل كما كتبته.","Read the half-height markers on the trace scale and type the width yourself; recorded as typed.")}],
-      function(vals){S=vals[0];W=vals[1];cause=null;
-      sm.runs.push({kind:"scan",S:S,W:W,fin:W>0?S/W:0,counted:true,cause:null});
+      function(vals){S=vals[0];W=vals[1];
+      sm.runs.push({kind:"scan",S:S,W:W,fin:W>0?S/W:0,counted:!cause,cause:cause});
       if(cause==="peak")hint.textContent=T("سجّلت القياس "+rowN+" لهذا الإيتالون، لكنه مستبعد من الاستخراج: العلامتان الخضراوان لا تقفان على مركزي قمتين متجاورتين في الأثر، فالمسافة بينهما ليست دورة مسح كاملة. المطلوب: اسحب كل علامة خضراء بيدك حتى تستقر على قمة قمة، على قمتين متجاورتين لا قمة واحدة ولا قمتين بينهما قمة، ثم سجّل.",
         "You recorded row "+rowN+" for this etalon, but it is excluded from the extraction: the teal markers do not stand on the centres of two adjacent peaks in the trace, so the distance between them is not one full scan period. What is required: drag each teal marker by hand until it rests on a peak top, on two adjacent peaks, not one peak and not two with a peak between them, then record.");
       else if(cause==="half")hint.textContent=T("سجّلت القياس "+rowN+" لهذا الإيتالون، لكنه مستبعد من الاستخراج: العلامتان الصفراوان لا تقفان عند نصف ارتفاع قمة واحدة، حيث يقطع الأثر خط نصف الارتفاع المتقطع. المطلوب: اسحب كل علامة صفراء بيدك حتى تقف على جانب القمة عند خط نصف الارتفاع تمامًا، واحدة على كل جانب من القمة نفسها، ثم سجّل.",
         "You recorded row "+rowN+" for this etalon, but it is excluded from the extraction: the amber markers do not stand at the half height of one peak, where the trace crosses the dashed half-height line. What is required: drag each amber marker by hand until it stands on the flank of the peak exactly at the half-height line, one on each side of the same peak, then record.");
-      else hint.textContent=T("سجّلت القياس "+rowN+" لهذا الإيتالون: مسافة القمتين المتجاورتين من علامتيك الخضراوين "+fprFmt1(S)+" وحدة أثر، وعرض القمة عند نصف الارتفاع من الصفراوين "+fprFmt1(W)+" وحدة، فالدقة الطيفية لهذا القياس وحده "+fprFmt1(fin)+"، وهو محسوب في الاستخراج.",
-        "You recorded row "+rowN+" for this etalon: the spacing of the adjacent peaks from your teal markers is "+fprFmt1(S)+" trace units, and the peak width at half height from the amber markers is "+fprFmt1(W)+" units, so the finesse of this row alone is "+fprFmt1(fin)+", and it counts in the extraction.");
+      else hint.textContent=T("سجّلت القياس "+rowN+" لهذا الإيتالون: مسافة القمتين المتجاورتين من علامتيك الخضراوين "+fprFmt2(S)+" وحدة أثر، وعرض القمة عند نصف الارتفاع من الصفراوين "+fprFmt2(W)+" وحدة، فالدقة الطيفية لهذا القياس وحده "+fprFmt1(fin)+"، وهو محسوب في الاستخراج.",
+        "You recorded row "+rowN+" for this etalon: the spacing of the adjacent peaks from your teal markers is "+fprFmt2(S)+" trace units, and the peak width at half height from the amber markers is "+fprFmt2(W)+" units, so the finesse of this row alone is "+fprFmt1(fin)+", and it counts in the extraction.");
     paintAll();});
     }
   };

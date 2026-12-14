@@ -7,7 +7,7 @@ const LAB_CAX={
   RSET:[4,5,6],           /* generatable coil radii, cm (read off the diameter ruler in the scene) */
   ISET:[0.5,1,1.5,2,2.5,3], /* settable coil currents, A (rheostat detents) */
   XMAX:18,                /* ruler reach from the centre each way, cm, in 1 cm steps */
-  RES:0.01,               /* Hall probe meter resolution, mT */
+  RES:0.001,              /* Hall probe meter resolution, mT */
   HALFK:Math.sqrt(Math.pow(2,2/3)-1), /* half value position factor, 0.7664 of the radius */
   UT:Math.pow(2,2/3),     /* (B(0)/B) to the two thirds at the half value point */
   RUNS:9,                 /* stated counted runs at distinct positions the extraction needs */
@@ -25,7 +25,7 @@ const LAB_CAX={
      on both sides. A perfect learner (probe flat on the axis
      and not shifted off it, reading the ammeter exactly on its
      detent and the probe meter exactly as displayed at its
-     stated 0.01 mT resolution) extracts a centre value whose
+     stated 0.001 mT resolution) extracts a centre value whose
      worst error over the whole gated space is 0.27 percent and
      a coil radius from the two half value positions whose worst
      error is 0.97 percent, far inside the standing 3.5 percent
@@ -249,7 +249,7 @@ function cax2SceneInner(b){
    ${cax2Wire("M 354 38 L 354 76 L 692 76 L 692 264 L 330 264 L 330 284",RED)}
    ${cax2Wire("M 258 288 L 258 300 L 44 300 L 44 290",BLK)}
    ${cax2Wire(`M 466 306 L 466 276 L ${px.toFixed(1)} 276 L ${px.toFixed(1)} 284`,LEAD,3)}
-   <text x="24" y="36" font-size="14" font-weight="700" fill="#e8eef4">${T("الملف الدائري — العينة ","CIRCULAR COIL — SAMPLE ")}${b.sampleIx+1}</text>
+   <text x="24" y="36" font-size="14" font-weight="700" fill="#e8eef4">${T("الملف الدائري · العينة ","CIRCULAR COIL · SAMPLE ")}${b.sampleIx+1}</text>
    <text x="24" y="56" font-size="10.5" fill="#9fb0bd" dir="ltr">N = ${b.N} turns</text>
    <text x="448" y="42" text-anchor="end" font-size="11" font-weight="700" fill="#9fb0bd">${T("صينية العينات:","SAMPLE TRAY:")}</text>
    ${tray}
@@ -333,9 +333,9 @@ function cax2SceneInner(b){
     <circle cx="466" cy="306" r="7" fill="#272c33" stroke="#79838e" stroke-width="1.4"/>
     <circle cx="466" cy="306" r="2.6" fill="#0c0e10"/>
     <text x="466" y="342" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#b6c1ca">HALL PROBE METER</text>
-    ${cax2LCD(396,360,140,Bd.toFixed(2),"mT")}
+    ${cax2LCD(396,360,140,Bd.toFixed(3),"mT")}
     <text x="466" y="432" text-anchor="middle" font-size="9" letter-spacing="1.5" fill="#7d8791">FLUX DENSITY B</text>
-    <text x="466" y="454" text-anchor="middle" font-size="9.5" fill="#79838e">0.01 mT RES</text>
+    <text x="466" y="454" text-anchor="middle" font-size="9.5" fill="#79838e">0.001 mT RES</text>
     ${cax2Screw(400,500)}${cax2Screw(532,500)}
    </g>
    <g>

@@ -91,8 +91,8 @@ function steps93(sn){
       "The last record press in this etalon did not count in the extraction, and the reason is the gate's own: "+gateName93(lastRej93.gate)+". "+gateRemedy93(lastRej93.gate))});
   }
   steps.push({id:"progress",txt:G(
-    "تقدّم الإيتالون "+(sn.ix+1)+": قياسات مسجلة "+sn.runsN+"، منها حلقات محسوبة "+sn.counted+" من 5 وقياسات مسح محسوبة "+sn.scans+" من 1، والاستخراج "+(ex.ok?"مفتوح من قياساتك":"مقفول حتى تكتمل الحلقات الخمس وقياس المسح")+"، وعينات مكتملة "+sn.doneN+" من 3 ويكفي أي واحدة.",
-    "Progress of etalon "+(sn.ix+1)+": recorded rows "+sn.runsN+", of which "+sn.counted+" are counted rings of the 5 and "+sn.scans+" counted scan rows of the 1, and the extraction is "+(ex.ok?"open from your rows":"locked until the five rings and the scan row are complete")+", with "+sn.doneN+" of 3 samples complete and any one enough.")});
+    "تقدّم الإيتالون "+(sn.ix+1)+": قياسات مسجلة "+sn.runsN+"، منها حلقات محسوبة "+sn.counted+" من 5 وقياسات مسح محسوبة "+sn.scans+" من 1، والاستخراج "+(ex.ok?"مفتوح من قياساتك":"مقفول حتى تكتمل الحلقات الست وقياس المسح")+"، وعينات مكتملة "+sn.doneN+" من 3 ويكفي أي واحدة.",
+    "Progress of etalon "+(sn.ix+1)+": recorded rows "+sn.runsN+", of which "+sn.counted+" are counted rings of the 5 and "+sn.scans+" counted scan rows of the 1, and the extraction is "+(ex.ok?"open from your rows":"locked until the six rings and the scan row are complete")+", with "+sn.doneN+" of 3 samples complete and any one enough.")});
   if(sn.runsN>=1){
     steps.push({id:"table",txt:G(
       "عندك "+sn.runsN+" من قياسات هذا الإيتالون في الجدول: افتح لوحة «الجدول» من شريط الأدوات وراجع كل قياس وحالته، فالمستبعد مكتوب بجانبه سبب استبعاده باسمه، واحذف أي قياس لا تريده بزر الحذف بجانبه.",
@@ -106,8 +106,8 @@ function steps93(sn){
     "استخراج هذا الإيتالون مفتوح من قياساتك: افتح لوحة «الرسم» واقرأ نقاط (1 ناقص cos θ) ضد رتبة الحلقة p بالصيغة الدقيقة من حلقاتك المحسوبة، وخطوات الميل والتعويض بأرقامها، وتباعدك والمدى الطيفي الحر والدقة الطيفية ضد القيم الحقيقية.",
     "The extraction of this etalon is open from your rows: open the Graph panel and read the points of (1 minus cos theta) against the ring index p in the exact form from your counted rings, the slope and substitution steps with their numbers, and your spacing, free spectral range and finesse against the true values.")
     :G(
-    "استخراج هذا الإيتالون مقفول حتى تكتمل خمس حلقات محسوبة بالترتيب من المركز وقياس مسح محسوب واحد به، وعندما يفتح يُحسب من قياساتك أنت داخل لوحة الرسم والاستخراج: النقاط بالصيغة الدقيقة، والمجموعان، والميل، والتعويض بالمعلن λ حتى التباعد والمدى الطيفي الحر، والدقة الطيفية من قياس مسحك.",
-    "The extraction of this etalon is locked until five counted rings in order from the centre and one counted scan row with it are complete, and when it opens it is computed from your own rows inside the graph and extraction panel: the points in the exact form, the two sums, the slope, the substitution of the stated lambda up to the spacing and the free spectral range, and the finesse from your scan measurement.")});
+    "استخراج هذا الإيتالون مقفول حتى تكتمل ست حلقات محسوبة بالترتيب من المركز وقياس مسح محسوب واحد به، وعندما يفتح يُحسب من قياساتك أنت داخل لوحة الرسم والاستخراج: النقاط بالصيغة الدقيقة، والمجموعان، والميل، والتعويض بالمعلن λ حتى التباعد والمدى الطيفي الحر، والدقة الطيفية من قياس مسحك.",
+    "The extraction of this etalon is locked until six counted rings in order from the centre and one counted scan row with it are complete, and when it opens it is computed from your own rows inside the graph and extraction panel: the points in the exact form, the two sums, the slope, the substitution of the stated lambda up to the spacing and the free spectral range, and the finesse from your scan measurement.")});
   steps.push({id:"finish",txt:sn.finished?G(
     "التجربة انتهت ونتيجتها محفوظة، فهذا الإرشاد للمراجعة فقط. ولو أردت إعادتها اخرج من المعمل وادخل التجربة من جديد.",
     "The experiment is finished and its result is saved, so this guidance is for review only. To redo it, leave the lab and enter the experiment afresh.")
@@ -115,8 +115,8 @@ function steps93(sn){
     "هذا الإيتالون مكتمل: افتح لوحة «الرسم» واضغط زر «إنهاء التجربة وحفظ النتيجة» هناك، وتذكّر أن المعتمد هو الإيتالون المركّب وقت الضغط، فلو أردت اعتماد إيتالون آخر ركّبه أولًا من قائمة العينات.",
     "This etalon is complete: open the Graph panel and press the Finish the experiment and save my result button there, remembering that what is adopted is the etalon fitted when you press it, so if you want another etalon adopted, fit it first from the sample popover.")
     :G(
-    "زر الإنهاء يظهر داخل استخراج الإيتالون حين تكتمل حلقاته الخمس المحسوبة وقياس مسحه، فركّب الإيتالون المكتمل الذي تريد اعتماد نتيجته واضغطه من لوحة الرسم والاستخراج.",
-    "The finish button appears inside the extraction of an etalon when its five counted rings and its scan row are complete, so fit the completed etalon whose result you want adopted and press it from the graph and extraction panel.")});
+    "زر الإنهاء يظهر داخل استخراج الإيتالون حين تكتمل حلقاته الست المحسوبة وقياس مسحه، فركّب الإيتالون المكتمل الذي تريد اعتماد نتيجته واضغطه من لوحة الرسم والاستخراج.",
+    "The finish button appears inside the extraction of an etalon when its six counted rings and its scan row are complete, so fit the completed etalon whose result you want adopted and press it from the graph and extraction panel.")});
   return steps;
 }
 function activeId93(sn){

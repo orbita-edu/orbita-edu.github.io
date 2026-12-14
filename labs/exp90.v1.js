@@ -19,11 +19,11 @@
    tensions of the six-mass set. Constants honest: vibrator
    50 Hz stated on its plate, masses 25 to 200 g, pulley travel
    60 to 180 cm on the 0.5 cm ruler, stated steadiness
-   tolerance 0.015 of a loop (the shipped value). The drawn
+   tolerance 0.008 of a loop (the shipped value). The drawn
    loop amplitude carries seeded scatter of 3 percent, and the
    lockable length a learner settles on varies by session
    (200-seed audit choosing among every lockable mass-and-length
-   pair, worst mu error 2.28 percent).
+   pair, worst mu error 0.99 percent at the 0.008 loop steadiness tolerance (enumeration of every lockable length; the earlier 0.015 tolerance admitted 2.28 percent).
    Gates as shipped, all named: recording with the vibrator off
    is refused; a run whose pattern stands off resonance beyond
    the steadiness tolerance is excluded as an unstable pattern;
@@ -48,7 +48,7 @@
    instrument itself is the reading source. */
 (function(){
 var WK=window.ORB_WAVE_KIT;
-var F=50,G=9.81,TOL=0.015,NEED=6;
+var F=50,G=9.81,TOL=0.008,NEED=6;
 var MASSES=[25,50,75,100,150,200];
 var LMIN=60,LMAX=180;
 var SAMPLES=[
@@ -256,7 +256,7 @@ var spec={
        api.hint(T("علّقت كتلة "+b.mass+" g فصار الشد "+(b.mass/1000*G).toFixed(3)+" N. اسحب البكرة حتى يقفل النمط من جديد عند هذا الشد.",
          "You hung a "+b.mass+" g mass, so the tension is "+(b.mass/1000*G).toFixed(3)+" N. Drag the pulley until the pattern locks again at this tension."));}},
     {title:T("عدد الحلقات الذي عددته","Loops you counted"),
-     options:[1,2,3,4,5,6,7,8].map(function(n){return{
+     options:[1,2,3,4,5,6,7,8,9,10,11,12].map(function(n){return{
        label:n+" "+T("حلقات","loops"),
        sub:n===st.n?T("العدد المدوّن الآن","Number written now")
          :T("عدّها بعينك أولًا","Count them by eye first"),

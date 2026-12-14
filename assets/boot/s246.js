@@ -27,7 +27,7 @@
    never fills or suggests a reading; the only values it repeats
    are the ones the bench itself states openly (the fitted
    solution's tray letter, the stated tube length of 2 dm, the
-   stated flask concentrations, the stated tolerance of 0.3 degree,
+   stated flask concentrations, the stated tolerance of 0.1 degree,
    the learner's own recorded zero angle, the standing analyser
    position the scale itself draws, the displayed brightness
    percent, and the learner's own recorded runs and counts). The
@@ -70,7 +70,7 @@ function snap87(){
     doneN:b.sols.filter(function(ss){return polExtract(ss.runs).ok;}).length};
 }
 function gateName87(k){
-  if(k==="zero")return G("بوابة تسجيل الصفر (المجال بعيد عن أظلم نقطة له بما يتجاوز التسامح المعلن 0.3 درجة، فتثبيت الصفر من مجال غير مظلم تمامًا مرفوض)","the zero recording gate (the field stands off its darkest point beyond the stated tolerance of 0.3 degree, so fixing the zero from a field that is not fully dark is refused)");
+  if(k==="zero")return G("بوابة تسجيل الصفر (المجال بعيد عن أظلم نقطة له بما يتجاوز التسامح المعلن 0.1 درجة، فتثبيت الصفر من مجال غير مظلم تمامًا مرفوض)","the zero recording gate (the field stands off its darkest point beyond the stated tolerance of 0.1 degree, so fixing the zero from a field that is not fully dark is refused)");
   if(k==="water")return G("بوابة الأنبوبة بالماء (الأنبوبة فيها ماء مقطر وزاوية الصفر ثابتة من قبل، فلا قراءة تُسجَّل في هذه الحالة)","the water-in-tube gate (the tube holds distilled water and the zero angle is already fixed, so no reading is recorded in this state)");
   if(k==="cap")return G("بوابة حد القياسات المحسوبة (بلغت قياسات هذا المحلول المحسوبة الحد الأقصى المعلن 16 قياسًا محسوبًا)","the counted runs cap gate (the counted runs of this solution reached the stated maximum of 16 counted runs)");
   return G("بوابة التسجيل","the recording gate");
@@ -86,16 +86,16 @@ function steps87(sn){
   var steps=[];
   var un=["A","B","C"][sn.ix];
   steps.push({id:"overview",txt:G(
-    "المحلول قيد القياس الآن هو محلول السكر "+un+" من 3، ولكل محلول صفره وجدوله ورسمه واستخراجه المحفوظة وحدها، والدوران النوعي المقبول مخفي حتى الاستخراج. ثوابت المنصة المعلنة: أنبوبة 2 dm، وقوارير من 0.05 إلى 0.30 g/mL، وورنية بأقل قراءة 0.1 درجة، وتسامح سطوع 0.3 درجة حول أظلم نقطة. يكفي إكمال أي محلول واحد: خمسة قياسات محسوبة عند خمسة تركيزات مختلفة، والمعتمد عند الإنهاء هو قيد القياس وقت الضغط.",
-    "The solution in use now is sugar solution "+un+" of 3, and every solution keeps its own zero angle, table, graph and extraction preserved separately, while the accepted specific rotation stays hidden until the extraction. The stated constants of the bench: a tube of 2 dm, flasks from 0.05 to 0.30 g/mL, a vernier of least count 0.1 degree, and a brightness tolerance of 0.3 degree around the darkest point. Completing any one solution is enough: five counted runs at five different concentrations, and the solution adopted at the finish is the one in use when you press.")});
+    "المحلول قيد القياس الآن هو محلول السكر "+un+" من 3، ولكل محلول صفره وجدوله ورسمه واستخراجه المحفوظة وحدها، والدوران النوعي المقبول مخفي حتى الاستخراج. ثوابت المنصة المعلنة: أنبوبة 2 dm، وقوارير من 0.05 إلى 0.30 g/mL، وورنية بأقل قراءة 0.1 درجة، وتسامح سطوع 0.1 درجة حول أظلم نقطة. يكفي إكمال أي محلول واحد: خمسة قياسات محسوبة عند خمسة تركيزات مختلفة، والمعتمد عند الإنهاء هو قيد القياس وقت الضغط.",
+    "The solution in use now is sugar solution "+un+" of 3, and every solution keeps its own zero angle, table, graph and extraction preserved separately, while the accepted specific rotation stays hidden until the extraction. The stated constants of the bench: a tube of 2 dm, flasks from 0.05 to 0.30 g/mL, a vernier of least count 0.1 degree, and a brightness tolerance of 0.1 degree around the darkest point. Completing any one solution is enough: five counted runs at five different concentrations, and the solution adopted at the finish is the one in use when you press.")});
   if(sn.finished){
     steps.push({id:"stage",txt:G(
       "التجربة انتهت ونتيجتها محفوظة، فهذه الخطوة للمراجعة فقط: بيانات محلول السكر "+un+" كما تركتها، وقياساته المسجلة "+sn.runs+" منها "+sn.counted+" محسوبة. ولو أردت إعادة التجربة اخرج من المعمل وادخلها من جديد.",
       "The experiment is finished and its result is saved, so this step is for review only: the data of sugar solution "+un+" is as you left it, its recorded runs "+sn.runs+" of which "+sn.counted+" are counted. To redo the experiment, leave the lab and enter it afresh.")});
   }else if(sn.zeroRec==null&&sn.tubeC===0){
     steps.push({id:"stage",txt:G(
-      "خطوة المرحلة الأولى (زاوية الصفر): الأنبوبة فيها ماء مقطر، والمحلّل واقف الآن عند "+sn.a.toFixed(1)+" درجة وسطوع المجال المعروض "+sn.ind+"٪. اسحب قرص المحلّل حول مركزه ببطء ذهابًا وإيابًا حتى يستقر المجال عند أظلم نقطة، ثم اضغط زر «تسجيل زاوية الصفر بالماء المقطر»: يُثبَّت الصفر بموضع وقوف المحلّل نفسه، ولا يُقبل والمجال بعيد عن أظلم نقطة بما يتجاوز 0.3 درجة.",
-      "The phase one step (the zero angle): the tube holds distilled water, and the analyser stands now at "+sn.a.toFixed(1)+" degrees, with a displayed field brightness of "+sn.ind+"%. Drag the disc of the analyser around its centre slowly back and forth until the field settles at its darkest point, then press the record the water zero angle button: the zero is fixed by the standing position of the analyser itself, and the recording is not accepted while the field stands off its darkest point by more than 0.3 degree.")});
+      "خطوة المرحلة الأولى (زاوية الصفر): الأنبوبة فيها ماء مقطر، والمحلّل واقف الآن عند "+sn.a.toFixed(1)+" درجة وسطوع المجال المعروض "+sn.ind+"٪. اسحب قرص المحلّل حول مركزه ببطء ذهابًا وإيابًا حتى يستقر المجال عند أظلم نقطة، ثم اضغط زر «تسجيل زاوية الصفر بالماء المقطر»: يُثبَّت الصفر بموضع وقوف المحلّل نفسه، ولا يُقبل والمجال بعيد عن أظلم نقطة بما يتجاوز 0.1 درجة.",
+      "The phase one step (the zero angle): the tube holds distilled water, and the analyser stands now at "+sn.a.toFixed(1)+" degrees, with a displayed field brightness of "+sn.ind+"%. Drag the disc of the analyser around its centre slowly back and forth until the field settles at its darkest point, then press the record the water zero angle button: the zero is fixed by the standing position of the analyser itself, and the recording is not accepted while the field stands off its darkest point by more than 0.1 degree.")});
   }else if(sn.zeroRec==null&&sn.tubeC>0){
     steps.push({id:"stage",txt:G(
       "تنبيه الترتيب: الأنبوبة فيها الآن محلول سكر تركيزه "+sn.tubeC.toFixed(2)+" g/mL، لكن زاوية الصفر بالماء المقطر لم تُسجَّل بعد لهذا المحلول، فأي قياس يُسجَّل الآن يُستبعد من الاستخراج لأنه سُجّل قبل الصفر. املأ الأنبوبة بالماء المقطر من القائمة الجانبية أولًا، وطارد أظلم نقطة وسجّل زاوية الصفر، ثم ارجع إلى التركيزات.",
@@ -126,7 +126,7 @@ function steps87(sn){
     var causes=[];
     if(sn.nozero)causes.push(G("قياس سُجّل قبل أخذ زاوية الصفر بالماء المقطر، فلا صفر يُطرح منه","a run recorded before the distilled water zero angle was taken, so there is no zero to subtract from it"));
     if(sn.gbubble)causes.push(G("قياس سُجّل وفي الأنبوبة فقاعة هواء في مسار الضوء، فلا ظلمة حقيقية","a run recorded with an air bubble in the tube in the path of the light, so no true dark minimum"));
-    if(sn.gbright)causes.push(G("قياس سُجّل والمجال بعيد عن أظلم نقطة بما يتجاوز التسامح 0.3 درجة","a run recorded while the field stood off its darkest point beyond the 0.3 degree tolerance"));
+    if(sn.gbright)causes.push(G("قياس سُجّل والمجال بعيد عن أظلم نقطة بما يتجاوز التسامح 0.1 درجة","a run recorded while the field stood off its darkest point beyond the 0.1 degree tolerance"));
     steps.push({id:"excluded",txt:G(
       "في جدول هذا المحلول قياسات مستبعدة لا تدخل الاستخراج، وأسباب استبعادها معلنة في الجدول نفسه: "+causes.join(G("؛ ","; "))+". القياسات المستبعدة لا تُحسب من حد الخمسة ولا من حد الستة عشر، فأعد قياس تركيزاتها بترتيب المنصة الصحيح: الصفر أولًا، وبلا فقاعة، وعند أظلم نقطة.",
       "The table of this solution holds excluded runs that never enter the extraction, and their causes of exclusion are stated in the table itself: "+causes.join("; ")+". Excluded runs count neither toward the five required nor toward the cap of sixteen, so re-measure their concentrations in the proper order of the bench: the zero first, with no bubble, and at the darkest point.")});
