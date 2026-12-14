@@ -8,7 +8,7 @@
    the bench (water rho 1000 kg/m3 gamma 0.0728 N/m, ethanol 789
    and 0.0223, glycerol 1260 and 0.0630, wetting glass so
    cos theta = 1), so plotting the rise h against 1/r for at
-   least five tubes gives a line through the origin whose slope
+   least six tubes gives a line through the origin whose slope
    is 2 gamma/(rho g). Ruler granularity 0.5 mm, seeded scatter
    amplitude 0.25 mm at that granularity. Gates: recording before
    lowering the tube is refused by name; a repeated tube is

@@ -6,7 +6,7 @@
    stated 9 V supply E2 in series with R3 from X to the common
    rail; the three resistor values are stated per set. Stage A:
    the student sweeps E1 from 4 to 14 V, reads the main-branch
-   analogue ammeter (0-0.5 A, 0.005 A least count) and types the
+   analogue ammeter (0-0.7 A, 0.005 A least count) and types the
    current at at least six settings; I1 against E1 is a straight
    line whose slope is the network conductance
    (1 - (1/R1)/G)/R1 with G = 1/R1+1/R2+1/R3, compared with the
@@ -70,16 +70,22 @@ function extract(rows,sm){
   var i3signed=sol12.I3<0?-c.I3:c.I3;
   var junc=Math.abs(c.I1-(c.I2+i3signed))/Math.max(0.01,c.I1)*100;
   var loop1=Math.abs(12-(c.V1+c.V2))/12*100;
-  var err=Math.max(errSlope,junc,loop1);
+  /* Second loop, from the typed magnitudes: at E1 = 12 V the
+     node sits below E2 for every set, so V2 plus the magnitude
+     V3 closes on E2 = 9 V. */
+  var loop2=Math.abs(E2-(c.V2+c.V3))/E2*100;
+  var err=Math.max(errSlope,junc,loop1,loop2);
   var xrows=[
    ["ميل خط I1 ضد E1","Slope of the I1 against E1 line",
     "slope = "+slope.toFixed(4)+" A/V"],
    ["موصلية الشبكة من المقاومات المعلنة","Network conductance from the stated resistors",
     "(1-(1/R1)/G)/R1 = "+trueSlope.toFixed(4)+" A/V · deviation "+errSlope.toFixed(2)+"%"],
-   ["إغلاق الوصلة من قراءاتك","Junction closure from your readings",
+   ["إغلاق الوصلة من قراءاتك، وI3 يدخل العقدة فيُطرح مقداره","Junction closure from your readings, with I3 entering the node so its magnitude is subtracted",
     "I1 = "+c.I1.toFixed(3)+" A · I2+I3 = "+(c.I2+i3signed).toFixed(3)+" A · "+junc.toFixed(2)+"%"],
    ["إغلاق الحلقة الأولى","First loop closure",
-    "V1+V2 = "+(c.V1+c.V2).toFixed(1)+" V against E1 = 12 V · "+loop1.toFixed(2)+"%"]];
+    "V1+V2 = "+(c.V1+c.V2).toFixed(1)+" V against E1 = 12 V · "+loop1.toFixed(2)+"%"],
+   ["إغلاق الحلقة الثانية","Second loop closure",
+    "V2+V3 = "+(c.V2+c.V3).toFixed(1)+" V against E2 = 9 V · "+loop2.toFixed(2)+"%"]];
   return{ok:true,pts:pts,excluded:excluded,gates:gates,
     fit:{slope:slope,inter:inter},slope:slope,err:err,xrows:xrows,
     result:{sym:"slope",value:+slope.toFixed(4),unit:"A/V",
@@ -90,12 +96,12 @@ function extract(rows,sm){
 var KNOB={cx:104,cy:330,r:42};
 function scene(b,sm,st){
   var s=EK.room("e17");
-  s+=EK.meterAnalog({p:"e17",x:250,y:18,w:200,h:152,value:st.dI1,max:0.5,
-    label:"AMMETER I1",sub:"Main branch · 0-0.5 A",
+  s+=EK.meterAnalog({p:"e17",x:250,y:18,w:200,h:152,value:st.dI1,max:0.7,
+    label:"AMMETER I1",sub:"Main branch · 0-0.7 A",
     fmt:function(v){return v.toFixed(1);}});
   var m2=b.meter2||"V2";
-  var m2map={I2:[st.dI2,0.5,"AMMETER I2","Branch R2 · 0-0.5 A",1],
-    I3:[st.dI3,0.5,"AMMETER I3","Branch R3 · 0-0.5 A",1],
+  var m2map={I2:[st.dI2,0.7,"AMMETER I2","Branch R2 · 0-0.7 A",1],
+    I3:[st.dI3,0.7,"AMMETER I3","Branch R3 · 0-0.7 A",1],
     V1:[st.dV1,15,"VOLTMETER V1","Across R1 · 0-15 V",0],
     V2:[st.dV2,15,"VOLTMETER V2","Across R2 · 0-15 V",0],
     V3:[st.dV3,15,"VOLTMETER V3","Across R3 · 0-15 V",0]};
@@ -143,7 +149,7 @@ var spec={
  graphIntroEn:function(){return " : main-branch current against supply E1 with the best-fit line";},
  graph:{prefix:"e17G",xAr:"جهد المصدر E1 (V)",xEn:"Supply E1 (V)",
    yAr:"تيار الفرع الرئيسي I1 (A)",yEn:"Main-branch current I1 (A)",
-   xMin:0,xMax:15,yMin:0,yMax:0.55,
+   xMin:0,xMax:15,yMin:0,yMax:0.6,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);}},
  rowCells:function(r,i){
    if(r.kind==="sweep")return[i+1,"A sweep",r.E1.toFixed(0),
@@ -184,12 +190,12 @@ var spec={
  keypad:function(b,sm,st){
    if(!st.on)return null;
    if(st.stage==="sweep")return[{title:"Ammeter I1 reading",unit:"A",
-     min:0,max:0.5,
+     min:0,max:0.7,
      hint:T("اقرأ إبرة أميتر الفرع الرئيسي لأقرب 0.005 A واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the main-branch ammeter needle to the nearest 0.005 A and type it yourself; it is recorded as typed.")}];
    return[
-    {title:"I1 reading",unit:"A",min:0,max:0.5,hint:T("تيار الفرع الرئيسي من أميتره.","Main-branch current from its ammeter.")},
-    {title:"I2 reading",unit:"A",min:0,max:0.5,hint:T("تيار فرع R2 من أميتره.","Current of the R2 branch from its ammeter.")},
-    {title:"I3 reading",unit:"A",min:0,max:0.5,hint:T("تيار فرع R3 من أميتره، بالمقدار.","Current of the R3 branch from its ammeter, as a magnitude.")},
+    {title:"I1 reading",unit:"A",min:0,max:0.7,hint:T("تيار الفرع الرئيسي من أميتره.","Main-branch current from its ammeter.")},
+    {title:"I2 reading",unit:"A",min:0,max:0.7,hint:T("تيار فرع R2 من أميتره.","Current of the R2 branch from its ammeter.")},
+    {title:"I3 reading",unit:"A",min:0,max:0.7,hint:T("تيار فرع R3 من أميتره، بالمقدار.","Current of the R3 branch from its ammeter, as a magnitude.")},
     {title:"V1 reading",unit:"V",min:0,max:15,hint:T("جهد R1 من الفولتميتر عبرها.","Voltage of R1 from the voltmeter across it.")},
     {title:"V2 reading",unit:"V",min:0,max:15,hint:T("جهد R2 من الفولتميتر عبرها.","Voltage of R2 from the voltmeter across it.")},
     {title:"V3 reading",unit:"V",min:0,max:15,hint:T("جهد R3 من الفولتميتر عبرها، بالمقدار.","Voltage of R3 from the voltmeter across it, as a magnitude.")}];},
@@ -209,8 +215,8 @@ var spec={
    return row.kind==="sweep"
      ?T("سجّلت تيارك المكتوب I1 = "+row.I1.toFixed(3)+" A عند E1 = "+row.E1.toFixed(0)+" V. مسح "+ex.gates.sweep+" من 6.",
        "You recorded your typed current I1 = "+row.I1.toFixed(3)+" A at E1 = "+row.E1.toFixed(0)+" V. Sweep "+ex.gates.sweep+" of 6.")
-     :T("سجّلت قراءات الإغلاق الست كما كتبتها عند 12 V؛ الوصلة والحلقات تُحسب منها وحدها.",
-       "You recorded the six closure readings as typed at 12 V; the junction and loops are computed from them alone.");},
+     :T("سجّلت قراءات الإغلاق الست كما كتبتها عند 12 V؛ الوصلة والحلقتان تُفحصان منها.",
+       "You recorded the six closure readings as typed at 12 V; the junction and both loops are checked from them.");},
  excludedText:function(){
    return T("سجّلت الصف لكنه مستبعد: درجة E1 هذه محسوبة في المسح من قبل. المطلوب: درجة أخرى.",
      "You recorded the row but it is excluded: this E1 setting is already counted in the sweep. Required: another setting.");},

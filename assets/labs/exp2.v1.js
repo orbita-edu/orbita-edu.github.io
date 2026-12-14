@@ -388,7 +388,7 @@ function buildCool2Bench(session){
     const TvTrue=Math.round(cl2DispT(b));
     if(TvTrue<=b.Tamb+0.5){hint.textContent=T("حرارة السائل وصلت إلى حرارة الوسط: لا صفوف جديدة ممكنة في هذا التشغيل.","The liquid has reached the ambient temperature: no new rows are possible in this run.");return;}
     typeRec([{title:"Temperature T",unit:"°C",min:0,max:110,_true:TvTrue,
-      hint:T("اقرأ قمة عمود الترمومتر على الشريط المكبر واكتب الحرارة بنفسك؛ تتسجل كما كتبتها، وزمن ساعة الإيقاف يُلتقط من الساعة.","Read the top of the thermometer column on the magnified strip and type the temperature yourself; it is recorded as typed, and the stopwatch time is captured from the watch.")}],
+      hint:T("اقرأ قمة عمود الترمومتر على الشريط المكبر لأقرب درجة واحدة واكتب الحرارة بنفسك؛ تتسجل كما كتبتها، وزمن ساعة الإيقاف يُلتقط من الساعة.","Read the top of the thermometer column on the magnified strip to the nearest one degree and type the temperature yourself; it is recorded as typed, and the stopwatch time is captured from the watch.")}],
     function(vals){
     const Tv=vals[0];
     if(Tv<=b.Tamb){hint.textContent=T("قراءة مستحيلة لهذا السائل: كتبت حرارة عند حرارة الوسط أو دونها والسائل ما زال أسخن منها، فلا لوغاريتم لفرق صفر أو سالب. اقرأ الترمومتر واكتب قيمته الحقيقية.","Impossible reading for this liquid: you typed a temperature at or below ambient while the liquid is still hotter, and the logarithm of a zero or negative excess does not exist. Read the thermometer and type its true value.");return;}
@@ -427,9 +427,9 @@ function paintCool2Data(session){
   pT.innerHTML=th;
   pT.querySelectorAll("button[data-delcl2]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delcl2,1);if(session._cl2Paint)session._cl2Paint();});
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: ثابت التبريد من ميل خط اللوغاريتم","Graph and extraction: the cooling constant from the slope of the logarithm line")}</h3>`;
-  out+=labPlot12(rows.map(r=>({x:r.t,y:r.T-b.Tamb})),{prefix:"cl2C",aria:T("منحنى التبريد من قراءاتك: فرق الحرارة مقابل زمن التجربة","Your cooling curve from your readings: temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"T − Ta (°C)",xMin:0,yMin:0,xMax:750,yMax:70,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
+  out+=labPlot12(rows.map(r=>({x:r.t,y:r.T-b.Tamb})),{prefix:"cl2C",aria:T("منحنى التبريد من قراءاتك: فرق الحرارة مقابل زمن التجربة","Your cooling curve from your readings: temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"T − Ta (°C)",xMin:0,yMin:0,xMax:1000,yMax:70,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
   out+=`<p class="small" style="margin:6px 0 0">${T("منحنى التبريد من قراءاتك أنت: فرق الحرارة ينخفض أسيًا، سريعًا في البداية ثم أبطأ كلما اقترب السائل من حرارة الوسط.","Your cooling curve, from your own readings: the temperature excess falls exponentially, fast at first, then more slowly as the liquid nears the ambient temperature.")}</p>`;
-  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة","Graph of the logarithm of the temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:750,yMin:2.4,yMax:4.3,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة","Graph of the logarithm of the temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:1000,yMin:2.4,yMax:4.3,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   if(!gate.ok){
     const needAr=[],needEn=[];
     if(gate.n<6){needAr.push("صفوف لا تقل عن ٦ (عندك "+gate.n+")");needEn.push("at least 6 rows (you have "+gate.n+")");}
@@ -447,7 +447,7 @@ function paintCool2Data(session){
   const kAcc=LAB_COOL_VESSELS[b.vessel].k;
   const pctErr=Math.abs(ex.k-kAcc)/kAcc*100;
   const score=orbGradeB(pctErr);
-  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the temperature excess against experiment time with the best fit line"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:750,yMin:2.4,yMax:4.3,fit:{slope:ex.slope,inter:ex.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the temperature excess against experiment time with the best fit line"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:1000,yMin:2.4,yMax:4.3,fit:{slope:ex.slope,inter:ex.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   out+=`<p class="lab-eq" dir="ltr">ln(T − Ta) = ${ex.inter.toFixed(3)} − ${ex.k.toFixed(4)} · t</p>`;
   const tSpan=rows[rows.length-1].t-rows[0].t,dLn=ex.slope*tSpan;
   out+=`<div class="lab-extract">

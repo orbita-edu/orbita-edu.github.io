@@ -71,7 +71,7 @@ function boy3Fmt4(v){return (Math.round(v*10000)/10000).toFixed(4);}
 function boy3GenCharges(){
   const out=[];let guard=0;
   while(out.length<LAB_BOY3.CHARGES&&guard++<500){
-    const C=ri(54,60)*100;
+    const C=ri(54,59)*100;
     if(out.every(x=>Math.abs(x.C-C)>=200))out.push({C:C,rows:[]});
   }
   while(out.length<LAB_BOY3.CHARGES)
@@ -315,7 +315,7 @@ function buildBoy3Bench(session){
     if(sm.rows.length>=LAB_BOY3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذه الشحنة: أكمل من الرسم والاستخراج أو احذف قياسًا من جدولها.","You reached the maximum number of rows for this charge: continue from the graph and extraction, or delete a row from its table.");return;}
     const Ptrue=boy3Pressure(b,b.ix,b.V);
     typeRec([{title:"Pressure P",unit:"kPa",min:0,max:150,_true:Ptrue,
-      hint:T("اقرأ إبرة مقياس الضغط على تدريجه واكتب الضغط بنفسك؛ يتسجل كما كتبته.","Read the pressure gauge needle on its scale and type the pressure yourself; recorded as typed.")}],
+      hint:T("اقرأ إبرة مقياس الضغط على تدريجه لأقرب 1 kPa واكتب الضغط بنفسك؛ يتسجل كما كتبته.","Read the pressure gauge needle on its scale to the nearest 1 kPa and type the pressure yourself; recorded as typed.")}],
     function(vals){
     const P=vals[0];
     const cause=sm.rows.some(r=>r.counted&&r.V===b.V)?"repeat":null;

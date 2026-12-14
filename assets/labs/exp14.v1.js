@@ -366,10 +366,10 @@ function buildEm3Bench(session){
     }
     if(sm.rows.length>=LAB_EM3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا القلب: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this core: continue from the graph and extraction, or delete a row from its table.");return;}
     typeRec([
-      {title:"Current I",unit:"A",min:0,max:2,_true:st.I,
-       hint:T("اقرأ الأميتر واكتب التيار بنفسك.","Read the ammeter and type the current yourself.")},
+      {title:"Current I",unit:"A",min:0,max:1.5,_true:st.I,
+       hint:T("اقرأ الأميتر لأقرب 0.01 A واكتب التيار بنفسك.","Read the ammeter to the nearest 0.01 A and type the current yourself.")},
       {title:"Field B",unit:"mT",min:0,max:300,_true:st.B,
-       hint:T("اقرأ مجس هول عند وجه القطب واكتب المجال بنفسك؛ يتسجل كما كتبته.","Read the Hall probe at the pole face and type the field yourself; recorded as typed.")}],
+       hint:T("اقرأ مجس هول عند وجه القطب لأقرب 0.1 mT واكتب المجال بنفسك؛ يتسجل كما كتبته.","Read the Hall probe at the pole face to the nearest 0.1 mT and type the field yourself; recorded as typed.")}],
     function(vals){
     const Iv=vals[0],Bv=vals[1],NIv=st.N*Iv;
     const cause=NIv>LAB_EM3.SAT?"saturation"

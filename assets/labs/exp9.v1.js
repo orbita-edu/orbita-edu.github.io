@@ -95,14 +95,16 @@ function scene(b,sm,st){
   s+=FK.plate({p:"f9",x:220,y:tankY+tankH+24,w:260,
     label:T("خزان السائل · العمق m","LIQUID TANK · DEPTH m")});
   s+=FK.manometer({p:"f9",x:460,y:110,w:140,h:300,
-    diffPx:st.dh*4.4,
+    diffPx:st.dh*3.6,
     label:T("المانومتر الزئبقي","MERCURY MANOMETER")});
-  /* dh scale beside the right arm: the arm level falls 2.2 px per
+  /* dh scale beside the right arm: the arm level falls 1.8 px per
      mm of dh from the zero line at y=275; ticks every 2 mm,
-     labelled every 10 mm, read against the dashed arm line */
-  s+='<g><line x1="612" y1="165" x2="612" y2="385" stroke="#8a97a3" stroke-width="1.4"/>';
-  for(var dh9=0;dh9<=50;dh9+=2){
-    var y9=275-dh9*2.2,big9=dh9%10===0;
+     labelled every 10 mm, read against the dashed arm line.
+     The deepest brine row reads 51 mm, inside the 54 mm scale
+     and inside the manometer tube at both arms. */
+  s+='<g><line x1="612" y1="176" x2="612" y2="385" stroke="#8a97a3" stroke-width="1.4"/>';
+  for(var dh9=0;dh9<=54;dh9+=2){
+    var y9=275-dh9*1.8,big9=dh9%10===0;
     s+='<line x1="612" y1="'+y9+'" x2="'+(big9?630:622)+'" y2="'+y9
       +'" stroke="#d7dee6" stroke-width="'+(big9?1.6:1)+'"/>'
       +(big9?'<text x="634" y="'+(y9+3.5)+'" font-size="10" font-weight="700" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">'+dh9+'</text>':"");}
@@ -169,7 +171,7 @@ var spec={
  hint0:function(){return T("اسحب مجس الضغط بيدك على الخزان إلى عمق، واقرأ فرق ارتفاعي الزئبق في المانومتر، ثم سجّل الصف.",
    "Drag the pressure probe by hand on the tank to a depth, read the mercury height difference in the manometer, then record the row.");},
  keypad:function(b,sm,st){
-   return[{title:"Mercury difference Δh",unit:"mm",min:0,max:100,
+   return[{title:"Mercury difference Δh",unit:"mm",min:0,max:54,
      hint:T("اقرأ فرق ارتفاعي الزئبق في المانومتر لأقرب 1 mm واكتبه بنفسك؛ يتسجل كما كتبته والضغط يُشتق منه.","Read the mercury height difference in the manometer to the nearest 1 mm and type it yourself; recorded as typed, and the pressure is derived from it.")}];},
  record:function(b,sm,st,api,vals){
    var cause=sm.rows.some(function(r){return r.counted&&r.h===st.h;})?"repeat":null;

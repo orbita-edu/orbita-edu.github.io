@@ -439,15 +439,15 @@ function buildSea3Bench(session){
     if(sm.rows.length>=LAB_SEA3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لقياسات هذا القضيب: أكمل من الرسم والاستخراج أو احذف قياسًا من جدوله.","You reached the maximum number of rows for this bar: continue from the graph and extraction, or delete a row from its table.");return;}
     typeRec([
       {title:"Bar temperature T1",unit:"°C",min:0,max:110,_true:sta.T1,
-       hint:T("اقرأ ترمومتر القضيب الأول على شريطه المكبر واكتبه بنفسك.","Read the first bar thermometer on its magnified strip and type it yourself.")},
+       hint:T("اقرأ ترمومتر القضيب الأول على شريطه المكبر لأقرب درجة واحدة واكتبه بنفسك.","Read the first bar thermometer on its magnified strip to the nearest one degree and type it yourself.")},
       {title:"Bar temperature T2",unit:"°C",min:0,max:110,_true:sta.T2,
-       hint:T("اقرأ ترمومتر القضيب الثاني على شريطه المكبر واكتبه بنفسك.","Read the second bar thermometer on its magnified strip and type it yourself.")},
-      {title:"Water inlet Tin",unit:"°C",min:0,max:110,_true:sta.Tin,
-       hint:T("اقرأ ترمومتر دخول الماء واكتبه بنفسك.","Read the water inlet thermometer and type it yourself.")},
-      {title:"Water outlet Tout",unit:"°C",min:0,max:110,_true:sta.Tout,
-       hint:T("اقرأ ترمومتر خروج الماء واكتبه بنفسك؛ تتسجل كلها كما كتبتها.","Read the water outlet thermometer and type it yourself; all are recorded as typed.")},
-      {title:"Collected volume V",unit:"mL",min:0,max:500,_true:Vtrue,
-       hint:T("اقرأ مستوى الماء في الأسطوانة المدرجة عند أسفل الهلال واكتب الحجم بنفسك؛ زمن الجمع يُلتقط من ساعة الإيقاف.","Read the water level in the graduated cylinder at the bottom of the meniscus and type the volume yourself; the collection time is captured from the stopwatch.")}],
+       hint:T("اقرأ ترمومتر القضيب الثاني على شريطه المكبر لأقرب نصف درجة واكتبه بنفسك.","Read the second bar thermometer on its magnified strip to the nearest half degree and type it yourself.")},
+      {title:"Water inlet Tin",unit:"°C",min:0,max:45,_true:sta.Tin,
+       hint:T("اقرأ ترمومتر دخول الماء لأقرب درجة واحدة واكتبه بنفسك.","Read the water inlet thermometer to the nearest one degree and type it yourself.")},
+      {title:"Water outlet Tout",unit:"°C",min:0,max:45,_true:sta.Tout,
+       hint:T("اقرأ ترمومتر خروج الماء لأقرب درجة واحدة واكتبه بنفسك؛ تتسجل كلها كما كتبتها.","Read the water outlet thermometer to the nearest one degree and type it yourself; all are recorded as typed.")},
+      {title:"Collected volume V",unit:"mL",min:0,max:100,_true:Vtrue,
+       hint:T("اقرأ مستوى الماء في الأسطوانة المدرجة عند أسفل الهلال لأقرب 2 mL واكتب الحجم بنفسك؛ زمن الجمع يُلتقط من ساعة الإيقاف.","Read the water level in the graduated cylinder at the bottom of the meniscus to the nearest 2 mL and type the volume yourself; the collection time is captured from the stopwatch.")}],
     function(vals){
     const T1=vals[0],T2=vals[1],Tin=vals[2],Tout=vals[3],V=vals[4];
     if(V<LAB_SEA3.MINVOL){hint.textContent=T("حجم مستحيل لهذا القياس: كتبت حجمًا أصغر من الحد المعلن "+LAB_SEA3.MINVOL+" mL فمعدل التدفق غير موثوق. اقرأ الأسطوانة واكتب الحجم الحقيقي.","Impossible volume for this measurement: you typed below the stated minimum of "+LAB_SEA3.MINVOL+" mL, so the flow rate is unreliable. Read the cylinder and type the true volume.");return;}

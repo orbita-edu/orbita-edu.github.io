@@ -114,8 +114,8 @@ var GRAPH_SPEC={
  /* Heat Batch 1 (2026-12-11): Exp 2, 3, 4, 5 and 10 to the
     same standard; titles, units and ranges are the benches'
     own plot calls. */
- 2:[{prefix:"cl2C",xAr:"زمن التجربة t (ث)",xEn:"Experiment time t (s)",yAr:"T − Ta (°C)",yEn:"T − Ta (°C)",xMax:750,yMax:70,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
-    {prefix:"cl2G",xAr:"زمن التجربة t (ث)",xEn:"Experiment time t (s)",yAr:"ln(T − Ta)",yEn:"ln(T − Ta)",xMax:750,yMin:2.4,yMax:4.3,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"/s"}],
+ 2:[{prefix:"cl2C",xAr:"زمن التجربة t (ث)",xEn:"Experiment time t (s)",yAr:"T − Ta (°C)",yEn:"T − Ta (°C)",xMax:1000,yMax:70,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
+    {prefix:"cl2G",xAr:"زمن التجربة t (ث)",xEn:"Experiment time t (s)",yAr:"ln(T − Ta)",yEn:"ln(T − Ta)",xMax:1000,yMin:2.4,yMax:4.3,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"/s"}],
  3:{prefix:"cal2G",xAr:"الطاقة Q (جول)",xEn:"Energy Q (J)",yAr:"ارتفاع الحرارة ΔT (K)",yEn:"Temperature rise ΔT (K)",xMax:4800,yMax:60,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"K/J"},
  4:{prefix:"sea3G",xAr:"فرق حرارة القضيب T1 − T2 (K)",xEn:"Bar temperature difference T1 − T2 (K)",yAr:"Q (W)",yEn:"Q (W)",xMax:60,yMax:70,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"W/K"},
  5:{prefix:"rod3G",xAr:"ارتفاع الحرارة ΔT (K)",xEn:"Temperature rise ΔT (K)",yAr:"الاستطالة ΔL (mm)",yEn:"Expansion ΔL (mm)",xMax:90,yMax:2.2,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"mm/K"},
@@ -182,10 +182,10 @@ var GRAPH_SPEC={
     from empty, English workspace labels in both modes. */
  11:{prefix:"e11G",xAr:"Current I (A)",xEn:"Current I (A)",yAr:"Voltage V (V)",yEn:"Voltage V (V)",xMin:0,xMax:0.9,yMin:0,yMax:15,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"Ω"},
  12:{prefix:"e12G",xAr:"Current I (A)",xEn:"Current I (A)",yAr:"Voltage V (V)",yEn:"Voltage V (V)",xMin:0,xMax:0.7,yMin:0,yMax:15,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"Ω"},
- 16:{prefix:"e16G",xAr:"Time t (s)",xEn:"Time t (s)",yAr:"ln V",yEn:"ln V",xMin:0,xMax:45,yMin:0,yMax:2.7,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"1/s"},
- 17:{prefix:"e17G",xAr:"Supply E1 (V)",xEn:"Supply E1 (V)",yAr:"Main-branch current I1 (A)",yEn:"Main-branch current I1 (A)",xMin:0,xMax:15,yMin:0,yMax:0.55,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"A/V"},
+ 16:{prefix:"e16G",xAr:"Time t (s)",xEn:"Time t (s)",yAr:"ln V",yEn:"ln V",xMin:0,xMax:60,yMin:-4,yMax:2.7,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"1/s"},
+ 17:{prefix:"e17G",xAr:"Supply E1 (V)",xEn:"Supply E1 (V)",yAr:"Main-branch current I1 (A)",yEn:"Main-branch current I1 (A)",xMin:0,xMax:15,yMin:0,yMax:0.6,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"A/V"},
  18:{prefix:"e18G",xAr:"Position x (cm)",xEn:"Position x (cm)",yAr:"Potential V (V)",yEn:"Potential V (V)",xMin:0,xMax:10,yMin:0,yMax:13,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"V/cm"},
- 19:{prefix:"e19G",xAr:"Voltage squared V² (V²)",xEn:"Voltage squared V² (V²)",yAr:"Power P (W)",yEn:"Power P (W)",xMin:0,xMax:160,yMin:0,yMax:7,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"W/V²"},
+ 19:{prefix:"e19G",xAr:"log10 V (V in volts)",xEn:"log10 V (V in volts)",yAr:"log10 I (I in amperes)",yEn:"log10 I (I in amperes)",xMin:-0.5,xMax:1.2,yMin:-1.5,yMax:0,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:""},
  26:{prefix:"e26G",xAr:"Frequency squared f² (10⁴ Hz²)",xEn:"Frequency squared f² (10⁴ Hz²)",yAr:"Impedance squared Z² (Ω²)",yEn:"Impedance squared Z² (Ω²)",xMin:0,xMax:85,yMin:0,yMax:210000,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"Ω²/(10⁴ Hz²)"},
  27:{prefix:"e27G",xAr:"Frequency f (Hz)",xEn:"Frequency f (Hz)",yAr:"Current I (mA)",yEn:"Current I (mA)",xMin:400,xMax:2000,yMin:0,yMax:160,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:""},
  50:{prefix:"e50G",xAr:"Deflection (div)",xEn:"Deflection (div)",yAr:"Current I (µA)",yEn:"Current I (µA)",xMin:0,xMax:55,yMin:0,yMax:110,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"µA/div"},
@@ -300,7 +300,7 @@ var TABLE_SPEC={
  16:{ar:["Run","Stopwatch t (s)","Voltage V (V)","ln V","Status",""],en:["Run","Stopwatch t (s)","Voltage V (V)","ln V","Status",""]},
  17:{ar:["Run","Stage","E1 (V)","I1 (A)","I2 (A)","I3 (A)","V1 (V)","V2 (V)","V3 (V)","Status",""],en:["Run","Stage","E1 (V)","I1 (A)","I2 (A)","I3 (A)","V1 (V)","V2 (V)","V3 (V)","Status",""]},
  18:{ar:["Run","Position x (cm)","Potential V (V)","Status",""],en:["Run","Position x (cm)","Potential V (V)","Status",""]},
- 19:{ar:["Run","Supply setting (V)","Voltage V (V)","Current I (A)","P = V·I (W)","V² (V²)","Status",""],en:["Run","Supply setting (V)","Voltage V (V)","Current I (A)","P = V·I (W)","V² (V²)","Status",""]},
+ 19:{ar:["Run","Supply setting (V)","Voltage V (V)","Current I (A)","P = V·I (W)","R = V/I (Ω)","Status",""],en:["Run","Supply setting (V)","Voltage V (V)","Current I (A)","P = V·I (W)","R = V/I (Ω)","Status",""]},
  26:{ar:["Run","Frequency f (Hz)","CH1 amplitude (div)","CH2 amplitude (div)","CH2 scale (V/div)","Current I (mA)","Impedance Z (Ω)","Status",""],en:["Run","Frequency f (Hz)","CH1 amplitude (div)","CH2 amplitude (div)","CH2 scale (V/div)","Current I (mA)","Impedance Z (Ω)","Status",""]},
  27:{ar:["Run","Frequency f (Hz)","CH2 amplitude (div)","CH2 scale (V/div)","Current I (mA)","Status",""],en:["Run","Frequency f (Hz)","CH2 amplitude (div)","CH2 scale (V/div)","Current I (mA)","Status",""]},
  50:{ar:["Run","Stage","Setting","Deflection (div)","Status",""],en:["Run","Stage","Setting","Deflection (div)","Status",""]},

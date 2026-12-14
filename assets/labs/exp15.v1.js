@@ -408,7 +408,7 @@ function buildIn3Bench(session){
     }
     if(sm.rows.length>=LAB_IN3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا المغناطيس: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this magnet: continue from the graph and extraction, or delete a row from its table.");return;}
     typeRec([{title:"Peak EMF ε",unit:"mV",min:-400,max:400,_true:b.peak,
-      hint:T("اقرأ علامة القمة على الجلفانومتر واكتب القمة بإشارتها بنفسك؛ تتسجل كما كتبتها.","Read the peak marker on the galvanometer and type the peak with its sign yourself; recorded as typed.")}],
+      hint:T("اقرأ علامة القمة على الجلفانومتر لأقرب 1 mV واكتب القمة بإشارتها بنفسك؛ تتسجل كما كتبتها.","Read the peak marker on the galvanometer to the nearest 1 mV and type the peak with its sign yourself; recorded as typed.")}],
     function(vals){
     const epsv=vals[0];
     const cause=sm.rows.some(r=>r.counted&&r.Nv===st.Nv&&r.flip===b.flip)?"repeat":null;

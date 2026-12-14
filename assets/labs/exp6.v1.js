@@ -130,7 +130,7 @@ var spec={
    xFmt:function(v){return v.toFixed(0);},
    yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){
-   return[i+1,r.V,r.mass.toFixed(1),r.vol.toFixed(1),
+   return[i+1,pieceName(r.V),r.mass.toFixed(1),r.vol.toFixed(1),
      (r.mass/r.vol).toFixed(2)];},
  causeText:function(c){
    if(c==="repeat")return T("قطعة مكررة محسوبة من قبل","repeated piece, already counted");
@@ -180,9 +180,9 @@ var spec={
    if(!st.weighed||!st.immersed)return null;
    return[
     {title:"Mass m",unit:"g",min:0,max:1000,
-     hint:T("اقرأ الميزان الرقمي واكتب كتلة القطعة بنفسك؛ تتسجل كما كتبتها.","Read the digital balance and type the piece mass yourself; recorded as typed.")},
-    {title:"Volume V",unit:"cm³",min:0,max:250,
-     hint:T("اقرأ حجم القطعة بالإزاحة من المخبار المدرج واكتبه بنفسك؛ يتسجل كما كتبته.","Read the piece volume by displacement from the graduated cylinder and type it yourself; recorded as typed.")}];},
+     hint:T("اقرأ الميزان الرقمي لأقرب 0.1 g واكتب كتلة القطعة بنفسك؛ تتسجل كما كتبتها.","Read the digital balance to the nearest 0.1 g and type the piece mass yourself; recorded as typed.")},
+    {title:"Volume V",unit:"cm³",min:0,max:80,
+     hint:T("اقرأ حجم القطعة بالإزاحة من المخبار المدرج لأقرب 0.5 cm³ واكتبه بنفسك؛ يتسجل كما كتبته.","Read the piece volume by displacement from the graduated cylinder to the nearest 0.5 cm³ and type it yourself; recorded as typed.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.weighed)return{refuse:T("التسجيل مرفوض الآن: القطعة لم توزن بعد فلا كتلة تُسجَّل. المس الميزان الرقمي لوضعها عليه وقراءة كتلتها أولًا.",
      "Recording refused now: the piece is not weighed yet, so there is no mass to record. Tap the digital balance to place it there and read its mass first.")};

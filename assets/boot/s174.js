@@ -31,8 +31,8 @@ Object.assign(LAB_DEFS,{
           "اختر محطة بخار من المحطات الست بسحب عجلة الصمام عموديًا أو من القائمة الجانبية؛ كل محطة تعطي فرق حرارة مختلفًا على القضيب.",
           "اقرأ T1 وT2 على ترمومتري القضيب، وحرارة الماء عند الدخول والخروج على ترمومتري سترة التبريد، من الشرائط المكبرة.",
           "افتح صنبور الجمع بلمس عجلته وشغّل ساعة الإيقاف في اللحظة نفسها، واجمع ٥٠ مل على الأقل ثم أغلق الصنبور وأوقف الساعة.",
-          "سجّل الصف: يُختم بقراءات الأدوات الواقفة كما هي. الزمن معروض بمقياس مضغوط ست مرات كما هو مكتوب على المنصة، والصف يعرض الزمن الحقيقي.",
-          "كرر عند محطات مختلفة حتى تجمع خمسة صفوف محسوبة على الأقل تشمل المحطتين الطرفيتين، ثم افتح درج الرسم والاستخراج."
+          "سجّل الصف واكتب قراءاتك بنفسك على لوحة المفاتيح؛ زمن الجمع يُلتقط من ساعة الإيقاف، وزمن التجربة يمر بمقياس مضغوط ست مرات كما هو مكتوب على المنصة.",
+          "كرر عند المحطات الست كلها حتى تجمع ستة صفوف محسوبة تشمل المحطتين الطرفيتين، ثم افتح درج الرسم والاستخراج."
         ],
         extract:"من صفوفك: كل صف يحسب Q من جهة الماء، ويرسم Q مقابل (T1 − T2). ميل خط أفضل مطابقة المار بالأصل يساوي kA/L، فيكون k = slope × L/A بخطوات تعويض معروضة، وتقارن النتيجة بالقيمة الحقيقية للمعدن.",
         watch:"أخطاء شائعة: التسجيل والبخار مغلق أو أثناء الجمع أو والساعة تعمل، وكلها مرفوضة بسبب مسمّى. جمع أقل من ٥٠ مل يجعل خطأ الحجم كبيرًا. تكرار المحطة نفسها لا يضيف نقطة جديدة للرسم."
@@ -46,8 +46,8 @@ Object.assign(LAB_DEFS,{
           "Choose one of the six steam stations by dragging the valve wheel vertically or from the side menu; each station gives a different temperature difference along the bar.",
           "Read T1 and T2 on the bar thermometers and the water inlet and outlet temperatures on the cooling jacket thermometers, from the magnified strips.",
           "Open the collecting tap by tapping its wheel and start the stopwatch at the same moment; collect at least 50 mL, then close the tap and stop the watch.",
-          "Record the row: it is stamped with the standing instrument readings exactly as they are. Time runs at the stated six-times scale, and the row shows the real time.",
-          "Repeat at different stations until you have at least five counted rows including both extreme stations, then open the graph and extraction drawer."
+          "Record the row and type your readings yourself on the keypad; the collection time is captured from the stopwatch, and experiment time runs at the stated six-times scale.",
+          "Repeat at all six stations until you have six counted rows including both extreme stations, then open the graph and extraction drawer."
         ],
         extract:"From your rows: each row computes Q from the water side, and Q is plotted against (T1 − T2). The slope of the best-fit line through the origin equals kA/L, so k = slope × L/A with the substitution shown step by step, and the result is compared with the metal's true value.",
         watch:"Common mistakes: recording with the steam off, while collecting, or with the watch running; each is refused with a named cause. Collecting under 50 mL makes the volume error large. Repeating the same station adds no new point to the graph."

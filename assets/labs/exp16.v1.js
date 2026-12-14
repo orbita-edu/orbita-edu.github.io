@@ -100,9 +100,9 @@ var spec={
  tableIntroEn:function(){return ", your typed voltmeter readings paired with the captured stopwatch time. At least eight counted rows spanning at least 15 s.";},
  graphIntroEn:function(){return " : ln V against time with the best-fit line";},
  graph:{prefix:"e16G",xAr:"الزمن t (s)",xEn:"Time t (s)",
-   yAr:"ln V",yEn:"ln V",xMin:0,xMax:45,yMin:0,yMax:2.7,
+   yAr:"ln V",yEn:"ln V",xMin:0,xMax:60,yMin:-4,yMax:2.7,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);}},
- rowCells:function(r,i){return[i+1,r.t.toFixed(1),r.V.toFixed(1),
+ rowCells:function(r,i){return[i+1,r.t.toFixed(1),r.V.toFixed(2),
    Math.log(r.V).toFixed(3)];},
  causeText:function(c){
    if(c==="close")return "too close to the previous moment";
@@ -148,8 +148,8 @@ var spec={
    return{row:{t:+st.t.toFixed(1),V:V,counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){
-   return T("سجّلت جهدك المكتوب "+row.V.toFixed(1)+" V عند زمن الساعة "+row.t.toFixed(1)+" s. محسوبة "+ex.gates.rows+" من 8.",
-     "You recorded your typed voltage "+row.V.toFixed(1)+" V at the stopwatch time "+row.t.toFixed(1)+" s. Counted "+ex.gates.rows+" of 8.");},
+   return T("سجّلت جهدك المكتوب "+row.V.toFixed(2)+" V عند زمن الساعة "+row.t.toFixed(1)+" s. محسوبة "+ex.gates.rows+" من 8.",
+     "You recorded your typed voltage "+row.V.toFixed(2)+" V at the stopwatch time "+row.t.toFixed(1)+" s. Counted "+ex.gates.rows+" of 8.");},
  excludedText:function(){
    return T("سجّلت الصف لكنه مستبعد: هذه اللحظة قريبة جدًا من لحظة محسوبة قبلها. المطلوب: لحظة أبعد على منحنى التفريغ.",
      "You recorded the row but it is excluded: this moment is too close to a previously counted moment. Required: a later moment on the discharge curve.");},

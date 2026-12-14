@@ -100,7 +100,7 @@ function scene(b,sm,st){
   s+=EK.cable({x1:150,y1:330,x2:300,y2:240,sag:14,col:"#a34a38"});
   s+=EK.psu({p:"e12",x:28,y:196,w:152,h:92,on:st.on,label:"DC SUPPLY"});
   s+=EK.knob({p:"e12",cx:KNOB.cx,cy:KNOB.cy,r:KNOB.r,
-    angle:-135+270*st.Vs/15,label:"DRAG: SUPPLY VOLTAGE",labelW:180});
+    angle:-135+270*st.Vs/12,label:"DRAG: SUPPLY VOLTAGE",labelW:180});
   s+=EK.capturePad({p:"e12",x:250,y:368,w:104,h:46,label:"R1 ALONE",on:st.mode==="r1"});
   s+=EK.capturePad({p:"e12",x:362,y:368,w:104,h:46,label:"R2 ALONE",on:st.mode==="r2"});
   s+=EK.capturePad({p:"e12",x:474,y:368,w:104,h:46,label:"SERIES",on:st.mode==="series"});
@@ -110,7 +110,7 @@ function scene(b,sm,st){
   return s;
 }
 function setVs(b,v,api){
-  var nv=Math.max(0,Math.min(15,Math.round(v/0.5)*0.5));
+  var nv=Math.max(0,Math.min(12,Math.round(v/0.5)*0.5));
   if(nv===b.Vs)return;b.Vs=nv;api.paintAll();
 }
 var spec={
@@ -135,9 +135,9 @@ var spec={
    return T("الاستخراج يفتح بعد أربع قراءات محسوبة على الأقل في كل توصيلة من الأربع: R1 الآن "+g.r1+" وR2 "+g.r2+" والتوالي "+g.series+" والتوازي "+g.parallel+".",
      "The extraction opens after at least four counted readings in each of the four connections: R1 now "+g.r1+", R2 "+g.r2+", series "+g.series+" and parallel "+g.parallel+".");},
  gatesList:function(ex){var g=ex.gates;return[
-   ["R1 alone "+g.r1+"/3",g.r1>=3],["R2 alone "+g.r2+"/3",g.r2>=3],
-   ["Series "+g.series+"/3",g.series>=3],
-   ["Parallel "+g.parallel+"/3",g.parallel>=3],
+   ["R1 alone "+g.r1+"/4",g.r1>=4],["R2 alone "+g.r2+"/4",g.r2>=4],
+   ["Series "+g.series+"/4",g.series>=4],
+   ["Parallel "+g.parallel+"/4",g.parallel>=4],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("قراءات ","readings ")+ex.gates.total+"/16";},
  recLabel:function(b,sm,st){return "Record "+MODE_EN[st.mode];},
@@ -172,8 +172,8 @@ var spec={
    return{row:{mode:st.mode,Vs:st.Vs,V:V,I:I,counted:!cause,cause:cause}};
  },
  countedText:function(row,ex){
-   return T("سجّلت قراءتيك في توصيلة "+MODE_EN[row.mode]+": V = "+row.V.toFixed(1)+" V و I = "+row.I.toFixed(2)+" A. محسوبة "+ex.gates.total+" من 12.",
-     "You recorded your typed readings in the "+MODE_EN[row.mode]+" connection: V = "+row.V.toFixed(1)+" V and I = "+row.I.toFixed(2)+" A. Counted "+ex.gates.total+" of 12.");},
+   return T("سجّلت قراءتيك في توصيلة "+MODE_EN[row.mode]+": V = "+row.V.toFixed(1)+" V و I = "+row.I.toFixed(2)+" A. محسوبة "+ex.gates.total+" من 16.",
+     "You recorded your typed readings in the "+MODE_EN[row.mode]+" connection: V = "+row.V.toFixed(1)+" V and I = "+row.I.toFixed(2)+" A. Counted "+ex.gates.total+" of 16.");},
  excludedText:function(){
    return T("سجّلت الصف لكنه مستبعد: هذه الدرجة محسوبة في هذه التوصيلة من قبل. المطلوب: درجة مصدر أخرى أو توصيلة أخرى.",
      "You recorded the row but it is excluded: this setting is already counted in this connection. Required: another supply setting or another connection.");},
@@ -184,12 +184,12 @@ var spec={
        return{label:MODE_EN[m],on:st.mode===m,
          sub:ex.gates[m]+"/4 counted"};}),
      pick:function(i){b.mode=MODES[i];api.paintAll();api.snd("tap");}},
-    {title:"Supply voltage",options:[3,6,9,12,15].map(function(v){
+    {title:"Supply voltage",options:[3,6,9,12].map(function(v){
        return{label:v.toFixed(1)+" V",on:st.Vs===v,sub:st.Vs===v?"Setting now":""};})
        .concat([{label:st.on?"Power ON":"Power OFF",on:st.on,sub:"Tap to switch"}]),
      pick:function(i){
-       if(i===5){b.on=!b.on;api.paintAll();api.snd("tap");return;}
-       setVs(b,[3,6,9,12,15][i],api);api.snd("tap");}},
+       if(i===4){b.on=!b.on;api.paintAll();api.snd("tap");return;}
+       setVs(b,[3,6,9,12][i],api);api.snd("tap");}},
     {title:"Ammeter range",options:[
        {label:"0-0.2 A (least count 0.002 A)",on:st.range===0.2,sub:"For small currents"},
        {label:"0-1 A (least count 0.01 A)",on:st.range===1,sub:"For large currents"}],
@@ -202,7 +202,7 @@ var spec={
  dragMove:function(b,sm,st,p,api){
    var ang=Math.atan2(p.x-KNOB.cx,-(p.y-KNOB.cy))*180/Math.PI;
    ang=Math.max(-135,Math.min(135,ang));
-   setVs(b,(ang+135)/270*15,api);},
+   setVs(b,(ang+135)/270*12,api);},
  tap:function(b,sm,st,p,api){
    var pads=[[250,"r1"],[362,"r2"],[474,"series"],[586,"parallel"]];
    for(var i=0;i<pads.length;i++){

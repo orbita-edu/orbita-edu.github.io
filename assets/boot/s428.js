@@ -88,16 +88,16 @@ function steps4(sn){
        "No recent refused record. Excluded rows appear in the table with their cause beside them by name, and recording with the steam off, while collecting, with the watch running, or under 50 mL is refused with its cause named in the toast.");
   steps.push({id:"reject",txt:rejTxt});
   steps.push({id:"progress",txt:G(
-    "محطات محسوبة "+sn.counted+" من 5، والمحطة الدنيا "+(sn.hasLow?"محسوبة":"غير محسوبة")+" والعليا "+(sn.hasHigh?"محسوبة":"غير محسوبة")+"، وقضبان مكتملة "+sn.doneN+" من 4.",
-    "Counted stations "+sn.counted+" of 5, the lowest station "+(sn.hasLow?"counted":"not counted")+" and the highest "+(sn.hasHigh?"counted":"not counted")+", and bars complete "+sn.doneN+" of 4.")});
+    "محطات محسوبة "+sn.counted+" من 6، والمحطة الدنيا "+(sn.hasLow?"محسوبة":"غير محسوبة")+" والعليا "+(sn.hasHigh?"محسوبة":"غير محسوبة")+"، وقضبان مكتملة "+sn.doneN+" من 4.",
+    "Counted stations "+sn.counted+" of 6, the lowest station "+(sn.hasLow?"counted":"not counted")+" and the highest "+(sn.hasHigh?"counted":"not counted")+", and bars complete "+sn.doneN+" of 4.")});
   steps.push({id:"table",txt:G(
     "افتح الجدول بضغطة من شريط الأدوات: كل قياس بمحطته وحرارتي القضيب وارتفاع حرارة الماء وحجمه وزمنه ومعدل حرارته وحالته، محسوبًا أو مستبعدًا وسببه بجانبه باسمه، واضغطة ثانية تقفله. وقياس لا تريده احذفه بزر الحذف بجانبه.",
     "Open the table with one tap from the tools rail: every row with its station, bar temperatures, water rise, volume, time, heat rate and status, counted or excluded with its cause beside it by name, a second tap closing it. A row you do not want is deleted with the delete button beside it.")});
   steps.push({id:"extract",txt:ex.ok?G(
     "الاستخراج مفتوح: ميل خط Q مقابل فرق الحرارة "+ex.slope.toFixed(4)+" W/K ومعامل التوصيل k يساوي "+ex.kVal.toFixed(1)+" W/(m K). افتح لوحة الرسم والاستخراج لترى النقاط والخط وخطوات التعويض، ثم اضغط زر الإنهاء.",
     "The extraction is open: the slope of Q against the temperature difference is "+ex.slope.toFixed(4)+" W/K and the conductivity k is "+ex.kVal.toFixed(1)+" W/(m K). Open the graph and extraction panel to see the points, the line and the substitution steps, then press the finish button.")
-    :G("افتح لوحة الرسم والاستخراج: نقاط Q مقابل فرق الحرارة على القضيب مرسومة من قياساتك، وخط أفضل مطابقة من الأصل يظهر مع النقاط الكافية وميله kA/L. يفتح الاستخراج بخمس محطات محسوبة تشمل الطرفيتين.",
-       "Open the graph and extraction panel: the points of Q against the bar temperature difference are drawn from your rows, and the best-fit line through the origin appears with enough points, its slope kA/L. The extraction opens with five counted stations including both extremes.")});
+    :G("افتح لوحة الرسم والاستخراج: نقاط Q مقابل فرق الحرارة على القضيب مرسومة من قياساتك، وخط أفضل مطابقة من الأصل يظهر مع النقاط الكافية وميله kA/L. يفتح الاستخراج بست محطات محسوبة تشمل الطرفيتين.",
+       "Open the graph and extraction panel: the points of Q against the bar temperature difference are drawn from your rows, and the best-fit line through the origin appears with enough points, its slope kA/L. The extraction opens with six counted stations including both extremes.")});
   steps.push({id:"finish",txt:G(
     "زر الإنهاء في لوحة الرسم والاستخراج يثبّت معامل توصيل القضيب قيد القياس ويقارنه بالحقيقي المخفي ونسبة خطئه، وإكمال أي قضيب واحد يكفي، ولك أن تكمل الباقي من قائمة العينات في الدوك.",
     "The finish button in the graph and extraction panel fixes the conductivity of the bar in use and compares it with the hidden true value and its percentage error, and completing any one bar is enough, with the rest open to you from the dock sample popover.")});

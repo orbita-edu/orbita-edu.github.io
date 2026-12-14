@@ -125,7 +125,7 @@ var spec={
  tableIntroEn:function(){return ", your typed readings; power and filament resistance are computed from them. At least six counted rows including V at most 4 V and V at least 10 V.";},
  graphIntroEn:function(){return " : log current against log voltage with the best-fit line";},
  graph:{prefix:"e19G",xAr:"log₁₀ V (V بالفولت)",xEn:"log10 V (V in volts)",
-   yAr:"log₁₀ I (I بالأمبير)",yEn:"log10 I (I in amperes)",xMin:0,xMax:1.2,yMin:-1.2,yMax:0,
+   yAr:"log₁₀ I (I بالأمبير)",yEn:"log10 I (I in amperes)",xMin:-0.5,xMax:1.2,yMin:-1.5,yMax:0,
    xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);}},
  rowCells:function(r,i){return[i+1,r.Vs.toFixed(1),r.V.toFixed(1),
    r.I.toFixed(2),(r.V*r.I).toFixed(2),r.I>0?(r.V/r.I).toFixed(1):"—"];},
@@ -155,8 +155,8 @@ var spec={
    return step+"\n"+T("اتسجل: ","Recorded: ")+sm.rows.length
      +T(" صفوف · محسوبة "," rows · counted ")+ex.gates.rows+"/6.\n"
      +T("اللي جاي: ","Next: ")+next;},
- hint0:function(){return T("أغلق المفتاح وارفع المصدر درجة درجة حتى 12 V، كاتبًا قراءتي الفولتميتر والأميتر بنفسك عند كل درجة.",
-   "Close the switch and raise the supply step by step up to 12 V, typing the voltmeter and ammeter readings yourself at every step.");},
+ hint0:function(){return T("أغلق المفتاح وارفع المصدر درجة درجة من 2 V إلى 12 V، كاتبًا قراءتي الفولتميتر والأميتر بنفسك عند كل درجة.",
+   "Close the switch and raise the supply step by step from 2 V to 12 V, typing the voltmeter and ammeter readings yourself at every step.");},
  keypad:function(b,sm,st){
    if(!st.on||st.Vs<=0)return null;
    return[
