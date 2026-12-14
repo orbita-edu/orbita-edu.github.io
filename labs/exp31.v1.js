@@ -94,7 +94,7 @@ function film2PanelI(b,smp){
      offset per film, source and angle, so no two students
      record identical stamped readings. */
   const sc=(typeof orbScatter==="function")?orbScatter("film31:"+smp.film.en+":"+smp.src.lam+":"+smp.ang,0.75):0;
-  return Math.max(0,Math.round((filmTrueI({film:smp.film,src:smp.src,m:smp.m,t:smp.t},smp.ang)+sc)*2)/2);
+  return Math.min(100,Math.max(0,Math.round((filmTrueI({film:smp.film,src:smp.src,m:smp.m,t:smp.t},smp.ang)+sc)*2)/2));
 }
 /* The shipped extraction, pure: from the learner's own rows it
    takes the lowest panel reading, averages the angles that
@@ -454,9 +454,9 @@ function buildFilmBench(session){
     if(b.shut){hint.textContent=T("المصراع مغلق: اللوحة تقرأ صفرًا لأنه لا ضوء يصل إلى الكاشف. افتح مصراع المصدر بضغطه في المشهد أولًا ثم سجّل.","The shutter is closed: the panel reads zero because no light reaches the detector. Open the source shutter by tapping it in the scene first, then record.");return;}
     typeRec([
       {title:"Angle of incidence",unit:"deg",min:0,max:90,_true:sm.ang,
-       hint:T("اقرأ زاوية السقوط على تدريج المنصة المكبر واكتبها بنفسك.","Read the angle of incidence on the magnified stage scale and type it yourself.")},
+       hint:T("اقرأ زاوية السقوط على تدريج المنصة المكبر لأقرب درجة واحدة واكتبها بنفسك.","Read the angle of incidence on the magnified stage scale to the nearest 1 degree and type it yourself.")},
       {title:"Reflected intensity I",unit:"a.u.",min:0,max:100,_true:film2PanelI(b,sm),
-       hint:T("اقرأ إبرة عداد الشدة على تدريج 0-100 واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the intensity meter needle on the 0-100 scale and type it yourself; recorded as typed.")}],
+       hint:T("اقرأ إبرة عداد الشدة على تدريج 0-100 لأقرب 0.5 وحدة واكتبها بنفسك؛ تتسجل كما كتبتها.","Read the intensity meter needle on the 0-100 scale to the nearest 0.5 units and type it yourself; recorded as typed.")}],
     function(vals){
     const row={a:vals[0],I:vals[1]};
     const ix=sm.rows.findIndex(r=>r.a===row.a);
@@ -491,7 +491,7 @@ function paintFilmData(session){
   const clrF=pT.querySelector("#filmClearSmp");
   if(clrF)clrF.onclick=()=>{smp.rows=[];if(session._filmPaint)session._filmPaint();};
   /* ----- graph and extraction below the workspace ----- */
-  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} — ${T(smp.film.ar,smp.film.en)}${T(" : الشدة المنعكسة مقابل زاوية السقوط، وقاع المنحنى هو زاوية الحد الأدنى"," : reflected intensity against angle of incidence, and the bottom of the curve is the angle of the minimum")}</h3>`;
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T(smp.film.ar,smp.film.en)}${T(" : الشدة المنعكسة مقابل زاوية السقوط، وقاع المنحنى هو زاوية الحد الأدنى"," : reflected intensity against angle of incidence, and the bottom of the curve is the angle of the minimum")}</h3>`;
   if(rows.length){
     out+=labPlot12(rows.map(r=>({x:r.a,y:r.I})),{prefix:"filmIA",aria:T("رسم الشدة المنعكسة مقابل زاوية السقوط من قراءاتك","Graph of reflected intensity against angle of incidence from your readings"),xTitle:T("زاوية السقوط θ (درجة)","Angle of incidence θ (deg)"),yTitle:T("الشدة المنعكسة I (وحدة اختيارية)","Reflected intensity I (a.u.)"),xMin:5,xMax:70,yMin:0,yMax:105,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0),mark:ex.ok?{x:ex.thHat,y:ex.mn}:null});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة صف من صفوفك أنت: زاوية قرأتها على تدريج المنصة وشدة قرأتها على اللوحة عند الوقوف نفسه، وقاع النقاط هو موضع تحقق شرط الرتبة المعلنة.","Every point is a row of your own: an angle you read on the stage scale and an intensity you read on the panel at the same standing position, and the bottom of the points is where the condition of the stated order is met.")}</p>`;

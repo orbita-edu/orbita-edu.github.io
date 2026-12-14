@@ -212,7 +212,7 @@ function buildWedgeBench(session){
     if(!(b.pos>last)){hint.textContent=T("شعيرة التصويب ليست بعد موضع آخر هدب سجّلته: حرّكها إلى الهدب الداكن التالي بالترتيب ثم سجّل.","The crosshair is not past the last fringe you recorded: move it to the next dark fringe in order, then record.");return;}
     if(session.rows.length>=14){hint.textContent=T("سجّلت أهدابًا كافية: أكمل قراءة الميكرومتر وانزل إلى الاستخراج.","You have recorded enough fringes: complete the micrometer reading and go down to the extraction.");return;}
     typeRec([{title:"Fringe position",unit:"mm",min:0,max:30,_true:Math.round(b.pos*10)/10,
-      hint:T("اقرأ موضع الشعيرة على المسطرة واكتبه بنفسك.","Read the crosshair position on the scale and type it yourself.")}],
+      hint:T("اقرأ موضع الشعيرة على المسطرة لأقرب 0.1 mm واكتبه بنفسك.","Read the crosshair position on the scale to the nearest 0.1 mm and type it yourself.")}],
     function(vals){session.rows.push({k:session.rows.length,x:vals[0]});
     paintWedgeData(session);
     hint.textContent=T("سُجّل الهدب في الجدول كما كتبته. حرّك الشعيرة إلى الهدب الداكن التالي وسجّله.","Fringe recorded in the table as typed. Move the crosshair to the next dark fringe and record it.");
@@ -236,14 +236,14 @@ function paintWedgeData(session){
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")}</h3>`;
   const hasMicro=!isNaN(microR)&&microR>0&&microR<=0.5;
-  const unlocked=rows.length>=6&&hasMicro;
+  const unlocked=rows.length>=10&&hasMicro;
   if(rows.length>=2){
     const fit0=labFit(rows,"k","x");
     if(fit0)html+=labPlot12(rows.map(r=>({x:r.k+1,y:r.x})),{prefix:"wedgePX",aria:T("رسم مواضع الأهداب مقابل رقم الهدب من قراءاتك","Graph of fringe positions against fringe number from your readings"),xTitle:T("رقم الهدب","Fringe number"),yTitle:T("الموضع (mm)","Position (mm)"),xMin:0,xMax:16,yMin:0,yMax:16,fit:{slope:fit0.slope,inter:fit0.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
   }
   if(!unlocked){
     const miss=[];
-    if(rows.length<6)miss.push(T("أهداب مسجلة: "+AR(rows.length)+" من "+AR(6),"recorded fringes: "+rows.length+" of 6"));
+    if(rows.length<10)miss.push(T("أهداب مسجلة: "+AR(rows.length)+" من "+AR(10),"recorded fringes: "+rows.length+" of 10"));
     if(!hasMicro)miss.push(T("قراءة الميكرومتر لسماكة الطرف","the micrometer reading of the end thickness"));
     html+=`<p class="small" style="margin:8px 0 0">${T("يفتح الاستخراج حين تكتمل البيانات. الناقص الآن: ","The extraction unlocks when the data is complete. Still missing: ")}${miss.join(T(" · "," · "))}.</p>`;
     wrap.innerHTML=html;
@@ -304,14 +304,14 @@ function wedge2FringeOff(smp,j){return (typeof orbScatter==="function")?orbScatt
    micrometer reading over the stated base length; the score
    is the shipped mean of the angle difference and the
    thickness error. The gates are the shipped ones: at least
-   six recorded fringes and a fixed micrometer reading in
+   ten recorded fringes and a fixed micrometer reading in
    (0, 0.5] mm. Every field the state line or the panels read
    is always present. */
 function wedgeExtract(smp){
   const rows=smp.rows;
   const hasMicro=smp.micro!=null&&smp.micro>0&&smp.micro<=0.5;
   const fit=rows.length>=2?labFit(rows,"k","x"):null;
-  if(!(rows.length>=6&&hasMicro&&fit&&fit.slope>0)){
+  if(!(rows.length>=10&&hasMicro&&fit&&fit.slope>0)){
     return {ok:false,count:rows.length,hasMicro:hasMicro,fit:fit,betaH:0,alphaF:0,alphaM:0,diffPct:0,orderS:0,tS:0,tAcc:0,tErr:0,score:0};
   }
   const betaH=fit.slope;
@@ -520,7 +520,7 @@ function buildWedge2Bench(session){
         let step32,rec32,nxt32;
         if(b.shut){
           step32=T("الخطوة: عينة غشاء "+T(sm.liq.ar,sm.liq.en)+" الإسفيني ("+(b.ix+1)+"/3): مصراع المصباح مغلق ولا أهداب تُرى.","Step: wedge sample of "+T(sm.liq.ar,sm.liq.en)+" ("+(b.ix+1)+"/3): the lamp shutter is closed and no fringes can be seen.");
-          rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · المطلوب 6 على الأقل · عينات مكتملة "," · at least 6 needed · completed samples ")+done+"/3.";
+          rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · المطلوب 10 على الأقل · عينات مكتملة "," · at least 10 needed · completed samples ")+done+"/3.";
           nxt32=T("اضغط مقبض المصراع الأحمر في المشهد لفتحه وبدء القياس.","Tap the red shutter knob in the scene to open it and start measuring.");
         }else if(ex.ok){
           step32=T("الخطوة: عينة غشاء "+T(sm.liq.ar,sm.liq.en)+" الإسفيني ("+(b.ix+1)+"/3): بياناتها مكتملة واستخراجها مفتوح.","Step: wedge sample of "+T(sm.liq.ar,sm.liq.en)+" ("+(b.ix+1)+"/3): its data is complete and its extraction is open.");
@@ -528,8 +528,8 @@ function buildWedge2Bench(session){
           nxt32=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء.","Open the graph and extraction panel and press the finish button.");
         }else{
           step32=T("الخطوة: عينة غشاء "+T(sm.liq.ar,sm.liq.en)+" الإسفيني ("+(b.ix+1)+"/3)، n = "+sm.liq.n.toFixed(2)+"، L = "+sm.L+" mm: اقرأ موضع الشعيرة على التدريج المكبر واكتبه عند التسجيل.","Step: wedge sample of "+T(sm.liq.ar,sm.liq.en)+" ("+(b.ix+1)+"/3), n = "+sm.liq.n.toFixed(2)+", L = "+sm.L+" mm: read the crosshair position on the magnified scale and type it when recording.");
-          rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · المطلوب 6 على الأقل · الميكرومتر "," · at least 6 needed · micrometer ")+(sm.micro==null?T("غير مثبت بعد","not fixed yet"):T("مثبت عند ","fixed at ")+sm.micro.toFixed(2)+" mm")+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
-          nxt32=sm.rows.length<6?T("حاذِ الشعيرة على الهدب الداكن التالي بالترتيب وسجّله.","Align the crosshair on the next dark fringe in order and record it.")
+          rec32=T("اتسجل: أهداب ","Recorded: fringes ")+sm.rows.length+T(" · المطلوب 10 على الأقل · الميكرومتر "," · at least 10 needed · micrometer ")+(sm.micro==null?T("غير مثبت بعد","not fixed yet"):T("مثبت عند ","fixed at ")+sm.micro.toFixed(2)+" mm")+T(" · عينات مكتملة "," · completed samples ")+done+"/3.";
+          nxt32=sm.rows.length<10?T("حاذِ الشعيرة على الهدب الداكن التالي بالترتيب وسجّله.","Align the crosshair on the next dark fringe in order and record it.")
             :T("اقرأ الميكرومتر المرسوم، واسحب علامة القراءة إلى قراءتك واضغط جسمه لتثبيتها.","Read the drawn micrometer, drag the reading marker to your reading and tap its body to fix it.");
         }
         stx.textContent=step32+"\n"+rec32+"\n"+T("اللي جاي: ","Next: ")+nxt32;
@@ -591,8 +591,8 @@ function buildWedge2Bench(session){
     }
     if(p.x>=34&&p.x<=380&&p.y>=360&&p.y<=428){
       typeRec([{title:"Micrometer reading",unit:"mm",min:0.01,max:0.5,_true:sm.microPos>0?sm.microPos:sm.tEnd,
-        hint:T("اقرأ الميكرومتر على الفاصل (الجلبة والأسطوانة) واكتب سماكة الطرف بنفسك؛ تتسجل كما كتبتها.",
-          "Read the micrometer on the spacer (sleeve and thimble) and type the end thickness yourself; recorded as typed.")}],
+        hint:T("اقرأ الميكرومتر على الفاصل (الجلبة والأسطوانة) لأقرب 0.01 mm واكتب سماكة الطرف بنفسك؛ تتسجل كما كتبتها.",
+          "Read the micrometer on the spacer (sleeve and thimble) to the nearest 0.01 mm and type the end thickness yourself; recorded as typed.")}],
       function(vals){sm.micro=vals[0];paintAll();
         hint.textContent=T("ثُبّتت قراءة الميكرومتر كما كتبتها عند "+sm.micro.toFixed(2)+" mm: هي القياس الثاني لزاوية الإسفين، بقسمتها على طول القاعدة "+sm.L+" mm.",
           "Your typed micrometer reading is fixed at "+sm.micro.toFixed(2)+" mm: it is the second measure of the wedge angle, divided by the base length "+sm.L+" mm.");});
@@ -659,8 +659,8 @@ function buildWedge2Bench(session){
     if(!(sm.pos>last)){hint.textContent=T("شعيرة التصويب ليست بعد موضع آخر هدب سجّلته: حرّكها إلى الهدب الداكن التالي بالترتيب ثم سجّل.","The crosshair is not past the last fringe you recorded: move it to the next dark fringe in order, then record.");return;}
     if(sm.rows.length>=14){hint.textContent=T("سجّلت أهدابًا كافية: أكمل قراءة الميكرومتر وانزل إلى الاستخراج.","You have recorded enough fringes: complete the micrometer reading and go down to the extraction.");return;}
     typeRec([{title:"Fringe position",unit:"mm",min:0,max:30,_true:Math.round(sm.pos*10)/10,
-      hint:T("اقرأ موضع الشعيرة على المسطرة المتنقلة المكبرة واكتبه بنفسك؛ يتسجل كما كتبته.",
-        "Read the crosshair position on the magnified travelling scale and type it yourself; recorded as typed.")}],
+      hint:T("اقرأ موضع الشعيرة على المسطرة المتنقلة المكبرة لأقرب 0.1 mm واكتبه بنفسك؛ يتسجل كما كتبته.",
+        "Read the crosshair position on the magnified travelling scale to the nearest 0.1 mm and type it yourself; recorded as typed.")}],
     function(vals){
     sm.rows.push({k:sm.rows.length,x:vals[0]});
     const ex=wedgeExtract(sm);
@@ -679,14 +679,14 @@ function paintWedge2Data(session){
   const smp=wedge2Smp(b),rows=smp.rows;
   const ex=wedgeExtract(smp);
   /* ----- readings table panel (behind the table button) ----- */
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة غشاء ","Table of the wedge sample of ")}<b>${T(smp.liq.ar,smp.liq.en)}</b>${T(". ثوابت المنصة المعلنة: سائل معامل انكساره "," . The stated bench constants: a liquid of refractive index ")}<b dir="ltr">n = ${smp.liq.n.toFixed(2)}</b>${T(" تحت ضوء أبيض طوله الموجي الغالب المعلن "," under white light of the stated dominant wavelength ")}<b dir="ltr">λ = 550 nm</b>${T("، وطول القاعدة من الحافة إلى الفاصل "," , a base length from the edge to the spacer of ")}<b dir="ltr">L = ${smp.L} mm</b>${T("، والسماكة مطلوبة عند "," , and the thickness is asked at ")}<b dir="ltr">${smp.xs} mm</b>${T(" من الحافة. المسطرة المتنقلة أصغر قسم فيها 0.1 مليمتر والميكرومتر أصغر قسم فيه 0.01 مليمتر. كل صف موضع قرأته على التدريج عند وقوف الشعيرة نفسه، والاستخراج يفتح بستة أهداب مسجلة على الأقل وقراءة ميكرومتر مثبتة."," from the edge. The travelling scale has a least count of 0.1 mm and the micrometer a least count of 0.01 mm. Every row is a position you read on the scale at the same standing position of the crosshair, and the extraction opens with at least six recorded fringes and a fixed micrometer reading.")}</p>`;
+  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة غشاء ","Table of the wedge sample of ")}<b>${T(smp.liq.ar,smp.liq.en)}</b>${T(". ثوابت المنصة المعلنة: سائل معامل انكساره "," . The stated bench constants: a liquid of refractive index ")}<b dir="ltr">n = ${smp.liq.n.toFixed(2)}</b>${T(" تحت ضوء أبيض طوله الموجي الغالب المعلن "," under white light of the stated dominant wavelength ")}<b dir="ltr">λ = 550 nm</b>${T("، وطول القاعدة من الحافة إلى الفاصل "," , a base length from the edge to the spacer of ")}<b dir="ltr">L = ${smp.L} mm</b>${T("، والسماكة مطلوبة عند "," , and the thickness is asked at ")}<b dir="ltr">${smp.xs} mm</b>${T(" من الحافة. المسطرة المتنقلة أصغر قسم فيها 0.1 مليمتر والميكرومتر أصغر قسم فيه 0.01 مليمتر. كل صف موضع قرأته على التدريج عند وقوف الشعيرة نفسه، والاستخراج يفتح بعشرة أهداب مسجلة على الأقل وقراءة ميكرومتر مثبتة."," from the edge. The travelling scale has a least count of 0.1 mm and the micrometer a least count of 0.01 mm. Every row is a position you read on the scale at the same standing position of the crosshair, and the extraction opens with at least ten recorded fringes and a fixed micrometer reading.")}</p>`;
   th+=`<div style="max-width:360px;margin-top:8px">${wedgeSideSVG(smp)}</div>`;
   if(rows.length){
     th+=`<div style="overflow-x:auto"><table class="tt"><thead><tr><th>${T("رقم الهدب","Fringe number")}</th><th>${T("موضعه على المسطرة المتنقلة (mm)","Its position on the travelling scale (mm)")}</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td dir="ltr">${i+1}</td><td dir="ltr">${(+r.x).toFixed(1)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delwedge="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
   }else{
     th+=`<p class="small" style="margin:10px 0 0">${T("لا أهداب بعد لهذه العينة: اسحب الشعيرة بيدك إلى مركز أول هدب داكن، واقرأ موضعه على التدريج المكبر، ثم اضغط زر تسجيل هذا الهدب.","No fringes yet for this sample: drag the crosshair by your hand to the centre of the first dark fringe, read its position on the magnified scale, then press the record this fringe button.")}</p>`;
   }
-  th+=`<p class="small" style="margin:8px 0 0">${T("بوابات استخراج هذه العينة: أهداب مسجلة ","Extraction gates of this sample: recorded fringes ")}${AR(ex.count)}${T(" من 6، وقراءة الميكرومتر "," of 6, and the micrometer reading ")}${ex.hasMicro?T("مثبتة عند ","fixed at ")+smp.micro.toFixed(2)+" mm":T("غير مثبتة بعد","not fixed yet")}${ex.ok?" ✓":""}</p>`;
+  th+=`<p class="small" style="margin:8px 0 0">${T("بوابات استخراج هذه العينة: أهداب مسجلة ","Extraction gates of this sample: recorded fringes ")}${AR(ex.count)}${T(" من 10، وقراءة الميكرومتر "," of 10, and the micrometer reading ")}${ex.hasMicro?T("مثبتة عند ","fixed at ")+smp.micro.toFixed(2)+" mm":T("غير مثبتة بعد","not fixed yet")}${ex.ok?" ✓":""}</p>`;
   if(rows.length&&!session.finished)th+=`<button type="button" class="btn ghost sm" id="wedgeClearSmp" style="margin-top:8px;min-height:44px">${T("مسح صفوف هذه العينة والبدء من جديد","Clear the rows of this sample and start afresh")}</button>`;
   pT.innerHTML=th;
   pT.querySelectorAll("button[data-delwedge]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delwedge,1);rows.forEach((r,j)=>{r.k=j;});if(session._wedgePaint)session._wedgePaint();});
@@ -695,12 +695,12 @@ function paintWedge2Data(session){
   /* ----- graph and extraction below the workspace ----- */
   let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} · ${T(smp.liq.ar,smp.liq.en)}${T(" : مواضع الأهداب مقابل أرقامها، وميل الخط هو تباعد الأهداب"," : fringe positions against their numbers, and the slope of the line is the fringe spacing")}</h3>`;
   if(rows.length>=1){
-    out+=labPlot12(rows.map(r=>({x:r.k+1,y:r.x})),{prefix:"wedge2PX",aria:T("رسم مواضع الأهداب مقابل رقم الهدب من قراءاتك مع خط أفضل مطابقة","Graph of fringe positions against fringe number from your readings, with the best fit line"),xTitle:T("رقم الهدب","Fringe number"),yTitle:T("الموضع (mm)","Position (mm)"),xMin:0,xMax:16,yMin:0,yMax:16,fit:(rows.length>=6&&ex.fit)?{slope:ex.fit.slope,inter:ex.fit.inter}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
+    out+=labPlot12(rows.map(r=>({x:r.k+1,y:r.x})),{prefix:"wedge2PX",aria:T("رسم مواضع الأهداب مقابل رقم الهدب من قراءاتك مع خط أفضل مطابقة","Graph of fringe positions against fringe number from your readings, with the best fit line"),xTitle:T("رقم الهدب","Fringe number"),yTitle:T("الموضع (mm)","Position (mm)"),xMin:0,xMax:16,yMin:0,yMax:16,fit:(rows.length>=10&&ex.fit)?{slope:ex.fit.slope,inter:ex.fit.inter}:null,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
     out+=`<p class="small" style="margin:6px 0 0">${T("كل نقطة هدب من أهدابك أنت: موضع قرأته على تدريج المسطرة عند وقوف الشعيرة نفسه، واستقامة النقاط على خط واحد هي علامة إسفين منتظم.","Every point is a fringe of your own: a position you read on the scale at the same standing position of the crosshair, and the straightness of the points on one line is the mark of a uniform wedge.")}</p>`;
   }
   if(!ex.ok){
     const miss=[];
-    if(ex.count<6)miss.push(T("أهداب مسجلة: "+AR(ex.count)+" من "+AR(6),"recorded fringes: "+ex.count+" of 6"));
+    if(ex.count<10)miss.push(T("أهداب مسجلة: "+AR(ex.count)+" من "+AR(10),"recorded fringes: "+ex.count+" of 10"));
     if(!ex.hasMicro)miss.push(T("قراءة الميكرومتر المثبتة لسماكة الطرف","the fixed micrometer reading of the end thickness"));
     out+=`<p class="small" style="margin:8px 0 0">${T("يفتح استخراج هذه العينة حين تكتمل بياناتها. الناقص الآن: ","The extraction of this sample opens when its data is complete. Still missing: ")}${miss.join(T(" · "," · "))}${T(".",".")}</p>`;
   }else{

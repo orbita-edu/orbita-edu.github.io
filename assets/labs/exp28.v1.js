@@ -61,9 +61,9 @@ const LAB_TR3={
   VOLTS:[2,3,4,5,6,7,8,9,10,11,12],
   NEED:6,SPAN:7,HIGH:11,MAXROWS:24,SAG:0.94,
   SAMPLES:[
-    {key:"down",Np:300,Ns:150,nameAr:"محول أ لفة",nameEn:"Transformer A turns"},
-    {key:"iso",Np:300,Ns:300,nameAr:"محول ب لفة",nameEn:"Transformer B turns"},
-    {key:"up",Np:300,Ns:600,nameAr:"محول ج لفة",nameEn:"Transformer C turns"}
+    {key:"down",Np:300,Ns:150,nameAr:"المحول أ",nameEn:"Transformer A"},
+    {key:"iso",Np:300,Ns:300,nameAr:"المحول ب",nameEn:"Transformer B"},
+    {key:"up",Np:300,Ns:600,nameAr:"المحول ج",nameEn:"Transformer C"}
   ]
 };
 function tr3Fmt1(v){return (Math.round(v*10)/10).toFixed(1);}
@@ -370,9 +370,9 @@ function buildTr3Bench(session){
     if(sm.rows.length>=LAB_TR3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا الزوج: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this pair: continue from the graph and extraction, or delete a row from its table.");return;}
     typeRec([
       {title:"Primary Vp",unit:"V",min:0,max:15,_true:st.Vp,
-       hint:T("اقرأ فولتميتر الابتدائي الرقمي واكتب جهده بنفسك.","Read the primary digital voltmeter and type its voltage yourself.")},
+       hint:T("اقرأ فولتميتر الابتدائي الرقمي لأقرب 0.01 V واكتب جهده بنفسك.","Read the primary digital voltmeter to the nearest 0.01 V and type its voltage yourself.")},
       {title:"Secondary Vs",unit:"V",min:0,max:30,_true:st.Vs,
-       hint:T("اقرأ فولتميتر الثانوي الرقمي واكتب جهده بنفسك؛ يتسجل كما كتبته.","Read the secondary digital voltmeter and type its voltage yourself; recorded as typed.")}],
+       hint:T("اقرأ فولتميتر الثانوي الرقمي لأقرب 0.01 V واكتب جهده بنفسك؛ يتسجل كما كتبته.","Read the secondary digital voltmeter to the nearest 0.01 V and type its voltage yourself; recorded as typed.")}],
     function(vals){
     const Vpv=vals[0],Vsv=vals[1];
     const cause=b.load?"loaded"

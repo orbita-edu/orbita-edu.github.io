@@ -141,8 +141,8 @@ function standing(sm){
 function settled(sm){
   var m=manip(sm),now=Date.now();
   switch(sm.key){
-    case "balance":return m.placed&&now-m.placedAt>1800;
-    case "thermo":return m.immersed&&now-m.immAt>2400;
+    case "balance":return m.placed&&now-m.placedAt>2700;
+    case "thermo":return m.immersed&&now-m.immAt>4800;
     case "cyl":return m.dropped&&now-m.dropAt>700;
     default:return true;
   }
@@ -571,8 +571,8 @@ var spec={
  },
  tick:function(b,sm,api){
    var m=manip(sm),now=Date.now(),active=false;
-   if(sm.key==="balance"&&m.placed&&now-m.placedAt<2600)active=true;
-   if(sm.key==="thermo"&&m.immersed&&now-m.immAt<3400)active=true;
+   if(sm.key==="balance"&&m.placed&&now-m.placedAt<3400)active=true;
+   if(sm.key==="thermo"&&m.immersed&&now-m.immAt<5600)active=true;
    if(sm.key==="cyl"&&m.dropped&&now-m.dropAt<900)active=true;
    if(sm.key==="watch"&&m.releasedAt
        &&now-m.releasedAt<st0(sm)*1000+600)active=true;

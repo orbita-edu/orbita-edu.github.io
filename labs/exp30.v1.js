@@ -94,7 +94,13 @@ function extract(rows,sm){
   var d=n*sxx-sx*sx;
   var slope=(n*sxy-sx*sy)/d,inter=(sy-slope*sx)/n;
   var vth=(VS/2-inter)/slope;
-  var err=Math.abs(vth-VTH)/VTH*100;
+  var errV=Math.abs(vth-VTH)/VTH*100;
+  /* The score must carry the whole aim: a wrong gate name or a
+     truth row that differs from the hidden gate cannot hide
+     behind a good threshold extraction. */
+  var err=errV;
+  if(ident!==sm.gate)err=Math.max(err,30);
+  if(match<4)err=Math.max(err,16+(4-match)*4);
   var xrows=[];
   COMBOS.forEach(function(c){
     var r=truth.filter(function(t){return t.A===c[0]&&t.B===c[1];})[0];
@@ -114,7 +120,10 @@ function extract(rows,sm){
     "slope = "+slope.toFixed(2)+" V/V"]);
   xrows.push(["التعويض: جهد العتبة المنطقية حيث يقطع المماس نصف جهد المصدر",
     "Substituting: the logic threshold voltage where the tangent crosses half the supply",
-    "Vth = "+vth.toFixed(2)+" V (true "+VTH.toFixed(1)+" V, error "+err.toFixed(2)+"%)"]);
+    "Vth = "+vth.toFixed(2)+" V (true "+VTH.toFixed(1)+" V, error "+errV.toFixed(2)+"%)"]);
+  xrows.push(["أساس الدرجة: انحراف العتبة وتسمية البوابة وصفوف الحقيقة معًا",
+    "Score basis: threshold deviation, gate naming and truth rows together",
+    "deviation for marks = "+err.toFixed(2)+"% (truth rows matching "+match+"/4, naming "+(ident===sm.gate?"correct":"not correct")+")"]);
   return{ok:true,pts:pts,excluded:excluded,gates:gates,
     fit:{slope:slope,inter:inter},vth:vth,err:err,xrows:xrows,
     result:{sym:"Vth",value:+vth.toFixed(2),unit:"V",
@@ -141,7 +150,7 @@ function scene(b,sm,st){
     label:T("لمبة الخرج","OUTPUT LAMP")});
   s+=EK.meterAnalog({p:"e30",x:330,y:18,w:180,h:146,value:st.vout,max:15,
     label:T("فولتميتر الخرج","OUTPUT VOLTMETER"),
-    sub:"0-15 V · least count 0.5 V",
+    sub:"0-15 V · least count 0.1 V",
     fmt:function(v){return v.toFixed(0);}});
   /* sealed gate box on the board */
   s+=EK.board({p:"e30",x:250,y:196,w:420,h:140});
@@ -218,13 +227,13 @@ var spec={
  graphIntro:function(){return T(" : منحنى النقل، جهد الخرج ضد جهد الدخل أ"," : the transfer curve, output voltage against input A voltage");},
  graph:{prefix:"e30G",xAr:"جهد الدخل Vin(A) (V)",xEn:"Input voltage Vin(A) (V)",
    yAr:"جهد الخرج Vout (V)",yEn:"Output voltage Vout (V)",
-   xMin:0,xMax:5,yMin:0,yMax:5.5,
+   xMin:0,xMax:5.5,yMin:0,yMax:5.5,
    xFmt:function(v){return v.toFixed(1);},
    yFmt:function(v){return v.toFixed(1);}},
  rowCells:function(r,i){
    if(r.kind==="truth")
-     return[i+1,T("حقيقة","truth"),r.A,r.B,"—",r.out,(r.out*VS).toFixed(1)];
-   return[i+1,T("مسح","sweep"),"—",r.B,r.Vin.toFixed(1),
+     return[i+1,T("حقيقة","truth"),r.A,r.B,"-",r.out,(r.out*VS).toFixed(1)];
+   return[i+1,T("مسح","sweep"),"-",r.B,r.Vin.toFixed(1),
      r.Vout>=2.5?1:0,r.Vout.toFixed(1)];},
  causeText:function(c){
    if(c==="repeat")return T("تركيبة أو جهد مسح مكرر محسوب من قبل","repeated combination or sweep voltage, already counted");
@@ -252,7 +261,7 @@ var spec={
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
      +T(" صفوف · تركيبات "," rows · combinations ")+ex.gates.truth+"/4"
      +T(" · نقاط مسح "," · sweep points ")+ex.gates.sweep+"/9"
-     +T(" · التسمية "," · naming ")+(ex.gates.ident||"—")+".";
+     +T(" · التسمية "," · naming ")+(ex.gates.ident||"-")+".";
    var step,next;
    if(!st.power){
      step=T("الخطوة: ","Step: ")+id+T(": قدرة المنصة مقطوعة فاللمبة مطفأة والخرج صفر، والتسجيل مرفوض الآن.",
@@ -287,8 +296,8 @@ var spec={
        "Look at the output lamp and the output voltage display and type the state: 0 or 1.")}];
    return[{title:T("جهد الخرج من الفولتميتر والعرض","Output voltage from the voltmeter and display"),
      unit:"V",min:0,max:5,
-     hint:T("اقرأ جهد الخرج على العرض واكتبه كما تراه.",
-       "Read the output voltage on the display and type it as you see it.")}];},
+     hint:T("اقرأ جهد الخرج على العرض لأقرب 0.1 V واكتبه كما تراه.",
+       "Read the output voltage on the display to the nearest 0.1 V and type it as you see it.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.power)return{refuse:T("التسجيل مرفوض الآن: قدرة المنصة مقطوعة فلا خرج يُجسّ ولا جهد يُقاس. شغّل القدرة أولًا ثم سجّل.",
      "Recording refused now: the bench power is off, so there is no output to probe and no voltage to measure. Switch the power on first, then record.")};
@@ -356,7 +365,7 @@ var spec={
      lines:[T(sm.nameAr,sm.nameEn),
        T("تركيبات ","Combinations ")+ex.gates.truth+"/4 · "
        +T("نقاط مسح ","sweep points ")+ex.gates.sweep+"/9",
-       T("التسمية ","Naming ")+(sm.ident||"—")]}
+       T("التسمية ","Naming ")+(sm.ident||"-")]}
    ];
  },
  dragStart:function(b,sm,st,p){

@@ -338,12 +338,12 @@ function buildFricBench(session){
     const heldFs=b.held.Fs,heldFk=b.held.Fk;
     if(typeof orbKeypad==="function"){
       var fields=[];
-      if(!session._frMassTyped)fields.push({title:"Block mass (balance)",unit:"g",min:50,max:2000,
-        hint:T("اقرأ كتلة القالب على الميزان القرصي واكتبها بالجرام كما قرأتها.","Read the block mass on the dial balance and type it in grams as you read it.")});
+      if(!session._frMassTyped)fields.push({title:"Block mass (balance)",unit:"g",min:50,max:500,
+        hint:T("اقرأ كتلة القالب على الميزان القرصي لأقرب 5 g واكتبها بالجرام كما قرأتها.","Read the block mass on the dial balance to the nearest 5 g and type it in grams as you read it.")});
       fields.push({title:"Static friction fs (peak)",unit:"N",min:0,max:10,
-        hint:T("اقرأ قمة المؤشر الأحمر على مقياس القوة واكتبها كما قرأتها.","Read the red peak marker on the force meter and type it as you read it.")});
+        hint:T("اقرأ قمة المؤشر الأحمر على مقياس القوة لأقرب 0.1 N واكتبها كما قرأتها.","Read the red peak marker on the force meter to the nearest 0.1 N and type it as you read it.")});
       fields.push({title:"Kinetic friction fk (steady)",unit:"N",min:0,max:10,
-        hint:T("اقرأ موضع المؤشر المستقر أثناء الانزلاق واكتبه كما قرأته.","Read the steady pointer while sliding and type it as you read it.")});
+        hint:T("اقرأ موضع المؤشر المستقر أثناء الانزلاق لأقرب 0.1 N واكتبه كما قرأته.","Read the steady pointer while sliding to the nearest 0.1 N and type it as you read it.")});
       orbKeypad({fields:fields,onDone:function(vals){
         var i=0;
         if(!session._frMassTyped){session._frMassTyped=vals[i++];}
@@ -594,7 +594,7 @@ function fricExtract(rows,coeff){
       cand.accMus=coeff[sk].mus;cand.accMuk=coeff[sk].muk;
       cand.errS=Math.abs(mus-coeff[sk].mus)/coeff[sk].mus*100;
       cand.errK=Math.abs(muk-coeff[sk].muk)/coeff[sk].muk*100;
-      cand.score=Math.max(0,Math.min(100,Math.round(100-(cand.errS+cand.errK)/2)));
+      var meanErr=(cand.errS+cand.errK)/2;cand.score=(typeof orbGrade==="function")?orbGrade(meanErr):(meanErr<=1.5?100:meanErr<=2.5?95:meanErr<=3.5?90:meanErr<=5?80:meanErr<=7.5?65:meanErr<=10?50:meanErr<=15?35:meanErr<=25?20:10);
     }
     if(!best||cand.distinct>best.distinct)best=cand;
   });

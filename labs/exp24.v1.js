@@ -103,8 +103,8 @@ function scene(b,sm,st){
   s+=FK.tank({p:"f24",x:tankX,y:tankY,w:tankW,h:tankH,waterY:surfY});
   s+='<rect x="'+(tankX+3)+'" y="'+surfY+'" width="'+(tankW-6)
     +'" height="'+(tankY+tankH-6-surfY)+'" fill="'+sm.col+'" opacity=".38"/>';
-  [500,1000,1500,2000].forEach(function(m,i){
-    var y=tankY+tankH-30-i*52;
+  [500,1000,1500].forEach(function(m){
+    var y=tankY+54-(m-1000)*0.104;
     s+='<line x1="'+(tankX+tankW-36)+'" y1="'+y+'" x2="'+(tankX+tankW-8)
       +'" y2="'+y+'" stroke="#d7dee6" stroke-width="1.4"/>'
      +'<text x="'+(tankX+tankW-42)+'" y="'+(y+3.5)+'" text-anchor="end" font-size="10" font-weight="700" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">'
@@ -115,8 +115,9 @@ function scene(b,sm,st){
   s+=FK.plate({p:"f24",x:455,y:tankY+tankH+24,w:280,
     label:T("الخزان المدرج cm³","GRADUATED TANK cm³")});
   s+=FK.counter({p:"f24",x:470,y:30,w:220,h:96,
-    value:"—",
-    label:T("قوة الدفع Fb","UPTHRUST Fb"),sub:"N"});
+    value:(1000+(st.immersed?st.vol:0))+" cm³",
+    label:T("مستوى السائل في الخزان","TANK LIQUID LEVEL"),
+    sub:T("قبل الغمر 1000 cm³ · أصغر تدريج 5 cm³","1000 cm³ before immersion · LC 5 cm³")});
   return s;}
 function pick(b,V,api){
   b.V=V;b.hung=false;b.immersed=false;api.paintAll();api.snd("tap");
@@ -189,20 +190,22 @@ var spec={
    if(!st.hung||!st.immersed)return null;
    return[
     {title:"Weight in air W",unit:"N",min:0,max:20,
-     hint:T("اكتب وزن الجسم في الهواء كما قرأته على الميزان قبل الغمر؛ يتسجل كما كتبته.","Type the body weight in air as you read it on the balance before immersing; recorded as typed.")},
+     hint:T("اكتب وزن الجسم في الهواء كما قرأته على الميزان قبل الغمر لأقرب 0.01 N؛ يتسجل كما كتبته.","Type the body weight in air as you read it on the balance before immersing, to the nearest 0.01 N; recorded as typed.")},
     {title:"Apparent weight W'",unit:"N",min:0,max:20,
-     hint:T("اقرأ الوزن الظاهري على الميزان والجسم مغمور واكتبه بنفسك؛ يتسجل كما كتبته.","Read the apparent weight on the balance with the body immersed and type it yourself; recorded as typed.")},
-    {title:"Volume V",unit:"cm³",min:0,max:2000,
-     hint:T("اقرأ حجم الجسم بالإزاحة من الخزان المدرج واكتبه بنفسك؛ يتسجل كما كتبته.","Read the body volume by displacement from the graduated tank and type it yourself; recorded as typed.")}];},
+     hint:T("اقرأ الوزن الظاهري على الميزان والجسم مغمور لأقرب 0.01 N واكتبه بنفسك؛ يتسجل كما كتبته.","Read the apparent weight on the balance with the body immersed, to the nearest 0.01 N, and type it yourself; recorded as typed.")},
+    {title:"Tank level after immersion",unit:"cm³",min:0,max:2000,
+     hint:T("اقرأ مستوى السائل في الخزان بعد الغمر لأقرب 5 cm³ واكتبه بنفسك؛ كان المستوى 1000 cm³ قبل الغمر فالحجم هو الفرق.","Read the tank liquid level after immersion to the nearest 5 cm3 and type it yourself; the level was 1000 cm3 before immersion, so the volume is the difference.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.hung)return{refuse:T("التسجيل مرفوض الآن: الجسم لم يعلّق بعد فلا وزن في الهواء يُسجَّل. المس الميزان الزنبركي لتعليقه وقراءة وزنه أولًا.",
      "Recording refused now: the body is not hung yet, so there is no weight in air to record. Tap the spring balance to hang it and read its weight first.")};
    if(!st.immersed)return{refuse:T("التسجيل مرفوض الآن: الجسم معلّق لكنه لم يغمر بعد فلا وزن ظاهري يُسجَّل. المس الخزان لإنزاله مغمورًا كاملًا أولًا.",
      "Recording refused now: the body is hung but not immersed yet, so there is no apparent weight to record. Tap the tank to lower it fully immersed first.")};
+   var vol=vals?vals[2]-1000:st.vol;
+   if(!(vol>0))return{refuse:T("التسجيل مرفوض الآن: مستوى الخزان الذي كتبته لا يتجاوز مستوى البدء 1000 cm³ فلا حجم إزاحة يُحسب. اقرأ المستوى بعد الغمر واكتبه كما تراه.","Recording refused now: the tank level you typed does not pass the 1000 cm3 starting level, so no displaced volume follows. Read the level after immersion and type it as you see it.")};
    var cause=sm.rows.some(function(r){return r.counted&&r.V===st.V;})?"repeat":null;
    var wa=vals?vals[0]:st.wa,wb=vals?vals[1]:st.wb;
    return{row:{V:st.V,wa:wa,wb:wb,fb:Math.round((wa-wb)*100)/100,
-     vol:vals?vals[2]:st.vol,counted:!cause,cause:cause}};},
+     vol:vol,counted:!cause,cause:cause}};},
  countedText:function(row,ex){
    return T("سجّلت جسم "+row.V+" cm³: قوة دفعه "+row.fb.toFixed(2)+" N وحجمه "+row.vol+" cm³، وهو محسوب في الاستخراج. أجسام محسوبة "+ex.gates.counted+" من "+NEED+".",
      "You recorded the "+row.V+" cm3 body: upthrust "+row.fb.toFixed(2)+" N and volume "+row.vol+" cm3, counted in the extraction. Counted bodies "+ex.gates.counted+" of "+NEED+".");},

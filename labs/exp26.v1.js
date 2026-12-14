@@ -43,7 +43,7 @@ function extract(rows,sm){
   var span=counted.length?Math.max.apply(null,counted.map(function(r){return r.f;}))
     -Math.min.apply(null,counted.map(function(r){return r.f;})):0;
   var gates={rows:counted.length,span:span};
-  if(counted.length<6||span<400)
+  if(counted.length<6||span<600)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var n=pts.length,sx=0,sy=0,sxx=0,sxy=0;
   pts.forEach(function(p){sx+=p.x;sy+=p.y;sxx+=p.x*p.x;sxy+=p.x*p.y;});
@@ -103,23 +103,23 @@ var spec={
   "The AC workspace: set the generator frequency with its knob, choose the CH2 scale, read both wave amplitudes in divisions on the oscilloscope and type them yourself");},
  state:state,scene:scene,extract:extract,
  colsEn:["Run","Frequency f (Hz)","CH1 amplitude (div)","CH2 amplitude (div)","CH2 scale (V/div)","Current I (mA)","Impedance Z (Ω)","Status",""],
- tableIntroEn:function(){return ", your typed scope amplitudes; current and impedance are computed from them. At least six counted frequencies spanning at least 400 Hz.";},
+ tableIntroEn:function(){return ", your typed scope amplitudes; current and impedance are computed from them. At least six counted frequencies spanning at least 600 Hz.";},
  graphIntroEn:function(){return " : Z squared against f squared with the best-fit line";},
  graph:{prefix:"e26G",xAr:"مربع التردد f² (10⁴ Hz²)",xEn:"Frequency squared f² (10⁴ Hz²)",
    yAr:"مربع المعاوقة Z² (Ω²)",yEn:"Impedance squared Z² (Ω²)",
-   xMin:0,xMax:85,yMin:0,yMax:210000,
+   xMin:0,xMax:85,yMin:0,yMax:240000,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return (v/1000).toFixed(0)+"k";}},
- rowCells:function(r,i){return[i+1,r.f,r.a1.toFixed(1),r.a2.toFixed(1),
+ rowCells:function(r,i){return[i+1,r.f,r.a1.toFixed(2),r.a2.toFixed(2),
    r.scale,(r.I*1000).toFixed(1),r.Z.toFixed(1)];},
  causeText:function(c){
    if(c==="repeat")return "repeated frequency, already counted";
    return "excluded";},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد ستة ترددات محسوبة على الأقل بمدى 400 Hz على الأقل: تردداتك الآن "+g.rows+" من 6 بمدى "+g.span+" Hz.",
-     "The extraction opens after at least six counted frequencies spanning at least 400 Hz: your frequencies now are "+g.rows+" of 6 spanning "+g.span+" Hz.");},
+   return T("الاستخراج يفتح بعد ستة ترددات محسوبة على الأقل بمدى 600 Hz على الأقل: تردداتك الآن "+g.rows+" من 6 بمدى "+g.span+" Hz.",
+     "The extraction opens after at least six counted frequencies spanning at least 600 Hz: your frequencies now are "+g.rows+" of 6 spanning "+g.span+" Hz.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("ترددات محسوبة ","Counted frequencies ")+g.rows+"/6",g.rows>=6],
-   [T("مدى التردد ","Frequency span ")+g.span+" Hz / 400 Hz",g.span>=400],
+   [T("مدى التردد ","Frequency span ")+g.span+" Hz / 600 Hz",g.span>=600],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("ترددات ","frequencies ")+ex.gates.rows+"/6";},
  recLabel:function(){return "Record amplitudes";},
@@ -142,12 +142,13 @@ var spec={
    if(!st.on)return null;
    return[
     {title:"CH1 amplitude",unit:"div",min:0,max:4,
-     hint:T("اقرأ سعة موجة المولد الخضراء بالأقسام لأقرب 0.1 قسم واكتبها بنفسك.","Read the green generator wave amplitude in divisions to the nearest 0.1 div and type it yourself.")},
+     hint:T("اقرأ سعة موجة المولد الخضراء بالأقسام لأقرب 0.05 قسم واكتبها بنفسك.","Read the green generator wave amplitude in divisions to the nearest 0.05 div and type it yourself.")},
     {title:"CH2 amplitude",unit:"div",min:0,max:4,
-     hint:T("اقرأ سعة موجة مقاومة الاستشعار الصفراء بالأقسام لأقرب 0.1 قسم واكتبها بنفسك.","Read the yellow sense-resistor wave amplitude in divisions to the nearest 0.1 div and type it yourself.")}];},
+     hint:T("اقرأ سعة موجة مقاومة الاستشعار الصفراء بالأقسام لأقرب 0.05 قسم واكتبها بنفسك.","Read the yellow sense-resistor wave amplitude in divisions to the nearest 0.05 div and type it yourself.")}];},
  record:function(b,sm,st,api,vals){
    if(!st.on)return{refuse:T("التسجيل مرفوض الآن: المولد مطفأ فلا موجات على الشاشة. شغّله أولًا.","Recording refused now: the generator is off, so there are no waves on the screen. Switch it on first.")};
    var a1=vals?vals[0]:st.d1,a2=vals?vals[1]:st.d2;
+   if(a1<=0)return{refuse:T("التسجيل مرفوض الآن: سعة CH1 صفر فلا جهد مولد يُقاس. اكتب سعة الموجة الخضراء كما تراها على الشاشة.","Recording refused now: a zero CH1 amplitude gives no generator voltage. Type the green wave amplitude as you see it on the screen.")};
    if(a2<=0)return{refuse:T("التسجيل مرفوض الآن: سعة CH2 صفر فلا تيار يُحسب. اختر مقياس CH2 أصغر حتى تظهر الموجة.","Recording refused now: a zero CH2 amplitude gives no current. Choose a smaller CH2 scale until the wave shows.")};
    var V1=a1*2,I=a2*st.scale/RS,Z=V1/I,cause=null;
    if(sm.rows.some(function(r){return r.counted&&r.f===st.f;}))cause="repeat";

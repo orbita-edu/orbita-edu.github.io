@@ -233,7 +233,7 @@ function buildMt3Bench(session){
           step20=T("الخطوة: ","Step: ")+id20+T(": ستة جهود محسوبة بمدى واسع وصف اتجاه عكسي والاستخراج مفتوح.",": six counted voltages over a wide span with a reversed-direction row, and the extraction is open.");
           nxt20=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو قِس جهدًا آخر لتقوية الميل.","Open the graph and extraction panel and press the finish button, or measure another voltage to strengthen the slope.");
         }else{
-          step20=T("الخطوة: ","Step: ")+id20+T(": الجهد على الفولتميتر والمحرك يدور "+(b.rev?"عكسيًا":"أماميًا")+" بسرعة على مقياس السرعة على مقياس السرعة.",": the voltage on the voltmeter and the motor turns "+(b.rev?"in reverse":"forward")+" on the tachometer on the tachometer.");
+          step20=T("الخطوة: ","Step: ")+id20+T(": الجهد على الفولتميتر والمحرك يدور "+(b.rev?"عكسيًا":"أماميًا")+" بسرعة على مقياس السرعة.",": the voltage on the voltmeter and the motor turns "+(b.rev?"in reverse":"forward")+" on the tachometer.");
           nxt20=T("اقرأ الفولتميتر ومقياس السرعة وسجّل الصف، ثم انتقل إلى الجهد التالي المقترح "+LAB_MT3.VOLTS[st.nextVst]+" V"+(ex.gates.hasRev?".":" واقلب جسر الاتجاه لصف عكسي واحد على الأقل."),"Read the voltmeter and the tachometer and record the row, then move to the next suggested voltage "+LAB_MT3.VOLTS[st.nextVst]+" V"+(ex.gates.hasRev?".":" and flip the direction bridge for at least one reversed row."));
         }
         stx.textContent=step20+"\n"+rec20+"\n"+T("اللي جاي: ","Next: ")+nxt20;
@@ -381,9 +381,9 @@ function buildMt3Bench(session){
     if(sm.rows.length>=LAB_MT3.MAXROWS){hint.textContent=T("بلغت الحد الأقصى لصفوف هذا المحرك: أكمل من الرسم والاستخراج أو احذف صفًا من جدوله.","You reached the maximum number of rows for this motor: continue from the graph and extraction, or delete a row from its table.");return;}
     typeRec([
       {title:"Voltage V",unit:"V",min:0,max:15,_true:st.V,
-       hint:T("اقرأ الفولتميتر واكتب الجهد بنفسك.","Read the voltmeter and type the voltage yourself.")},
+       hint:T("اقرأ الفولتميتر لأقرب 0.1 V واكتب الجهد بنفسك.","Read the voltmeter to the nearest 0.1 V and type the voltage yourself.")},
       {title:"Speed n",unit:"rpm",min:0,max:10000,_true:st.n,
-       hint:T("اقرأ مقياس السرعة واكتب السرعة بنفسك؛ تتسجل كما كتبتها.","Read the tachometer and type the speed yourself; recorded as typed.")}],
+       hint:T("اقرأ مقياس السرعة لأقرب 10 rpm واكتب السرعة بنفسك؛ تتسجل كما كتبتها.","Read the tachometer to the nearest 10 rpm and type the speed yourself; recorded as typed.")}],
     function(vals){
     const Vv=vals[0],nv=vals[1];
     const cause=sm.rows.some(r=>r.counted&&r.vst===b.vst&&r.rev===b.rev)?"repeat":null;

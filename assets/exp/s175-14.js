@@ -12,7 +12,7 @@ Object.assign(LAB_DEFS,{14:{
         steps:[
           "بدّل القلوب من قائمة العينات في الدوك: حديدي وصلب وفيرايت، وصفوف كل قلب محفوظة كما تركتها، وإكمال أي قلب واحد يكفي.",
           "شغّل المصدر بمفتاحه، واختر لفات الملف بلمس مساميرها من 200 إلى 600، واضبط التيار بمقبضه من 0.2 إلى 1.2 A أو من القائمة الجانبية.",
-          "اقرأ التيار على الأميتر والمجال عند وجه القطب على مجس هول بالملي تسلا، ثم سجّل الصف بقراءتي الأداتين الواقفتين.",
+          "اقرأ التيار على الأميتر والمجال عند وجه القطب على مجس هول بالملي تسلا، ثم سجّل الصف واكتب قراءتيك بنفسك على لوحة المفاتيح.",
           "ابقَ عند حد التشبع المعلن NI = 520 أو أقل، فصفوف ما فوقه مستبعدة وسببها مسمّى لأن القلب لم يعد يجيب خطيًا.",
           "كرر عند تركيبات مختلفة حتى ست قيم NI محسوبة على الأقل بمدى 300 وبينها قيمة عند 420 أو أكثر، وتكرار القيمة نفسها مستبعد وسببه مسمّى.",
           "افتح لوحة الرسم والاستخراج: B مقابل NI وخط من الأصل ميله يعطي النفاذية الفعالة للقلب بخطوات التعويض، ثم اضغط زر الإنهاء."
@@ -26,7 +26,7 @@ Object.assign(LAB_DEFS,{14:{
         steps:[
           "Switch cores from the dock sample popover: iron, steel and ferrite, with every core keeping its own preserved rows exactly as you left them, and completing any one core is enough.",
           "Switch the supply on with its rocker, choose the coil turns by tapping their posts from 200 to 600, and set the current with its knob from 0.2 to 1.2 A or from the side menu.",
-          "Read the current on the ammeter and the field at the pole face on the Hall probe in millitesla, then record the row with the two standing instrument readings.",
+          "Read the current on the ammeter and the field at the pole face on the Hall probe in millitesla, then record the row and type both readings yourself on the keypad.",
           "Stay at or below the stated saturation limit NI = 520, for rows beyond it are excluded with their cause named because the core no longer answers linearly.",
           "Repeat at different combinations to at least six counted NI values spanning 300 with a value at 420 or more among them; repeating the same value is excluded with its cause named.",
           "Open the graph and extraction panel: B against NI with a line through the origin whose slope gives the effective permeability of the core in substitution steps, then press the finish button."

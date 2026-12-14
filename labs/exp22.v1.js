@@ -439,7 +439,7 @@ function paintFFData(session){
   let sxy=0,sxx=0;rows.forEach(r=>{sxy+=r.t2*r.h;sxx+=r.t2*r.t2;});
   const slope=ready&&sxx?sxy/sxx:0;
   const W=360,H=300,ml=48,mr=12,mt=14,mb=42,pw=W-ml-mr,ph=H-mt-mb;
-  const xMax=0.45,yMax=2;
+  const xMax=0.45,yMax=2.2;
   const X=v=>ml+v/xMax*pw,Y=v=>mt+ph-v/yMax*ph;
   let grid="";
   for(let i=0;i<=4;i++){
@@ -515,7 +515,7 @@ function ffExtract(rows){
   if(!(slope>0))return {ok:false,distinct:distinct,need:6};
   var g=2*slope,acc=LAB_FF.G;
   var pctErr=Math.abs(g-acc)/acc*100;
-  var score=Math.max(0,Math.min(100,Math.round(100-pctErr)));
+  var score=(typeof orbGrade==="function")?orbGrade(pctErr):(pctErr<=1.5?100:pctErr<=2.5?95:pctErr<=3.5?90:pctErr<=5?80:pctErr<=7.5?65:pctErr<=10?50:pctErr<=15?35:pctErr<=25?20:10);
   return {ok:true,distinct:distinct,slope:slope,g:g,acc:acc,pctErr:pctErr,score:score};
 }
 

@@ -98,7 +98,7 @@ var spec={
  tableIntroEn:function(sm){return ", your typed probe potentials. At least eight counted positions including one near each plate (d = "+sm.d+" cm).";},
  graphIntroEn:function(){return " : potential against position with the best-fit line";},
  graph:{prefix:"e18G",xAr:"الموضع x (cm)",xEn:"Position x (cm)",
-   yAr:"الجهد V (V)",yEn:"Potential V (V)",xMin:0,xMax:10,yMin:0,yMax:13,
+   yAr:"الجهد V (V)",yEn:"Potential V (V)",xMin:0,xMax:11,yMin:0,yMax:13,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){return[i+1,r.x.toFixed(1),r.V.toFixed(1)];},
  causeText:function(c){

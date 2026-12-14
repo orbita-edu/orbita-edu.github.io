@@ -75,7 +75,7 @@ var GRAPH_SPEC={
  /* Mechanics retrofit (2026-12-12): Exp 21, 22, 23, 65, 66, 70
     empty axes and slope units, same ranges the benches plot. */
  21:{prefix:"pd",xAr:"الطول L (m)",xEn:"Length L (m)",yAr:"مربع الزمن الدوري T² (s²)",yEn:"Period squared T² (s²)",xMax:2,yMax:8.5,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"s²/m"},
- 22:{prefix:"ff",xAr:"مربع الزمن t² (s²)",xEn:"Time squared t² (s²)",yAr:"الارتفاع h (m)",yEn:"Height h (m)",xMax:0.45,yMax:2,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"m/s²"},
+ 22:{prefix:"ff",xAr:"مربع الزمن t² (s²)",xEn:"Time squared t² (s²)",yAr:"الارتفاع h (m)",yEn:"Height h (m)",xMax:0.45,yMax:2.2,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"m/s²"},
  23:{prefix:"fric",xAr:"قوة التماس العمودية N (N)",xEn:"Normal force N (N)",yAr:"قوة الاحتكاك f (N)",yEn:"Friction force f (N)",xMax:12,yMax:8,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:""},
  65:{prefix:"fwG",xAr:"عامل الاستجابة 1 + n1/n2",xEn:"Response factor 1 + n1/n2",yAr:"كمية القيادة (kg·m²)",yEn:"Driving quantity (kg·m²)",xMax:2,yMax:0.24,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"kg·m²"},
  66:{prefix:"cp2G",xAr:"h² (m²)",xEn:"h² (m²)",yAr:"T²h (s²·m)",yEn:"T²h (s²·m)",xMax:0.25,yMax:1.2,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"s²"},
@@ -165,7 +165,7 @@ var GRAPH_SPEC={
     benches' own plot calls. */
  1:{prefix:"e1G",xAr:"رقم الهدف",xEn:"Object number",yAr:"قراءتك",yEn:"Your reading",xMin:0,xMax:4,yMin:0,yMax:150,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:""},
  29:{prefix:"e29G",xAr:"جهد الدايود Vd (V)",xEn:"Diode voltage Vd (V)",yAr:"التيار I (mA)",yEn:"Current I (mA)",xMin:0,xMax:1.6,yMin:0,yMax:42,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mA/V"},
- 30:{prefix:"e30G",xAr:"جهد الدخل Vin(A) (V)",xEn:"Input voltage Vin(A) (V)",yAr:"جهد الخرج Vout (V)",yEn:"Output voltage Vout (V)",xMin:0,xMax:5,yMin:0,yMax:5.5,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"V/V"},
+ 30:{prefix:"e30G",xAr:"جهد الدخل Vin(A) (V)",xEn:"Input voltage Vin(A) (V)",yAr:"جهد الخرج Vout (V)",yEn:"Output voltage Vout (V)",xMin:0,xMax:5.5,yMin:0,yMax:5.5,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"V/V"},
  38:{prefix:"e38G",xAr:"تيار القاعدة Ib (µA)",xEn:"Base current Ib (uA)",yAr:"تيار المجمع Ic (mA)",yEn:"Collector current Ic (mA)",xMin:0,xMax:210,yMin:0,yMax:50,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"mA/µA"},
  39:{prefix:"e39G",xAr:"log E (E باللوكس)",xEn:"log E (E in lux)",yAr:"log R (R بالأوم)",yEn:"log R (R in ohm)",xMin:1.4,xMax:3.4,yMin:2,yMax:3.9,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:""}, /* Fluids and matter (2026-12-12): Exp 6, 7, 8, 9, 24, 67, 68
     and 69 graph axes, standing from empty. */
@@ -184,9 +184,9 @@ var GRAPH_SPEC={
  12:{prefix:"e12G",xAr:"Current I (A)",xEn:"Current I (A)",yAr:"Voltage V (V)",yEn:"Voltage V (V)",xMin:0,xMax:0.7,yMin:0,yMax:15,xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"Ω"},
  16:{prefix:"e16G",xAr:"Time t (s)",xEn:"Time t (s)",yAr:"ln V",yEn:"ln V",xMin:0,xMax:60,yMin:-4,yMax:2.7,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"1/s"},
  17:{prefix:"e17G",xAr:"Supply E1 (V)",xEn:"Supply E1 (V)",yAr:"Main-branch current I1 (A)",yEn:"Main-branch current I1 (A)",xMin:0,xMax:15,yMin:0,yMax:0.6,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(2);},slopeUnit:"A/V"},
- 18:{prefix:"e18G",xAr:"Position x (cm)",xEn:"Position x (cm)",yAr:"Potential V (V)",yEn:"Potential V (V)",xMin:0,xMax:10,yMin:0,yMax:13,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"V/cm"},
+ 18:{prefix:"e18G",xAr:"Position x (cm)",xEn:"Position x (cm)",yAr:"Potential V (V)",yEn:"Potential V (V)",xMin:0,xMax:11,yMin:0,yMax:13,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:"V/cm"},
  19:{prefix:"e19G",xAr:"log10 V (V in volts)",xEn:"log10 V (V in volts)",yAr:"log10 I (I in amperes)",yEn:"log10 I (I in amperes)",xMin:-0.5,xMax:1.2,yMin:-1.5,yMax:0,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);},slopeUnit:""},
- 26:{prefix:"e26G",xAr:"Frequency squared f² (10⁴ Hz²)",xEn:"Frequency squared f² (10⁴ Hz²)",yAr:"Impedance squared Z² (Ω²)",yEn:"Impedance squared Z² (Ω²)",xMin:0,xMax:85,yMin:0,yMax:210000,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"Ω²/(10⁴ Hz²)"},
+ 26:{prefix:"e26G",xAr:"Frequency squared f² (10⁴ Hz²)",xEn:"Frequency squared f² (10⁴ Hz²)",yAr:"Impedance squared Z² (Ω²)",yEn:"Impedance squared Z² (Ω²)",xMin:0,xMax:85,yMin:0,yMax:240000,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"Ω²/(10⁴ Hz²)"},
  27:{prefix:"e27G",xAr:"Frequency f (Hz)",xEn:"Frequency f (Hz)",yAr:"Current I (mA)",yEn:"Current I (mA)",xMin:400,xMax:2000,yMin:0,yMax:160,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:""},
  50:{prefix:"e50G",xAr:"Deflection (div)",xEn:"Deflection (div)",yAr:"Current I (µA)",yEn:"Current I (µA)",xMin:0,xMax:55,yMin:0,yMax:110,xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"µA/div"},
  61:{prefix:"e61G",xAr:"Arm ratio R2/R1",xEn:"Arm ratio R2/R1",yAr:"Decade resistance R3 (Ω)",yEn:"Decade resistance R3 (Ω)",xMin:0,xMax:5.5,yMin:0,yMax:1700,xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);},slopeUnit:"Ω"},

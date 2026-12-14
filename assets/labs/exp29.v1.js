@@ -123,11 +123,11 @@ function scene(b,sm,st){
     sub:T("المقاومة الحامية 47 Ω · حد التيار 40 mA","Protective resistor 47 Ω · limit 40 mA")});
   s+=EK.meterAnalog({p:"e29",x:286,y:20,w:186,h:150,value:st.Vd,max:3,
     label:T("الفولتميتر عبر الدايود","VOLTMETER ACROSS DIODE"),
-    sub:"0-3 V · least count 0.05 V",
+    sub:"0-3 V · least count 0.02 V",
     fmt:function(v){return v.toFixed(1);}});
   s+=EK.meterAnalog({p:"e29",x:502,y:20,w:186,h:150,value:st.I,max:50,
     label:T("الأميتر على التوالي","AMMETER IN SERIES"),
-    sub:"0-50 mA · least count 1 mA"});
+    sub:"0-50 mA · least count 0.1 mA"});
   /* circuit board with diode and protective resistor */
   s+=EK.board({p:"e29",x:196,y:196,w:470,h:118});
   s+=EK.cable({x1:150,y1:322,x2:246,y2:252,sag:18,col:"#a34a38"});
@@ -231,12 +231,12 @@ var spec={
    if(st.Vs<=0||st.I>ILIM)return null;
    return[{title:T("جهد الدايود من الفولتميتر","Diode voltage from the voltmeter"),
      unit:"V",min:0,max:3,
-     hint:T("اقرأ إبرة الفولتميتر عبر الدايود واكتبها كما تراها.",
-       "Read the voltmeter needle across the diode and type it as you see it.")},
+     hint:T("اقرأ إبرة الفولتميتر عبر الدايود لأقرب 0.02 V واكتبها كما تراها.",
+       "Read the voltmeter needle across the diode to the nearest 0.02 V and type it as you see it.")},
     {title:T("التيار من الأميتر","Current from the ammeter"),
      unit:"mA",min:0,max:50,
-     hint:T("اقرأ إبرة الأميتر على التوالي واكتبها كما تراها.",
-       "Read the series ammeter needle and type it as you see it.")}];},
+     hint:T("اقرأ إبرة الأميتر على التوالي لأقرب 0.1 mA واكتبها كما تراها.",
+       "Read the series ammeter needle to the nearest 0.1 mA and type it as you see it.")}];},
  record:function(b,sm,st,api,vals){
    if(st.Vs<=0)return{refuse:T("التسجيل مرفوض الآن: جهد المصدر صفر فلا نقطة خاصية تُقاس. ارفع المصدر ببكرته أولًا ثم سجّل.",
      "Recording refused now: the supply voltage is zero, so there is no characteristic point to measure. Raise the supply with its knob first, then record.")};
