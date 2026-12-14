@@ -39,7 +39,7 @@ if(!document.getElementById("orbLessonCss")){
  ".lsn-bar{height:10px;border-radius:999px;background:var(--chip);overflow:hidden;margin:8px 0}"+
  ".lsn-bar i{display:block;height:100%;background:var(--teal);border-radius:999px;transition:width .4s}"+
  ".lsn-unitprog{font-size:.85rem;font-weight:800;color:var(--teal-d);margin:2px 0 8px}"+
- ".lsn-benchfoot{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;line-height:1.85}"+
+ ".lsn-benchfoot{background:rgba(18,38,42,.7);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;line-height:1.85;color:var(--ink)}"+
  "@media (prefers-reduced-motion:reduce){.lsn-bar i{transition:none}}";
  document.head.appendChild(st);
 }
@@ -268,7 +268,9 @@ function benchFoot(){
   "<button type=\"button\" class=\"btn\" data-lsn-back style=\"min-height:52px\">"+
   L("ارجع لقائمة الدروس","Back to the lesson list")+"</button></div>";
  injecting=true;
- var host=ov.querySelector(":scope > div")||ov;
+ var host=ov.querySelector(".bb-result-host");
+ if(!host&&ov.classList.contains("ww-shell"))return;
+ if(!host)host=ov.querySelector(":scope > div")||ov;
  host.appendChild(foot);
  injecting=false;
  var nb=foot.querySelector("[data-lsn-next]");

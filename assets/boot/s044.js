@@ -583,7 +583,7 @@ async function czServerExtras(uid,role){
     const gu=await sbCall(SB.auth.getUser());
     const md=gu&&gu.data&&gu.data.user&&gu.data.user.user_metadata;
     if(md&&Array.isArray(md.enrolled_courses))md.enrolled_courses.forEach(e=>{if(e&&e.key&&!czEnrolled(e.key))S.enrolledCourses.push(e);});
-    if(md&&md.book_pass&&typeof md.book_pass==="object"){if(!S.bookPass||typeof S.bookPass!=="object")S.bookPass={};Object.keys(md.book_pass).forEach(k=>{if(md.book_pass[k]===true)S.bookPass[k]=true;});window.__ORB_BOOK_PASS=S.bookPass;if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();}
+    if(md&&md.book_pass&&typeof md.book_pass==="object"){if(!S.bookPass||typeof S.bookPass!=="object")S.bookPass={};Object.keys(md.book_pass).forEach(k=>{if(md.book_pass[k]===true)S.bookPass[k]=true;});window.__ORB_BOOK_PASS=S.bookPass;if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();}if(md&&md.book_unlocks&&typeof md.book_unlocks==="object"){if(!S.bookUnlocks||typeof S.bookUnlocks!=="object")S.bookUnlocks={};["serway","floyd","arduino","hecht","cengel"].forEach(k=>{if(md.book_unlocks[k]===true)S.bookUnlocks[k]=true;});}if(md&&md.book_custom&&typeof md.book_custom==="object"){if(!S.bookCustom||typeof S.bookCustom!=="object")S.bookCustom={};Object.keys(md.book_custom).forEach(k=>{if(Array.isArray(md.book_custom[k]))S.bookCustom[k]=md.book_custom[k];});}
     if(md&&md.book_bench&&typeof md.book_bench==="object"){const srv=(typeof sanitizeBookBench==="function")?sanitizeBookBench(md.book_bench):{};
       if(!S.bookBench||typeof S.bookBench!=="object")S.bookBench={};
       Object.keys(srv).forEach(k=>{const a=S.bookBench[k],b=srv[k];

@@ -55,8 +55,8 @@ function buildHub(){
  var scr=W2.makeScreen("scr-worlds");
  scr.innerHTML='<div class="w2-wrap">'+W2.head(
   L("العوالم الافتراضية الخمسة","The Five Virtual Worlds"),
-  L("خمسة كورسات كتب مختارة الوحدات: كل وحدة عناوين دروس، ولكل عنوان تجربة خاصة داخل الكتاب بشرح ومنضدة، وامتحان يفتح الوحدة التالية، والعالم الحر في نهاية الكتاب.",
-    "Five book courses with selected units: every unit has lesson titles, every title its own book-internal experiment with explanation and bench, an exam that opens the next unit, and the free world at the end of the book."),"scr-home")+
+  L("خمسة كورسات كتب مقفولة للمستخدم العادي، وكل كتاب بيفتح لوحده بـ500 جوهرة ويفضل مفتوح لحسابك. كل وحدة عناوين دروس، ولكل عنوان تجربة متحركة بنفس workspace التجارب العادية، وامتحان يفتح الوحدة التالية.",
+    "Five book courses locked for a normal user; each book unlocks on its own for 500 gems and stays open for your account. Every lesson title has an animated experiment in the same workspace as the core experiments, and an exam opens the next unit."),"scr-home")+
  '<div class="w2-grid">'+WORLDS.map(function(w){
    return '<button type="button" class="w2-card" data-world="'+w.scr+'">'+
     '<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>'+
@@ -92,8 +92,8 @@ function injectBookCourses(){
  sec.innerHTML='<h2 style="margin:26px 0 6px;color:var(--teal-d)">'+
   L("كورسات الكتب: العوالم الخمسة","Book courses: the five worlds")+'</h2>'+
   '<p class="small" style="line-height:1.9;margin:0 0 16px">'+
-  L("خمسة كتب، وحدات ودروس وتجارب وامتحانات. ابدأ من الوحدة الأولى.",
-    "Five books: units, lessons, experiments and exams. Start at unit one.")+'</p>'+
+  L("خمسة كتب مقفولة للمستخدم العادي، وكل كتاب بيفتح لوحده بـ500 جوهرة. وحدات ودروس وتجارب متحركة وامتحانات.",
+    "Five books locked for a normal user; each unlocks on its own for 500 gems. Units, lessons, animated experiments and exams.")+'</p>'+
   WORLDS.map(function(w){
     return '<button type="button" class="bookcourse" data-world="'+w.scr+'">'+
      W2.bookCover(w.cls,"Orbita Book "+w.n,w.book,"",w.author)+
