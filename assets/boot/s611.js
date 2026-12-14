@@ -103,7 +103,7 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=css.then(function(){return new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261215b";
+    sc.src="assets/boot/s631.js?v=20261215c";
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
     sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
     document.head.appendChild(sc);
@@ -331,6 +331,15 @@ function lockChipHTML(scr){
  return '<span class="book-lock-chip">'+BOOK_PRICE+' '+L("جوهرة للفتح","gems to unlock")+'</span>';
 }
 function decorateCards(){
+ BOOK_SCREENS.forEach(function(scr){
+   var chip=document.querySelector("#"+scr+" .bookinfo .book-lock-chip");
+   if(!chip)return;
+   var html=lockChipHTML(scr);
+   if(chip.outerHTML!==html){
+     var holder=document.createElement("span");holder.innerHTML=html;
+     chip.replaceWith(holder.firstChild);
+   }
+ });
  document.querySelectorAll("[data-world]").forEach(function(el){
    var scr=el.dataset.world;if(!BOOKS_META[scr])return;
    var chip=el.querySelector(":scope .book-lock-chip");

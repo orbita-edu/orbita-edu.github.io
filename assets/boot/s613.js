@@ -92,7 +92,11 @@ var HECHT=[
 ];
 function hechtSim(){
  return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
-  L("مختبر البصريات التفاعلي: العدسة والشق المزدوج ومالوس","Interactive optics lab: lens, double slit and Malus")+'</h3>'+
+  L("العالم الحر: منضدة بصريات مفتوحة","Free world: open optics bench")+'</h3>'+
+  '<p class="small" style="line-height:1.9">'+L("ادخل نفس ورشة التجارب العادية: بدّل عناصر البصريات، اضبط الطول الموجي بإيدك، اقرأ مقياس الجهاز واكتب قراءتك، وبعدين جدول ورسم واستخراج ودرجة. وتحت الورشة استكشاف سريع للعدسة والشق المزدوج ومالوس.","Enter the same workspace as the core experiments: swap optics elements, set wavelength by hand, read the instrument scale and type your reading, then table, graph, extraction and grade. Below the workspace is a quick lens, double-slit and Malus exploration.")+'</p>'+
+  '<button type="button" class="btn primary" id="hcFreeBench" style="min-height:56px;width:100%;font-weight:800">'+L("افتح ورشة العالم الحر","Open the free-world workspace")+'</button>'+
+  '<p class="small" id="hcFreeMsg" role="status" style="line-height:1.85"></p>'+
+  '<h4>'+L("استكشاف سريع: العدسة والشق المزدوج ومالوس","Quick exploration: lens, double slit and Malus")+'</h4>'+
   '<canvas id="hcCanvas" width="920" height="360" style="width:100%;height:auto;background:#071114;border-radius:14px"></canvas>'+
   '<div class="ms-two" style="margin-top:12px">'+
   '<div><label>'+L("البعد البؤري (سم)","Focal length (cm)")+' <b id="hcFv">15</b></label><input type="range" id="hcF" min="8" max="30" step="1" value="15"></div>'+
@@ -114,10 +118,30 @@ W2.buildHecht=function(){
   author:"Eugene Hecht",
   about:L("هخت هو مرجع البصريات الأشهر عالميًا، والمنصة غنية بتجارب البصريات المتقدمة: ميكلسون وفابري-بيرو وحلقات نيوتن والمطياف. هنا تجدها مرتبة كفصول كتاب لا كقائمة.",
           "Hecht is the world's best-known optics reference, and the platform is rich in advanced optics experiments, here ordered as book chapters."),
-  note:L("٦ وحدات مختارة · ٢٤ عنوان درس · ٢٤ تجربة داخل الكتاب · امتحان لكل وحدة · عالم حر في النهاية.",
-         "6 selected units · 24 lesson titles · 24 book-internal experiments · exam per unit · free world at the end."),
+  note:L("٦ وحدات مختارة · ٢٤ عنوان درس · ٢٥ تجربة داخل الكتاب منها ورشة العالم الحر · امتحان لكل وحدة.",
+         "6 selected units · 24 lesson titles · 25 book-internal experiments including the free-world workspace · exam per unit."),
   prefix:"hc",units:HECHT,simHTML:hechtSim(),
   onBuild:function(scr){
+    var freeBtn=scr.querySelector("#hcFreeBench"),freeMsg=scr.querySelector("#hcFreeMsg");
+    if(freeBtn)freeBtn.onclick=function(){
+      if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-hecht")){
+        window.__ORB_BOOK_GATE.openGate("scr-hecht","");return;
+      }
+      freeBtn.disabled=true;
+      if(freeMsg)freeMsg.textContent=L("جارٍ فتح ورشة العالم الحر…","Opening the free-world workspace…");
+      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+        freeBtn.disabled=false;
+        if(ok&&window.__ORB_BOOK_BENCH){
+          if(freeMsg)freeMsg.textContent="";
+          window.__ORB_BOOK_BENCH.open("scr-hecht",6,0);
+        }else if(freeMsg){
+          freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني، وباقي الكتاب شغال زي ما هو.","The workspace could not load just now. Check the connection and retry; the rest of the book still works.");
+        }
+      }).catch(function(){
+        freeBtn.disabled=false;
+        if(freeMsg)freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني.","The workspace could not load just now. Check the connection and retry.");
+      });
+    };
     var cv=scr.querySelector("#hcCanvas"),ctx=cv.getContext("2d");
     var sF=scr.querySelector("#hcF"),sO=scr.querySelector("#hcO"),
         sW=scr.querySelector("#hcW"),sP=scr.querySelector("#hcP"),
@@ -133,14 +157,13 @@ W2.buildHecht=function(){
       var di=1/(1/f-1/so),m=-di/so;
       var malus=Math.pow(Math.cos(pol*Math.PI/180),2);
       var lamMm=lam*1e-6,fringe=lamMm*(Dm*1000)/dmm,env=lamMm*(Dm*1000)/amm;
-      var chief=Math.atan(8/so)*180/Math.PI;
       scr.querySelector("#hcOut").textContent=
         "di = "+(isFinite(di)?di.toFixed(1):"∞")+" cm · m = "+(isFinite(m)?m.toFixed(2):"—")+
-        " · chief-ray angle = "+chief.toFixed(1)+"°"+
+        " · "+(!isFinite(di)?L("صورة عند اللانهاية","image at infinity"):di>0?L("صورة حقيقية مقلوبة","real inverted image"):L("صورة افتراضية معتدلة","virtual upright image"))+
         " · Malus I/I0 = "+malus.toFixed(3)+
         " · fringe width Δx = λD/d = "+fringe.toFixed(2)+" mm"+
         " · first diffraction minimum x = λD/a = "+env.toFixed(1)+" mm";
-      ctx.fillStyle="#071114";ctx.fillRect(0,0,920,360);
+      ctx.direction="ltr";ctx.fillStyle="#071114";ctx.fillRect(0,0,920,360);
       /* lens diagram */
       var cx=460,cy=150,sc=4.2;
       ctx.strokeStyle="rgba(140,210,198,.35)";ctx.lineWidth=1;
@@ -154,17 +177,55 @@ W2.buildHecht=function(){
       ctx.moveTo(ox,cy-oh-10);ctx.lineTo(ox-6,cy-oh+4);ctx.lineTo(ox+6,cy-oh+4);ctx.fill();
       [-1,1].forEach(function(sgn){
         ctx.fillStyle="#2fd4a7";ctx.beginPath();ctx.arc(cx+sgn*f*sc,cy,4,0,7);ctx.fill();});
-      if(isFinite(di)&&di>0){
-        var ix=cx+di*sc,ih=-oh*m;
+      ctx.fillStyle="#f5c542";ctx.font="700 14px sans-serif";ctx.textAlign="center";
+      ctx.fillText(L("جسم","object"),ox,cy+28);
+      ctx.fillStyle="#2fd4a7";ctx.fillText("F",cx-f*sc,cy+28);ctx.fillText("F",cx+f*sc,cy+28);
+      if(isFinite(di)&&Math.abs(di)<140){
+        var ix=Math.max(55,Math.min(875,cx+di*sc)),tipY=cy-m*oh;
         ctx.strokeStyle="#f0ad4e";ctx.lineWidth=4;
-        ctx.beginPath();ctx.moveTo(ix,cy);ctx.lineTo(ix,cy-ih);ctx.stroke();
-        ctx.strokeStyle="rgba(245,197,66,.75)";ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(cx,cy-oh);ctx.lineTo(ix,cy-ih);ctx.stroke();
-        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(cx,cy);ctx.lineTo(ix,cy-ih);ctx.stroke();
-        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(ix,cy-ih);ctx.stroke();
+        ctx.setLineDash(di<0?[7,6]:[]);
+        ctx.beginPath();ctx.moveTo(ix,cy);ctx.lineTo(ix,tipY);ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle="#f0ad4e";ctx.font="700 14px sans-serif";
+        ctx.fillText(di>0?L("صورة حقيقية","real image"):L("صورة افتراضية","virtual image"),ix,cy+50);
+        ctx.strokeStyle="rgba(245,197,66,.80)";ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(cx,cy-oh);
+        if(di>0)ctx.lineTo(ix,tipY);else ctx.lineTo(cx+180,cy-oh+(tipY-(cy-oh))*180/Math.max(1,cx-ix));
+        ctx.stroke();
+        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(cx,cy);
+        if(di>0)ctx.lineTo(ix,tipY);else ctx.lineTo(cx+180,cy+(tipY-cy)*180/Math.max(1,cx-ix));
+        ctx.stroke();
+        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(cx-f*sc,cy);ctx.lineTo(cx,tipY);
+        if(di>0)ctx.lineTo(ix,tipY);else ctx.lineTo(cx+180,tipY);
+        ctx.stroke();
+        if(di<0){
+          ctx.strokeStyle="rgba(240,173,78,.75)";ctx.setLineDash([6,6]);
+          ctx.beginPath();ctx.moveTo(cx,cy-oh);ctx.lineTo(ix,tipY);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(ix,tipY);ctx.stroke();
+          ctx.beginPath();ctx.moveTo(cx,tipY);ctx.lineTo(ix,tipY);ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }else{
+        ctx.fillStyle="#9fc4ba";ctx.font="700 14px sans-serif";ctx.textAlign="center";
+        ctx.fillText(L("الصورة عند اللانهاية تقريبًا","image near infinity"),cx+190,cy-72);
       }
+      /* analyzer visual for Malus value */
+      var pa=pol*Math.PI/180,px0=812,py0=78;
+      ctx.strokeStyle="#2fd4a7";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(px0,py0,42,0,7);ctx.stroke();
+      ctx.strokeStyle="rgba(167,194,187,.85)";ctx.lineWidth=2;
+      for(var pj=-2;pj<=2;pj++){
+        ctx.beginPath();
+        ctx.moveTo(px0-34*Math.cos(pa)-pj*13*Math.sin(pa),py0-34*Math.sin(pa)+pj*13*Math.cos(pa));
+        ctx.lineTo(px0+34*Math.cos(pa)-pj*13*Math.sin(pa),py0+34*Math.sin(pa)+pj*13*Math.cos(pa));
+        ctx.stroke();
+      }
+      ctx.fillStyle="rgba(255,209,102,"+(0.15+0.85*malus)+")";
+      ctx.beginPath();ctx.arc(px0,py0,10+16*malus,0,7);ctx.fill();
+      ctx.fillStyle="#9fc4ba";ctx.font="700 13px sans-serif";ctx.textAlign="center";
+      ctx.fillText(L("محلل مالوس","Malus analyzer"),px0,py0+62);
       ctx.fillStyle="#9fc4ba";ctx.font="700 15px sans-serif";ctx.textAlign="center";
-      ctx.fillText("Thin lens  f="+f+" cm",cx,268);
+      ctx.fillText(L("عدسة رقيقة","Thin lens")+"  f="+f+" cm",cx,232);
       /* screen pattern: I(x)=cos^2(pi d x/(lambda D)) * sinc^2(pi a x/(lambda D)), x in mm */
       var hue=270-(lam-400)/300*270;
       var halfMm=Math.max(6*fringe,1.6*env),pxMm=400/halfMm;
@@ -188,7 +249,7 @@ W2.buildHecht=function(){
       ctx.fillText("-"+halfMm.toFixed(1)+" mm",92,352);
       ctx.fillText("0",460,352);
       ctx.fillText("+"+halfMm.toFixed(1)+" mm",828,352);
-      ctx.fillText("Screen pattern  λ="+lam+" nm · d="+dmm.toFixed(2)+" mm · a="+amm.toFixed(2)+" mm · D="+Dm.toFixed(1)+" m",460,282);
+      ctx.fillText(L("نمط الشاشة","Screen pattern")+"  λ="+lam+" nm · d="+dmm.toFixed(2)+" mm · a="+amm.toFixed(2)+" mm · D="+Dm.toFixed(1)+" m",460,248);
     }
     [sF,sO,sW,sP,sD,sA,sL].forEach(function(s){s.addEventListener("input",draw);});
     draw();

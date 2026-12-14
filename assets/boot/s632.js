@@ -156,7 +156,7 @@ document.addEventListener("click",function(e){
 function doneCount(scr){
  var s=state(),n=0;
  Object.keys(s).forEach(function(k){
-  if(k.indexOf(scr+":")===0&&s[k]&&typeof s[k].best==="number")n++;});
+  if(k.indexOf(scr+":")===0&&k.indexOf(scr+":6:")!==0&&s[k]&&typeof s[k].best==="number")n++;});
  return n;
 }
 function checkCount(scr){
@@ -192,9 +192,15 @@ function refreshWorld(scrId){
  box.querySelector("[data-lsn-title]").textContent=
   L("تقدمك في هذا العالم","Your progress in this world");
  box.querySelector("[data-lsn-bar]").style.width=Math.round(done/total*100)+"%";
+ var freeTxt="";
+ if(scrId==="scr-hecht"){
+  var fe=state()["scr-hecht:6:0"];
+  if(fe&&typeof fe.best==="number")freeTxt=L(" · العالم الحر: درجتك "," · Free world grade ")+fe.best+"/100";
+  else if(fe&&fe.rows&&fe.rows.length)freeTxt=L(" · العالم الحر: "," · Free world: ")+new Set(fe.rows.map(function(r){return r[0];})).size+"/6 "+L("قراءات محفوظة","saved readings");
+ }
  box.querySelector("[data-lsn-text]").textContent=
   L("دروس مكتملة بدرجة: ","Lessons completed with a grade: ")+done+" / "+total+
-  L(" · أسئلة توقع صحيحة: "," · Correct predictions: ")+chk+" / "+total;
+  L(" · أسئلة توقع صحيحة: "," · Correct predictions: ")+chk+" / "+total+freeTxt;
  /* continue target: first unfinished lesson in an unlocked unit */
  var target=null;
  scr.querySelectorAll("[data-book-lesson]").forEach(function(b){
