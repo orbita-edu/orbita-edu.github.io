@@ -18,7 +18,7 @@ var W2=window.__ORB_W2,L=W2.L;
 var BOOK_PRICE=500;
 var BOOKS_META={
  "scr-serway":{key:"serway",cls:"bk-serway",units:8,lessons:32,benches:32,free:false,book:"Physics for Scientists and Engineers",author:"Serway & Jewett",tAr:"أساسيات الفيزياء",tEn:"Physics Fundamentals"},
- "scr-floyd":{key:"floyd",cls:"bk-floyd",units:6,lessons:24,benches:24,free:false,book:"Electronic Devices",author:"Thomas L. Floyd",tAr:"الدوائر والإلكترونيات",tEn:"Circuits and Electronics"},
+ "scr-floyd":{key:"floyd",cls:"bk-floyd",units:6,lessons:24,benches:25,free:true,book:"Electronic Devices",author:"Thomas L. Floyd",tAr:"الدوائر والإلكترونيات",tEn:"Circuits and Electronics"},
  "scr-arduino":{key:"arduino",cls:"bk-arduino",units:4,lessons:12,benches:12,free:false,book:"Programming Arduino",author:"Simon Monk",tAr:"أردوينو والروبوتات",tEn:"Arduino and Robotics"},
  "scr-hecht":{key:"hecht",cls:"bk-measure",units:6,lessons:24,benches:25,free:true,book:"Optics",author:"Eugene Hecht",tAr:"البصريات",tEn:"Optics"},
  "scr-cengel":{key:"cengel",cls:"bk-rashid",units:6,lessons:24,benches:25,free:true,book:"Thermodynamics: An Engineering Approach",author:"Yunus A. Cengel · Michael A. Boles",tAr:"الديناميكا الحرارية",tEn:"Thermodynamics"}
@@ -103,7 +103,7 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=css.then(function(){return new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261215j";
+    sc.src="assets/boot/s631.js?v=20261215k";
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
     sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
     document.head.appendChild(sc);

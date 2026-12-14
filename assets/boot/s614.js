@@ -141,8 +141,8 @@ W2.buildFloyd=function(){
   '<div class="flowsteps"><span>'+L("ابنِ","Build")+'</span><span class="flowarrow">←</span><span>'+L("وصّل","Wire")+'</span><span class="flowarrow">←</span>'+
   '<span>'+L("قِس","Measure")+'</span><span class="flowarrow">←</span><span>'+L("شاهد الموجة","See the wave")+'</span><span class="flowarrow">←</span>'+
   '<span>'+L("افحص فهمك","Check yourself")+'</span></div>'+
-  '<p class="small">'+L("١٧ مكونًا · محرك MNA ونيوتن وTransient مثل SPICE · أوسيلوسكوب قناتان بقياسات Vpp وVrms والتردد · ٦ وحدات · ١١ مختبرًا موجهًا.",
-     "17 components · MNA + Newton + transient engine like SPICE · dual-channel scope with Vpp/Vrms/frequency · 6 units · 11 guided labs.")+'</p>'+
+  '<p class="small">'+L("١٧ مكونًا · محرك MNA ونيوتن وTransient مثل SPICE · أوسيلوسكوب قناتان بقياسات Vpp وVrms والتردد · ٦ وحدات · ٢٤ تجربة قياس وعالم حر ختامي · ١١ مختبرًا موجهًا.",
+     "17 components · MNA + Newton + transient engine like SPICE · dual-channel scope with Vpp/Vrms/frequency · 6 units · 24 measurement benches plus a final free world · 11 guided labs.")+'</p>'+
   '<div class="expchips"><button type="button" data-goto="scr-measure">'+
    L("أكاديمية أدوات القياس ومعايرة الأوسيلوسكوب","Measurement academy and oscilloscope calibration")+'</button></div>'+
   '</div></div>'+
@@ -177,8 +177,16 @@ W2.buildFloyd=function(){
  (function(){var wrap=scr.querySelector(".w2-wrap");if(!wrap)return;
    var fh=document.createElement("div");fh.className="w2-sec";
    fh.innerHTML="<h3>"+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+"</h3><p>"+
-     L("بعد وحدات الكتاب ومختبراتها الموجهة، هذه منضدتك الحرة: صمّم أي دائرة، وصّل الأوسيلوسكوب، واقرأ الخطأ لحظيًا من محرك الفيزياء نفسه.",
-       "After the book units and their guided labs, this is your free bench: design any circuit, attach the oscilloscope, and read errors live from the physics engine itself.")+"</p>";
+     L("بعد وحدات الكتاب ومختبراتها الموجهة، هذه منضدتك الحرة: صمّم أي دائرة، وصّل الأوسيلوسكوب، واقرأ الخطأ لحظيًا من محرك الفيزياء نفسه. وبعد ما توصل دائرتك، ادخل ورشة القياس الختامية وقِس مقاومتها الكلية بنفسك وخذ درجتك من 100.",
+       "After the book units and their guided labs, this is your free bench: design any circuit, attach the oscilloscope, and read errors live from the physics engine itself. Then enter the final measurement workspace, measure your circuit total resistance yourself, and take your grade out of 100.")+"</p>"+
+     '<button type="button" class="btn primary" data-floyd-freebench style="min-height:54px;margin:6px 0 12px">'+
+     L("افتح ورشة العالم الحر: منضدة إلكترونيات مفتوحة","Open the free-world workspace: open electronics bench")+"</button>";
+   var fb=fh.querySelector("[data-floyd-freebench]");
+   if(fb)fb.onclick=function(){
+     if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-floyd")){
+       window.__ORB_BOOK_GATE.openGate("scr-floyd","");return;}
+     window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+       if(ok)window.__ORB_BOOK_BENCH.open("scr-floyd",6,0);});};
    wrap.appendChild(fh);
    wrap.appendChild(scr.querySelector("#floydBench"));
    wrap.appendChild(scr.querySelector("#floydTask"));})();

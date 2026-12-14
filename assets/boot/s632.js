@@ -193,7 +193,7 @@ function refreshWorld(scrId){
   L("تقدمك في هذا العالم","Your progress in this world");
  box.querySelector("[data-lsn-bar]").style.width=Math.round(done/total*100)+"%";
  var freeTxt="";
- if(scrId==="scr-hecht"||scrId==="scr-cengel"){
+ if(scrId==="scr-hecht"||scrId==="scr-cengel"||scrId==="scr-floyd"){
   var fe=state()[scrId+":6:0"];
   if(fe&&typeof fe.best==="number")freeTxt=L(" · العالم الحر: درجتك "," · Free world grade ")+fe.best+"/100";
   else if(fe&&fe.rows&&fe.rows.length)freeTxt=L(" · العالم الحر: "," · Free world: ")+new Set(fe.rows.map(function(r){return r[0];})).size+"/6 "+L("قراءات محفوظة","saved readings");
