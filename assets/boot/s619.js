@@ -12,7 +12,8 @@ function bookGateRefresh(){
         window.__ORB_BOOK_PASS[prev.dataset.quizUid]);
       card.classList.toggle("unit-locked",locked);
       var btn=card.querySelector(".unit-toggle");
-      if(btn){btn.disabled=locked;btn.setAttribute("aria-disabled",locked?"true":"false");}
+      if(btn){btn.disabled=locked;btn.setAttribute("aria-disabled",locked?"true":"false");
+        btn.setAttribute("aria-expanded",card.classList.contains("unit-open")?"true":"false");}
       var note=card.querySelector(".unit-lock-note");
       if(locked&&!note){
         note=document.createElement("p");note.className="unit-lock-note small";
@@ -54,22 +55,28 @@ function enhanceUnits(){
     btn.type="button";btn.className="unit-toggle";
     btn.innerHTML='<span>'+h4.innerHTML+'</span><span class="chev">▾</span>';
     card.replaceChild(btn,h4);
-    btn.onclick=function(){if(!btn.disabled)card.classList.toggle("unit-open");};
+    btn.setAttribute("aria-expanded","false");
+    btn.onclick=function(){if(!btn.disabled){card.classList.toggle("unit-open");
+      btn.setAttribute("aria-expanded",card.classList.contains("unit-open")?"true":"false");}};
     var ul=body.querySelector("ul.lessons");
     if(ul){
       var wrap=document.createElement("div");
       Array.from(ul.querySelectorAll("li")).forEach(function(li,i){
         var row=document.createElement("button");
         row.type="button";row.className="lesson-row";
-        row.innerHTML=(i+1)+". "+li.textContent.replace(/</g,"&lt;")
-          +'<span class="lesson-badge" data-lesson-badge="'+scrId+":"+unitIx+":"+i+'"></span>';
+        row.innerHTML='<span class="lesson-num">'+(i+1)+'</span><span class="lesson-title">'
+          +li.textContent.replace(/</g,"&lt;")+'</span>'
+          +'<span class="lesson-badge" data-lesson-badge="'+scrId+":"+unitIx+":"+i+'"></span>'
+          +'<span class="lesson-chev" aria-hidden="true">▾</span>';
         var detail=document.createElement("div");detail.className="lesson-detail";
         detail.innerHTML=/* calm: no paragraph wall — bench + Orbi */""+
           '<button type="button" data-book-lesson="'+scrId+":"+unitIx+":"+i+'">'+
             L("افتح تجربة الدرس","Open the lesson experiment")+'</button>'+
           '<button type="button" data-lesson-orbi="'+li.textContent.replace(/"/g,"")+'">'+
             L("اسأل أوربي عن الدرس","Ask Orbi about this lesson")+'</button>';
-        row.onclick=function(){detail.classList.toggle("show");};
+        row.setAttribute("aria-expanded","false");
+        row.onclick=function(){detail.classList.toggle("show");
+          row.setAttribute("aria-expanded",detail.classList.contains("show")?"true":"false");};
         wrap.appendChild(row);wrap.appendChild(detail);
       });
       ul.replaceWith(wrap);
@@ -93,8 +100,14 @@ function enhanceUnits(){
     }
   });
   ["scr-serway","scr-hecht","scr-cengel","scr-floyd","scr-arduino"].forEach(function(id){
-    var first=document.querySelector("#"+id+" [data-unit-card]");
-    if(first)first.classList.add("unit-open");
+    var cards=Array.from(document.querySelectorAll("#"+id+" [data-unit-card]"));
+    var current=cards.find(function(card,i){
+      var passed=window.__ORB_BOOK_PASS&&window.__ORB_BOOK_PASS[card.dataset.quizUid];
+      var prevPassed=i===0||(window.__ORB_BOOK_PASS&&window.__ORB_BOOK_PASS[cards[i-1].dataset.quizUid]);
+      return prevPassed&&!passed;
+    })||cards[cards.length-1];
+    if(current&&!cards.some(function(c){return c.classList.contains("unit-open");}))
+      current.classList.add("unit-open");
   });
   bookGateRefresh();
 }

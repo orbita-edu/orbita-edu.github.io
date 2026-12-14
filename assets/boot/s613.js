@@ -343,7 +343,11 @@ var CENGEL=[
 ];
 function cengelSim(){
  return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
-  L("مختبر الديناميكا الحرارية التفاعلي: الغاز المثالي وكارنو","Interactive thermodynamics lab: ideal gas and Carnot")+'</h3>'+
+  L("العالم الحر: محطة حرارية مفتوحة","Free world: open thermal plant")+'</h3>'
+  +'<p class="small" style="line-height:1.9">'+L("ادخل نفس ورشة التجارب العادية: وصّل الخزان الساخن والمكبس والتوربين والخزان البارد، اضبط حرارة الخزان الساخن بإيدك، اقرأ مقياس الكفاءة واكتب قراءتك، وبعدين جدول ورسم واستخراج ودرجة. وتحت الورشة استكشاف سريع للغاز المثالي وكارنو والترمومتر.","Enter the same workspace as the core experiments: connect the hot reservoir, piston, turbine and cold reservoir, set hot-reservoir temperature by hand, read the efficiency scale and type your reading, then table, graph, extraction and grade. Below is a quick ideal-gas, Carnot and thermometer exploration.")+'</p>'
+  +'<button type="button" class="btn primary" id="cgFreeBench" style="min-height:56px;width:100%;font-weight:800">'+L("افتح ورشة العالم الحر","Open the free-world workspace")+'</button>'
+  +'<p class="small" id="cgFreeMsg" role="status" style="line-height:1.85"></p>'
+  +'<h4>'+L("استكشاف سريع: الغاز المثالي وكارنو","Quick exploration: ideal gas and Carnot")+'</h4>'+
   '<canvas id="cgCanvas" width="920" height="340" style="width:100%;height:auto;background:#071114;border-radius:14px"></canvas>'+
   '<div class="ms-two" style="margin-top:12px">'+
   '<div><label>'+L("حرارة الغاز (كلفن)","Gas temperature (K)")+' <b id="cgTv">300</b></label><input type="range" id="cgT" min="200" max="600" step="5" value="300"></div>'+
@@ -376,10 +380,31 @@ W2.buildCengel=function(){
   author:"Yunus A. Cengel · Michael A. Boles",
   about:L("جنغل هو الكتاب الذي يتعلم منه مهندسو العالم الديناميكا الحرارية بأمثلة من الحياة. هنا تتحول أمثلته إلى قياسات تجريها بنفسك: حرارة نوعية، كامنة، إشعاع، وتوصيل.",
           "Cengel is how the world's engineers learn thermodynamics, through life examples — here turned into measurements you run yourself."),
-  note:L("٦ وحدات مختارة · ٢٤ عنوان درس · ٢٤ تجربة داخل الكتاب · امتحان لكل وحدة · عالم حر في النهاية.",
-         "6 selected units · 24 lesson titles · 24 book-internal experiments · exam per unit · free world at the end."),
+  note:L("٦ وحدات مختارة · ٢٤ عنوان درس · ٢٥ تجربة داخل الكتاب منها ورشة العالم الحر · امتحان لكل وحدة.",
+         "6 selected units · 24 lesson titles · 25 book-internal experiments including the free-world workspace · exam per unit."),
   prefix:"cg",units:CENGEL,simHTML:cengelSim(),
   onBuild:function(scr){
+    var freeBtn=scr.querySelector("#cgFreeBench"),freeMsg=scr.querySelector("#cgFreeMsg");
+    if(freeBtn)freeBtn.onclick=function(){
+      if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-cengel")){
+        window.__ORB_BOOK_GATE.openGate("scr-cengel","");return;
+      }
+      freeBtn.disabled=true;
+      if(freeMsg)freeMsg.textContent=L("جارٍ فتح ورشة العالم الحر…","Opening the free-world workspace…");
+      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+        freeBtn.disabled=false;
+        if(ok&&window.__ORB_BOOK_BENCH){
+          if(freeMsg)freeMsg.textContent="";
+          window.__orbCurLesson="scr-cengel:6:0";
+          window.__ORB_BOOK_BENCH.open("scr-cengel",6,0);
+        }else if(freeMsg){
+          freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني، وباقي الكتاب شغال زي ما هو.","The workspace could not load just now. Check the connection and retry; the rest of the book still works.");
+        }
+      }).catch(function(){
+        freeBtn.disabled=false;
+        if(freeMsg)freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني.","The workspace could not load just now. Check the connection and retry.");
+      });
+    };
     var cv=scr.querySelector("#cgCanvas"),ctx=cv.getContext("2d");
     var sT=scr.querySelector("#cgT"),sV=scr.querySelector("#cgV"),
         sH=scr.querySelector("#cgH"),sC=scr.querySelector("#cgC");
@@ -455,8 +480,8 @@ W2.buildCengel=function(){
       tx.fillText("m2="+m2.toFixed(2)+" kg · "+t2+" °C",798,150);
       tx.fillText("Read the column: least count 1 °C",460,292);
       scr.querySelector("#cgThermoOut").textContent=
-        "T_eq = ("+m1.toFixed(2)+"×"+t1+" + "+m2.toFixed(2)+"×"+t2+") / "+(m1+m2).toFixed(2)+
-        " = "+Teq.toFixed(1)+" °C = "+(Teq*9/5+32).toFixed(1)+" °F = "+(Teq+273.15).toFixed(1)+" K";
+        L("اقرأ مستوى العمود بنفسك واكتب قراءتك، وبعد الفحص تظهر قيمة الاتزان وطريقة حسابها.",
+          "Read the column yourself and type your reading; after checking, the equilibrium value and its calculation appear.");
       return Teq;
     }
     [gM1,gT1,gM2,gT2].forEach(function(s){s.addEventListener("input",function(){
@@ -465,9 +490,14 @@ W2.buildCengel=function(){
       var Teq=thermo(),g=parseFloat(scr.querySelector("#cgGuess").value);
       var v=scr.querySelector("#cgVerdict");
       if(!isFinite(g)){v.textContent=L("اكتب قراءتك أولًا","Type your reading first");return;}
+      var m1=+gM1.value,t1=+gT1.value,m2=+gM2.value,t2=+gT2.value;
       v.textContent=(Math.abs(g-Teq)<=1)
         ?L("قراءة صحيحة ضمن أقل تدريج: ","Correct within one least count: ")+Teq.toFixed(1)+" °C"
-        :L("ليست بعد: انظر مستوى العمود وقارن بالتدريج الأقرب (1°م).","Not yet: look at the column level against the nearest 1 °C mark.");
+        :L("ليست بعد. القيمة الصحيحة ","Not yet. The correct value is ")+Teq.toFixed(1)+
+          L(" °م، قارنها بمستوى العمود والتدريج الأقرب (1°م)."," °C; compare it with the column level and nearest 1 °C mark.");
+      scr.querySelector("#cgThermoOut").textContent=
+        "T_eq = ("+m1.toFixed(2)+"×"+t1+" + "+m2.toFixed(2)+"×"+t2+") / "+(m1+m2).toFixed(2)+
+        " = "+Teq.toFixed(1)+" °C = "+(Teq*9/5+32).toFixed(1)+" °F = "+(Teq+273.15).toFixed(1)+" K";
     };
     thermo();
   }});

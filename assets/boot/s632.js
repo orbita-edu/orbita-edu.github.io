@@ -193,8 +193,8 @@ function refreshWorld(scrId){
   L("تقدمك في هذا العالم","Your progress in this world");
  box.querySelector("[data-lsn-bar]").style.width=Math.round(done/total*100)+"%";
  var freeTxt="";
- if(scrId==="scr-hecht"){
-  var fe=state()["scr-hecht:6:0"];
+ if(scrId==="scr-hecht"||scrId==="scr-cengel"){
+  var fe=state()[scrId+":6:0"];
   if(fe&&typeof fe.best==="number")freeTxt=L(" · العالم الحر: درجتك "," · Free world grade ")+fe.best+"/100";
   else if(fe&&fe.rows&&fe.rows.length)freeTxt=L(" · العالم الحر: "," · Free world: ")+new Set(fe.rows.map(function(r){return r[0];})).size+"/6 "+L("قراءات محفوظة","saved readings");
  }
@@ -251,7 +251,10 @@ function benchFoot(){
  var cur=DATA[key]||["","","",""];
  var foot=document.createElement("div");foot.className="lsn-benchfoot";
  var nextHTML="";
- if(next&&next.u===+parts[1]){
+ if(next&&next.u>=6){
+  nextHTML="<button type=\"button\" class=\"btn primary\" data-lsn-next style=\"min-height:52px\">"+
+   L("افتح العالم الحر الختامي: ","Open the final free world: ")+esc(EN()?next.tEn:next.tAr)+"</button>";
+ }else if(next&&next.u===+parts[1]){
   nextHTML="<button type=\"button\" class=\"btn primary\" data-lsn-next style=\"min-height:52px\">"+
    L("الدرس التالي: ","Next lesson: ")+esc(EN()?next.tEn:next.tAr)+"</button>";
  }else if(next){
@@ -275,7 +278,7 @@ function benchFoot(){
   L("ارجع لقائمة الدروس","Back to the lesson list")+"</button></div>";
  injecting=true;
  var host=ov.querySelector(".bb-result-host");
- if(!host&&ov.classList.contains("ww-shell"))return;
+ if(!host&&ov.classList.contains("ww-shell")){injecting=false;return;}
  if(!host)host=ov.querySelector(":scope > div")||ov;
  host.appendChild(foot);
  injecting=false;

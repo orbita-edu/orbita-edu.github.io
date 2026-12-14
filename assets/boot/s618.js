@@ -3,31 +3,31 @@
 (function(){
 var W2=window.__ORB_W2,L=W2.L;
 var WORLDS=[
-{n:1,scr:"scr-serway",cls:"bk-serway",book:"Physics for Scientists and Engineers",author:"Serway & Jewett",
+{n:1,scr:"scr-serway",cls:"bk-serway",book:"Physics for Scientists and Engineers",cover:"Physics",author:"Serway & Jewett",
  t:L("أساسيات الفيزياء","Physics Fundamentals"),
- d:L("ميكانيكا وكهرباء وضوء وفيزياء حديثة: ٨ وحدات و٣٢ درسًا وتجارب المنصة مربوطة بكل وحدة وامتحان قصير لكل وحدة.",
-     "Mechanics, electricity, light and modern physics: 8 units, 32 lessons, linked experiments and a short exam per unit."),
- meta:[L("٨ وحدات","8 units"),L("امتحان لكل وحدة","Exam per unit")]},
-{n:2,scr:"scr-floyd",cls:"bk-floyd",book:"Electronic Devices",author:"Thomas L. Floyd",
+ d:L("ميكانيكا وكهرباء وضوء وفيزياء حديثة، كل درس بتجربة قياس داخل الكتاب وامتحان يفتح الوحدة التالية.",
+     "Mechanics, electricity, light and modern physics; every lesson has a measurement bench inside the book and an exam opens the next unit."),
+ units:8,lessons:32,benches:32,free:false},
+{n:2,scr:"scr-floyd",cls:"bk-floyd",book:"Electronic Devices",cover:"Electronic Devices",author:"Thomas L. Floyd",
  t:L("الدوائر والإلكترونيات","Circuits and Electronics"),
- d:L("منضدة بناء دوائر بمحرك فيزيائي مثل SPICE: ١٧ مكونًا وأوسيلوسكوب قناتان و١١ مختبرًا موجهًا من وحدات فلويد وGrob's.",
-     "A circuit bench with a SPICE-like physics engine: 17 components, dual-channel scope and 11 guided Floyd/Grob's labs."),
- meta:[L("بناء وقياس حي","Build and measure live"),L("قدرة ورقمية","Power and digital")]},
-{n:3,scr:"scr-arduino",cls:"bk-arduino",book:"Programming Arduino",author:"Simon Monk",
+ d:L("من الثنائي والترانزستور إلى المضخم والبوابات، مع تجربة قياس لكل درس داخل ورشة الكتاب.",
+     "From diodes and transistors to amplifiers and logic gates, with a measurement bench for every lesson."),
+ units:6,lessons:24,benches:24,free:false},
+{n:3,scr:"scr-arduino",cls:"bk-arduino",book:"Programming Arduino",cover:"Arduino",author:"Simon Monk",
  t:L("أردوينو والروبوتات","Arduino and Robotics"),
- d:L("لوحة افتراضية ومحرر كود بمفسر حقيقي وحساسات ومحركات وروبوت متتبع خط: من أول وميض إلى الروبوت.",
-     "Virtual board, real code interpreter, sensors, motors and a line-follower robot."),
- meta:[L("كود يعمل فعليًا","Code that really runs"),L("روبوت تفاعلي","Interactive robot")]},
+ d:L("من أول وميض LED إلى الحساسات والمحركات والروبوت متتبع الخط، قياسًا وكودًا داخل الكتاب.",
+     "From the first LED blink to sensors, motors and a line-follower robot, measured and coded inside the book."),
+ units:4,lessons:12,benches:12,free:false},
 {n:4,scr:"scr-hecht",cls:"bk-measure",book:"Optics",author:"Eugene Hecht",
  t:L("البصريات","Optics"),
- d:L("سنيل والعدسات والتداخل والحيود والاستقطاب والليزر: أكثر من ٢٠ تجربة بصريات مرتبة كفصول هخت.",
-     "Snell, lenses, interference, diffraction, polarization and lasers: 20+ optics experiments as Hecht chapters."),
- meta:[L("٦ وحدات","6 units"),L("مختبر عدسة وشق مزدوج","Lens and double-slit lab")]},
+ d:L("سنيل والعدسات والتداخل والحيود والاستقطاب والليزر، وينتهي بمنضدة بصريات حرة في ورشة كاملة.",
+     "Snell, lenses, interference, diffraction, polarization and lasers, ending in a free open optics workspace."),
+ units:6,lessons:24,benches:25,free:true},
 {n:5,scr:"scr-cengel",cls:"bk-rashid",book:"Thermodynamics",author:"Cengel & Boles",
  t:L("الديناميكا الحرارية","Thermodynamics"),
- d:L("القانونان الأول والثاني وكارنو والتبريد: تجارب حرارة المنصة مربوطة بفصول جنغل ومختبر غاز مثالي تفاعلي.",
-     "First and second laws, Carnot and refrigeration: heat experiments tied to Cengel chapters with an interactive gas lab."),
- meta:[L("٦ وحدات","6 units"),L("غاز مثالي وكارنو","Ideal gas and Carnot")]}
+ d:L("الخصائص والقانونان الأول والثاني وكارنو والتبريد، وينتهي بمحطة حرارية حرة تقيس كفاءتها بنفسك.",
+     "Properties, the first and second laws, Carnot and refrigeration, ending in a free thermal plant whose efficiency you measure."),
+ units:6,lessons:24,benches:25,free:true}
 ];
 var ROADMAP=[
 [101,L("القوة المركزية والحركة الدائرية","Centripetal force and circular motion")],
@@ -51,18 +51,30 @@ var ROADMAP=[
 [119,L("موجات واقفة في أنابيب مفتوحة ومغلقة","Standing waves in open and closed pipes")],
 [120,L("مشروع ختامي: من الكتاب إلى منتج","Capstone: from book to product")]
 ];
+function bookEntryCard(w,extraClass){
+ return '<button type="button" class="book-entry-card '+(extraClass||"")+'" data-world="'+w.scr+'" aria-label="'+
+  L("افتح كورس ","Open the ")+w.t+L(""," course")+'">'
+  +'<span class="book-entry-cover '+w.cls+'" aria-hidden="true"><span class="bec-k">Orbita Book '+w.n+'</span>'
+  +'<strong dir="ltr">'+(w.cover||w.book)+'</strong><small dir="ltr">'+w.author+'</small></span>'
+  +'<span class="book-entry-main"><span class="book-entry-top"><span class="book-entry-kicker">'
+  +L("كورس كتاب ","Book course ")+w.n+'</span><span class="book-lock-chip" data-book-status>'+L("مقفول · 500 جوهرة","Locked · 500 gems")+'</span></span>'
+  +'<span class="book-entry-title">'+w.t+'</span>'
+  +'<span class="book-entry-book" dir="ltr">'+w.book+' · '+w.author+'</span>'
+  +'<span class="book-entry-desc">'+w.d+'</span>'
+  +'<span class="book-entry-stats"><span>'+w.units+' '+L("وحدات","units")+'</span><span>'+w.lessons+' '+L("درسًا","lessons")+'</span>'
+  +'<span>'+w.benches+' '+L("تجربة داخل الكتاب","book benches")+'</span><span>'+L("امتحان لكل وحدة","Exam per unit")+'</span>'
+  +(w.free?'<span>'+L("عالم حر ختامي","Final free world")+'</span>':"")+'</span>'
+  +'<span class="book-entry-foot"><span class="book-entry-progress" data-book-progress></span>'
+  +'<span class="book-entry-cta" data-book-cta>'+L("عرض الكورس","View course")+'</span></span>'
+  +'</span></button>';
+}
 function buildHub(){
  var scr=W2.makeScreen("scr-worlds");
  scr.innerHTML='<div class="w2-wrap">'+W2.head(
   L("العوالم الافتراضية الخمسة","The Five Virtual Worlds"),
   L("خمسة كورسات كتب مقفولة للمستخدم العادي، وكل كتاب بيفتح لوحده بـ500 جوهرة ويفضل مفتوح لحسابك. كل وحدة عناوين دروس، ولكل عنوان تجربة متحركة بنفس workspace التجارب العادية، وامتحان يفتح الوحدة التالية.",
     "Five book courses locked for a normal user; each book unlocks on its own for 500 gems and stays open for your account. Every lesson title has an animated experiment in the same workspace as the core experiments, and an exam opens the next unit."),"scr-home")+
- '<div class="w2-grid">'+WORLDS.map(function(w){
-   return '<button type="button" class="w2-card" data-world="'+w.scr+'">'+
-    '<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>'+
-    '<h3>'+L("العالم ","World ")+w.n+": "+w.t+'</h3><p><b dir="ltr">'+w.book+'</b> — '+w.author+'</p><p>'+w.d+'</p>'+
-    '<div class="meta">'+w.meta.map(function(m){return '<span class="w2-chip">'+m+'</span>';}).join("")+'</div></button>';
- }).join("")+
+ '<div class="book-entry-grid">'+WORLDS.map(function(w){return bookEntryCard(w);}).join("")+
  '<button type="button" class="w2-card" data-world="scr-measure">'+
   '<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-5"/><path d="M3 20h18"/></svg></div>'+
   '<h3>'+L("أكاديمية أدوات القياس","Measurement Academy")+'</h3><p>'+
@@ -89,18 +101,12 @@ function injectBookCourses(){
  if(!wrap||document.getElementById("bookCourses"))return;
  var sec=document.createElement("div");
  sec.id="bookCourses";
- sec.innerHTML='<h2 style="margin:26px 0 6px;color:var(--teal-d)">'+
-  L("كورسات الكتب: العوالم الخمسة","Book courses: the five worlds")+'</h2>'+
-  '<p class="small" style="line-height:1.9;margin:0 0 16px">'+
-  L("خمسة كتب مقفولة للمستخدم العادي، وكل كتاب بيفتح لوحده بـ500 جوهرة. وحدات ودروس وتجارب متحركة وامتحانات.",
-    "Five books locked for a normal user; each unlocks on its own for 500 gems. Units, lessons, animated experiments and exams.")+'</p>'+
-  WORLDS.map(function(w){
-    return '<button type="button" class="bookcourse" data-world="'+w.scr+'">'+
-     W2.bookCover(w.cls,"Orbita Book "+w.n,w.book,"",w.author)+
-     '<span><h3>'+L("العالم ","World ")+w.n+": "+w.t+'</h3><p>'+w.d+'</p>'+
-     '<span class="w2-chip" style="margin-top:10px;display:inline-block">'+
-     L("افتح الكورس","Open course")+'</span></span></button>';
-  }).join("");
+ sec.innerHTML='<div class="book-courses-head"><div><h2>'+
+  L("كورسات الكتب","Book courses")+'</h2><p class="small">'+
+  L("كل كتاب كورس مستقل: وحدات مرتبة، تجربة قياس لكل درس، امتحان يفتح الوحدة التالية، وعالم حر في نهاية الكتب المجهزة له. الكتاب المقفول يفتح مرة واحدة بـ500 جوهرة ويفضل مفتوحًا لحسابك.",
+    "Each book is a complete course: ordered units, a measurement bench for every lesson, an exam that opens the next unit, and a final free world where the book has one. A locked book unlocks once for 500 gems and stays open for your account.")+'</p></div>'
+  +'<div class="book-balance" data-book-balance></div></div>'
+  +'<div class="book-entry-list">'+WORLDS.map(function(w){return bookEntryCard(w,"in-courses");}).join("")+'</div>';
  wrap.appendChild(sec);
  sec.querySelectorAll("[data-world]").forEach(function(b){
    b.onclick=function(){if(typeof showScreen==="function")showScreen(b.dataset.world);};});

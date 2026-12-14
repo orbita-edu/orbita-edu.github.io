@@ -17,11 +17,11 @@ var W2=window.__ORB_W2,L=W2.L;
    channel as the home announcement. */
 var BOOK_PRICE=500;
 var BOOKS_META={
- "scr-serway":{key:"serway",book:"Physics for Scientists and Engineers",author:"Serway & Jewett",tAr:"أساسيات الفيزياء",tEn:"Physics Fundamentals"},
- "scr-floyd":{key:"floyd",book:"Electronic Devices",author:"Thomas L. Floyd",tAr:"الدوائر والإلكترونيات",tEn:"Circuits and Electronics"},
- "scr-arduino":{key:"arduino",book:"Programming Arduino",author:"Simon Monk",tAr:"أردوينو والروبوتات",tEn:"Arduino and Robotics"},
- "scr-hecht":{key:"hecht",book:"Optics",author:"Eugene Hecht",tAr:"البصريات",tEn:"Optics"},
- "scr-cengel":{key:"cengel",book:"Thermodynamics",author:"Cengel & Boles",tAr:"الديناميكا الحرارية",tEn:"Thermodynamics"}
+ "scr-serway":{key:"serway",cls:"bk-serway",units:8,lessons:32,benches:32,free:false,book:"Physics for Scientists and Engineers",author:"Serway & Jewett",tAr:"أساسيات الفيزياء",tEn:"Physics Fundamentals"},
+ "scr-floyd":{key:"floyd",cls:"bk-floyd",units:6,lessons:24,benches:24,free:false,book:"Electronic Devices",author:"Thomas L. Floyd",tAr:"الدوائر والإلكترونيات",tEn:"Circuits and Electronics"},
+ "scr-arduino":{key:"arduino",cls:"bk-arduino",units:4,lessons:12,benches:12,free:false,book:"Programming Arduino",author:"Simon Monk",tAr:"أردوينو والروبوتات",tEn:"Arduino and Robotics"},
+ "scr-hecht":{key:"hecht",cls:"bk-measure",units:6,lessons:24,benches:25,free:true,book:"Optics",author:"Eugene Hecht",tAr:"البصريات",tEn:"Optics"},
+ "scr-cengel":{key:"cengel",cls:"bk-rashid",units:6,lessons:24,benches:25,free:true,book:"Thermodynamics: An Engineering Approach",author:"Yunus A. Cengel · Michael A. Boles",tAr:"الديناميكا الحرارية",tEn:"Thermodynamics"}
 };
 var BOOK_SCREENS=Object.keys(BOOKS_META);
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){
@@ -103,7 +103,7 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=css.then(function(){return new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261215c";
+    sc.src="assets/boot/s631.js?v=20261215j";
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
     sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
     document.head.appendChild(sc);
@@ -145,49 +145,119 @@ function syncBalance(){
     return gemBalance();
   }).catch(function(){return gemBalance();});
 }
-var gateEl=null,gateBusy=false;
-function closeGate(){if(gateEl){gateEl.remove();gateEl=null;}}
+function syncOwnership(scr){
+ if(!serverSession()||isOwner())return Promise.resolve(isUnlocked(scr));
+ var q=SB.from("purchases").select("item_key").eq("user_id",SESSION.uid).limit(4000);
+ var call=(typeof sbCall==="function")?sbCall(q):q;
+ return Promise.resolve(call).then(function(r){
+   if(r&&!r.error&&Array.isArray(r.data)){
+     try{SB_PURCHASES=r.data;}catch(e){}
+   }
+   return isUnlocked(scr);
+ }).catch(function(){return isUnlocked(scr);});
+}
+function bookProgress(scr){
+ var m=BOOKS_META[scr],st=window.__ORB_BOOK_BENCH_STATE||{},done=0,started=0;
+ Object.keys(st).forEach(function(k){
+   if(k.indexOf(scr+":")!==0||k.indexOf(scr+":6:")===0)return;
+   var e=st[k];if(!e)return;
+   if(typeof e.best==="number")done++;
+   else if(e.rows&&e.rows.length)started++;
+ });
+ return {done:Math.min(done,m.lessons),started:started,total:m.lessons};
+}
+var gateEl=null,gateBusy=false,gateScr=null,gateLastFocus=null;
+function closeGate(){
+ if(gateEl){gateEl.remove();gateEl=null;}
+ gateScr=null;document.body.style.overflow="";
+ if(gateLastFocus&&document.body.contains(gateLastFocus)){
+   try{gateLastFocus.focus({preventScroll:true});}catch(e){}
+ }
+ gateLastFocus=null;
+}
 function gateHTML(scr,msg,balance){
  var m=BOOKS_META[scr];
  var mode=sessionMode();
  var canBuy=mode==="user"||mode==="owner";
- return '<div class="book-gate-card" role="dialog" aria-modal="true" aria-label="'+esc(L("كورس كتاب مقفول","Locked book course"))+'">'
+ var enough=balance>=BOOK_PRICE;
+ var missing=Math.max(0,BOOK_PRICE-balance);
+ var pct=Math.max(0,Math.min(100,Math.round(balance/BOOK_PRICE*100)));
+ var state=gateBusy?L("جارٍ تأكيد الفتح مع حسابك…","Confirming the unlock with your account…")
+  :!canBuy?L("سجّل الدخول أولًا عشان الفتح يتربط بحسابك ويفضل معاك على أي جهاز.","Sign in first so the unlock is tied to your account and stays with you on any device.")
+  :enough?L("رصيدك يكفي. الفتح مرة واحدة، وبعدها الكتاب كله مفتوح لحسابك.","Your balance covers it. Unlock once and the whole book stays open for your account.")
+  :L("لسه ناقصك "+missing+" جوهرة. كمّل تجارب ومهام، وارجع افتح الكتاب من نفس المكان.","You still need "+missing+" gems. Finish experiments and tasks, then return here to unlock it.");
+ return '<div class="book-gate-card" role="dialog" aria-modal="true" aria-labelledby="bookGateTitle">'
   +'<button type="button" class="book-gate-x" data-gate-close aria-label="'+esc(L("إغلاق","Close"))+'">×</button>'
-  +'<div class="book-gate-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>'
-  +'<h3>'+esc(L(m.tAr,m.tEn))+'</h3>'
-  +'<p class="book-gate-book" dir="ltr">'+esc(m.book)+' — '+esc(m.author)+'</p>'
-  +'<p>'+L("كورس الكتاب ده مقفول للمستخدم العادي. افتح الكتاب ده لوحده بـ","This book course is locked for a normal user. Unlock this one book for")
-  +' <b>'+BOOK_PRICE+' '+L("جوهرة","gems")+'</b> '
-  +L("وهيفضل مفتوح لحسابك على طول: وحداته ودروسه وتجاربه وامتحاناته.","and it stays open for your account for good: its units, lessons, experiments and exams.")+'</p>'
-  +'<p class="book-gate-bal">'+L("رصيدك دلوقتي: ","Your balance now: ")+'<b>'+balance+' '+L("جوهرة","gems")+'</b></p>'
-  +(msg?'<p class="book-gate-msg" role="status">'+esc(msg)+'</p>':"")
+  +'<div class="book-gate-cover '+m.cls+'" aria-hidden="true"><span class="bgc-k">Orbita Book Course</span>'
+  +'<strong dir="ltr">'+esc(m.book)+'</strong><small dir="ltr">'+esc(m.author)+'</small>'
+  +'<span class="bgc-lock"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></div>'
+  +'<div class="book-gate-main"><p class="book-gate-eyebrow">'+L("كورس كتاب مقفول","Locked book course")+'</p>'
+  +'<h3 id="bookGateTitle">'+esc(L(m.tAr,m.tEn))+'</h3>'
+  +'<p class="book-gate-book" dir="ltr">'+esc(m.book)+' · '+esc(m.author)+'</p>'
+  +'<div class="book-gate-stats"><span>'+m.units+' '+L("وحدات","units")+'</span><span>'+m.lessons+' '+L("درسًا","lessons")+'</span>'
+  +'<span>'+m.benches+' '+L("تجربة داخل الكتاب","book benches")+'</span><span>'+L("امتحان لكل وحدة","Exam per unit")+'</span>'
+  +(m.free?'<span>'+L("عالم حر ختامي","Final free world")+'</span>':"")+'</div>'
+  +'<ul class="book-gate-includes"><li>'+L("تجربة قياس متحركة لكل عنوان درس، بنفس ورشة التجارب العادية.","An animated measurement bench for every lesson title, in the same workspace as the core experiments.")+'</li>'
+  +'<li>'+L("قراءة تكتبها بنفسك، جدول ورسم واستخراج ودرجة من 100.","Readings you type yourself, with table, graph, extraction and a grade out of 100.")+'</li>'
+  +'<li>'+L("تقدمك ودرجاتك محفوظة مع حسابك، والفتح لا يتجدد ولا ينتهي.","Progress and grades saved with your account; the unlock never expires or renews.")+'</li></ul>'
+  +'<div class="book-gate-price"><div><span>'+L("سعر فتح الكتاب","Book unlock price")+'</span><b>'+BOOK_PRICE+' '+L("جوهرة","gems")+'</b></div>'
+  +'<div><span>'+L("رصيدك الآن","Your balance")+'</span><b data-gate-balance>'+balance+' '+L("جوهرة","gems")+'</b></div></div>'
+  +(canBuy?'<div class="book-gate-meter" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")
+  +'<p class="book-gate-state" role="status">'+esc(state)+'</p>'
+  +(msg?'<p class="book-gate-msg" role="alert">'+esc(msg)+'</p>':"")
   +'<div class="book-gate-btns">'
-  +(canBuy
-    ?'<button type="button" class="btn primary" data-gate-buy '+(gateBusy?"disabled":"")+'>'
-      +(gateBusy?L("جارٍ الفتح…","Unlocking…"):L("افتح الكتاب بـ"+BOOK_PRICE+" جوهرة","Unlock the book for "+BOOK_PRICE+" gems"))+'</button>'
-    :'<button type="button" class="btn primary" data-gate-login>'+L("سجّل الدخول الأول","Sign in first")+'</button>')
-  +'<button type="button" class="btn" data-gate-close>'+L("مش دلوقتي","Not now")+'</button></div></div>';
+  +(!canBuy
+    ?'<button type="button" class="btn primary" data-gate-login>'+L("سجّل الدخول لفتح الكتاب","Sign in to unlock")+'</button>'
+    :enough
+      ?'<button type="button" class="btn primary" data-gate-buy '+(gateBusy?"disabled":"")+'>'
+        +(gateBusy?L("جارٍ الفتح…","Unlocking…"):L("افتح الكتاب بـ"+BOOK_PRICE+" جوهرة","Unlock for "+BOOK_PRICE+" gems"))+'</button>'
+      :'<button type="button" class="btn primary" data-gate-earn>'+L("اجمع جواهر من التجارب","Earn gems in experiments")+'</button>')
+  +'<button type="button" class="btn" data-gate-close '+(gateBusy?"disabled":"")+'>'+L("مش دلوقتي","Not now")+'</button>'
+  +'</div></div></div>';
 }
 function openGate(scr,msg){
- closeGate();
- gateEl=document.createElement("div");
- gateEl.id="bookGate";gateEl.className="book-gate";
+ var replacing=!!gateEl;
+ if(!replacing){
+   gateLastFocus=document.activeElement;
+   gateEl=document.createElement("div");
+   gateEl.id="bookGate";gateEl.className="book-gate";
+   document.body.appendChild(gateEl);
+   document.body.style.overflow="hidden";
+   gateEl.addEventListener("click",function(e){
+     if(e.target===gateEl&&!gateBusy)closeGate();
+     var c=e.target.closest?e.target.closest("[data-gate-close]"):null;
+     if(c&&!gateBusy){closeGate();return;}
+     var login=e.target.closest?e.target.closest("[data-gate-login]"):null;
+     if(login){closeGate();if(typeof showScreen==="function")showScreen("scr-login");return;}
+     var earn=e.target.closest?e.target.closest("[data-gate-earn]"):null;
+     if(earn){closeGate();if(typeof showScreen==="function")showScreen("scr-exps");return;}
+     var buy=e.target.closest?e.target.closest("[data-gate-buy]"):null;
+     if(buy&&!buy.disabled)buyBook(gateScr);
+   });
+   gateEl.addEventListener("keydown",function(e){
+     if(e.key==="Escape"&&!gateBusy){e.preventDefault();closeGate();return;}
+     if(e.key!=="Tab")return;
+     var f=Array.from(gateEl.querySelectorAll("button:not([disabled])"));
+     if(!f.length)return;
+     var first=f[0],last=f[f.length-1];
+     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+   });
+ }
+ gateScr=scr;
  gateEl.innerHTML=gateHTML(scr,msg||"",gemBalance());
- document.body.appendChild(gateEl);
- gateEl.addEventListener("click",function(e){
-   if(e.target===gateEl)closeGate();
-   var c=e.target.closest?e.target.closest("[data-gate-close]"):null;
-   if(c){closeGate();return;}
-   var login=e.target.closest?e.target.closest("[data-gate-login]"):null;
-   if(login){closeGate();if(typeof showScreen==="function")showScreen("scr-login");return;}
-   var buy=e.target.closest?e.target.closest("[data-gate-buy]"):null;
-   if(buy)buyBook(scr);
- });
- syncBalance().then(function(bal){
-   if(gateEl&&!gateBusy)gateEl.innerHTML=gateHTML(scr,msg||"",bal),wireGateAgain(scr);
+ var focusBtn=gateEl.querySelector("[data-gate-buy],[data-gate-login],[data-gate-earn],[data-gate-close]");
+ if(focusBtn&&!replacing){try{focusBtn.focus({preventScroll:true});}catch(e){}}
+ Promise.all([syncBalance(),syncOwnership(scr)]).then(function(vals){
+   if(!gateEl||gateScr!==scr||gateBusy)return;
+   if(vals[1]){
+     closeGate();decorateBooks();
+     if(typeof showScreen==="function")showScreen(scr);
+     return;
+   }
+   gateEl.innerHTML=gateHTML(scr,msg||"",vals[0]);
  });
 }
-function wireGateAgain(scr){/* innerHTML swap keeps the delegated listener on gateEl */}
 function buyBook(scr){
  if(gateBusy)return;
  var m=BOOKS_META[scr];if(!m)return;
@@ -195,7 +265,11 @@ function buyBook(scr){
  var mode=sessionMode();
  if(mode!=="user"&&mode!=="owner"){openGate(scr,L("سجّل الدخول بحسابك الأول، عشان الفتح يتربط بحسابك ويفضل معاك.","Sign in with your account first, so the unlock stays tied to your account."));return;}
  gateBusy=true;openGate(scr,"");
- syncBalance().then(function(bal){
+ syncOwnership(scr).then(function(owned){
+   if(owned){gateBusy=false;closeGate();decorateBooks();if(typeof showScreen==="function")showScreen(scr);return null;}
+   return syncBalance();
+ }).then(function(bal){
+   if(bal===null||bal===undefined)return;
    if(bal<BOOK_PRICE){
      gateBusy=false;
      openGate(scr,L("رصيدك "+bal+" جوهرة، والكتاب محتاج "+BOOK_PRICE+". كمّل تجارب ومهام يومية واجمع جواهر وارجع افتحه.",
@@ -223,8 +297,8 @@ function buyBook(scr){
        var text=String((err&&err.message)||err||"");
        var msg=/insufficient/i.test(text)
          ?L("الجواهر مش كفاية على السيرفر. راجع رصيدك وارجع.","Not enough gems on the server. Check your balance and come back.")
-         :L("الخصم ما تمش، فالكتاب لسه مقفول وما اتخصمش منك حاجة. لو المشكلة فضلت، يبقى صنف الكتاب لسه مش مفعّل في كتالوج السيرفر.",
-             "The charge did not go through, so the book is still locked and nothing was deducted. If this persists, the book item is not enabled in the server catalogue yet.");
+         :L("تعذّر إتمام الفتح دلوقتي، والكتاب لسه مقفول وما اتخصمش منك حاجة. حاول مرة تانية بعد قليل.",
+             "The unlock could not be completed just now. The book is still locked and nothing was deducted. Try again shortly.");
        openGate(scr,msg);
      });
    }
@@ -304,54 +378,103 @@ function ensureStyle(){
  if(document.getElementById("bookGateStyle"))return;
  var st=document.createElement("style");st.id="bookGateStyle";
  st.textContent=
-  ".book-gate{position:fixed;inset:0;z-index:2900;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,9,11,.62)}"
-  +".book-gate-card{position:relative;width:min(460px,94vw);max-height:92dvh;overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}"
-  +".book-gate-card h3{margin:8px 0 4px;font-size:1.25rem;line-height:1.5}"
-  +".book-gate-card p{line-height:1.9;margin:8px 0}"
-  +".book-gate-book{color:var(--muted);font-weight:700}"
-  +".book-gate-lock{width:58px;height:58px;margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--chip);border:1px solid var(--line);color:var(--teal-d)}"
-  +".book-gate-x{position:absolute;top:10px;inset-inline-end:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:1.3rem;cursor:pointer}"
-  +".book-gate-bal{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:8px 12px}"
-  +".book-gate-msg{font-weight:700;color:var(--amber,#b97a1a)}"
-  +".book-gate-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}"
-  +".book-gate-btns .btn{min-height:52px;padding:10px 18px}"
-  +".book-lock-chip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:.86rem;font-weight:800;line-height:1.6}"
+  ".book-gate{position:fixed;inset:0;z-index:2900;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,9,11,.66);backdrop-filter:blur(5px)}"
+  +".book-gate-card{position:relative;display:grid;grid-template-columns:190px minmax(0,1fr);width:min(760px,96vw);max-height:94dvh;overflow-y:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:0 28px 70px rgba(0,0,0,.5);text-align:start}"
+  +".book-gate-cover{position:relative;display:flex;flex-direction:column;gap:10px;padding:26px 22px;color:#eafff6;min-height:100%}"
+  +".book-gate-cover .bgc-k{font-size:.68rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;opacity:.85}"
+  +".book-gate-cover strong{font-family:Georgia,serif;font-size:1.35rem;line-height:1.35;overflow-wrap:anywhere}"
+  +".book-gate-cover small{font-size:.82rem;line-height:1.6;opacity:.92}"
+  +".book-gate-cover .bgc-lock{margin-top:auto;width:48px;height:48px;border:1px solid rgba(255,255,255,.45);border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.18)}"
+  +".book-gate-main{padding:26px 26px 24px;min-width:0}"
+  +".book-gate-eyebrow{margin:0 44px 4px 0;color:var(--amber);font-weight:800;font-size:.86rem}"
+  +"html[dir=rtl] .book-gate-eyebrow{margin:0 0 4px 44px}"
+  +".book-gate-main h3{margin:0;font-size:1.55rem;line-height:1.4;color:var(--teal-d)}"
+  +".book-gate-book{color:var(--muted);font-weight:700;line-height:1.6;margin:4px 0 12px;overflow-wrap:anywhere}"
+  +".book-gate-stats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}"
+  +".book-gate-stats span{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:.82rem;font-weight:800;line-height:1.5}"
+  +".book-gate-includes{margin:0 0 16px;padding-inline-start:20px;line-height:1.75;color:var(--ink)}"
+  +".book-gate-includes li{margin:0 0 5px}"
+  +".book-gate-price{display:grid;grid-template-columns:1fr 1fr;gap:10px}"
+  +".book-gate-price div{background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:11px 13px}"
+  +".book-gate-price span{display:block;color:var(--muted);font-size:.82rem;font-weight:700;line-height:1.5}"
+  +".book-gate-price b{font-size:1.08rem;line-height:1.5}"
+  +".book-gate-meter{height:8px;border-radius:99px;background:var(--surface2,var(--chip));overflow:hidden;margin-top:10px}"
+  +".book-gate-meter i{display:block;height:100%;border-radius:99px;background:var(--teal)}"
+  +".book-gate-state{line-height:1.8;margin:12px 0 0;color:var(--muted)}"
+  +".book-gate-msg{font-weight:800;color:var(--amber);line-height:1.8;margin:10px 0 0}"
+  +".book-gate-x{position:absolute;top:12px;inset-inline-end:12px;z-index:2;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.3rem;cursor:pointer}"
+  +".book-gate-btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}"
+  +".book-gate-btns .btn{min-height:54px;padding:11px 20px;flex:1 1 190px}"
+  +"@media(max-width:640px){.book-gate{align-items:flex-end;padding:0}.book-gate-card{grid-template-columns:1fr;width:100%;max-height:96dvh;border-radius:22px 22px 0 0}.book-gate-cover{min-height:0;padding:20px 22px 16px}.book-gate-cover strong{font-size:1.12rem;max-width:78%}.book-gate-cover .bgc-lock{position:absolute;inset-inline-end:18px;bottom:16px;margin:0}.book-gate-main{padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}.book-gate-main h3{font-size:1.32rem}.book-gate-price{grid-template-columns:1fr 1fr}}"
+  +".book-lock-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:.82rem;font-weight:800;line-height:1.5;white-space:nowrap}"
   +".book-lock-chip.open{color:var(--good,#17762e)}"
-  +".book-add-exp{margin:16px 0;padding:16px;border:1px dashed var(--line);border-radius:16px;background:var(--surface)}"
+  +".book-add-exp{margin:22px 0 0;padding:0;border:1px dashed var(--line);border-radius:16px;background:var(--surface);overflow:hidden}"
+  +".book-add-exp summary{cursor:pointer;padding:16px 18px;font-weight:800;color:var(--teal-d);line-height:1.6}"
+  +".book-add-exp .book-add-body{padding:0 18px 18px}"
   +".book-add-exp h3{margin:0 0 6px}.book-add-exp label{display:block;font-weight:700;margin:10px 0 4px}"
   +".book-add-exp input,.book-add-exp select,.book-add-exp textarea{width:100%;min-height:48px;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:var(--surface2,var(--surface));color:var(--ink);font:inherit}"
   +".book-add-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.book-add-grid{grid-template-columns:1fr}}"
   +".book-custom-lessons{margin-top:12px}.book-custom-lessons h5{margin:0 0 8px;font-size:1rem}"
-  +".book-custom-row{display:flex;width:100%;min-height:50px;align-items:center;gap:8px;text-align:start;padding:9px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}";
+  +".book-custom-row{display:flex;width:100%;min-height:52px;align-items:center;gap:8px;text-align:start;padding:10px 13px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;line-height:1.6}";
  document.head.appendChild(st);
 }
 function lockChipHTML(scr){
  if(isOwner())return '<span class="book-lock-chip open">✓ '+L("مفتوح للمالك","Open for the owner")+'</span>';
  if(isUnlocked(scr))return '<span class="book-lock-chip open">✓ '+L("مفتوح لحسابك","Unlocked for your account")+'</span>';
- return '<span class="book-lock-chip">'+BOOK_PRICE+' '+L("جوهرة للفتح","gems to unlock")+'</span>';
+ return '<span class="book-lock-chip">'+L("مقفول · ","Locked · ")+BOOK_PRICE+' '+L("جوهرة","gems")+'</span>';
 }
 function decorateCards(){
  BOOK_SCREENS.forEach(function(scr){
    var chip=document.querySelector("#"+scr+" .bookinfo .book-lock-chip");
-   if(!chip)return;
-   var html=lockChipHTML(scr);
-   if(chip.outerHTML!==html){
-     var holder=document.createElement("span");holder.innerHTML=html;
-     chip.replaceWith(holder.firstChild);
+   if(chip){
+     var html=lockChipHTML(scr);
+     if(chip.outerHTML!==html){
+       var holder=document.createElement("span");holder.innerHTML=html;
+       chip.replaceWith(holder.firstChild);
+     }
    }
+   var prog=bookProgress(scr);
+   var ptxt=prog.done?L("أكملت ","Completed ")+prog.done+" / "+prog.total+L(" درسًا"," lessons")
+     :prog.started?L("بدأت ","Started ")+prog.started+L(" درسًا"," lesson(s)")
+     :isUnlocked(scr)?L("جاهز للبدء من الوحدة الأولى","Ready to start at unit one")
+     :L("يفتح مرة واحدة ويبقى لحسابك","Unlock once, yours for good");
+   document.querySelectorAll("#"+scr+" [data-book-progress-text]").forEach(function(el){
+     if(el.textContent!==ptxt)el.textContent=ptxt;
+   });
+   document.querySelectorAll("#"+scr+" [data-book-progress-bar]").forEach(function(el){
+     el.style.width=Math.round(prog.done/prog.total*100)+"%";
+   });
  });
  document.querySelectorAll("[data-world]").forEach(function(el){
    var scr=el.dataset.world;if(!BOOKS_META[scr])return;
-   var chip=el.querySelector(":scope .book-lock-chip");
+   var chip=el.querySelector("[data-book-status]")||el.querySelector(":scope .book-lock-chip");
    var html=lockChipHTML(scr);
-   if(!chip){
-     var holder=document.createElement("span");holder.innerHTML=html;
-     chip=holder.firstChild;
-     var meta=el.querySelector(".meta");
-     if(meta)meta.appendChild(chip);else el.appendChild(chip);
-   }else if(chip.outerHTML!==html){
-     var h2=document.createElement("span");h2.innerHTML=html;chip.replaceWith(h2.firstChild);
+   if(chip){
+     var tmp=document.createElement("span");tmp.innerHTML=html;
+     var fresh=tmp.firstChild;
+     if(chip.hasAttribute("data-book-status"))fresh.setAttribute("data-book-status","");
+     if(chip.outerHTML!==fresh.outerHTML)chip.replaceWith(fresh);
    }
+   var prog=bookProgress(scr),unlocked=isUnlocked(scr);
+   var pEl=el.querySelector("[data-book-progress]");
+   if(pEl){
+     var ptxt=prog.done?L("تقدمك: ","Progress: ")+prog.done+" / "+prog.total
+       :prog.started?L("بدأت ","Started ")+prog.started+L(" درسًا"," lesson(s)")
+       :unlocked?L("جاهز للبدء","Ready to start"):L("فتح دائم لحسابك","Permanent unlock");
+     if(pEl.textContent!==ptxt)pEl.textContent=ptxt;
+   }
+   var cta=el.querySelector("[data-book-cta]");
+   if(cta){
+     var ctxt=!unlocked?L("عرض وفتح الكتاب","View and unlock")
+       :prog.done||prog.started?L("كمّل الكورس","Continue course"):L("ابدأ الكورس","Start course");
+     if(cta.textContent!==ctxt)cta.textContent=ctxt;
+   }
+   el.classList.toggle("is-unlocked",unlocked);
+   el.classList.toggle("is-locked",!unlocked);
+ });
+ document.querySelectorAll("[data-book-balance]").forEach(function(el){
+   var txt=L("رصيدك: ","Your balance: ")+gemBalance()+" "+L("جوهرة","gems");
+   if(el.textContent!==txt)el.textContent=txt;
  });
 }
 function decorateCustomRows(){
@@ -420,10 +543,9 @@ function decorateOwnerForms(){
  BOOK_SCREENS.forEach(function(scr){
    var wrap=document.querySelector("#"+scr+" .w2-wrap");if(!wrap)return;
    if(wrap.querySelector(":scope > .book-add-exp"))return;
-   var box=document.createElement("div");box.className="book-add-exp";
-   box.innerHTML=ownerFormHTML(scr);
-   var row=wrap.querySelector(":scope > .bookrow");
-   if(row&&row.nextSibling)wrap.insertBefore(box,row.nextSibling);else wrap.appendChild(box);
+   var box=document.createElement("details");box.className="book-add-exp";
+   box.innerHTML='<summary>'+L("أدوات المالك: إضافة تجربة للكتاب","Owner tools: add a book experiment")+'</summary><div class="book-add-body">'+ownerFormHTML(scr)+'</div>';
+   wrap.appendChild(box);
    var form=box.querySelector("form");
    form.onsubmit=function(e){
      e.preventDefault();
@@ -478,7 +600,7 @@ function quizHTML(uid,quiz){
        }).join("")+'<div class="why">'+q.why+'</div></div>';
    }).join("")+
    '<button type="button" data-checkquiz="'+uid+'">'+L("صحّح الامتحان","Check exam")+'</button> '+
-   '<span data-quizscore="'+uid+'" style="font-weight:800"></span></div>';
+   '<span data-quizscore="'+uid+'" role="status" aria-live="polite" style="font-weight:800"></span></div>';
 }
 function wireQuiz(root,units,prefix){
   root.querySelectorAll("[data-checkquiz]").forEach(function(btn){
@@ -487,6 +609,13 @@ function wireQuiz(root,units,prefix){
       var unit=units.find(function(u,i){return prefix+i===uid;});
       if(!unit)return;
       var box=root.querySelector('[data-quiz="'+uid+'"]'),score=0;
+      var unanswered=unit.quiz.some(function(q,qi){
+        return !box.querySelector('input[name="'+uid+'q'+qi+'"]:checked');});
+      if(unanswered){
+        root.querySelector('[data-quizscore="'+uid+'"]').textContent=
+          L("جاوب كل الأسئلة الأول، وبعدين صحّح عشان تشوف الصح وشرحه.","Answer every question first, then check to see the correct answers and explanations.");
+        return;
+      }
       unit.quiz.forEach(function(q,qi){
         var sel=box.querySelector('input[name="'+uid+'q'+qi+'"]:checked');
         var labels=box.querySelectorAll('.q')[qi].querySelectorAll("label");
@@ -525,31 +654,60 @@ function wireExps(root){
 /* Generic book world: cover + flow + units (lessons, reading, platform experiments, exam) */
 function bookWorld(screenId,cfg){
   var scr=W2.makeScreen(screenId);
-  scr.innerHTML='<div class="w2-wrap">'+W2.head(cfg.title,cfg.sub)+
-   '<div class="bookrow">'+W2.bookCover(cfg.cls,cfg.kicker,cfg.book,cfg.bookSub,cfg.author)+
-   '<div class="bookinfo"><h3>'+cfg.book+'</h3><p>'+cfg.about+'</p>'+
-   '<div class="flowsteps"><span>'+L("١ اقرأ الوحدة","1 Read the unit")+'</span><span class="flowarrow">←</span>'+
-   '<span>'+L("٢ طبّق في التجارب","2 Apply in experiments")+'</span><span class="flowarrow">←</span>'+
-   '<span>'+L("٣ امتحن نفسك","3 Test yourself")+'</span><span class="flowarrow">←</span>'+
-   '<span>'+L("٤ انتقل للوحدة التالية","4 Next unit")+'</span></div>'+
-   '<p class="small">'+cfg.note+'</p>'+lockChipHTML(screenId)+
-   '<button type="button" class="btn" data-bookpdf="1" style="min-height:48px;margin-top:8px">'+
-   L("نزّل PDF نظريات دروس الكتاب (بدون أسئلة الامتحان)","Download book lesson-theories PDF (no exam questions)")+'</button></div></div>'+
-   '<div class="w2-sec"><h3>'+L("وحدات الكتاب","Book units")+'</h3>'+
-   cfg.units.map(function(u,i){
-     return '<div class="b-lab" data-unit-card="1" data-book-screen="'+screenId+'" data-unit-index="'+i+'" data-quiz-uid="'+cfg.prefix+i+'" style="margin-bottom:14px"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+
+  var m=BOOKS_META[screenId]||{units:cfg.units.length,lessons:cfg.units.length*4,benches:cfg.units.length*4,free:!!cfg.simHTML};
+  scr.innerHTML='<div class="w2-wrap book-world">'+W2.head(cfg.title,cfg.sub)+
+   '<section class="book-hero">'+W2.bookCover(cfg.cls,cfg.kicker,cfg.book,cfg.bookSub,cfg.author)+
+   '<div class="bookinfo"><p class="book-hero-eyebrow">'+L("كورس كتاب كامل داخل أوربيتا","A complete book course inside Orbita")+'</p>'
+   +'<h3 dir="ltr">'+cfg.book+'</h3><p class="book-hero-author" dir="ltr">'+cfg.author+'</p><p>'+cfg.about+'</p>'
+   +'<div class="book-hero-stats"><span>'+m.units+' '+L("وحدات","units")+'</span><span>'+m.lessons+' '+L("درسًا","lessons")+'</span>'
+   +'<span>'+m.benches+' '+L("تجربة قياس","measurement benches")+'</span><span>'+L("امتحان لكل وحدة","Exam per unit")+'</span>'
+   +(m.free?'<span>'+L("عالم حر ختامي","Final free world")+'</span>':"")+'</div>'
+   +'<div class="book-hero-progress"><div><span data-book-progress-text></span>'+lockChipHTML(screenId)+'</div>'
+   +'<div class="book-progress-meter" aria-hidden="true"><i data-book-progress-bar></i></div></div>'
+   +'<div class="book-hero-actions"><button type="button" class="btn primary" data-book-continue>'+
+     L("ابدأ أو كمّل من مكانك","Start or continue where you left off")+'</button>'
+   +'<button type="button" class="btn" data-bookpdf="1">'+
+     L("PDF نظريات الدروس","Lesson theories PDF")+'</button></div>'
+   +'<p class="small book-hero-note">'+cfg.note+' '+L("الوحدة التالية تفتح بعد اجتياز امتحان الوحدة الحالية بنسبة 75% على الأقل.","The next unit opens after passing the current unit exam with at least 75%.")+'</p>'
+   +'</div></section>'
+   +'<div class="w2-sec book-units-sec"><div class="book-sec-head"><div><h3>'+L("مسار الكتاب","Book path")+'</h3>'
+   +'<p>'+L("افتح الوحدة، ادخل تجربة كل درس وقِس بنفسك، ثم اجتز امتحان الوحدة لتنتقل للي بعدها.","Open a unit, measure in every lesson bench yourself, then pass the unit exam to move on.")+'</p></div>'
+   +'<div class="flowsteps"><span>'+L("١ اقرأ","1 Read")+'</span><span>'+L("٢ قِس","2 Measure")+'</span><span>'+L("٣ ارسم واستخرج","3 Plot and extract")+'</span><span>'+L("٤ امتحن وانتقل","4 Test and advance")+'</span></div></div>'
+   +cfg.units.map(function(u,i){
+     return '<div class="b-lab book-unit" data-unit-card="1" data-book-screen="'+screenId+'" data-unit-index="'+i+'" data-quiz-uid="'+cfg.prefix+i+'"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+
        '<span class="unitdone" data-unitdone="'+cfg.prefix+i+'"></span></h4>'+
        '<div class="src">'+u.ch+'</div><p>'+u.read+'</p>'+
        '<ul class="lessons">'+u.lessons.map(function(x){return "<li>"+x+"</li>";}).join("")+'</ul>'+
-       '<button type="button" class="btn" data-chpdf="'+i+'" style="min-height:44px;margin:8px 0">'+
-       L("نزّل PDF نظريات دروس الوحدة (بدون الأسئلة)","Download unit lesson-theories PDF (no questions)")+'</button>'+
+       '<button type="button" class="btn book-unit-pdf" data-chpdf="'+i+'">'+
+       L("PDF نظريات دروس الوحدة","Unit lesson-theories PDF")+'</button>'+
        quizHTML(cfg.prefix+i,u.quiz)+'</div>';
    }).join("")+'</div>'+
-   (cfg.simHTML?('<div class="w2-sec"><h3>'+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+'</h3>'+
-     ''+
+   (cfg.simHTML?('<div class="w2-sec book-free-sec"><h3>'+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+'</h3>'+
      cfg.simHTML+'</div>'):"")+
    '</div>';
   W2.wireBack(scr);wireExps(scr);wireQuiz(scr,cfg.units,cfg.prefix);
+  var cont=scr.querySelector("[data-book-continue]");
+  if(cont)cont.onclick=function(){
+    if(!isUnlocked(screenId)){openGate(screenId,"");return;}
+    var st=window.__ORB_BOOK_BENCH_STATE||{},target=null;
+    scr.querySelectorAll("[data-book-lesson]").forEach(function(b){
+      if(target)return;
+      var card=b.closest("[data-unit-card]");
+      if(card&&card.classList.contains("unit-locked"))return;
+      var e=st[b.dataset.bookLesson];
+      if(!e||typeof e.best!=="number")target=b;
+    });
+    if(target){
+      var card=target.closest("[data-unit-card]");
+      if(card)card.classList.add("unit-open");
+      var det=target.closest(".lesson-detail");
+      if(det)det.classList.add("show");
+      (det||target).scrollIntoView({behavior:"smooth",block:"center"});
+      return;
+    }
+    var free=scr.querySelector(".book-free-sec");
+    if(free)free.scrollIntoView({behavior:"smooth",block:"start"});
+  };
   scr.querySelectorAll("[data-bookpdf]").forEach(function(b){
     b.onclick=function(){if(!isUnlocked(screenId)){openGate(screenId,"");return;}window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
       if(ok)window.__ORB_BOOK_BENCH.printBook(screenId,null,cfg.book);});};
@@ -561,6 +719,7 @@ function bookWorld(screenId,cfg){
         if(ok)window.__ORB_BOOK_BENCH.printBook(screenId,i,cfg.book,u?u.t:"");});};
   });
   if(cfg.onBuild)cfg.onBuild(scr);
+  decorateBooks();
   return scr;
 }
 W2.bookWorld=bookWorld;W2.expChips=expChips;W2.wireExps=wireExps;
