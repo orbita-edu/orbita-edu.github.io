@@ -103,7 +103,7 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=css.then(function(){return new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261215a";
+    sc.src="assets/boot/s631.js?v=20261215b";
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
     sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
     document.head.appendChild(sc);
