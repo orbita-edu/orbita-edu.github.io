@@ -109,7 +109,10 @@ const LAB_PZ={I0set:[800,1000,1200],
 function polI(b,th){const c=Math.cos(th*Math.PI/180);
   /* Per-session reading scatter at meter granularity. */
   const sc=(typeof orbScatter==="function")?orbScatter("malus40:"+b.I0+":"+th,0.01):0;
-  return Math.max(0,Math.round(b.I0*c*c*(1+sc)));}
+  /* the light meter is a 0-1200 lux scale: at the brightest
+     configuration the needle pegs at full scale rather than
+     reading past it, and the typed range matches the scale */
+  return Math.max(0,Math.min(1200,Math.round(b.I0*c*c*(1+sc))));}
 /* The angle the analyzer disc has ACTUALLY reached, from the
    single bench source b.disc (b.ang is only the control's set
    target). The scene draws the disc at this angle, the light
@@ -588,7 +591,7 @@ function buildPl40Bench(session){
     if(ix>=0)cfg.rows.splice(ix,1,row);else cfg.rows.push(row);
     cfg.rows.sort((x,y)=>x.th-y.th);
     paintAll();
-    hint.textContent=T("سُجّلت الزاوية كما كتبتها "+row.th+"° وقراءتها "+row.I+" لوكس في جدول هذا الإعداد. دوّر المحلّل بسحب قرصه إلى زاوية جديدة وكرر، موزّعًا زواياك على المدى كله حتى 90°.","The angle of "+th+" degrees and its reading of "+row.I+" lux are recorded in the table of this configuration. Rotate the analyzer by dragging its disc to a new angle and repeat, spreading your angles over the whole range up to 90 degrees.");
+    hint.textContent=T("سُجّلت الزاوية كما كتبتها "+row.th+"° وقراءتها "+row.I+" لوكس في جدول هذا الإعداد. دوّر المحلّل بسحب قرصه إلى زاوية جديدة وكرر، موزّعًا زواياك على المدى كله حتى 90°.","The angle of "+row.th+" degrees and its reading of "+row.I+" lux are recorded in the table of this configuration. Rotate the analyzer by dragging its disc to a new angle and repeat, spreading your angles over the whole range up to 90 degrees.");
     });
   };
   paintAll();

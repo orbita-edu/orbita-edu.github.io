@@ -33,10 +33,17 @@ var SAMPLES=[
 var BETA_X=[0,0.5,1,1.5,2,2.5,3,3.5,4];
 var GAMMA_X=[0,2,4,6,8,10,12,14,16,18,20];
 var HVT_B=1.5,HVT_G=10;
+/* Half-value thicknesses by absorber, scaled by density from
+   the stated pair (beta in aluminium 1.5 mm, gamma in lead
+   10 mm): the wrong absorber still attenuates honestly on the
+   counter, and its row is excluded by name. Paper stops alpha
+   outright, and so does any metal sheet. */
+var HVT={beta:{Al:HVT_B,Pb:0.36,paper:5},
+         gamma:{Pb:HVT_G,Al:42,paper:140}};
 function rateOf(sm,src,mat,x){
-  if(src==="alpha")return sm.bg+(mat==="paper"?0:sm.alpha);
-  if(src==="beta")return sm.bg+sm.beta*Math.exp(-Math.LN2*x/HVT_B);
-  return sm.bg+sm.gamma*Math.exp(-Math.LN2*x/HVT_G);
+  if(src==="alpha")return sm.bg+(mat==="none"?sm.alpha:0);
+  var h=HVT[src][mat]||HVT[src][src==="beta"?"Al":"Pb"];
+  return sm.bg+(src==="beta"?sm.beta:sm.gamma)*Math.exp(-Math.LN2*x/h);
 }
 function countOf(sm,src,mat,x){
   return window.orbPoisson("44|"+sm.key+"|"+src+"|"+mat+"|"+x,
@@ -61,12 +68,19 @@ function extract(rows,sm){
   var gamma=counted.filter(function(r){return r.src==="gamma";});
   var bg=bgRow?bgRow.count:sm.bg*2;
   var gFit=gamma.length>=2?seriesFit(gamma,bg):null;
+  var bMin=beta.length?Math.min.apply(null,beta.map(function(r){return r.x;})):null;
+  var bMax=beta.length?Math.max.apply(null,beta.map(function(r){return r.x;})):null;
+  var gMin=gamma.length?Math.min.apply(null,gamma.map(function(r){return r.x;})):null;
+  var gMax=gamma.length?Math.max.apply(null,gamma.map(function(r){return r.x;})):null;
   var gates={hasBg:!!bgRow,
     alphaN:new Set(alpha.map(function(r){return r.mat;})).size,
     betaN:new Set(beta.map(function(r){return r.x;})).size,
-    gammaN:new Set(gamma.map(function(r){return r.x;})).size};
+    gammaN:new Set(gamma.map(function(r){return r.x;})).size,
+    betaSpan:(bMin!=null&&bMin<=0.5&&bMax>=3.5),
+    gammaSpan:(gMin!=null&&gMin<=2&&gMax>=16)};
   var pts=gFit?gFit.pts:[];
-  if(!bgRow||gates.alphaN<2||gates.betaN<5||gates.gammaN<6)
+  if(!bgRow||gates.alphaN<2||gates.betaN<5||gates.gammaN<6
+    ||!gates.betaSpan||!gates.gammaSpan)
     return{ok:false,pts:pts,excluded:excluded,gates:gates,
       fit:gFit&&gates.gammaN>=6?{slope:gFit.slope,inter:gFit.inter}:null};
   var bFit=seriesFit(beta,bg);
@@ -126,7 +140,7 @@ function scene(b,sm,st){
     s+='<path d="M188 241 L430 218 L430 262 Z" fill="#ffe9a8" opacity="0.13"/>';
   s+=NK.gmTube({p:"n44",x:430,y:240,len:150});
   s+=NK.plate({p:"n44",x:448,y:318,w:134,text:T("أنبوب غايغر","GEIGER TUBE")});
-  var rackItems=(st.src==="beta"?BETA_X.slice(0,5):GAMMA_X.slice(0,5))
+  var rackItems=(st.src==="beta"?BETA_X:GAMMA_X)
     .map(function(x){return{t:x+"",mat:st.src==="beta"?"Al":"Pb",on:x===st.x};});
   s+=NK.absorberRack({p:"n44",x:96,y:392,items:rackItems});
   s+=NK.plate({p:"n44",x:96,y:366,w:180,
@@ -142,12 +156,12 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","المصدر","الممتص","السمك x (mm)","العدّ في 120 ثانية","المعدل R (/min)","الحالة",""],
  colsEn:["Run","Source","Absorber","Thickness x (mm)","Count in 120 s","Rate R (/min)","Status",""],
- tableIntro:function(){return T("، وصف الخلفية أولًا والمصراع مغلق، والرسم ln معدل غاما الصافي ضد سمك الرصاص وميله سالب معامل التوهين. المطلوب خلفية وفحص ألفا وخمسة سماكات ألومنيوم لبيتا وستة سماكات رصاص لغاما.",
-   ", the background row first with the shutter closed, and the graph ln net gamma rate against lead thickness whose slope is minus the attenuation coefficient. A background, the alpha check, five aluminium thicknesses for beta and six lead thicknesses for gamma are required.");},
+ tableIntro:function(){return T("، وصف الخلفية أولًا والمصراع مغلق، والرسم ln معدل غاما الصافي ضد سمك الرصاص وميله سالب معامل التوهين. المطلوب خلفية وفحص ألفا وخمسة سماكات ألومنيوم لبيتا من 0.5 mm فأقل إلى 3.5 mm فأكثر وستة سماكات رصاص لغاما من 2 mm فأقل إلى 16 mm فأكثر.",
+   ", the background row first with the shutter closed, and the graph ln net gamma rate against lead thickness whose slope is minus the attenuation coefficient. A background, the alpha check, five aluminium thicknesses for beta from 0.5 mm or less to 3.5 mm or more and six lead thicknesses for gamma from 2 mm or less to 16 mm or more are required.");},
  graphIntro:function(){return T(" : لوغاريتم معدل غاما الصافي ضد سمك الرصاص"," : log net gamma rate against lead thickness");},
  graph:{prefix:"n44G",xAr:"سمك الرصاص x (mm)",xEn:"Lead thickness x (mm)",
    yAr:"ln المعدل الصافي (/min)",yEn:"ln net rate (/min)",
-   xMin:0,xMax:21,yMin:5.5,yMax:8.8,
+   xMin:0,xMax:21,yMin:5.5,yMax:9.2,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r){
    if(r.kind==="bg")return["",T("خلفية","background"),"—","—",r.count,r.rate.toFixed(1)];
@@ -162,13 +176,14 @@ var spec={
    if(c==="bgrepeat")return T("خلفية مسجلة من قبل","background already recorded");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد خلفية وفحص ألفا بلا ممتص وبالورقة وخمسة سماكات ألومنيوم لبيتا وستة سماكات رصاص لغاما: الخلفية "+(g.hasBg?"محسوبة":"لم تُسجَّل بعد")+" وألفا "+g.alphaN+" من 2 وبيتا "+g.betaN+" من 5 وغاما "+g.gammaN+" من 6.",
-     "The extraction opens after a background, the alpha check with no absorber and with paper, five aluminium thicknesses for beta and six lead thicknesses for gamma: background "+(g.hasBg?"counted":"not recorded yet")+", alpha "+g.alphaN+" of 2, beta "+g.betaN+" of 5, gamma "+g.gammaN+" of 6.");},
+   return T("الاستخراج يفتح بعد خلفية وفحص ألفا بلا ممتص وبالورقة وخمسة سماكات ألومنيوم لبيتا تمتد من 0.5 mm فأقل إلى 3.5 mm فأكثر وستة سماكات رصاص لغاما تمتد من 2 mm فأقل إلى 16 mm فأكثر: الخلفية "+(g.hasBg?"محسوبة":"لم تُسجَّل بعد")+" وألفا "+g.alphaN+" من 2 وبيتا "+g.betaN+" من 5 وغاما "+g.gammaN+" من 6.",
+     "The extraction opens after a background, the alpha check with no absorber and with paper, five aluminium thicknesses for beta spanning 0.5 mm or less to 3.5 mm or more and six lead thicknesses for gamma spanning 2 mm or less to 16 mm or more: background "+(g.hasBg?"counted":"not recorded yet")+", alpha "+g.alphaN+" of 2, beta "+g.betaN+" of 5, gamma "+g.gammaN+" of 6.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("صف الخلفية","Background row"),g.hasBg],
    [T("فحص ألفا ","Alpha check ")+g.alphaN+"/2",g.alphaN>=2],
    [T("سماكات بيتا ","Beta thicknesses ")+g.betaN+"/5",g.betaN>=5],
    [T("سماكات غاما ","Gamma thicknesses ")+g.gammaN+"/6",g.gammaN>=6],
+   [T("مدى السلسلتين كامل","Both series span their range"),g.betaSpan&&g.gammaSpan],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){var g=ex.gates;
    return T("بيتا ","beta ")+g.betaN+"/5 · "+T("غاما ","gamma ")+g.gammaN+"/6";},
@@ -296,11 +311,12 @@ var spec={
    ];
  },
  dragStart:function(b,sm,st,p){
-   return p.y>=360&&p.y<=500&&p.x>=80&&p.x<=360;
+   return p.y>=360&&p.y<=500&&p.x>=80&&p.x<=620;
  },
  dragMove:function(b,sm,st,p,api){
    var xs=st.src==="beta"?BETA_X:GAMMA_X;
-   var i=Math.max(0,Math.min(xs.length-1,Math.floor((p.x-80)/32)));
+   /* slab centres stand at x = 125 + 44*i on the rack */
+   var i=Math.max(0,Math.min(xs.length-1,Math.round((p.x-125)/44)));
    if(xs[i]!==b.x){b.x=xs[i];api.paintAll();}
  },
  tap:function(b,sm,st,p,api){

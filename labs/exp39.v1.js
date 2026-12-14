@@ -63,8 +63,10 @@ function extract(rows,sm){
   var pts=counted.map(function(r){
     return{x:Math.log10(r.E),y:Math.log10(r.R),d:r.d,E:r.E,R:r.R};})
     .sort(function(a,b){return a.x-b.x;});
-  var gates={counted:counted.length,need:NEED,span:span};
-  if(counted.length<NEED||span<30)
+  var dMin=counted.length?Math.min.apply(null,counted.map(function(r){return r.d;})):null;
+  var dMax=counted.length?Math.max.apply(null,counted.map(function(r){return r.d;})):null;
+  var gates={counted:counted.length,need:NEED,span:span,dMin:dMin,dMax:dMax};
+  if(counted.length<NEED||span<30||dMin>10||dMax<45)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var n=pts.length,sx=0,sy=0,sxx=0,sxy=0;
   pts.forEach(function(p){sx+=p.x;sy+=p.y;sxx+=p.x*p.x;sxy+=p.x*p.y;});
@@ -164,8 +166,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","البعد d (cm)","شدة الإضاءة E (lux)","المقاومة R (Ω)","log E","log R","الحالة",""],
  colsEn:["Run","Distance d (cm)","Illuminance E (lux)","Resistance R (ohm)","log E","log R","Status",""],
- tableIntro:function(sm){return T("، ورسم log R ضد log E خط مستقيم ميله سالب أس قانون القوى جاما. المطلوب ثمانية أبعاد محسوبة على الأقل بمدى 30 cm على الأقل.",
-   ", and the log R against log E graph is a straight line whose slope is the negative of the power-law exponent gamma. At least eight counted distances spanning at least 30 cm are required.");},
+ tableIntro:function(sm){return T("، ورسم log R ضد log E خط مستقيم ميله سالب أس قانون القوى جاما. المطلوب ثمانية أبعاد محسوبة على الأقل بينها بعد 10 cm وبعد عند 45 cm فأكثر.",
+   ", and the log R against log E graph is a straight line whose slope is the negative of the power-law exponent gamma. At least eight counted distances including 10 cm and one at 45 cm or more are required.");},
  graphIntro:function(){return T(" : لوغاريتم المقاومة ضد لوغاريتم الإضاءة"," : log resistance against log illuminance");},
  graph:{prefix:"e39G",xAr:"log E (E باللوكس)",xEn:"log E (E in lux)",
    yAr:"log R (R بالأوم)",yEn:"log R (R in ohm)",
@@ -179,11 +181,12 @@ var spec={
    if(c==="repeat")return T("بعد مكرر محسوب من قبل","repeated distance, already counted");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد ثمانية أبعاد محسوبة على الأقل بمدى 30 cm على الأقل: أبعادك المحسوبة الآن "+g.counted+" من "+NEED+" بمدى "+g.span+" cm. أكمل القياس عند أبعاد متباعدة حتى يثبت ميل الخط.",
-     "The extraction opens after at least eight counted distances spanning at least 30 cm: your counted distances now are "+g.counted+" of "+NEED+" spanning "+g.span+" cm. Complete the measurement at well-spread distances so the line's slope is pinned down.");},
+   return T("الاستخراج يفتح بعد ثمانية أبعاد محسوبة على الأقل بينها 10 cm وبعد عند 45 cm فأكثر: أبعادك المحسوبة الآن "+g.counted+" من "+NEED+" بمدى "+g.span+" cm. أكمل القياس عند أبعاد متباعدة حتى يثبت ميل الخط.",
+     "The extraction opens after at least eight counted distances including 10 cm and one at 45 cm or more: your counted distances now are "+g.counted+" of "+NEED+" spanning "+g.span+" cm. Complete the measurement at well-spread distances so the line's slope is pinned down.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("أبعاد محسوبة ","Counted distances ")+g.counted+"/"+NEED,g.counted>=NEED],
-   [T("مدى الأبعاد ","Distance span ")+g.span+" cm",g.span>=30],
+   [T("قريب 10 cm وبعيد 45 cm فأكثر","Near 10 cm and far 45 cm or more"),
+     g.dMin!=null&&g.dMin<=10&&g.dMax>=45],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("أبعاد محسوبة ","counted distances ")
    +ex.gates.counted+"/"+NEED;},
@@ -209,8 +212,8 @@ var spec={
    }else{
      step=T("الخطوة: ","Step: ")+id+T(": المصباح على بعد "+st.d+" cm. اقرأ شدة الإضاءة والمقاومة من العرضين بنفسك.",
        ": the lamp stands "+st.d+" cm away. Read the illuminance and resistance from the two displays yourself.");
-     next=T("سجّل الزوج ثم اسحب عربة المصباح بيدك إلى بعد متباعد آخر حتى ثمانية أبعاد بمدى 30 cm على الأقل.",
-       "Record the pair, then drag the lamp carriage by hand to another well-spread distance, up to at least eight distances spanning 30 cm.");
+     next=T("سجّل الزوج ثم اسحب عربة المصباح بيدك إلى بعد متباعد آخر حتى ثمانية أبعاد بينها 10 cm وبعد عند 45 cm فأكثر.",
+       "Record the pair, then drag the lamp carriage by hand to another well-spread distance, up to at least eight distances including 10 cm and one at 45 cm or more.");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;
  },
@@ -219,7 +222,7 @@ var spec={
  keypad:function(b,sm,st){
    if(st.shutter)return null;
    return[{title:T("شدة الإضاءة من مقياس الضوء","Illuminance from the light meter"),
-     unit:"lux",min:0,max:2000,
+     unit:"lux",min:1,max:2000,
      hint:T("اقرأ عرض مقياس شدة الإضاءة واكتبه كما تراه.",
        "Read the light meter display and type it as you see it.")},
     {title:T("المقاومة من الأومميتر","Resistance from the ohmmeter"),

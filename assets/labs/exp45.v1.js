@@ -340,16 +340,21 @@ function buildSlit2Bench(session){
     if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
     const sm=smp();
     /* Typed width: read the two markers on the screen ruler
-       and type W yourself; recorded as typed, counted even
-       if the markers stand off the fringe centres. */
+       and type W yourself; recorded as typed. The row counts
+       only when each marker stands on its bracketed fringe
+       centre within the stated 0.35 mm tolerance, so the
+       typed width really is five fringe widths. */
     typeRec([{title:"Width of five fringes W",unit:"mm",min:0.1,max:90,
       _true:Math.round((sm.mkR-sm.mkL)*10)/10,
       hint:T("اقرأ موضعي العلامتين على مسطرة الشاشة واكتب عرض الخمس هدب W بنفسك؛ يتسجل كما كتبته.",
         "Read the two marker positions on the screen ruler and type the width of five fringes W yourself; it is recorded as typed.")}],
     function(vals){
     const W=vals[0];
-    const cause=null;
-    const row={D:sm.D,W:W,x:W/5,mkL:sm.mkL,mkR:sm.mkR,counted:true,cause:null};
+    let cause=null;
+    if(sm.mkR<=sm.mkL)cause="crossed";
+    else if(Math.abs(sm.mkL-slit2TrueX(sm,"L"))>LAB_SLIT.TOL
+      ||Math.abs(sm.mkR-slit2TrueX(sm,"R"))>LAB_SLIT.TOL)cause="align";
+    const row={D:sm.D,W:W,x:W/5,mkL:sm.mkL,mkR:sm.mkR,counted:!cause,cause:cause};
     const ix=sm.rows.findIndex(r=>r.D===sm.D);
     if(ix>=0)sm.rows[ix]=row;else sm.rows.push(row);
     sm.rows.sort((a,c)=>a.D-c.D);

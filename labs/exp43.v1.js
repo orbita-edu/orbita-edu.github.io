@@ -129,8 +129,8 @@ function scene(b,sm,st){
   var items=sm.list.map(function(sym){
     return{label:sym,on:sym===st.sym,
       col:sym==="56Fe"?"#e0a06a":"#7fb6cc"};});
-  s+=NK.sampleTray({p:"n43",x:60,y:404,items:items.slice(0,5)});
-  s+=NK.plate({p:"n43",x:44,y:378,w:150,
+  s+=NK.sampleTray({p:"n43",x:36,y:404,items:items});
+  s+=NK.plate({p:"n43",x:36,y:378,w:150,
     text:T("اسحب العربة إلى النواة","DRAG TO THE NUCLEUS")});
   s+=NK.knob({p:"n43",cx:640,cy:300,r:26,
     angle:-60+(b.current==null?1:b.current)*60,
@@ -270,15 +270,16 @@ var spec={
     {title:T("صينية الأنوية","Nucleus tray"),
      lines:[T(sm.nameAr,sm.nameEn),
        T("أنوية محسوبة ","Counted nuclei ")+ex.gates.distinct+"/8",
-       T("ذروة B/A عند الحديد-56","B/A peaks at iron-56")]}
+       T("ذروة B/A في منطقة الحديد","B/A peaks in the iron region")]}
    ];
  },
  dragStart:function(b,sm,st,p){
-   return p.y>=378&&p.y<=500&&p.x>=40&&p.x<=380;
+   return p.y>=378&&p.y<=500&&p.x>=36&&p.x<=632;
  },
  dragMove:function(b,sm,st,p,api){
+   /* vial centres stand at x = 67 + 58*i on the tray */
    var i=Math.max(0,Math.min(sm.list.length-1,
-     Math.floor((p.x-40)/34)));
+     Math.round((p.x-67)/58)));
    if(i!==b.nix){b.nix=i;api.paintAll();}
  },
  tap:function(b,sm,st,p,api){

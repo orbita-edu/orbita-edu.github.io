@@ -38,7 +38,7 @@ function state(b,sm){
   var li=b.line==null?0:b.line,m=b.order==null?1:b.order,on=!!b.on;
   var arm=b.arm==null?0:b.arm;
   var target=trueAngle(sm,li,m);
-  var dArm=Math.max(0,Math.round((arm+sc("37a|"+sm.key+"|"+li+"|"+m+"|"+arm.toFixed(1),0.06))/0.1)*0.1);
+  var dArm=Math.min(80,Math.max(0,Math.round((arm+sc("37a|"+sm.key+"|"+li+"|"+m+"|"+arm.toFixed(1),0.06))/0.1)*0.1));
   return{li:li,m:m,on:on,arm:arm,target:target,dArm:on?dArm:0,
     aligned:on&&Math.abs(arm-target)<=0.3};
 }

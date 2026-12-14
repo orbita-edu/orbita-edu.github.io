@@ -53,7 +53,7 @@ function trueIc(sm,stage,Ib,Vce,baseOn){
 }
 function dispIc(sm,stage,Ib,Vce,baseOn){
   var key="38|"+sm.key+"|"+stage+"|"+(stage===1?Ib:Vce);
-  var sc=(typeof orbScatter==="function")?orbScatter(key,0.2):0;
+  var sc=(typeof orbScatter==="function")?orbScatter(key,0.12):0;
   return Math.max(0,Math.round((trueIc(sm,stage,Ib,Vce,baseOn)+sc)/0.2)*0.2);
 }
 function extract(rows,sm){
@@ -124,7 +124,7 @@ function scene(b,sm,st){
       :T("تيار القاعدة ثابت ","Base current fixed ")+sm.Ib2+" µA"});
   s+=EK.meterAnalog({p:"e38",x:286,y:18,w:186,h:150,value:st.Ic,max:50,
     label:T("أميتر المجمع","COLLECTOR AMMETER"),
-    sub:"0-50 mA · least count 1 mA"});
+    sub:"0-50 mA · least count 0.2 mA"});
   s+=EK.meterAnalog({p:"e38",x:502,y:18,w:186,h:150,value:st.Vce,max:15,
     label:T("فولتميتر المجمع-الباعث","Vce VOLTMETER"),
     sub:"0-15 V · least count 0.5 V",

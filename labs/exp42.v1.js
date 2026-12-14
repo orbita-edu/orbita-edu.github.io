@@ -7,7 +7,7 @@
    half-life is ln2/lambda. Aim audit (2026-12-12): the
    shipped bench already fitted ln(count); the redesign makes
    the sample the axis, demands a shielded background interval
-   plus ten decay intervals, and names the not-started refusal
+   plus twelve decay intervals, and names the not-started refusal
    and the repeated-interval exclusion. Constants honest:
    initial activity 1200 counts/s at the detector, background
    0.5 counts/s, hidden half-lives 120/150/180 s of the order
@@ -47,7 +47,7 @@ function extract(rows,sm){
   }).sort(function(a,b){return a.x-b.x;});
   var distinct=new Set(bins.map(function(r){return r.bin;})).size;
   var gates={distinct:distinct,hasBg:!!bgRow};
-  if(!bgRow||distinct<10)
+  if(!bgRow||distinct<12)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var f=window.orbWFit(pts);
   var lam=-f.slope,Th=Math.LN2/lam;
@@ -123,8 +123,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","النوع","الفترة","الزمن t (s)","العدّ في 20 ثانية","العدّ الصافي","ln العد الصافي","الحالة",""],
  colsEn:["Run","Kind","Interval","Time t (s)","Count in 20 s","Net count","ln net count","Status",""],
- tableIntro:function(){return T("، وفترة الخلفية أولًا والمصدر محجوب، والرسم ln العد الصافي ضد الزمن وميله سالب ثابت الاضمحلال. المطلوب خلفية وعشر فترات محسوبة.",
-   ", the background interval first with the source shielded, and the graph ln net count against time whose slope is minus the decay constant. A background and ten counted intervals are required.");},
+ tableIntro:function(){return T("، وفترة الخلفية أولًا والمصدر محجوب، والرسم ln العد الصافي ضد الزمن وميله سالب ثابت الاضمحلال. المطلوب خلفية واثنتا عشرة فترة محسوبة.",
+   ", the background interval first with the source shielded, and the graph ln net count against time whose slope is minus the decay constant. A background and twelve counted intervals are required.");},
  graphIntro:function(){return T(" : لوغاريتم العد الصافي ضد الزمن"," : log net count against time");},
  graph:{prefix:"n42G",xAr:"الزمن t (s)",xEn:"Time t (s)",
    yAr:"ln العد الصافي في 20 ثانية",yEn:"ln net count in 20 s",
@@ -141,13 +141,13 @@ var spec={
    if(c==="bgrepeat")return T("خلفية مسجلة من قبل","background already recorded");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد فترة خلفية وعشر فترات اضمحلال محسوبة: الخلفية "+(g.hasBg?"محسوبة":"لم تُسجَّل بعد")+" وفتراتك المحسوبة "+g.distinct+" من 10. واصل تسجيل الفترات المتتابعة.",
-     "The extraction opens after a background interval and ten counted decay intervals: the background is "+(g.hasBg?"counted":"not recorded yet")+" and your counted intervals are "+g.distinct+" of 10. Keep recording successive intervals.");},
+   return T("الاستخراج يفتح بعد فترة خلفية واثنتي عشرة فترة اضمحلال محسوبة: الخلفية "+(g.hasBg?"محسوبة":"لم تُسجَّل بعد")+" وفتراتك المحسوبة "+g.distinct+" من 12. واصل تسجيل الفترات المتتابعة.",
+     "The extraction opens after a background interval and twelve counted decay intervals: the background is "+(g.hasBg?"counted":"not recorded yet")+" and your counted intervals are "+g.distinct+" of 12. Keep recording successive intervals.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("فترة الخلفية","Background interval"),g.hasBg],
-   [T("فترات محسوبة ","Counted intervals ")+g.distinct+"/10",g.distinct>=10],
+   [T("فترات محسوبة ","Counted intervals ")+g.distinct+"/12",g.distinct>=12],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
- progress:function(ex){return T("فترات محسوبة ","counted intervals ")+ex.gates.distinct+"/10";},
+ progress:function(ex){return T("فترات محسوبة ","counted intervals ")+ex.gates.distinct+"/12";},
  recLabel:function(b,sm,st){
    if(st.shielded)return T("تسجيل فترة الخلفية","Record the background interval");
    return T("تسجيل الفترة "+(st.bin+1),"Record interval "+(st.bin+1));},
@@ -157,7 +157,7 @@ var spec={
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
      +T(" صفوف · فترات محسوبة "," rows · counted intervals ")
-     +ex.gates.distinct+"/10"
+     +ex.gates.distinct+"/12"
      +(ex.gates.hasBg?T(" · الخلفية محسوبة"," · background counted")
        :T(" · لا خلفية بعد"," · no background yet"))+".";
    var step,next;
@@ -172,8 +172,8 @@ var spec={
      next=T("اكشف المصدر وابدأ الاضمحلال من القائمة الجانبية، ثم سجّل كل فترة مكتملة.",
        "Unshield the source and start the decay from the side menu, then record each completed interval.");
    }else if(ex.ok){
-     step=T("الخطوة: ","Step: ")+id+T(": عشر فترات محسوبة والاستخراج مفتوح.",
-       ": ten counted intervals and the extraction is open.");
+     step=T("الخطوة: ","Step: ")+id+T(": اثنتا عشرة فترة محسوبة والاستخراج مفتوح.",
+       ": twelve counted intervals and the extraction is open.");
      next=T("افتح لوحة الرسم والاستخراج واضغط زر الإنهاء، أو سجّل فترة أخرى لتقوية الميل.",
        "Open the graph and extraction panel and press the finish button, or record another interval to strengthen the slope.");
    }else{
@@ -207,8 +207,8 @@ var spec={
    if(row.kind==="bg")
      return T("سجّلت فترة الخلفية: العدّ "+row.count+" في 20 ثانية، وهي محسوبة. اكشف المصدر وابدأ الاضمحلال الآن.",
        "You recorded the background interval: count "+row.count+" in 20 s, counted. Unshield the source and start the decay now.");
-   return T("سجّلت الفترة "+(row.bin+1)+" عند t = "+row.t+" ثانية: العدّ "+row.count+"، وهو محسوب في الاستخراج. فترات محسوبة "+ex.gates.distinct+" من 10.",
-     "You recorded interval "+(row.bin+1)+" at t = "+row.t+" s: count "+row.count+", counted in the extraction. Counted intervals "+ex.gates.distinct+" of 10.");
+   return T("سجّلت الفترة "+(row.bin+1)+" عند t = "+row.t+" ثانية: العدّ "+row.count+"، وهو محسوب في الاستخراج. فترات محسوبة "+ex.gates.distinct+" من 12.",
+     "You recorded interval "+(row.bin+1)+" at t = "+row.t+" s: count "+row.count+", counted in the extraction. Counted intervals "+ex.gates.distinct+" of 12.");
  },
  excludedText:function(row){
    if(row.cause==="bgrepeat")
@@ -256,7 +256,7 @@ var spec={
      pick:function(i){b.bin=i;api.paintAll();api.snd("tap");}},
     {title:T("عينة الاضمحلال","Decay sample"),
      lines:[T(sm.nameAr,sm.nameEn),
-       T("فترات محسوبة ","Counted intervals ")+ex.gates.distinct+"/10",
+       T("فترات محسوبة ","Counted intervals ")+ex.gates.distinct+"/12",
        T("كل فترة 20 ثانية","Each interval 20 s")]}
    ];
  },

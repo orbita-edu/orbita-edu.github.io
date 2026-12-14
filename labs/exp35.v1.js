@@ -28,6 +28,7 @@ function sc(key,amp){return (typeof orbScatter==="function")?orbScatter(key,amp)
 function current(sm,V){
   var x=(V-sm.shift)/4.9;
   var frac=x-Math.floor(x);
+  if(frac>1-1e-9)frac=0; /* exact excitation point is the dip */
   var shape=0.22+0.78*Math.pow(frac,0.8);
   var rise=1-Math.exp(-Math.max(0,V)/2.6);
   return sm.peak*shape*rise;
@@ -35,7 +36,7 @@ function current(sm,V){
 function state(b,sm){
   var V=b.V==null?0:b.V,on=!!b.on;
   var I=on?current(sm,V):0;
-  var dI=Math.max(0,Math.round((I+sc("35i|"+sm.key+"|"+V.toFixed(2),0.18))/0.25)*0.25);
+  var dI=Math.max(0,Math.round((I+sc("35i|"+sm.key+"|"+V.toFixed(2),0.08))/0.25)*0.25);
   var dV=Math.max(0,Math.round((V+sc("35v|"+sm.key+"|"+V.toFixed(2),0.04))/0.1)*0.1);
   return{V:V,on:on,I:I,dI:on?dI:0,dV:on?dV:0};
 }
@@ -43,8 +44,16 @@ function peaksOf(rows){
   var pts=rows.slice().sort(function(a,b){return a.V-b.V;});
   var peaks=[];
   for(var i=1;i<pts.length-1;i++){
-    if(pts[i].I>=pts[i-1].I&&pts[i].I>pts[i+1].I&&pts[i].V>2.5)
-      peaks.push(pts[i]);
+    if(pts[i].I>=pts[i-1].I&&pts[i].I>pts[i+1].I&&pts[i].V>2.5){
+      /* a true Franck-Hertz peak is followed by the inelastic
+         dip: within the next volt the current must fall below
+         55 percent of the peak, so a scatter bump on the rising
+         shoulder never counts as a peak */
+      var dip=Infinity;
+      for(var j=i+1;j<pts.length&&pts[j].V<=pts[i].V+1.0;j++)
+        dip=Math.min(dip,pts[j].I);
+      if(dip<0.55*pts[i].I)peaks.push(pts[i]);
+    }
   }
   /* merge peaks closer than 2 V, keep the higher */
   var merged=[];
@@ -104,11 +113,11 @@ function scene(b,sm,st){
     label:st.on?"POWER: ON":"POWER: OFF",on:st.on});
   s+=EK.plate({p:"m35",x:586,y:274,w:112,text:"TAP TO SWITCH"});
   s+=EK.pads({p:"m35",minus:{x:586,y:330,w:52,h:42},plus:{x:650,y:330,w:52,h:42}});
-  s+=EK.plate({p:"m35",x:576,y:380,w:136,text:"FINE STEP 0.25 V"});
+  s+=EK.plate({p:"m35",x:576,y:380,w:136,text:"FINE STEP 0.1 V"});
   return s;
 }
 function setV(b,v,api){
-  var nv=Math.max(0,Math.min(15,Math.round(v/0.25)*0.25));
+  var nv=Math.max(0,Math.min(15,Math.round(v/0.1)*0.1));
   if(Math.abs(nv-(b.V||0))<1e-9)return;b.V=nv;api.paintAll();
 }
 var spec={
@@ -175,7 +184,7 @@ var spec={
      "You recorded the row but it is excluded from the curve: this voltage is already counted in your table. Required: another voltage step with the knob.");},
  menu:function(b,sm,st,api){
    var ex=extract(sm.rows,sm);
-   var steps=[0,2.5,5,7.5,10,12.5,15];
+   var steps=[0,3,6,9,12,15];
    return[
     {title:"Accelerating voltage",options:steps.map(function(v){
        return{label:v.toFixed(1)+" V",on:Math.abs(st.V-v)<0.01,
@@ -200,12 +209,12 @@ var spec={
  tap:function(b,sm,st,p,api){
    if(p.x>=586&&p.x<=698&&p.y>=220&&p.y<=266){
      b.on=!b.on;api.paintAll();api.snd("tap");return;}
-   if(p.x>=586&&p.x<=638&&p.y>=330&&p.y<=372){setV(b,(b.V||0)-0.25,api);return;}
-   if(p.x>=650&&p.x<=702&&p.y>=330&&p.y<=372){setV(b,(b.V||0)+0.25,api);return;}
+   if(p.x>=586&&p.x<=638&&p.y>=330&&p.y<=372){setV(b,(b.V||0)-0.1,api);return;}
+   if(p.x>=650&&p.x<=702&&p.y>=330&&p.y<=372){setV(b,(b.V||0)+0.1,api);return;}
  },
  keys:function(b,sm,st,e,api){
-   if(e.key==="ArrowRight"||e.key==="ArrowUp"){setV(b,(b.V||0)+0.25,api);return true;}
-   if(e.key==="ArrowLeft"||e.key==="ArrowDown"){setV(b,(b.V||0)-0.25,api);return true;}
+   if(e.key==="ArrowRight"||e.key==="ArrowUp"){setV(b,(b.V||0)+0.1,api);return true;}
+   if(e.key==="ArrowLeft"||e.key==="ArrowDown"){setV(b,(b.V||0)-0.1,api);return true;}
    return false;},
  sortRows:function(rows){rows.sort(function(a,b){return a.V-b.V;});},
  reportRows:function(rows){return rows.map(function(r){return[r.V,r.I];});},

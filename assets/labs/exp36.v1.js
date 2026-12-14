@@ -34,7 +34,10 @@ var SAMPLES=[
  {key:"c",C:15,nameAr:"مجموعة ج · مصدر أميريشيوم ورقاقة ذهب سميكة",nameEn:"Set C · americium source, thick gold foil"}];
 function rate(C,th){return C/Math.pow(Math.sin(th*Math.PI/360),4);}
 function countOf(sm,th){
-  return window.orbPoisson("36|"+sm.key+"|"+th,rate(sm.C,th)*2);
+  /* below 15 degrees the counter saturates: the displayed
+     count plateaus at the 15 degree rate instead of following
+     the law up, which is why those rows are excluded */
+  return window.orbPoisson("36|"+sm.key+"|"+th,rate(sm.C,Math.max(th,15))*2);
 }
 function extract(rows,sm){
   var counted=[],excluded=[];
@@ -46,7 +49,7 @@ function extract(rows,sm){
   var span=counted.length?Math.max.apply(null,counted.map(function(r){return r.th;}))
     -Math.min.apply(null,counted.map(function(r){return r.th;})):0;
   var gates={distinct:distinct,span:span,
-    hasSmall:counted.some(function(r){return r.th<=25;}),
+    hasSmall:counted.some(function(r){return r.th<=20;}),
     hasLarge:counted.some(function(r){return r.th>=55;})};
   if(distinct<8||span<35||!gates.hasSmall||!gates.hasLarge)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
@@ -130,8 +133,8 @@ var spec={
    if(c==="saturation")return T("دون 15° الكاشف مشبع","below 15 degrees, detector saturated");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد ثماني زوايا محسوبة بمدى 35° بينها زاوية عند 25° أو أقل وأخرى عند 55° أو أكثر: زواياك المحسوبة الآن "+g.distinct+" ومداها "+g.span+"°. أكمل القياس عند زوايا متباعدة.",
-     "The extraction opens after eight counted angles spanning 35 degrees with one at 25 degrees or less and one at 55 degrees or more: your counted angles now are "+g.distinct+" spanning "+g.span+" degrees. Complete the measurement at well-spread angles.");},
+   return T("الاستخراج يفتح بعد ثماني زوايا محسوبة بمدى 35° بينها زاوية 20° وأخرى عند 55° أو أكثر: زواياك المحسوبة الآن "+g.distinct+" ومداها "+g.span+"°. أكمل القياس عند زوايا متباعدة.",
+     "The extraction opens after eight counted angles spanning 35 degrees including the 20 degree angle and one at 55 degrees or more: your counted angles now are "+g.distinct+" spanning "+g.span+" degrees. Complete the measurement at well-spread angles.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("زوايا محسوبة ","Counted angles ")+g.distinct+"/8",g.distinct>=8],
    [T("مدى الزوايا ","Angle span ")+g.span+"° / 35°",g.span>=35],

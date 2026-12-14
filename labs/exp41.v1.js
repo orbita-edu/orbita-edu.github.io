@@ -31,7 +31,11 @@ var SAMPLES=[
  {key:"c",K:480000,bg:36,nameAr:"مصدر كوبالت-60 ج",nameEn:"Cobalt-60 source C"}];
 function bgCount(sm){return window.orbPoisson("41|"+sm.key+"|bg",sm.bg*4);}
 function srcCount(sm,d){
-  return window.orbPoisson("41|"+sm.key+"|"+d,(sm.bg+sm.K/(d*d))*4);
+  /* below 8 cm the finite source and tube size flatten the
+     rate at its 8 cm value instead of following the point
+     law up, which is why those rows are excluded */
+  var dd=Math.max(d,8);
+  return window.orbPoisson("41|"+sm.key+"|"+d,(sm.bg+sm.K/(dd*dd))*4);
 }
 function extract(rows,sm){
   var counted=[],excluded=[],bgRow=null;
@@ -40,13 +44,17 @@ function extract(rows,sm){
     (r.counted?counted:excluded).push(r);
   });
   var src=counted.filter(function(r){return r.kind==="src";});
-  var pts=src.map(function(r){return{x:1/(r.d*r.d),y:r.rate};})
+  /* count-weighted: var(rate) = rate/4 over the 240 s count,
+     so the weight is 4/rate, as on the other counting benches */
+  var pts=src.map(function(r){return{x:1/(r.d*r.d),y:r.rate,
+    w:4/Math.max(1,r.rate)};})
     .sort(function(a,b){return a.x-b.x;});
   var distinct=new Set(src.map(function(r){return r.d;})).size;
   var span=src.length?Math.max.apply(null,src.map(function(r){return r.d;}))
     -Math.min.apply(null,src.map(function(r){return r.d;})):0;
-  var gates={distinct:distinct,span:span,hasBg:!!bgRow};
-  if(!bgRow||distinct<7||span<35)
+  var dMin=src.length?Math.min.apply(null,src.map(function(r){return r.d;})):null;
+  var gates={distinct:distinct,span:span,hasBg:!!bgRow,dMin:dMin};
+  if(!bgRow||distinct<7||span<35||dMin>10)
     return{ok:false,pts:pts,excluded:excluded,gates:gates};
   var f=window.orbWFit(pts);
   var err=Math.abs(f.slope-sm.K)/sm.K*100;
@@ -108,8 +116,8 @@ var spec={
  state:state,scene:scene,extract:extract,
  colsAr:["القياس","النوع","المسافة d (cm)","1/d² (cm⁻²)","العدّ في 240 ثانية","المعدل R (/min)","الحالة",""],
  colsEn:["Run","Kind","Distance d (cm)","1/d squared (per cm squared)","Count in 240 s","Rate R (/min)","Status",""],
- tableIntro:function(){return T("، وصف الخلفية أولًا والمصراع مغلق، والرسم المعدل ضد 1/d² وميله K وقاطعه الخلفية. المطلوب خلفية وسبع مسافات محسوبة بمدى 35 cm.",
-   ", the background row first with the shutter closed, and the graph rate against 1/d squared whose slope is K and intercept the background. A background and seven counted distances spanning 35 cm are required.");},
+ tableIntro:function(){return T("، وصف الخلفية أولًا والمصراع مغلق، والرسم المعدل ضد 1/d² وميله K وقاطعه الخلفية. المطلوب خلفية وسبع مسافات محسوبة بينها 10 cm وبمدى 35 cm.",
+   ", the background row first with the shutter closed, and the graph rate against 1/d squared whose slope is K and intercept the background. A background and seven counted distances including 10 cm and spanning 35 cm are required.");},
  graphIntro:function(){return T(" : المعدل ضد مقلوب مربع المسافة"," : rate against inverse square distance");},
  graph:{prefix:"n41G",xAr:"1/d² (cm⁻²)",xEn:"1/d squared (per cm squared)",
    yAr:"المعدل R (/min)",yEn:"Rate R (/min)",
@@ -127,12 +135,13 @@ var spec={
    if(c==="bgrepeat")return T("خلفية مسجلة من قبل","background already recorded");
    return T("مستبعد","excluded");},
  gateText:function(sm,ex){var g=ex.gates;
-   return T("الاستخراج يفتح بعد صف خلفية وسبع مسافات محسوبة بمدى 35 cm: الخلفية "+(g.hasBg?"محسوبة":"لم تُسجَّل بعد")+" ومسافاتك المحسوبة "+g.distinct+" ومداها "+g.span+" cm. أكمل القياس عند مسافات متباعدة.",
-     "The extraction opens after a background row and seven counted distances spanning 35 cm: the background is "+(g.hasBg?"counted":"not recorded yet")+", your counted distances are "+g.distinct+" spanning "+g.span+" cm. Complete the measurement at well-spread distances.");},
+   return T("الاستخراج يفتح بعد صف خلفية وسبع مسافات محسوبة بينها 10 cm وبمدى 35 cm: الخلفية "+(g.hasBg?"محسوبة":"لم تُسجَّل بعد")+" ومسافاتك المحسوبة "+g.distinct+" ومداها "+g.span+" cm. أكمل القياس عند مسافات متباعدة.",
+     "The extraction opens after a background row and seven counted distances including 10 cm and spanning 35 cm: the background is "+(g.hasBg?"counted":"not recorded yet")+", your counted distances are "+g.distinct+" spanning "+g.span+" cm. Complete the measurement at well-spread distances.");},
  gatesList:function(ex){var g=ex.gates;return[
    [T("صف الخلفية","Background row"),g.hasBg],
    [T("مسافات محسوبة ","Counted distances ")+g.distinct+"/7",g.distinct>=7],
    [T("مدى المسافات ","Distance span ")+g.span+" cm / 35 cm",g.span>=35],
+   [T("مسافة 10 cm محسوبة","The 10 cm distance counted"),g.dMin!=null&&g.dMin<=10],
    [T("الاستخراج والإنهاء","Extraction and finishing"),ex.ok]];},
  progress:function(ex){return T("مسافات محسوبة ","counted distances ")+ex.gates.distinct+"/7";},
  recLabel:function(b,sm,st){
