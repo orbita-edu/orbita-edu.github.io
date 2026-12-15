@@ -49,6 +49,13 @@
    thermal-plant apparatus art pass: steel, glass cutaways, copper
    pipework, insulation, frost, flame and flow at computed rates),
    each perfect-learner path simulated before any claim.
+   Arduino Arena tranche (2026-12-15): editable locked sketch with
+   upload, compile errors naming the line, mandatory code-to-wiring
+   mismatch caused/observed/fixed before measuring, pin states with
+   HIGH/LOW and PWM duty bar, serial monitor read by eye, bounded
+   free-world pin-map wiring with visible refusals, deterministic
+   pin/PWM scatter class; rotary instrument knob replaces the
+   setting slider and the portrait rotate prompt moved in flow.
    Floyd round done to the Arena standard, then Arduino:
    all 19 benches re-audited kind by kind (fixed physical constants
    no longer drift with the sample, integer instruments read in
@@ -3936,7 +3943,7 @@ var BB_META={
 };
 function bbClass(scr,d){
  var kind=kindOf(scr,d);
- if(["caliper","vectors","dot","logic","truth","board","blink","serial","eeprom"].indexOf(kind)>=0)return "D";
+ if(["caliper","vectors","dot","logic","truth","board","blink","serial","eeprom","pwmled","pot","servo","robot","linefollow","baud","i2c","battery"].indexOf(kind)>=0)return "D";
  if(d.scene==="optics"||d.scene==="thermo"||d.scene==="circuit")return "N";
  if(d.scene==="arduino")return "N";
  return "A";
@@ -4016,17 +4023,17 @@ var ARD_META={
  i2c:{pin:"SDA · SCL",setupAr:"مقاومات سحب 4.7k على SDA وSCL إلى 5V",setupEn:"4.7k pull-ups on SDA/SCL to 5 V",doneAr:"السحب موجود",doneEn:"Pull-ups present",
   faultAr:"من غير سحب الناقل عالق ومفيش نقل",faultEn:"Without pull-ups the bus sticks and nothing transfers",
   measAr:"غيّر تردد SCL بالسحب، واقرأ زمن كتابة 32 بايت وسجله.",measEn:"Drag the SCL frequency, read the 32-byte write time, and record it.",
-  code:["#include <Wire.h>","void setup() {","  Wire.begin();","  Wire.setClock({x}000L);","}","void loop() {","  Wire.beginTransmission(0x68);","  Wire.write(buf, 32);","  Wire.endTransmission();","}"],setupLine:2,
+  code:["#include <Wire.h>","void setup() {","  Wire.begin();","  Wire.setClock({x}000L);","}","void loop() {","  Wire.beginTransmission(0x68);","  Wire.write(buf, 32);","  Wire.endTransmission();","}"],setupLine:3,
   bad:[["احذف مقاومات سحب SDA وSCL","Omit the SDA/SCL pull-up resistors"],["انسى بايت العنوان وبتات الإقرار","Forget the address byte and ACK bits"]]},
  eeprom:{pin:"EEPROM",setupAr:"وزّع الكتابة على خلايا واكتب عند التغير بس",setupEn:"Spread writes over cells, write only on change",doneAr:"توزيع الكتابة جاهز",doneEn:"Wear spreading ready",
   faultAr:"نفس الخلية كل مرة: العمر بينهار بسرعة",faultEn:"Same cell every time: lifetime collapses",
   measAr:"غيّر كتابات اليوم بالسحب، واقرأ العمر المتوقع للخلية وسجله.",measEn:"Drag writes per day, read the expected cell lifetime, and record it.",
-  code:["#include <EEPROM.h>","void loop() {","  if (value != last) {","    EEPROM.update(addr, value);","    addr = (addr + 1) % 1024;","  }","}"],setupLine:2,
+  code:["#include <EEPROM.h>","void loop() {","  if (value != last) {","    EEPROM.update(addr, value);","    addr = (addr + 1) % 1024;","  }","}"],setupLine:4,
   bad:[["اكتب في EEPROM كل دورة loop","Write EEPROM every loop cycle"],["خزّن كل البيانات في خلية واحدة","Store everything in one cell"]]},
  battery:{pin:"5V rail",setupAr:"احسب تيار المنظم والمؤشرات وابدأ مشحون كامل",setupEn:"Count regulator/indicator current, start full",doneAr:"التيار الكلي محسوب",doneEn:"Total current counted",
   faultAr:"تجاهل تيار المنظم بيبالغ في عمر البطارية",faultEn:"Ignoring regulator current flatters battery life",
   measAr:"غيّر تيار الحمل بالسحب، واقرأ عمر البطارية وسجله.",measEn:"Drag the load current, read the battery life, and record it.",
-  code:["void setup() {","  // measure total current draw","}","void loop() {","  sleep_enable();","  power_down(SLEEP_8S);","}"],setupLine:1,
+  code:["void setup() {","  // measure total current draw","}","void loop() {","  sleep_enable();","  power_down(SLEEP_8S);","}"],setupLine:5,
   bad:[["تجاهل تيار المنظم والمؤشرات","Ignore regulator and indicator current"],["ابدأ ببطارية نص مشحونة","Start from a half-charged battery"]]},
  interrupt:{pin:"D2 · INT0",setupAr:"D2 INPUT_PULLUP وattachInterrupt على FALLING",setupEn:"D2 INPUT_PULLUP, attachInterrupt FALLING",doneAr:"المقاطعة مربوطة",doneEn:"Interrupt attached",
   faultAr:"من غير منع ارتداد العدات بتتضخم",faultEn:"Without debounce handling the counts inflate",
@@ -5708,6 +5715,13 @@ function open(scr,unit,lesson){
  var slopeTyped=null,finalTyped=null,unitTyped=null;
  var precTick={},conclChoice=null,conclPct=null,transferChoice=null,finished=false;
  var hintLevel=0,orbiSkipped=false,readSeed=0,dispCache=null,lastStepKey="";
+ /* Arduino signature state: editable sketch lines, upload/compile
+    result, and the mandatory code-to-wiring mismatch the student
+    must cause, observe on the reading, and fix before measuring.
+    A resumed bench with recorded rows already passed it. */
+ var ardEdit={},ardMsg="",ardMsgKind="",ardMismatchSeen=rows.length>0,
+  ardMismatchFixed=rows.length>0,ardFreeMsg="",ardFreeKind="";
+ var ardFree={led:"D13",servo:"D10",motor:"D9",buzzer:"off"};
  var reduced=false;
  try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
  function persist(){
@@ -5775,7 +5789,7 @@ function open(scr,unit,lesson){
   var ex=extraOf(scr,d);
   var dv=derivedValue(ex,fit);
   /* setup 15 */
-  var setupPts=(precDone?8:0)+(zeroDone?4:0)+(secondDone?3:0);
+  var setupPts=(precDone?8:0)+(zeroDone?4:0)+((secondDone&&(scr!=="scr-arduino"||ardMismatchFixed))?3:0);
   if(resumedDone&&!finished)setupPts=15;
   /* measurement 20: reading 12, spread 4, prediction/repeats 4 */
   var readShares=rows.map(function(r){
@@ -5888,7 +5902,7 @@ function open(scr,unit,lesson){
  }
  overlay=document.createElement("div");
  overlay.id="bookBenchOverlay";
- overlay.className="ww-shell bb-shell"+(scr==="scr-cengel"?" bb-book-cengel":scr==="scr-serway"?" bb-book-serway":scr==="scr-floyd"?" bb-book-floyd":"");
+ overlay.className="ww-shell bb-shell"+(scr==="scr-cengel"?" bb-book-cengel":scr==="scr-serway"?" bb-book-serway":scr==="scr-floyd"?" bb-book-floyd":scr==="scr-arduino"?" bb-book-arduino":"");
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  overlay.setAttribute("aria-label",EN()?d.tEn:d.tAr);
  overlay.style.zIndex="2950";
@@ -5910,6 +5924,12 @@ function open(scr,unit,lesson){
   if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:true});
   var sig=overlay.querySelector("#bbSig");
   if(sig&&sigOpen)sig.innerHTML=bbSignature(scr,d,cur,displayed(),phase,rows);
+  if(codeOpen&&scr==="scr-arduino"){
+   var cm=ardMeta(d),cls=overlay.querySelectorAll(".bb-code-line");
+   var ls=Math.min(cls.length-1,cm.setupLine+2);
+   var act=!secondDone?cm.setupLine:ls+(Math.floor(phase*2)%Math.max(1,cls.length-ls));
+   cls.forEach(function(el,i){el.classList.toggle("bb-code-on",i===act);});
+  }
   var rot=overlay.querySelector(".ww-rotate");
   if(rot){
    var portrait=window.matchMedia&&window.matchMedia("(max-width:767px) and (orientation:portrait)").matches;
@@ -6025,7 +6045,9 @@ function open(scr,unit,lesson){
         :L("لسه خطوة تجهيز ناقصة، وأثرها باين على قراءة العداد.","One set-up step is missing, and its effect shows on the instrument reading."))
       :L("كله جاهز. ابدأ القياس.","All ready. Start measuring."))
    +'</p>'
-   +'<button type="button" class="btn primary" data-bb-setup-done '+((zeroDone&&secondDone&&precDone)?"":"disabled")+'>'
+   +(scr==="scr-arduino"&&!ardMismatchFixed
+     ?'<p class="small bb-ard-gate">'+L("قبل القياس: افتح درج الكود، غيّر رقم الطرف في سطر التجهيز وارفعه، شوف العرض على القراءة، وبعدين صلّحه وارفعه تاني.","Before measuring: open the Code drawer, change the pin number in the set-up line and upload it, watch the symptom on the reading, then fix it and upload again.")+'</p>':"")
+   +'<button type="button" class="btn primary" data-bb-setup-done '+((zeroDone&&secondDone&&precDone&&(scr!=="scr-arduino"||ardMismatchFixed))?"":"disabled")+'>'
    +L("ابدأ القياس","Start measuring")+'</button></section>';
  }
  function orbiStep(){
@@ -6341,27 +6363,110 @@ function open(scr,unit,lesson){
    +(ex?'<div class="ww-card"><h3>'+L("احتياطات","Precautions")+'</h3><p>'+esc(ex.prec[li])+'</p></div>':"")
    +'</div></aside></div>';
  }
+ function ardEditable(m){
+  /* Locked sketch structure: only the set-up line and any line the
+     bench setting writes into ({x}) are editable, never more than
+     twelve lines, so the student changes one real line himself. */
+  var ix={};
+  ix[m.setupLine]=1;
+  m.code.forEach(function(l,i){if(l.indexOf("{x}")>=0)ix[i]=1;});
+  return ix;
+ }
+ function ardPinHTML(kind,m){
+  var on=secondDone,hi=Math.floor(phase)%2===0;
+  function chip(label,state,cls){
+   return '<span class="bb-pin '+cls+'" dir="ltr"><b>'+esc(label)+'</b> '+esc(state)+'</span>';
+  }
+  function bar(label,pct,val){
+   pct=clamp(pct,0,100);
+   return '<div class="bb-pwm"><span dir="ltr">'+esc(label)+'</span>'
+    +'<span class="bb-pwm-track"><span class="bb-pwm-fill" style="width:'+pct.toFixed(0)+'%"></span></span>'
+    +'<b dir="ltr">'+esc(val)+'</b></div>';
+  }
+  var h='<div class="bb-pins" aria-label="'+esc(L("حالة الأطراف","Pin states"))+'">';
+  if(!on)h+=chip(m.pin,"FAULT","bad");
+  else if(kind==="blink")h+=chip("D13",hi?"HIGH":"LOW",hi?"high":"low");
+  else if(kind==="button")h+=chip("D2","LOW · pressed","low")+chip("5V","HIGH","high");
+  else if(kind==="interrupt")h+=chip("D2 · INT0",hi?"HIGH":"FALLING","high");
+  else if(kind==="pwmled"||kind==="freearduino")
+   h+=bar(kind==="freearduino"?"D9 PWM duty":"D9 PWM duty",cur/255*100,Math.round(cur/255*100)+"% · "+cur+"/255");
+  else if(kind==="robot")
+   h+=bar("D5 left PWM",clamp(50-cur/2,0,100),Math.round(clamp(50-cur/2,0,100))+"%")
+     +bar("D6 right PWM",clamp(50+cur/2,0,100),Math.round(clamp(50+cur/2,0,100))+"%");
+  else if(kind==="linefollow")
+   h+=bar("Correction PWM",Math.abs(displayed())/255*100,Math.round(displayed())+" counts");
+  else if(kind==="servo")
+   h+=bar("D9 pulse",(cur-1000)/10,cur+" µs · "+fmt(displayed())+"°");
+  else if(kind==="board"||kind==="pot"||kind==="ldr")
+   h+=bar(m.pin+" ADC",displayed()/1023*100,Math.round(displayed())+" / 1023");
+  else if(kind==="ultrasonic")h+=chip("Trig D7",hi?"HIGH":"LOW",hi?"high":"low")+chip("Echo D8",hi?"LOW":"HIGH",hi?"low":"high");
+  else if(kind==="serial"||kind==="baud")h+=chip("TX",hi?"HIGH":"LOW",hi?"high":"low")+chip("9600 baud","8N1","high");
+  else if(kind==="i2c")h+=chip("SDA",hi?"HIGH":"LOW",hi?"high":"low")+chip("SCL",cur+" kHz","high");
+  else h+=chip(m.pin,on?"READY":"FAULT",on?"high":"bad");
+  return h+'</div>';
+ }
+ function ardFreeHTML(){
+  var opts={
+   led:["D13","D12","D9","A0"],servo:["D10","D11","D9","D13"],
+   motor:["D9","D5","D13","D10"],buzzer:["off","D8","D7","D9","D10"]};
+  var names={led:L("LED بمقاومة 220 أوم","LED + 220 ohm"),servo:L("سيرفو","Servo"),
+   motor:L("محرك عبر سائق","Motor via driver"),buzzer:L("بازر (اختياري)","Buzzer (optional)")};
+  var h='<div class="bb-ard-free"><h4>'+L("العالم الحر: وصّل على خريطة الأطراف","Free world: wire to the pin map")+'</h4>'
+   +'<p class="small" dir="ltr">LED D12/D13 · Servo D10/D11 · Motor driver D5/D9 · Buzzer D7/D8/off</p>';
+  Object.keys(opts).forEach(function(k){
+   h+='<label class="bb-ard-wire"><span>'+names[k]+'</span>'
+    +'<select data-bb-ard-free="'+k+'" dir="ltr">'
+    +opts[k].map(function(v){
+       return '<option value="'+v+'"'+(ardFree[k]===v?" selected":"")+'>'+v+'</option>';
+      }).join("")+'</select></label>';
+  });
+  h+='<button type="button" class="btn primary bb-wide" data-bb-ard-free-check>'
+   +L("افحص التوصيل وشغّل الطاقة","Check wiring and apply power")+'</button>';
+  if(ardFreeMsg)h+='<p class="bb-ard-msg '+ardFreeKind+'" role="status">'+esc(ardFreeMsg)+'</p>';
+  return h+'</div>';
+ }
  function codeHTML(){
   if(!codeOpen||scr!=="scr-arduino")return "";
-  var m=ardMeta(d);
-  var lines=m.code.map(function(l){return l.replace(/\{x\}/g,Math.round(cur));});
-  var loopStart=Math.min(lines.length-1,m.setupLine+2);
-  var active=!secondDone?m.setupLine:loopStart+(Math.floor(phase*2)%Math.max(1,lines.length-loopStart));
+  var m=ardMeta(d),kind=kindOf(scr,d),ed=ardEditable(m);
+  var orig=m.code.map(function(l){return l.replace(/\{x\}/g,Math.round(cur));});
+  var loopStart=Math.min(orig.length-1,m.setupLine+2);
+  var active=!secondDone?m.setupLine:loopStart+(Math.floor(phase*2)%Math.max(1,orig.length-loopStart));
+  var serialKind=["board","pot","ldr","serial","baud","rssi","interrupt"].indexOf(kind)>=0;
+  var serVal=fmt(displayed())+" "+d.yu;
   return '<div class="ww-info open"><div class="ww-info-scrim" data-bb-code-close></div>'
    +'<aside class="ww-info-sheet"><div class="ww-info-head"><b>'+L("كود الاسكتش وحالة الأطراف","Sketch code and pin states")+'</b>'
    +'<button type="button" class="ww-drawer-close" data-bb-code-close aria-label="'+esc(L("إغلاق","Close"))+'">×</button></div>'
    +'<div class="ww-info-body"><div class="ww-card">'
    +'<p><b dir="ltr">'+esc(m.pin)+'</b> · '+esc(EN()?d.tEn:d.tAr)+'</p>'
-   +'<pre class="bb-code" dir="ltr">'+lines.map(function(l,i){
-      return '<span class="'+(i===active?"bb-code-on":"")+'">'+esc(l)+'</span>';
-     }).join(String.fromCharCode(10))+'</pre>'
+   +ardPinHTML(kind,m)
+   +'<div class="bb-code" dir="ltr">'+orig.map(function(l,i){
+      var val=ardEdit[i]!=null?ardEdit[i]:l;
+      if(ed[i])return '<label class="bb-code-line editable'+(i===active?" bb-code-on":"")+'">'
+       +'<span class="bb-code-no">'+(i+1)+'</span>'
+       +'<input data-bb-ard-line="'+i+'" value="'+esc(val)+'" spellcheck="false" autocomplete="off" aria-label="'
+       +esc(L("سطر قابل للتحرير","Editable line"))+' '+(i+1)+'">'
+       +'<span class="bb-code-tag">'+esc(L("قابل للتحرير","editable"))+'</span></label>';
+      return '<span class="bb-code-line'+(i===active?" bb-code-on":"")+'">'
+       +'<span class="bb-code-no">'+(i+1)+'</span><span class="bb-code-txt">'+esc(l)+'</span></span>';
+     }).join("")+'</div>'
+   +'<p class="small">'+L("بنية الاسكتش مقفولة والسطور القابلة للتحرير معلّمة. غيّر رقم الطرف في سطر التجهيز، ارفع الكود، شوف العرض على القراءة وحالة الطرف، وبعدين صلّحه وارفعه تاني. ده شرط قبل القياس.",
+      "The sketch structure is locked and editable lines are marked. Change the pin number in the set-up line, upload, watch the symptom on the reading and pin state, then fix it and upload again. This is required before measuring.")+'</p>'
+   +(ardMsg?'<p class="bb-ard-msg '+ardMsgKind+'" role="status">'+esc(ardMsg)+'</p>':"")
+   +'<div class="bb-ard-btns">'
+   +'<button type="button" class="btn primary" data-bb-ard-upload>'+L("ارفع الكود (Upload)","Upload sketch")+'</button>'
+   +'<button type="button" class="btn" data-bb-ard-reset>'+L("رجّع السطور الأصلية","Restore original lines")+'</button></div>'
+   +(serialKind
+     ?'<h4>'+L("شاشة السيريال: اقرأها بعينك واكتب القراءة بنفسك","Serial monitor: read it by eye and type the reading yourself")+'</h4>'
+      +'<div class="bb-serial" dir="ltr">'
+      +(secondDone
+        ?'<span>'+esc(serVal)+'</span><span>'+esc(serVal)+'</span><span>'+esc(serVal)+'</span>'
+        :'<span class="bad">-- no valid frame: check wiring / pin in code --</span>')
+      +'</div>':"")
+   +(kind==="freearduino"?ardFreeHTML():"")
    +'<p>'+(secondDone
       ?L("التجهيز صح: الكود بيتنفذ على التوصيلة اللي قدامك، والسطر المضيء هو اللي شغال دلوقتي.","Set-up is correct: the sketch runs against the wiring in front of you, and the lit line is executing now.")
       :esc(EN()?m.faultEn:m.faultAr)+L(". صلّح خطوة التجهيز وشوف القراءة تتغير.",". Fix the set-up step and watch the reading change."))
    +'</p>'
-   +'<button type="button" class="btn primary bb-wide" data-bb-setup="second">'
-   +(secondDone?L("رجّع الخطأ وشوف أثره","Reintroduce the fault and see its effect")
-                :esc(EN()?m.setupEn:m.setupAr))+'</button>'
    +'</div></div></aside></div>';
  }
  function orbiHTML(){
@@ -6472,19 +6577,28 @@ function open(scr,unit,lesson){
  }
  function ctlHTML(){
   var ix=d.set.indexOf(cur);
-  var pct=d.set.length>1?ix/(d.set.length-1)*100:50;
+  var pct=d.set.length>1?ix/(d.set.length-1):0.5;
+  var ang=-135+pct*270;
+  /* Hand manipulation of the instrument control itself: a rotary
+     bench knob the student turns by dragging, with detent ticks for
+     the legal settings. No slider sets a physical quantity. */
   return '<div class="ww-ctlbar bb-ctlbar">'
    +'<div class="bb-ctl-head"><b>'+esc((EN()?d.xEn:d.xAr)+unitParen(d.xu))+'</b>'
    +'<span dir="ltr" class="bb-ctl-val">'+cur+'</span>'
-   +'<span class="bb-ctl-drag-hint">'+L("اسحب الجهاز أو المقبض بإيدك","Drag the apparatus or the handle by hand")+'</span></div>'
-   +'<div class="bb-rail" data-bb-rail role="slider" tabindex="0" aria-label="'+esc((EN()?d.xEn:d.xAr))+'" aria-valuemin="'+d.set[0]+'" aria-valuemax="'+d.set[d.set.length-1]+'" aria-valuenow="'+cur+'">'
-   +'<div class="bb-rail-track"></div>'
+   +'<span class="bb-ctl-drag-hint">'+L("دوّر مقبض الجهاز بإيدك أو اسحب الجهاز نفسه","Turn the instrument knob by hand, or drag the apparatus itself")+'</span></div>'
+   +'<div class="bb-knob-row">'
+   +'<div class="bb-rail bb-knob" data-bb-rail role="slider" tabindex="0" aria-label="'+esc((EN()?d.xEn:d.xAr))+'" aria-valuemin="'+d.set[0]+'" aria-valuemax="'+d.set[d.set.length-1]+'" aria-valuenow="'+cur+'">'
    +d.set.map(function(v,i){
       var done=rows.some(function(r){return r.x===v;});
-      var left=d.set.length>1?i/(d.set.length-1)*100:50;
-      return '<span class="bb-rail-detent'+(done?" done":"")+(v===cur?" now":"")+'" style="inset-inline-start:'+left+'%"></span>';
+      var a=(-135+(d.set.length>1?i/(d.set.length-1):0.5)*270)*Math.PI/180;
+      var tx=50+44*Math.sin(a),ty=50-44*Math.cos(a);
+      return '<span class="bb-knob-detent'+(done?" done":"")+(v===cur?" now":"")+'" style="left:'+tx.toFixed(1)+'%;top:'+ty.toFixed(1)+'%"></span>';
      }).join("")
-   +'<span class="bb-rail-handle" style="inset-inline-start:'+pct+'%"></span>'
+   +'<span class="bb-knob-dial" style="transform:rotate('+ang.toFixed(0)+'deg)"><span class="bb-knob-pointer"></span></span>'
+   +'</div>'
+   +'<div class="bb-knob-side"><span dir="ltr" class="bb-knob-min">'+d.set[0]+'</span>'
+   +'<span class="bb-knob-turn">'+L("لفّ المقبض","Turn knob")+'</span>'
+   +'<span dir="ltr" class="bb-knob-max">'+d.set[d.set.length-1]+'</span></div>'
    +'</div>'
    +'<div class="bb-ctl-tools">'
    +'<button type="button" data-bb-setup="zero" aria-pressed="'+zeroDone+'" class="'+(zeroDone?"on":"")+'">'+esc(EN()?bbZero(scr,d).doneEn:bbZero(scr,d).doneAr)+(zeroDone?" ✓":"")+'</button>'
@@ -6524,6 +6638,7 @@ function open(scr,unit,lesson){
   }
   overlay.innerHTML=hud
    +'<main class="ww-main"><section class="ww-centre">'
+   +rotateHTML()
    +'<div class="ww-scene'+(magOn?" bb-mag-on":"")+'" id="bbScene" style="touch-action:none;cursor:ew-resize" title="'
    +esc(L("اسحب الجهاز يمين وشمال لتغيير الدرجة","Drag the apparatus left or right to change the setting"))+'"></div>'
    +'<div class="bb-sig-wrap'+(sigOpen?" open":"")+'">'
@@ -6549,7 +6664,7 @@ function open(scr,unit,lesson){
    +(exam?"":toolBtn("theory",ICON.theory,L("الشرح","Theory"),""))
    +(exam?"":toolBtn("orbi",'<img class="ww-orbi-img" src="assets/orbi-fab.webp" alt="">',L("أوربي","Orbi"),""))
    +'</div></nav>'
-   +rotateHTML()+drawerHTML()+menuHTML()+infoHTML()+codeHTML()+sampleHTML()+orbiHTML()+keypadHTML()
+   +drawerHTML()+menuHTML()+infoHTML()+codeHTML()+sampleHTML()+orbiHTML()+keypadHTML()
    +'<div class="ww-toast'+(toastMsg?" show "+toastKind:"")+'" role="status">'+esc(toastMsg)+'</div>';
   var host=overlay.querySelector("#bbScene");
   if(host){
@@ -6640,6 +6755,71 @@ function open(scr,unit,lesson){
    b.onclick=function(){infoOpen=false;render();};});
   overlay.querySelectorAll("[data-bb-code-close]").forEach(function(b){
    b.onclick=function(){codeOpen=false;render();};});
+  overlay.querySelectorAll("[data-bb-ard-line]").forEach(function(inp){
+   inp.oninput=function(){ardEdit[inp.dataset.bbArdLine]=inp.value;};});
+  var ardReset=overlay.querySelector("[data-bb-ard-reset]");
+  if(ardReset)ardReset.onclick=function(){ardEdit={};ardMsg="";render();};
+  var ardUp=overlay.querySelector("[data-bb-ard-upload]");
+  if(ardUp)ardUp.onclick=function(){
+   var m=ardMeta(d),ed=ardEditable(m);
+   var orig=m.code.map(function(l){return l.replace(/\{x\}/g,Math.round(cur));});
+   var badLine=-1,badWhy="",mismatch=false;
+   Object.keys(ed).forEach(function(k){
+    var i=+k,inp=overlay.querySelector('[data-bb-ard-line="'+i+'"]');
+    var val=inp?inp.value:(ardEdit[i]!=null?ardEdit[i]:orig[i]);
+    ardEdit[i]=val;
+    var t=val.trim();
+    var codePart=t.split("//")[0].trim();
+    var opens=(codePart.match(/\(/g)||[]).length,closes=(codePart.match(/\)/g)||[]).length;
+    var origComment=orig[i].trim().indexOf("//")===0;
+    if(badLine<0&&!origComment&&(!codePart||opens!==closes)){badLine=i;badWhy=L("قوس مش مقفول أو سطر فاضي","unbalanced brackets or empty line");}
+    else if(badLine<0&&!origComment&&!/[;{}]$/.test(codePart)){badLine=i;badWhy=L("ناقص فاصلة منقوطة في آخر السطر","missing semicolon at end of line");}
+    if(t.replace(/\s+/g," ")!==orig[i].trim().replace(/\s+/g," "))mismatch=true;
+   });
+   if(badLine>=0){
+    ardMsgKind="err";
+    ardMsg=L("خطأ ترجمة في السطر ","Compile error on line ")+(badLine+1)+": "+badWhy
+     +L(". الكود ما اترفعش، صلّح السطر ده وارفعه تاني.",". Nothing was uploaded; fix that line and upload again.");
+    render();return;
+   }
+   if(mismatch){
+    ardMismatchSeen=true;ardMismatchFixed=false;secondDone=false;dispCache=null;
+    ardMsgKind="err";
+    ardMsg=L("اترفع، بس الكود مش مطابق للتوصيل: ","Uploaded, but code does not match the wiring: ")
+     +(EN()?m.faultEn:m.faultAr)
+     +L(". بص على حالة الطرف والقراءة، وبعدين صلّح السطر وارفعه تاني.",". Look at the pin state and the reading, then fix the line and upload again.");
+   }else if(ardMismatchSeen){
+    ardMismatchFixed=true;secondDone=true;dispCache=null;ardMsgKind="ok";
+    ardMsg=L("اترفع صح: الكود مطابق للتوصيل والقراءة رجعت سليمة. تقدر تبدأ القياس.","Uploaded clean: code matches the wiring and the reading is healthy again. You can start measuring.");
+   }else{
+    ardMsgKind="ok";
+    ardMsg=L("اترفع صح، بس لسه ما عملتش عدم التطابق المطلوب: غيّر رقم الطرف في سطر التجهيز وارفعه وشوف العرض.","Uploaded clean, but the required mismatch is still to do: change the pin number in the set-up line, upload, and watch the symptom.");
+   }
+   render();
+  };
+  overlay.querySelectorAll("[data-bb-ard-free]").forEach(function(sel){
+   sel.onchange=function(){ardFree[sel.dataset.bbArdFree]=sel.value;};});
+  var ardFreeBtn=overlay.querySelector("[data-bb-ard-free-check]");
+  if(ardFreeBtn)ardFreeBtn.onclick=function(){
+   var allow={led:["D12","D13"],servo:["D10","D11"],motor:["D5","D9"],buzzer:["off","D7","D8"]};
+   var names={led:"LED",servo:"Servo",motor:L("المحرك","Motor"),buzzer:L("البازر","Buzzer")};
+   var used={},refuse="";
+   Object.keys(allow).forEach(function(k){
+    var v=ardFree[k];
+    if(allow[k].indexOf(v)<0&&!refuse)
+     refuse=names[k]+" "+L("على ","on ")+v+L(" مرفوض: بره خريطة الأطراف المعلنة، والطاقة ما اتوصلتش."," is refused: outside the stated pin map, and power was not applied.");
+    if(v!=="off"){
+     if(used[v]&&!refuse)refuse=L("تعارض أطراف على ","Pin conflict on ")+v+L(": عنصرين على نفس الطرف، والطاقة ما اتوصلتش.",": two components share one pin, and power was not applied.");
+     used[v]=k;
+    }
+   });
+   if(refuse){ardFreeKind="err";ardFreeMsg=refuse;secondDone=false;}
+   else{
+    ardFreeKind="ok";secondDone=true;
+    ardFreeMsg=L("توصيل سليم على خريطة الأطراف والطاقة وصلت. غيّر عنصرًا واحدًا كل مرة وقارن.","Wiring is valid on the pin map and power is applied. Change one component at a time and compare.");
+   }
+   dispCache=null;render();
+  };
   var prog=overlay.querySelector("[data-bb-prog]");
   if(prog)prog.onclick=function(){drawer="table";render();};
   overlay.querySelectorAll("[data-bb-set]").forEach(function(b){
@@ -6654,7 +6834,7 @@ function open(scr,unit,lesson){
    };});
   var setupDoneBtn=overlay.querySelector("[data-bb-setup-done]");
   if(setupDoneBtn)setupDoneBtn.onclick=function(){
-   if(zeroDone&&secondDone&&precDone){setupDone=true;render();}
+   if(zeroDone&&secondDone&&precDone&&(scr!=="scr-arduino"||ardMismatchFixed)){setupDone=true;render();}
   };
   var magBtn=overlay.querySelector("[data-bb-mag]");
   if(magBtn)magBtn.onclick=function(){magOn=!magOn;render();};
@@ -6674,12 +6854,7 @@ function open(scr,unit,lesson){
     var rail=e.target&&e.target.closest?e.target.closest("[data-bb-rail]"):null;
     var sc=e.target&&e.target.closest?e.target.closest("#bbScene"):null;
     if(rail){
-     var r=rail.getBoundingClientRect();
-     var rtl=document.documentElement.dir==="rtl";
-     var frac=rtl?(r.right-e.clientX)/r.width:(e.clientX-r.left)/r.width;
-     var ni=Math.round(clamp(frac,0,1)*(d.set.length-1));
-     drag={rail:true};
-     if(d.set[ni]!==cur)setSetting(d.set[ni]);
+     drag={rail:true,x:e.clientX,y:e.clientY,ix:d.set.indexOf(cur)};
      e.preventDefault();return;
     }
     if(!sc)return;
@@ -6688,12 +6863,8 @@ function open(scr,unit,lesson){
    overlay.addEventListener("pointermove",function(e){
     if(!drag)return;
     if(drag.rail){
-     var rail=overlay.querySelector("[data-bb-rail]");
-     if(!rail)return;
-     var r=rail.getBoundingClientRect();
-     var rtl=document.documentElement.dir==="rtl";
-     var frac=rtl?(r.right-e.clientX)/r.width:(e.clientX-r.left)/r.width;
-     var ni=Math.round(clamp(frac,0,1)*(d.set.length-1));
+     var step=Math.round(((e.clientX-drag.x)-(e.clientY-drag.y))/38);
+     var ni=clamp(drag.ix+step,0,d.set.length-1);
      if(d.set[ni]!==cur)setSetting(d.set[ni]);
      return;
     }
