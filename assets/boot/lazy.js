@@ -38,10 +38,11 @@ function urlOf(it){
   /* version query matches the boot loader: no stale cached layers;
      only layers changed in this pass carry the new tag */
   var FRESH={611:1,612:1,615:1,616:1,619:1,632:1,641:1};
+  var HARD={127:1,"cfg588-8":1}; /* launch hardening 2026-12-15: Exp 8 regime fix */
   var ARENA={124:1,125:1,577:1,581:1,585:1,590:1}; /* Arena core-experiments room art, 2026-12-15 */
   var RES118={582:1,"cfg118":1,"labplot":1}; /* Exp 118 Arena physics pass, 2026-12-15 */
   var RES119={621:1,"cfg119":1,"scene119":1}; /* Exp 119 Arena physics pass, 2026-12-15 */
-  var v=RES119[it]?"?v=20261215z11":RES118[it]?"?v=20261215z10":ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215z17":CHANGED[it]?"?v=20261215r":"?v=20261214e";
+  var v=HARD[it]?"?v=20261215z18":RES119[it]?"?v=20261215z11":RES118[it]?"?v=20261215z10":ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215z17":CHANGED[it]?"?v=20261215r":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;

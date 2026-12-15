@@ -6,7 +6,11 @@
    six steel balls (diameter 1.5 to 3.0 mm, steel density 7800
    kg/m3 stated) over three oils with honest constants (castor
    rho 961 eta 0.68 Pa s, glycerol 1260 and 1.41, silicone oil 970
-   and 0.35), photogates 0.40 m apart in a wide tube so the wall
+   and 0.50, a standard 500 cSt grade; launch hardening
+   2026-12-15 raised it from 0.35 so the largest ball stays
+   at Reynolds number 0.39, inside the creeping-flow regime
+   Stokes law requires, and its terminal speed 67.0 mm/s
+   sits inside the 120 mm/s graph), photogates 0.40 m apart in a wide tube so the wall
    correction is neglected as stated, so plotting terminal speed
    v against r squared for at least six balls gives a line
    through the origin whose slope is 2g(rho_s-rho_o)/(9 eta).
@@ -35,7 +39,7 @@ var SAMPLES=[
   nameAr:"زيت الخروع · الكثافة 961 kg/m³",nameEn:"Castor oil · density 961 kg/m³"},
  {key:"b",rho:1260,eta:1.41,col:"#7fc4a8",
   nameAr:"الجلسرين · الكثافة 1260 kg/m³",nameEn:"Glycerol · density 1260 kg/m³"},
- {key:"c",rho:970,eta:0.35,col:"#4a90c2",
+ {key:"c",rho:970,eta:0.50,col:"#4a90c2",
   nameAr:"زيت السيليكون · الكثافة 970 kg/m³",nameEn:"Silicone oil · density 970 kg/m³"}];
 function sc(key,amp){return (typeof orbScatter==="function")?orbScatter(key,amp):0;}
 function vTrue(sm,d){var r=d/2000;
