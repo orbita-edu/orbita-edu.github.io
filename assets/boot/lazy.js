@@ -41,7 +41,7 @@ function urlOf(it){
   var ARENA={124:1,125:1,577:1,581:1,585:1,590:1}; /* Arena core-experiments room art, 2026-12-15 */
   var RES118={582:1,"cfg118":1,"labplot":1}; /* Exp 118 Arena physics pass, 2026-12-15 */
   var RES119={621:1,"cfg119":1,"scene119":1}; /* Exp 119 Arena physics pass, 2026-12-15 */
-  var v=RES119[it]?"?v=20261215z11":RES118[it]?"?v=20261215z10":ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215z15":CHANGED[it]?"?v=20261215r":"?v=20261214e";
+  var v=RES119[it]?"?v=20261215z11":RES118[it]?"?v=20261215z10":ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215z16":CHANGED[it]?"?v=20261215r":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;
