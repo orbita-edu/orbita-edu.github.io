@@ -74,7 +74,7 @@ EXPS.push({
      +L(sm.nameAr,sm.nameEn)+" · 5 V</text>";
    s+=H.wire(466,203,532,203);
    s+=H.led(566,203,!!out,"#ffcf5e");
-   s+='<text x="566" y="248" text-anchor="middle" font-size="13" font-weight="800" fill="#e8eef4">Y = '+(st.on?out:"—")+'</text>';
+   s+='<text x="566" y="248" text-anchor="middle" font-size="13" font-weight="800" fill="#e8eef4">Y = '+(st.on?out:"-")+'</text>';
    s+='<text x="360" y="356" text-anchor="middle" font-size="13" font-weight="700" fill="#c9d4de">'
      +(st.on?("A="+a+" · B="+bb+" · "+L("المصباح ","lamp ")+(out?L("مضيء","lit"):L("مطفأ","dark")))
        :L("المنصة مطفأة: لا خرج يُقرأ","bench off: no output to read"))+'</text>';

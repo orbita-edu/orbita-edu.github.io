@@ -23,7 +23,7 @@ function txt(x,y,s,fill,size,anchor){
   return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" font-size="'+(size||12)+'" font-weight="700" fill="'+(fill||"#c9d4de")+'">'+s+'</text>';
 }
 
-/* ================= 111: Fibre optics — NA and attenuation ================= */
+/* ================= 111: Fibre optics - NA and attenuation ================= */
 EXPS.push({
  n:111,lab:"بصريات",lvl:1,spec:"optics",bookTag:"Hecht · Fibres",
  titleAr:"بصريات الألياف: الفتحة العددية والتوهين",
@@ -77,7 +77,7 @@ EXPS.push({
    s+=coil;
    s+=txt(428,292,L(sm.nameAr,sm.nameEn)+" · L = "+st.x+" m","#c9d4de",13);
    s+=H.wire(300,175,326,150,"#5ef2c0")+H.wire(532,214,560,214,"#5ef2c0");
-   s+=disp(p,330,318,250,104,"POWER METER · Pout",st.on?st.read.toFixed(2):"— —","mW · LC 0.01 mW");
+   s+=disp(p,330,318,250,104,"POWER METER · Pout",st.on?st.read.toFixed(2):"- -","mW · LC 0.01 mW");
    s+=H.box(p,36,318,250,64,L("مخروط القبول","ACCEPTANCE CONE"),L("داخله انعكاس كلي، خارجه يتسرب","inside: total reflection, outside: leaks"));
    s+=psuBox(p,st.on);
    return s;

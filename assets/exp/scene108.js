@@ -42,17 +42,20 @@ SCENES[108]=function(p,b,sm,st){
   s+=dial(p,42,96,"CONTROLLER","pulses N");
   s+=wire(192,148,244,148);
   s+=circ(cx,cy,R,"#10181f","#9fb0bd",2.2);
-  for(var d=0;d<360;d+=10){
-    var a=(d-90)*Math.PI/180,maj=d%30===0;
-    s+=wire(cx+(R-(maj?16:9))*Math.cos(a),cy+(R-(maj?16:9))*Math.sin(a),
-            cx+R*Math.cos(a),cy+R*Math.sin(a),"#5b6a76",maj?2.4:1.4);
+  for(var d=0;d<360;d+=2){
+    var a=(d-90)*Math.PI/180,maj=d%30===0,mid=d%10===0;
+    s+=wire(cx+(R-(maj?16:mid?11:6))*Math.cos(a),cy+(R-(maj?16:mid?11:6))*Math.sin(a),
+            cx+R*Math.cos(a),cy+R*Math.sin(a),"#5b6a76",maj?2.4:mid?1.4:0.8);
     if(maj)s+=txt(cx+(R-32)*Math.cos(a),cy+(R-32)*Math.sin(a)+4,String(d),"#9fb0bd",11);
   }
   var th=(st.on?st.read:0),pa=(th-90)*Math.PI/180;
   s+=arrow(cx,cy,cx+(R-24)*Math.cos(pa),cy+(R-24)*Math.sin(pa),"#ff7a6e",4);
   s+=circ(cx,cy,34,"#1b242c","#5ef2c0",2.4)+txt(cx,cy+5,"STEP","#e8eef4",11);
   s+=txt(cx,cy+R+34,L(sm.nameAr,sm.nameEn)+" · θstep = ?","#c9d4de",13);
-  s+=txt(405,390,"N = "+st.x+" · θ = "+(st.on?th.toFixed(1)+"°":"—"),"#9fb0bd",13);
+  /* the angle encoder display is the reading source at 0.1 degree;
+     the protractor shows the pointer position it reports */
+  s+=disp(p,42,252,210,104,"ANGLE ENCODER · θ",st.on?th.toFixed(1):"- -","degrees · LC 0.1°");
+  s+=txt(405,390,"N = "+st.x+" "+L("نبضة","pulses"),"#9fb0bd",13);
   s+=psuBox(p,st.on);return s;
 };
   var _cfg=(window.__ORB101_EXPS||[]).find(function(c){return c.n===108;});

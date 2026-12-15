@@ -66,8 +66,8 @@ SCENES[115]=function(p,b,sm,st){
   });
   s+=H.box(p,42,292,220,72,L("أحمر ثم برتقالي ثم أبيض","RED, ORANGE, THEN WHITE"),
            L("القمة تنزلق نحو الأزرق","peak slides toward blue"));
-  s+=disp(p,330,274,210,104,"PEAK · λmax",st.on?st.read.toFixed(0):"— —","nm · LC 5 nm");
-  s+=txt(405,390,"λmax × T = 2898 µm·K","#9fb0bd",13);
+  s+=disp(p,330,274,210,104,"PEAK · λmax",st.on?st.read.toFixed(0):"- -","nm · LC 5 nm");
+  s+=txt(405,390,"λmax × T = b","#9fb0bd",13);
   s+=psuBox(p,st.on);return s;
 };
   var _cfg=(window.__ORB101_EXPS||[]).find(function(c){return c.n===115;});

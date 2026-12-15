@@ -39,7 +39,7 @@ var SCENES={};
 /* 101 centripetal: top view, tangent velocity, inward force, radius stated */
 SCENES[109]=function(p,b,sm,st){
   var s="",x0=254,scale=1.7,wallX=x0+st.x*scale;
-  s+=disp(p,42,52,220,96,"ECHO TIME",st.on?st.read.toFixed(0):"— —","µs · LC 1 µs");
+  s+=disp(p,42,52,220,96,"ECHO TIME",st.on?st.read.toFixed(0):"- -","µs · LC 1 µs");
   s+=H.box(p,64,238,150,92,"ROBOT",L(sm.nameAr,sm.nameEn));
   s+=circ(96,362,24,"#10181f","#9fb0bd",2.4)+circ(178,362,24,"#10181f","#9fb0bd",2.4);
   s+=circ(96,362,7,"#9fb0bd","#9fb0bd",1)+circ(178,362,7,"#9fb0bd","#9fb0bd",1);

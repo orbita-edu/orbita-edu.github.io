@@ -38,22 +38,21 @@ var SCENES={};
 
 /* 101 centripetal: top view, tangent velocity, inward force, radius stated */
 SCENES[107]=function(p,b,sm,st){
-  var s="",n=Math.max(1,Math.round(Math.log2(sm.div||2)));
+  /* The chain sits under one cover: drawing one chip per stage
+     would print the hidden division ratio in the scene. The
+     counter and the scope waves are the reading sources. */
+  var s="";
   s+=dial(p,42,86,"CLOCK GEN","fin step");
-  var x=232;
-  s+=wire(192,138,x,138);
-  for(var i=0;i<n;i++){
-    s+=H.chip(p,x,96,84,84,"FF");
-    s+=txt(x+42,202,"÷2","#5ef2c0",13);
-    if(i<n-1)s+=wire(x+84,138,x+112,138);
-    x+=112;
-  }
+  s+=wire(192,138,252,138);
+  s+=H.chip(p,252,96,216,84,"FF CHAIN");
+  s+=txt(360,202,"÷ ?","#5ef2c0",14);
+  s+=wire(468,138,510,138)+wire(510,138,510,252);
   s+=txt(360,232,L(sm.nameAr,sm.nameEn)+" · "+L("نسبة القسمة مخفية","division ratio hidden"),"#c9d4de",13);
   s+=H.scope(p,360,252,300,140,"OSCILLOSCOPE · fin / fout",
     st.on?function(t){return Math.sin(t*Math.PI*8)>0?0.8:-0.8;} :null,"#5ef2c0",
     st.on?function(t){return Math.sin(t*Math.PI*8/(sm.div||2))>0?0.62:-0.62;} :null,"#f0b93e");
-  s+=disp(p,42,252,210,104,"FREQ COUNTER · fout",st.on?st.read.toFixed(1):"— —","Hz · LC 0.1 Hz");
-  s+=txt(510,390,L("كل مرحلة تقسم التردد على اثنين بالضبط","Each stage divides the frequency by exactly two"),"#9fb0bd",12.5);
+  s+=disp(p,42,252,210,104,"FREQ COUNTER · fout",st.on?st.read.toFixed(1):"- -","Hz · LC 0.1 Hz");
+  s+=txt(405,414,L("كل مرحلة تقسم التردد على اثنين بالضبط","Each stage divides the frequency by exactly two"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
   var _cfg=(window.__ORB101_EXPS||[]).find(function(c){return c.n===107;});

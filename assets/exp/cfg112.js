@@ -23,7 +23,7 @@ function txt(x,y,s,fill,size,anchor){
   return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" font-size="'+(size||12)+'" font-weight="700" fill="'+(fill||"#c9d4de")+'">'+s+'</text>';
 }
 
-/* ================= 111: Fibre optics — NA and attenuation ================= */
+/* ================= 111: Fibre optics - NA and attenuation ================= */
 EXPS.push({
  n:112,lab:"بصريات",lvl:1,spec:"optics",bookTag:"Hecht · Spectroscopy",
  titleAr:"مطيافية الامتصاص وقانون بير-لامبرت",
@@ -34,7 +34,7 @@ EXPS.push({
  formula:"A = \\varepsilon\\,l\\,c \\qquad A = -\\log_{10} T",
  settings:[10,20,30,40,50,60,70,80],setShort:"c",fmtX:function(x){return x+" µM";},
  setTitleAr:"تركيز المحلول",setTitleEn:"Solution concentration",
- readTitle:"Absorbance",readUnit:"AU",readMin:0,readMax:2,res:0.005,scatterAbs:0.002,
+ readTitle:"Absorbance",readUnit:"AU",readMin:0,readMax:2,res:0.001,scatterAbs:0.002,
  samples:[
   {key:"a",eps:8500,nameAr:"الصبغة أ",nameEn:"Dye A"},
   {key:"b",eps:12000,nameAr:"الصبغة ب",nameEn:"Dye B"},
@@ -57,8 +57,8 @@ EXPS.push({
  ariaEn:"The spectroscopy workspace: a monochromatic source and beam passing through a coloured solution cuvette to a detector, with an absorbance display. Switch the power on, set the concentration, read the absorbance and type it on the keypad.",
  hintAr:"شغّل الطاقة، واضبط تركيز المحلول، واقرأ الامتصاصية على شاشة المطياف واكتبها بالكيباد عند ستة تراكيز مختلفة على الأقل.",
  hintEn:"Switch the power on, set the solution concentration, read the absorbance on the spectrophotometer display and type it on the keypad at six different concentrations at least.",
- keypadAr:"اقرأ الامتصاصية على شاشة المطياف لأقرب 0.005 واكتبها بنفسك؛ تتسجل كما كتبتها.",
- keypadEn:"Read the absorbance on the spectrophotometer display to the nearest 0.005 and type it yourself; it is recorded exactly as typed.",
+ keypadAr:"اقرأ الامتصاصية على شاشة المطياف لأقرب 0.001 واكتبها بنفسك؛ تتسجل كما كتبتها.",
+ keypadEn:"Read the absorbance on the spectrophotometer display to the nearest 0.001 and type it yourself; it is recorded exactly as typed.",
  scene:function(p,b,sm,st){
    var s="";
    var A=st.on?st.read:0,frac=Math.min(1,A/1.3);
@@ -74,7 +74,7 @@ EXPS.push({
    var outOp=st.on?Math.max(0.06,Math.pow(10,-A)):0.1;
    s+='<path d="M386 175 L470 175" stroke="#7ec8ff" stroke-width="5" opacity="'+outOp+'"/>';
    s+=H.box(p,470,120,110,110,"DETECTOR",st.on?("T = "+(100*Math.pow(10,-A)).toFixed(0)+" %"):"dark");
-   s+=disp(p,300,318,280,104,"ABSORBANCE · A",st.on?st.read.toFixed(3):"— —","AU · LC 0.005");
+   s+=disp(p,300,318,280,104,"ABSORBANCE · A",st.on?st.read.toFixed(3):"- -","AU · LC 0.001");
    s+=H.box(p,36,318,230,64,L("اللون يعمق مع التركيز","COLOUR DEEPENS WITH c"),L("العبورية تنقص أسيًا","transmittance falls exponentially"));
    s+=psuBox(p,st.on);
    return s;
@@ -92,8 +92,8 @@ EXPS.push({
   aimEn:"To extract a dye molar absorptivity from the slope of absorbance against concentration by the Beer–Lambert law.",
   ideaAr:"كل جزيء صبغة في طريق الشعاع فرصة امتصاص، فالعبورية تنقص أسيًا مع التركيز وطول المسار، ولوغاريتمها السالب وهو الامتصاصية يتناسب خطيًا معهما معًا: A = εlc. معامل الامتصاص المولاري ε بصمة الصبغة عند هذا الطول الموجي.",
   ideaEn:"Every dye molecule in the beam path is an absorption chance, so transmittance falls exponentially with concentration and path length, and its negative logarithm, the absorbance, is linear in both together: A = epsilon l c. The molar absorptivity epsilon is the dye fingerprint at this wavelength.",
-  worksAr:"طول مسار الكوفيت معلن 1.00 cm والشعاع أحادي اللون عند قمة امتصاص الصبغة. عند كل تركيز تقرأ الامتصاصية لأقرب 0.005 وتكتبها، وترى لون المحلول يعمق والعبورية تنقص في المشهد.",
-  worksEn:"The cuvette path length is stated 1.00 cm and the beam monochromatic at the dye absorption peak. At each concentration you read the absorbance to the nearest 0.005 and type it, watching the solution colour deepen and transmittance fall in the scene.",
+  worksAr:"طول مسار الكوفيت معلن 1.00 cm والشعاع أحادي اللون عند قمة امتصاص الصبغة. عند كل تركيز تقرأ الامتصاصية لأقرب 0.001 وتكتبها، وترى لون المحلول يعمق والعبورية تنقص في المشهد.",
+  worksEn:"The cuvette path length is stated 1.00 cm and the beam monochromatic at the dye absorption peak. At each concentration you read the absorbance to the nearest 0.001 and type it, watching the solution colour deepen and transmittance fall in the scene.",
   movesAr:"كل شيء بيدك: الطاقة من مفتاحها في المشهد أو القائمة، والتركيز من وسادتي + و− أو بسحب المشهد أو من القائمة الجانبية، والتسجيل يفتح الكيباد لتكتب الامتصاصية كما قرأتها.",
   movesEn:"Everything is by hand: power from its switch in the scene or the menu, concentration from the + and − pads, by dragging the scene, or from the side menu, and recording opens the keypad to type the absorbance as read.",
   stepsAr:["بدّل الصبغة من قائمة العينات في الدوك، وصفوف كل صبغة محفوظة كما تركتها، وإكمال أي صبغة واحدة يكفي.",
@@ -137,8 +137,8 @@ EXPS.push({
   fx:"A = -\\log_{10} T = \\varepsilon\\,l\\,c",
   fpAr:"الامتصاصية سالب اللوغاريتم العشري للعبورية وتساوي معامل الامتصاص المولاري في طول المسار في التركيز",
   fpEn:"Absorbance is minus the base-ten logarithm of transmittance and equals molar absorptivity times path length times concentration",
-  dAr:"طول المسار معلن 1.00 cm والتركيز بالميكرومولار على درجات المنصة ويُحوّل إلى مولار عند حساب ε بوحدة L/(mol·cm). الامتصاصية بلا وحدة وتُقرأ لأقرب 0.005. معامل الامتصاص المولاري مخفي حتى الاستخراج ويختلف بين الصبغات الثلاث، وإكمال أي صبغة واحدة يحقق الهدف. القياس عند قمة امتصاص الصبغة حيث ε أكبر ما يكون والحساسية أعلى ما تكون.",
-  dEn:"Path length is stated 1.00 cm and concentration in micromolar on the bench steps, converted to molar when computing epsilon in L/(mol cm). Absorbance is dimensionless and read to the nearest 0.005. Molar absorptivity is hidden until extraction and differs among the three dyes, and completing any one dye meets the goal. Measurement is at the dye absorption peak where epsilon and sensitivity are greatest.",
+  dAr:"طول المسار معلن 1.00 cm والتركيز بالميكرومولار على درجات المنصة ويُحوّل إلى مولار عند حساب ε بوحدة L/(mol·cm). الامتصاصية بلا وحدة وتُقرأ لأقرب 0.001. معامل الامتصاص المولاري مخفي حتى الاستخراج ويختلف بين الصبغات الثلاث، وإكمال أي صبغة واحدة يحقق الهدف. القياس عند قمة امتصاص الصبغة حيث ε أكبر ما يكون والحساسية أعلى ما تكون.",
+  dEn:"Path length is stated 1.00 cm and concentration in micromolar on the bench steps, converted to molar when computing epsilon in L/(mol cm). Absorbance is dimensionless and read to the nearest 0.001. Molar absorptivity is hidden until extraction and differs among the three dyes, and completing any one dye meets the goal. Measurement is at the dye absorption peak where epsilon and sensitivity are greatest.",
   derAr:"اشتقاق القانون: شريحة رقيقة من المحلول سمكها dx فيها جزيئات بعدد يتناسب مع التركيز، فتفقد الشريحة نسبة من الشدة تتناسب مع التركيز والسمك معًا. تكامل هذه المعادلة التفاضلية على طول المسار يعطي عبورية أسية، وأخذ سالب اللوغاريتم العشري يحولها إلى خطية في التركيز والمسار. ثابت التناسب ε يجمع قوة امتصاص الجزيء الواحد عند هذا الطول الموجي، ولذلك هو بصمة المادة لا خاصية الجهاز.",
   derEn:"Deriving the law: a thin slice of solution of thickness dx holds molecules in number proportional to concentration, so the slice loses a fraction of intensity proportional to concentration and thickness together. Integrating this differential equation over the path gives exponential transmittance, and taking minus the base-ten logarithm makes it linear in concentration and path. The proportionality constant epsilon gathers one molecule's absorption strength at this wavelength, so it is the substance fingerprint, not an instrument property.",
   expAr:"مثال محلول خطوة بخطوة: صبغة معاملها 12000 L/(mol·cm) في كوفيت 1.00 cm وتركيزها 50 ميكرومولار أي 50×10 أس −6 مولار. الامتصاصية = 12000×1×50×10 أس −6 = 0.60، والعبورية 10 أس −0.60 تساوي نحو 25 بالمئة. عند 25 ميكرومولار الامتصاصية 0.30 والعبورية نحو 50 بالمئة: نصف التركيز نصف الامتصاصية، لكن العبورية تتربّع ولا تتضاعف.",

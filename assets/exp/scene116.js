@@ -43,7 +43,7 @@ SCENES[116]=function(p,b,sm,st){
   var sc=Math.min(52,520/Math.max(Rvac,10));
   s+=txt(150,66,L(sm.nameAr,sm.nameEn),"#c9d4de",14);
   s+=txt(150,90,L("مدى الفراغ","vacuum range")+" "+Rvac.toFixed(1)+" m","#9fb0bd",12);
-  s+=disp(p,330,44,190,96,"RANGE · R",st.on?st.read.toFixed(1):"— —","m · LC 0.1 m");
+  s+=disp(p,330,44,190,96,"RANGE · R",st.on?st.read.toFixed(1):"- -","m · LC 0.1 m");
   /* vacuum parabola */
   var pts="";
   for(var i=0;i<=60;i++){
@@ -61,7 +61,7 @@ SCENES[116]=function(p,b,sm,st){
     if(y===0&&j>5)break;
   }
   if(st.on)s+='<path d="'+dpts+'" fill="none" stroke="#5ef2c0" stroke-width="3.2"/>';
-  s+=circ(x0+R*sc,y0-8,8,"#f0b93e","#0b0e11",1.6);
+  if(st.on)s+=circ(x0+R*sc,y0-8,8,"#f0b93e","#0b0e11",1.6);
   s+=wire(x0+Rvac*sc,y0,x0+Rvac*sc,y0-26,"#9fb0bd",2).replace('stroke-width="2"','stroke-width="2" stroke-dasharray="4 4"');
   s+=txt(x0+Rvac*sc,y0-34,"Rvac","#9fb0bd",11.5);
   /* cannon at 45 degrees */

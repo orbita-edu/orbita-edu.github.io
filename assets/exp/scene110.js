@@ -39,7 +39,7 @@ var SCENES={};
 /* 101 centripetal: top view, tangent velocity, inward force, radius stated */
 SCENES[110]=function(p,b,sm,st){
   var s="";
-  s+=disp(p,42,66,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(0):"— —","mV · LC 1 mV");
+  s+=disp(p,42,66,210,104,"VOLTMETER · Vout",st.on?st.read.toFixed(0):"- -","mV · LC 1 mV");
   s+=H.box(p,42,216,170,92,"BATH CONTROL","T = "+st.x+" °C "+L("معلنة","stated"));
   s+=txt(430,86,L("حمام مائي","Water bath")+" · "+L(sm.nameAr,sm.nameEn),"#c9d4de",14);
   s+='<path d="M300 118 L300 356 Q300 376 320 376 L540 376 Q560 376 560 356 L560 118" fill="none" stroke="#7ec8ff" stroke-width="3.4"/>';

@@ -23,7 +23,7 @@ function txt(x,y,s,fill,size,anchor){
   return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" font-size="'+(size||12)+'" font-weight="700" fill="'+(fill||"#c9d4de")+'">'+s+'</text>';
 }
 
-/* ================= 111: Fibre optics — NA and attenuation ================= */
+/* ================= 111: Fibre optics - NA and attenuation ================= */
 /* Quadratic drag a = -k|v|v integrated numerically (RK4, dt=2ms);
    extraction grid-searches k against the learner's own ranges. */
 var rangeDragCache={};
@@ -55,7 +55,7 @@ EXPS.push({
  formula:"m_1 u = (m_1+m_2) v \\qquad v_{cm} = \\dfrac{m_1 u}{m_1+m_2}",
  settings:[200,300,400,500,600,700,800,900],setShort:"m2",fmtX:function(x){return x+" g";},
  setTitleAr:"كتلة العربة الساكنة",setTitleEn:"Stationary cart mass",
- readTitle:"Common speed",readUnit:"m/s",readMin:0,readMax:2,res:0.001,scatter:0.002,
+ readTitle:"Common speed",readUnit:"m/s",readMin:0.05,readMax:2,res:0.001,scatter:0.002,
  samples:[
   {key:"a",m1:0.40,nameAr:"العربة أ",nameEn:"Cart A"},
   {key:"b",m1:0.55,nameAr:"العربة ب",nameEn:"Cart B"},
@@ -67,8 +67,8 @@ EXPS.push({
    xMin:0,xMax:1.0,yMin:0,yMax:3,
    xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);}},
  graphIntroAr:" : مقلوب السرعة المشتركة ضد كتلة العربة الساكنة",graphIntroEn:" : reciprocal common speed against stationary cart mass",
- colsAr:["القياس","كتلة الساكنة m2 (g)","السرعة المشتركة v (m/s)","زخم بعد التصادم (kg·m/s)","الحالة",""],
- colsEn:["Run","Stationary mass m2 (g)","Common speed v (m/s)","Momentum after (kg m/s)","Status",""],
+ colsAr:["القياس","كتلة الساكنة m2 (g)","السرعة المشتركة v (m/s)","زخم الساكنة بعد التصادم (kg·m/s)","الحالة",""],
+ colsEn:["Run","Stationary mass m2 (g)","Common speed v (m/s)","Stationary-cart momentum after (kg m/s)","Status",""],
  rowCells:function(r,i){return[i+1,r.x,r.read.toFixed(3),((r.x/1000)*r.read).toFixed(3)];},
  tableAr:"، وكتلة العربة الساكنة من ضبطك والسرعة المشتركة من كتابتك أنت، والرسم مقلوب السرعة ضد كتلة الساكنة وميله مقلوب زخم العربة المتحركة الابتدائي.",
  tableEn:", the stationary cart mass from your setting and the common speed typed by you, the graph of reciprocal speed against stationary mass whose slope is the reciprocal of the moving cart initial momentum.",
@@ -85,7 +85,7 @@ EXPS.push({
    var v=st.on?st.read:sm.m1*1.20/(sm.m1+st.x/1000);
    s+=WK.track({p:p,x:60,y:330,w:600});
    /* moving cart + stationary cart stuck, sizes by mass */
-   var w1=90+sm.m1*60,w2=70+st.x/1000*90;
+   var w1=114,w2=70+st.x/1000*90; /* fixed width: size must not leak m1 */
    var cx=300;
    s+='<g><rect x="'+(cx-w1)+'" y="'+(330-64)+'" width="'+w1+'" height="56" rx="8" fill="url(#'+p+'-anod)" stroke="#0b0e11" stroke-width="1.6"/>'
      +'<rect x="'+cx+'" y="'+(330-64)+'" width="'+w2+'" height="56" rx="8" fill="url(#'+p+'-wood)" stroke="#0b0e11" stroke-width="1.6"/>'
@@ -99,7 +99,7 @@ EXPS.push({
    s+='<path d="M'+cx+' 220 L'+(cx+alen)+' 220" stroke="#5ef2c0" stroke-width="4"/><path d="M'+(cx+alen)+' 220 l-14 -7 l0 14 Z" fill="#5ef2c0"/>';
    s+=txt(cx+alen/2,204,st.on?("v = "+v.toFixed(3)+" m/s"):L("سرعة مشتركة","common speed"),"#5ef2c0",13);
    s+=txt(360,392,L("مركز الكتلة يتحرك بالسرعة نفسها قبل التصادم وبعده","centre of mass moves at the same speed before and after"),"#9fb0bd",12);
-   s+=disp(p,330,64,250,100,"PHOTOGATE · v",st.on?st.read.toFixed(3):"— —","m/s · LC 0.001 m/s");
+   s+=disp(p,330,64,250,100,"PHOTOGATE · v",st.on?st.read.toFixed(3):"- -","m/s · LC 0.001 m/s");
    s+=psuBox(p,st.on);
    return s;
  },

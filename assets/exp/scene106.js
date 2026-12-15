@@ -50,7 +50,7 @@ SCENES[106]=function(p,b,sm,st){
   s+=txt(371,292,L(sm.nameAr,sm.nameEn)+" · 5 V","#c9d4de",13);
   s+=wire(456,201,516,201,Y?"#ffcf5e":"#5b6a76",3.4);
   s+=H.led(540,201,!!Y);
-  s+=txt(540,242,"Y = "+(st.on?Y:"—"),Y?"#ffcf5e":"#9fb0bd",15);
+  s+=txt(540,242,"Y = "+(st.on?Y:"-"),Y?"#ffcf5e":"#9fb0bd",15);
   s+=txt(405,390,"A = "+A+" · B = "+B+" · "
     +(st.on?(Y?L("المصباح مضيء","lamp lit"):L("المصباح مظلم","lamp dark")):L("شغّل الطاقة","switch the power on")),
     "#9fb0bd",13);

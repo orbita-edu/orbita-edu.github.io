@@ -23,7 +23,7 @@ function txt(x,y,s,fill,size,anchor){
   return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" font-size="'+(size||12)+'" font-weight="700" fill="'+(fill||"#c9d4de")+'">'+s+'</text>';
 }
 
-/* ================= 111: Fibre optics — NA and attenuation ================= */
+/* ================= 111: Fibre optics - NA and attenuation ================= */
 EXPS.push({
  n:114,lab:"حرارة وخواص المادة",lvl:1,spec:"heat",bookTag:"Cengel · Refrigeration",
  titleAr:"دورة تبريد بضغط البخار عمليًا",
@@ -75,7 +75,7 @@ EXPS.push({
      +'<path d="M140 270 L140 210" stroke="#7ec8ff" stroke-width="5" opacity="'+flow+'"/>';
    s+=txt(275,128,"QL = "+st.x.toFixed(1)+" kW","#7ec8ff",13);
    s+=txt(275,300,L("حرارة مطرودة للغرفة","heat rejected to room"),"#ff9a8a",11);
-   s+=disp(p,520,250,170,104,"COMPRESSOR · W",st.on?st.read.toFixed(2):"— —","kW · LC 0.01 kW");
+   s+=disp(p,520,250,170,104,"COMPRESSOR · W",st.on?st.read.toFixed(2):"- -","kW · LC 0.01 kW");
    s+=txt(605,140,L(sm.nameAr,sm.nameEn),"#c9d4de",13);
    s+=txt(605,166,L("حد كارنو يُحسب في الاستخراج","Carnot limit at extraction"),"#9fb0bd",12);
    s+=psuBox(p,st.on);
@@ -84,7 +84,7 @@ EXPS.push({
  fromFit:function(fit,sm){return{sym:"COP",value:1/fit.slope,unit:"",accepted:sm.cop};},
  xrows:function(fit,out,sm){return[
    ["ميل خط قدرة الضاغط ضد حمل التبريد","The slope of compressor power against cooling load","slope = "+fit.slope.toFixed(4)],
-   ["مقطع الخط، وهو استهلاك ثابت للمراوح والتحكم","The intercept, fixed fan and control consumption","intercept = "+fit.inter.toFixed(3)+" kW"],
+   ["مقطع الخط، وهو خسائر ثابتة في الضاغط لا تتناسب مع الحمل","The intercept, fixed compressor losses not proportional to load","intercept = "+fit.inter.toFixed(3)+" kW"],
    ["التعويض: معامل الأداء مقلوب الميل ونسبته من حد كارنو 9.9","Substituting: COP is the reciprocal slope and its fraction of the 9.9 Carnot limit","COP = "+out.value.toFixed(2)+" = "+(out.value/9.9*100).toFixed(0)+" % of Carnot"]];},
  explainAr:function(out,err,sm){return "شغّلت "+sm.nameAr+" عند ستة أحمال تبريد مختلفة على الأقل وقرأت قدرة الضاغط وكتبتها بنفسك. رسم قدرة الضاغط ضد حمل التبريد أعطى خطًا مقلوب ميله معامل الأداء "+out.value.toFixed(2)+" ضد المقبول "+out.accepted.toFixed(1)+" بنسبة خطأ "+err.toFixed(2)+" بالمئة، وهو دون حد كارنو 9.9 بين 4 و32 درجة. الدرس: معامل الأداء يتجاوز واحدًا لأن الوحدة تنقل حرارة لا تصنع برودة، والحرارة المطرودة للغرفة هي المسحوبة زائد شغل الضاغط.";},
  explainEn:function(out,err,sm){return "You ran "+sm.nameEn+" at six different cooling loads at least, reading and typing the compressor power yourself. Plotting compressor power against cooling load gave a line whose reciprocal slope is the COP "+out.value.toFixed(2)+" against the accepted "+out.accepted.toFixed(1)+", an error of "+err.toFixed(2)+" percent, below the 9.9 Carnot limit between 4 and 32 degrees. The lesson: COP exceeds one because the unit moves heat rather than manufacturing cold, and heat rejected to the room is the removed heat plus compressor work.";},
@@ -94,8 +94,8 @@ EXPS.push({
   aimEn:"To extract a vapour-compression unit COP from the reciprocal slope of compressor power against cooling load.",
   ideaAr:"الثلاجة مضخة حرارة: وسيط التبريد يتبخر في المبخر ساحبًا حرارة الحيز البارد، والضاغط يرفع ضغطه وحرارته بشغل كهربائي، والمكثف يطرد الحرارة إلى الغرفة، وصمام التمدد يخنقه فيبرد فجأة ويعود للمبخر. معامل الأداء نسبة الحرارة المسحوبة إلى الشغل، ويتجاوز واحدًا لأنه نقل لا تحويل.",
   ideaEn:"A refrigerator is a heat pump: refrigerant evaporates in the evaporator taking heat from the cold space, the compressor raises its pressure and temperature with electric work, the condenser rejects heat to the room, and the expansion valve throttles it so it suddenly cools and returns to the evaporator. COP is heat removed over work, exceeding one because it is transport, not conversion.",
-  worksAr:"حرارة الحيز البارد المعلنة 4 درجات وحرارة الغرفة المعلنة 32 درجة، فحد كارنو للثلاجة 277/(305−277) يساوي نحو 9.9. عند كل حمل تبريد تقرأ قدرة الضاغط لأقرب 0.01 kW وتكتبها، والمقطع الصغير استهلاك مراوح وتحكم ثابت.",
-  worksEn:"Cold-space temperature is stated 4 degrees and room 32 degrees, so the Carnot refrigerator limit 277/(305−277) is about 9.9. At each cooling load you read the compressor power to the nearest 0.01 kW and type it; the small intercept is fixed fan and control consumption.",
+  worksAr:"حرارة الحيز البارد المعلنة 4 درجات وحرارة الغرفة المعلنة 32 درجة، فحد كارنو للثلاجة 277/(305−277) يساوي نحو 9.9. عند كل حمل تبريد تقرأ قدرة الضاغط لأقرب 0.01 kW وتكتبها، والمقطع الصغير خسائر ثابتة في الضاغط.",
+  worksEn:"Cold-space temperature is stated 4 degrees and room 32 degrees, so the Carnot refrigerator limit 277/(305−277) is about 9.9. At each cooling load you read the compressor power to the nearest 0.01 kW and type it; the small intercept is fixed compressor losses.",
   movesAr:"كل شيء بيدك: الطاقة من مفتاحها في المشهد أو القائمة، وحمل التبريد من وسادتي + و− أو بسحب المشهد أو من القائمة الجانبية، والتسجيل يفتح الكيباد لتكتب قدرة الضاغط كما قرأتها.",
   movesEn:"Everything is by hand: power from its switch in the scene or the menu, cooling load from the + and − pads, by dragging the scene, or from the side menu, and recording opens the keypad to type the compressor power as read.",
   stepsAr:["بدّل الوحدة من قائمة العينات في الدوك، وصفوف كل وحدة محفوظة كما تركتها، وإكمال أي وحدة واحدة يكفي.",
@@ -139,8 +139,8 @@ EXPS.push({
   fx:"COP = \\dfrac{Q_L}{W} \\qquad Q_H = Q_L + W \\qquad COP_{Carnot} = \\dfrac{T_L}{T_H-T_L}",
   fpAr:"معامل الأداء الحرارة المسحوبة على الشغل، والحرارة المطرودة المسحوبة زائد الشغل، وحد كارنو حرارة الحيز المطلقة على فرق حرارتي الغرفة والحيز",
   fpEn:"COP is heat removed over work, rejected heat is removed plus work, and the Carnot limit is cold-space absolute temperature over the room-to-space temperature difference",
-  dAr:"حرارة الحيز البارد معلنة 4 درجات أي 277 كلفن وحرارة الغرفة معلنة 32 درجة أي 305 كلفن، فحد كارنو نحو 9.9. قدرة الضاغط تُقرأ لأقرب 0.01 kW. معامل أداء الوحدة مخفي حتى الاستخراج ويختلف بين الوحدات الثلاث، وإكمال أي وحدة واحدة يحقق الهدف. المقطع الصغير في الخط استهلاك مراوح وتحكم ثابت لا يتناسب مع الحمل.",
-  dEn:"Cold-space temperature is stated 4 degrees, 277 kelvin, and room 32 degrees, 305 kelvin, so the Carnot limit is about 9.9. Compressor power is read to the nearest 0.01 kW. Unit COP is hidden until extraction and differs among the three units, and completing any one unit meets the goal. The small intercept is fixed fan and control consumption not proportional to load.",
+  dAr:"حرارة الحيز البارد معلنة 4 درجات أي 277 كلفن وحرارة الغرفة معلنة 32 درجة أي 305 كلفن، فحد كارنو نحو 9.9. قدرة الضاغط تُقرأ لأقرب 0.01 kW. معامل أداء الوحدة مخفي حتى الاستخراج ويختلف بين الوحدات الثلاث، وإكمال أي وحدة واحدة يحقق الهدف. المقطع الصغير في الخط خسائر ثابتة في الضاغط لا تتناسب مع الحمل.",
+  dEn:"Cold-space temperature is stated 4 degrees, 277 kelvin, and room 32 degrees, 305 kelvin, so the Carnot limit is about 9.9. Compressor power is read to the nearest 0.01 kW. Unit COP is hidden until extraction and differs among the three units, and completing any one unit meets the goal. The small intercept is fixed compressor losses not proportional to load.",
   derAr:"اشتقاق حد كارنو للثلاجة: الإنتروبيا المسحوبة من الحيز البارد مع حرارته يجب أن تُطرد على الأقل إلى الغرفة مع الحرارة المطرودة، ومن هذا القيد مع حفظ الطاقة يخرج أن الشغل الأدنى لنقل حرارة معينة يتناسب مع فرق الحرارتين على حرارة الحيز المطلقة. كلما صغُر الفرق بين الحيز والغرفة ارتفع الحد، ولهذا تكييف غرفة قريبة من حرارة الخارج أرخص من تجميد عميق في صيف حار.",
   derEn:"Deriving the Carnot refrigerator limit: entropy removed from the cold space with its heat must be rejected at least to the room with the rejected heat, and from this constraint with energy conservation the minimum work to move a given heat is proportional to the temperature difference over the cold-space absolute temperature. The smaller the space-to-room difference, the higher the limit, which is why air-conditioning a room near outdoor temperature is cheaper than deep freezing in a hot summer.",
   expAr:"مثال محلول خطوة بخطوة: وحدة معاملها 3.2 واستهلاكها الثابت 0.05 kW. عند حمل تبريد 4 kW قدرة الضاغط 4/3.2 + 0.05 = 1.30 kW، والحرارة المطرودة للغرفة 5.30 kW. وعند حمل 7 kW القدرة 2.24 kW. الميل بين النقطتين (2.24−1.30)/3 = 0.3125 ومقلوبه 3.2 وهو المعامل نفسه، بينما نسبة نقطة واحدة 4/1.30 = 3.08 تقلل منه بخلط الاستهلاك الثابت.",

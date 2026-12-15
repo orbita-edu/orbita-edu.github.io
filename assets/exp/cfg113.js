@@ -23,7 +23,7 @@ function txt(x,y,s,fill,size,anchor){
   return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" font-size="'+(size||12)+'" font-weight="700" fill="'+(fill||"#c9d4de")+'">'+s+'</text>';
 }
 
-/* ================= 111: Fibre optics — NA and attenuation ================= */
+/* ================= 111: Fibre optics - NA and attenuation ================= */
 EXPS.push({
  n:113,lab:"حرارة وخواص المادة",lvl:2,spec:"heat",bookTag:"Cengel · Rankine",
  titleAr:"دورة رانكين ومحطة قوى بخارية",
@@ -75,7 +75,7 @@ EXPS.push({
      +'<path d="M135 270 L135 210" stroke="#7ec8ff" stroke-width="5" opacity="'+flow+'"/>';
    s+=txt(270,128,"Qin = "+st.x+" kW","#f0b93e",13);
    s+=txt(270,300,L("حرارة مرفوضة للمكثف","heat rejected to condenser"),"#7ec8ff",11);
-   s+=disp(p,510,250,180,104,"OUTPUT · W",st.on?st.read.toFixed(1):"— —","kW · LC 0.1 kW");
+   s+=disp(p,510,250,180,104,"OUTPUT · W",st.on?st.read.toFixed(1):"- -","kW · LC 0.1 kW");
    s+=txt(600,140,L(sm.nameAr,sm.nameEn),"#c9d4de",13);
    s+=txt(600,166,"ηCarnot = 62 %","#9fb0bd",12);
    s+=psuBox(p,st.on);
@@ -139,8 +139,8 @@ EXPS.push({
   fx:"\\eta_{th} = \\dfrac{W_{net}}{Q_{in}} = 1-\\dfrac{Q_{out}}{Q_{in}} \\qquad \\eta_{Carnot} = 1-\\dfrac{T_L}{T_H}",
   fpAr:"الكفاءة الحرارية الشغل الصافي على الحرارة الداخلة وتساوي واحدًا ناقص الحرارة المرفوضة على الداخلة، وحد كارنو واحد ناقص حرارة المصرف المطلقة على حرارة المصدر المطلقة",
   fpEn:"Thermal efficiency is net work over heat input, equal to one minus rejected over input heat, and the Carnot limit is one minus sink absolute temperature over source absolute temperature",
-  dAr:"حرارة الغلاية معلنة 540 درجة أي 813 كلفن وحرارة المكثف معلنة 35 درجة أي 308 كلفن، فحد كارنو نحو 62 بالمئة. قدرة الخرج تُقرأ لأقرب 0.1 kW. كفاءة المحطة مخفية حتى الاستخراج وتختلف بين المحطات الثلاث، وإكمال أي محطة واحدة يحقق الهدف. المقطع السالب في خط الخرج خسائر ثابتة مقدارها 1.5 kW لا تتغير مع الحمل، ولهذا كفاءة النقطة الواحدة عند حمل صغير تبدو أسوأ من حقيقة المحطة.",
-  dEn:"Boiler temperature is stated 540 degrees, 813 kelvin, and condenser 35 degrees, 308 kelvin, so the Carnot limit is about 62 percent. Output power is read to the nearest 0.1 kW. Plant efficiency is hidden until extraction and differs among the three plants, and completing any one plant meets the goal. The negative intercept in the output line is fixed losses of 1.5 kW independent of load, which is why single-point efficiency at small load looks worse than the plant truth.",
+  dAr:"حرارة الغلاية معلنة 540 درجة أي 813 كلفن وحرارة المكثف معلنة 35 درجة أي 308 كلفن، فحد كارنو نحو 62 بالمئة. قدرة الخرج تُقرأ لأقرب 0.1 kW. كفاءة المحطة مخفية حتى الاستخراج وتختلف بين المحطات الثلاث، وإكمال أي محطة واحدة يحقق الهدف. المقطع السالب في خط الخرج خسائر ثابتة لا تتغير مع الحمل، ولهذا كفاءة النقطة الواحدة عند حمل صغير تبدو أسوأ من حقيقة المحطة.",
+  dEn:"Boiler temperature is stated 540 degrees, 813 kelvin, and condenser 35 degrees, 308 kelvin, so the Carnot limit is about 62 percent. Output power is read to the nearest 0.1 kW. Plant efficiency is hidden until extraction and differs among the three plants, and completing any one plant meets the goal. The negative intercept in the output line is fixed losses independent of load, which is why single-point efficiency at small load looks worse than the plant truth.",
   derAr:"اشتقاق حد كارنو: في أي دورة تعود المادة العاملة إلى حالتها، فالطاقة الداخلة حرارة تخرج شغلًا وحرارة مرفوضة معًا. الإنتروبيا الداخلة مع حرارة المصدر يجب أن تخرج على الأقل مع حرارة المصرف، ومن هذا القيد وحده يخرج أن نسبة المرفوض إلى الداخل لا تقل عن نسبة حرارتي المصرف والمصدر المطلقتين. كل لاعكوسية حقيقية كاحتكاك التوربينة وانتقال الحرارة عبر فرق منتهٍ ترفع المرفوض فوق هذا الحد الأدنى.",
   derEn:"Deriving the Carnot limit: in any cycle the working substance returns to its state, so energy entering as heat leaves as work and rejected heat together. Entropy entering with source heat must leave at least with sink heat, and from this constraint alone the ratio of rejected to input heat cannot fall below the ratio of sink to source absolute temperatures. Every real irreversibility, turbine friction and heat transfer across a finite difference, raises rejection above this minimum.",
   expAr:"مثال محلول خطوة بخطوة: محطة كفاءتها 38 بالمئة وخسائرها الثابتة 1.5 kW. عند حرارة داخلة 50 kW الخرج 0.38×50 − 1.5 = 17.5 kW، والحرارة المرفوضة 32.5 kW. وعند 90 kW الخرج 32.7 kW. الميل بين النقطتين (32.7−17.5)/40 = 0.38 وهو الكفاءة نفسها، بينما نسبة النقطة الأولى وحدها 17.5/50 = 35 بالمئة تظلم المحطة بخلط الخسائر الثابتة في الحساب.",

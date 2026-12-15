@@ -87,9 +87,13 @@ function makeSpec(cfg){
   }
   function reading(sm,x){
     var v=cfg.trueRead(sm,x);
-    var amp=cfg.scatterAbs||cfg.scatter||0.004;
+    /* scatter:0 is a stated exact digital reading (Exp 106 lamp,
+       Exp 107 flip-flop division), not a missing value: only an
+       absent scatter falls back to the analogue default. */
+    var amp=cfg.scatterAbs!=null?cfg.scatterAbs
+      :(cfg.scatter!=null?cfg.scatter:0.004);
     var sc=(typeof orbScatter==="function")?orbScatter(cfg.n+"|"+sm.key+"|"+x,amp):0;
-    v=cfg.scatterAbs?v+sc:v*(1+sc);
+    v=cfg.scatterAbs!=null?v+sc:v*(1+sc);
     var r=cfg.res||0.01;
     return Math.round(v/r)*r;
   }

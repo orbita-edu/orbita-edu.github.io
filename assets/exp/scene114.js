@@ -57,7 +57,7 @@ SCENES[114]=function(p,b,sm,st){
   s+=txt(144,80,"QL = "+st.x.toFixed(1)+" kW","#7ec8ff",13);
   s+=arrow(410,356,410,392,"#ff9a8a",4);
   s+=txt(315,390,L("حرارة مطرودة QH = QL + W","heat rejected QH = QL + W"),"#ff9a8a",12);
-  s+=disp(p,508,240,172,104,"COMPRESSOR · W",st.on?st.read.toFixed(2):"— —","kW · LC 0.01 kW");
+  s+=disp(p,508,240,172,104,"COMPRESSOR · W",st.on?st.read.toFixed(2):"- -","kW · LC 0.01 kW");
   s+=txt(594,196,L(sm.nameAr,sm.nameEn),"#c9d4de",12.5);
   s+=txt(594,220,"COP Carnot = 9.9","#9fb0bd",12);
   s+=psuBox(p,st.on);return s;

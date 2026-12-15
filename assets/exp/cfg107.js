@@ -17,7 +17,7 @@ EXPS.push({
  formula:"f_{out} = \\dfrac{f_{in}}{2^n} \\qquad \\text{slope} = \\dfrac{1}{2^n}",
  settings:[100,200,300,400,600,800,1000,1200],setShort:"fin",fmtX:function(x){return x+" Hz";},
  setTitleAr:"تردد ساعة الدخل",setTitleEn:"Input clock frequency",
- readTitle:"Output frequency",readUnit:"Hz",readMin:0,readMax:1500,res:0.1,scatter:0,
+ readTitle:"Output frequency",readUnit:"Hz",readMin:1,readMax:1500,res:0.1,scatter:0,
  samples:[
   {key:"a",div:2,nameAr:"السلسلة أ",nameEn:"Chain A"},
   {key:"b",div:4,nameAr:"السلسلة ب",nameEn:"Chain B"},
@@ -31,7 +31,7 @@ EXPS.push({
  graphIntroAr:" : تردد الخرج ضد تردد الدخل",graphIntroEn:" : output frequency against input frequency",
  colsAr:["القياس","الدخل fin (Hz)","الخرج fout (Hz)","النسبة fin/fout","الحالة",""],
  colsEn:["Run","Input fin (Hz)","Output fout (Hz)","Ratio fin/fout","Status",""],
- rowCells:function(r,i){return[i+1,r.x,r.read.toFixed(1),(r.x/r.read).toFixed(2)];},
+ rowCells:function(r,i){return[i+1,r.x,r.read.toFixed(1),r.read?(r.x/r.read).toFixed(2):"-"];},
  tableAr:"، وتردد الدخل من ضبطك وتردد الخرج من كتابتك أنت، والرسم الخرج ضد الدخل وميله مقلوب نسبة القسمة.",
  tableEn:", the input frequency from your setting and output frequency typed by you, the graph of output against input whose slope is the reciprocal division ratio.",
  gateHintAr:"وزّع ترددات الدخل من 100 إلى 1200 هرتز حتى يثبت ميل الخط بوضوح.",
@@ -47,14 +47,11 @@ EXPS.push({
    s+=H.box(p,44,96,170,120,"CLOCK GEN","fin = "+st.x+" Hz");
    s+=WK.knob({p:p,cx:129,cy:168,r:30,angle:-120+st.x/1200*240,label:"fin STEP"});
    s+=H.wire(214,156,252,156);
-   var boxes="";for(var i=0;i<3;i++){
-     boxes+=H.chip(p,262+i*86,118,66,76,"FF");
-     if(i<2)boxes+=H.wire(328+i*86,156,348+i*86,156);
-   }
-   s+=boxes;
+   /* one covered chain: a chip per stage would leak the ratio */
+   s+=H.chip(p,262,118,258,76,"FF CHAIN");
    s+='<text x="391" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#c9d4de">'
      +L(sm.nameAr,sm.nameEn)+" · ÷ ?</text>";
-   s+=disp(p,44,286,230,104,"FREQ COUNTER · fout",st.on?st.read.toFixed(1):"— —","Hz · LC 0.1 Hz");
+   s+=disp(p,44,286,230,104,"FREQ COUNTER · fout",st.on?st.read.toFixed(1):"- -","Hz · LC 0.1 Hz");
    var div=sm.div;
    s+=H.scope(p,300,262,286,150,"OSCILLOSCOPE · fin / fout",
      st.on?function(t){return Math.sin(t*8*Math.PI)>=0?0.8:-0.8;}:null,"#f0b93e",

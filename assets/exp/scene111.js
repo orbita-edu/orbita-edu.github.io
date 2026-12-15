@@ -65,7 +65,7 @@ SCENES[111]=function(p,b,sm,st){
   var endX=330+(loops-1)*38+30;
   s+=wire(endX,166,575,166,st.on?"#5ef2c0":"#3d5a66",4)+wire(575,166,575,252,st.on?"#5ef2c0":"#3d5a66",4);
   s+=txt(392,258,L(sm.nameAr,sm.nameEn)+" · L = "+st.x+" m","#c9d4de",13.5);
-  s+=disp(p,470,252,210,104,"POWER METER · Pout",st.on?st.read.toFixed(2):"— —","mW · LC 0.01 mW");
+  s+=disp(p,470,252,210,104,"POWER METER · Pout",st.on?st.read.toFixed(2):"- -","mW · LC 0.01 mW");
   s+=H.box(p,52,268,250,76,L("داخل المخروط: انعكاس كلي","INSIDE: TOTAL REFLECTION"),
            L("خارجه: يتسرب الضوء","outside: light leaks away"));
   s+=txt(405,390,L("كل متر يخصم نسبة ثابتة من القدرة: التوهين بالديسيبل لكل متر","Each metre takes a fixed fraction of the power: attenuation in dB per metre"),"#9fb0bd",12.5);

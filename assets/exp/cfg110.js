@@ -31,7 +31,7 @@ EXPS.push({
  graphIntroAr:" : جهد خرج الحساس ضد الحرارة",graphIntroEn:" : sensor output voltage against temperature",
  colsAr:["القياس","الحرارة T (°C)","الخرج (mV)","الحساسية الظاهرة","الحالة",""],
  colsEn:["Run","Temperature T (Celsius)","Output (mV)","Apparent sensitivity","Status",""],
- rowCells:function(r,i){return[i+1,r.x,Math.round(r.read),r.x?(r.read/r.x).toFixed(2):"—"];},
+ rowCells:function(r,i){return[i+1,r.x,Math.round(r.read),r.x?(r.read/r.x).toFixed(2):"-"];},
  tableAr:"، وحرارة الحمام معلنة على منظمها وجهد الخرج من كتابتك أنت، والرسم الخرج ضد الحرارة وميله حساسية الحساس ومقطعه إزاحته.",
  tableEn:", the bath temperature stated on its controller and output voltage typed by you, the graph of output against temperature whose slope is the sensor sensitivity and intercept its offset.",
  gateHintAr:"وزّع حرارات الحمام من 0 إلى 90 درجة حتى ينفصل ميل الحساسية عن مقطع الإزاحة بوضوح.",
@@ -63,7 +63,7 @@ EXPS.push({
      +'<text x="447" y="140" text-anchor="middle" font-size="12" font-weight="700" fill="#c9d4de">'
      +L(sm.nameAr,sm.nameEn)+'</text></g>';
    s+=H.wire(464,190,540,190)+H.wire(540,190,540,250);
-   s+=disp(p,44,96,240,104,"VOLTMETER · Vout",st.on?String(Math.round(st.read)):"— —","mV · LC 1 mV");
+   s+=disp(p,44,96,240,104,"VOLTMETER · Vout",st.on?String(Math.round(st.read)):"- -","mV · LC 1 mV");
    s+=H.box(p,44,240,200,110,L("منظم الحمام","BATH CONTROL"),"T = "+st.x+" °C "+L("معلنة","stated"));
    s+=psuBox(p,st.on);
    return s;

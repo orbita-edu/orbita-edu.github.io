@@ -39,7 +39,7 @@ var SCENES={};
 /* 101 centripetal: top view, tangent velocity, inward force, radius stated */
 SCENES[117]=function(p,b,sm,st){
   var s="";
-  s+=disp(p,380,44,200,96,"PHOTOGATE · v",st.on?st.read.toFixed(3):"— —","m/s · LC 0.001 m/s");
+  s+=disp(p,380,44,200,96,"PHOTOGATE · v",st.on?st.read.toFixed(3):"- -","m/s · LC 0.001 m/s");
   s+=wire(52,318,668,318,"#9fb0bd",3.4);
   for(var i=0;i<12;i++)s+=wire(70+i*52,318,58+i*52,332,"#5b6a76",2);
   /* cart 1 moving */

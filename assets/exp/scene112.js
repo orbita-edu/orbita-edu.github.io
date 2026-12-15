@@ -52,10 +52,10 @@ SCENES[112]=function(p,b,sm,st){
     +wire(322,118,378,118,"#c9a0dc",2.4);
   s+=txt(350,76,L(sm.nameAr,sm.nameEn)+" · c = "+st.x+" µM","#f0b93e",13);
   s+=txt(350,268,L("كوفيت","cuvette")+" · l = 1.00 cm","#9fb0bd",12);
-  s+=H.box(p,452,110,118,96,"DETECTOR",st.on?("T = "+(T*100).toFixed(0)+" %"):"T = —");
+  s+=H.box(p,452,110,118,96,"DETECTOR",st.on?("T = "+(T*100).toFixed(0)+" %"):"T = -");
   s+=H.box(p,52,268,250,76,L("اللون يعمق مع التركيز","COLOUR DEEPENS WITH c"),
            L("النفاذية تهبط أسيًا","transmittance falls exponentially"));
-  s+=disp(p,380,266,210,104,"ABSORBANCE · A",st.on?st.read.toFixed(3):"— —","AU · LC 0.005");
+  s+=disp(p,380,266,210,104,"ABSORBANCE · A",st.on?st.read.toFixed(3):"- -","AU · LC 0.001");
   s+=txt(405,390,"A = ε l c = −log₁₀ T","#9fb0bd",13);
   s+=psuBox(p,st.on);return s;
 };

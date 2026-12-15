@@ -57,7 +57,7 @@ SCENES[113]=function(p,b,sm,st){
   s+=txt(139,80,"Qin = "+st.x+" kW","#ff9a8a",13);
   s+=arrow(405,356,405,392,"#7ec8ff",4);
   s+=txt(330,390,L("حرارة مطرودة Qout","heat rejected Qout"),"#7ec8ff",12);
-  s+=disp(p,508,240,172,104,"OUTPUT · W",st.on?st.read.toFixed(1):"— —","kW · LC 0.1 kW");
+  s+=disp(p,508,240,172,104,"OUTPUT · W",st.on?st.read.toFixed(1):"- -","kW · LC 0.1 kW");
   s+=txt(594,196,L(sm.nameAr,sm.nameEn),"#c9d4de",12.5);
   s+=txt(594,220,"η Carnot = 62 %","#9fb0bd",12);
   s+=psuBox(p,st.on);return s;

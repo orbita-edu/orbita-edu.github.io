@@ -17,7 +17,7 @@ EXPS.push({
  formula:"t_{echo} = \\dfrac{2d}{v} \\qquad d = \\dfrac{v\\,t_{echo}}{2}",
  settings:[20,40,60,80,100,130,160,200],setShort:"d",fmtX:function(x){return x+" cm";},
  setTitleAr:"مسافة العائق المعلنة على المسطرة",setTitleEn:"Stated obstacle distance on the ruler",
- readTitle:"Echo time",readUnit:"µs",readMin:0,readMax:20000,res:1,scatter:0.003,
+ readTitle:"Echo time",readUnit:"µs",readMin:100,readMax:20000,res:1,scatter:0.003,
  samples:[
   {key:"a",temp:20,nameAr:"هواء المنصة أ",nameEn:"Bench air A"},
   {key:"b",temp:30,nameAr:"هواء المنصة ب",nameEn:"Bench air B"},
@@ -32,7 +32,7 @@ EXPS.push({
  graphIntroAr:" : زمن الصدى ضد مسافة العائق",graphIntroEn:" : echo time against obstacle distance",
  colsAr:["القياس","المسافة d (cm)","زمن الصدى t (µs)","سرعة ظاهرة (m/s)","الحالة",""],
  colsEn:["Run","Distance d (cm)","Echo time t (µs)","Apparent speed (m/s)","Status",""],
- rowCells:function(r,i){return[i+1,r.x,Math.round(r.read),(20000*r.x/r.read).toFixed(0)];},
+ rowCells:function(r,i){return[i+1,r.x,Math.round(r.read),r.read?(20000*r.x/r.read).toFixed(0):"-"];},
  tableAr:"، ومسافة العائق معلنة على مسطرة المنصة وزمن الصدى من كتابتك أنت، والرسم زمن الصدى ضد المسافة وميله ضعف مقلوب سرعة الصوت.",
  tableEn:", the obstacle distance stated on the bench ruler and echo time typed by you, the graph of echo time against distance whose slope is twice the reciprocal speed of sound.",
  gateHintAr:"وزّع المسافات من 20 إلى 200 سم حتى يتسع مدى زمن الصدى ويظهر ميل الخط بوضوح.",
@@ -72,7 +72,7 @@ EXPS.push({
    /* obstacle */
    s+='<g><rect x="'+ox.toFixed(0)+'" y="196" width="34" height="196" rx="6" fill="url(#'+p+'-wood)" stroke="#0b0e11" stroke-width="1.4"/>'
      +'<text x="'+(ox+17).toFixed(0)+'" y="186" text-anchor="middle" font-size="12" font-weight="800" fill="#f0b93e">d = '+st.x+' cm</text></g>';
-   s+=disp(p,44,64,250,104,"ECHO TIME",st.on?String(Math.round(st.read)):"— —","µs · LC 1 µs");
+   s+=disp(p,44,64,250,104,"ECHO TIME",st.on?String(Math.round(st.read)):"- -","µs · LC 1 µs");
    s+=psuBox(p,st.on);
    return s;
  },
@@ -140,8 +140,8 @@ EXPS.push({
   fx:"d = \\dfrac{v\\,t_{echo}}{2} \\qquad v \\approx 331.3 + 0.606\\,T_{C} \\ \\text{m/s}",
   fpAr:"المسافة نصف سرعة الصوت في زمن الصدى، وسرعة الصوت في الهواء تقريبًا 331.3 زائد 0.606 في الحرارة بالدرجة المئوية",
   fpEn:"Distance is half the speed of sound times echo time, and sound speed in air is about 331.3 plus 0.606 times temperature in Celsius",
-  dAr:"مسافة العائق معلنة على مسطرة المنصة بالسنتيمتر، وزمن الصدى يُقرأ على شاشة الحساس بالميكروثانية لأقرب 1 µs. سرعة الصوت بالمتر/ثانية عند حرارة الهواء المعلنة على العينة. عينات الهواء الثلاث حرارتها معلنة وسرعتها هي المستخرجة، وإكمال أي حرارة واحدة يحقق الهدف.",
-  dEn:"Obstacle distance is stated on the bench ruler in centimetres; echo time is read on the sensor display in microseconds to the nearest 1 µs. Speed of sound is in metres per second at the air temperature stated on the sample. The three air samples state their temperature and their speed is what is extracted; completing any one temperature meets the goal.",
+  dAr:"مسافة العائق معلنة على مسطرة المنصة بالسنتيمتر، وزمن الصدى يُقرأ على شاشة الحساس بالميكروثانية لأقرب 1 µs. سرعة الصوت بالمتر/ثانية عند حرارة هواء العينة المخفية حتى الاستخراج. عينات الهواء الثلاث تختلف في حرارتها وسرعتها هي المستخرجة، وإكمال أي عينة هواء واحدة يحقق الهدف.",
+  dEn:"Obstacle distance is stated on the bench ruler in centimetres; echo time is read on the sensor display in microseconds to the nearest 1 µs. Speed of sound is in metres per second at the sample air temperature, hidden until extraction. The three air samples differ in temperature and their speed is what is extracted; completing any one air sample meets the goal.",
   derAr:"اشتقاق الخط: النبضة تقطع المسافة d ذهابًا وd عودة بسرعة v، فزمن الصدى t = 2d/v، علاقة خطية من الأصل ميلها 2/v بتوحيد الوحدات. سرعة الصوت في غاز مثالي تتناسب مع جذر حرارته المطلقة، وتقريبها الخطي حول حرارة الغرفة v ≈ 331.3 + 0.606T بالدرجة المئوية. لذلك معايرة عند حرارة واستعمال عند أخرى يخطئ المسافة بنسبة تغير السرعة، وهو خطأ منهجي لا يزول بتكرار القياس.",
   derEn:"Deriving the line: the pulse covers distance d out and d back at speed v, so echo time t = 2d/v, a linear relation through the origin of slope 2/v with units unified. Sound speed in an ideal gas is proportional to the square root of absolute temperature, its linear approximation near room temperature v ≈ 331.3 + 0.606T in Celsius. Calibrating at one temperature and using at another therefore errs distance by the speed change ratio, a systematic error repetition never removes.",
   expAr:"مثال محلول خطوة بخطوة: هواء عند 20 درجة سرعته 331.3 + 0.606×20 ≈ 343.4 m/s. عائق على 100 سم يعطي زمن صدى 2×1.00/343.4 ≈ 5824 µs، وعلى 200 سم يعطي 11648 µs. الميل بين النقطتين (11648−5824)/(200−100) = 58.24 µs/cm، والسرعة 20000/58.24 ≈ 343.4 m/s كما بدأت. لو استعمل الروبوت سرعة 331.3 الثابتة عند صفر درجة لقاس مسافة المتر الواحد 96.5 سم، خطأ يقترب من 3.5 بالمئة.",

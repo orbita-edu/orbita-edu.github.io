@@ -23,7 +23,7 @@ function txt(x,y,s,fill,size,anchor){
   return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" font-size="'+(size||12)+'" font-weight="700" fill="'+(fill||"#c9d4de")+'">'+s+'</text>';
 }
 
-/* ================= 111: Fibre optics — NA and attenuation ================= */
+/* ================= 111: Fibre optics - NA and attenuation ================= */
 /* Quadratic drag a = -k|v|v integrated numerically (RK4, dt=2ms);
    extraction grid-searches k against the learner's own ranges. */
 var rangeDragCache={};
@@ -55,7 +55,7 @@ EXPS.push({
  formula:"R_{vac} = \\dfrac{v_0^2}{g} \\qquad \\vec a_{drag} = -k|\\vec v|\\,\\vec v",
  settings:[8,11,14,17,20,23,26,29],setShort:"v0",fmtX:function(x){return x+" m/s";},
  setTitleAr:"سرعة الإطلاق",setTitleEn:"Launch speed",
- readTitle:"Range",readUnit:"m",readMin:0,readMax:100,res:0.1,scatter:0.004,
+ readTitle:"Range",readUnit:"m",readMin:0,readMax:100,res:0.1,scatter:0.0016,
  samples:[
   {key:"a",k:0.004,nameAr:"الكرة أ",nameEn:"Ball A"},
   {key:"b",k:0.008,nameAr:"الكرة ب",nameEn:"Ball B"},
@@ -106,7 +106,7 @@ EXPS.push({
    for(var m=0;m<=8;m++)s+='<line x1="'+(ox+m*68)+'" y1="'+(oy+50)+'" x2="'+(ox+m*68)+'" y2="'+(oy+66)+'" stroke="#9fb0bd" stroke-width="2"/>';
    if(st.on)s+='<circle cx="'+(ox+R*scale)+'" cy="'+oy+'" r="10" fill="#f0b93e" stroke="#0b0e11" stroke-width="2"/>'
      +'<line x1="'+(ox+R*scale)+'" y1="'+oy+'" x2="'+(ox+R*scale)+'" y2="'+(oy+58)+'" stroke="#f0b93e" stroke-width="2" stroke-dasharray="4 3"/>';
-   s+=disp(p,356,64,220,100,"RANGE · R",st.on?st.read.toFixed(1):"— —","m · LC 0.1 m");
+   s+=disp(p,356,64,220,100,"RANGE · R",st.on?st.read.toFixed(1):"- -","m · LC 0.1 m");
    s+=txt(180,80,L(sm.nameAr,sm.nameEn),"#c9d4de",13);
    s+=txt(180,104,L("المنحنى المتقطع: بلا هواء","dashed curve: no air"),"#9fb0bd",12);
    s+=psuBox(p,st.on);
@@ -116,21 +116,33 @@ EXPS.push({
    var NEED=6;
    if(counted.length<NEED||gates.distinct<NEED)
      return{ok:false,pts:pts,excluded:excluded,gates:gates};
-   var best=null;
-   for(var k=0.0005;k<=0.030;k+=0.00025){
-     var sse=0;
+   /* two-stage grid: the coarse 0.00025 step alone quantises k
+      by 6 percent for the lightest-drag ball, so refine around
+      the coarse best to 0.00001 before grading */
+   function sseAt(k){var sse=0;
      counted.forEach(function(r){var d=rangeDrag(r.x,k)-r.read;sse+=d*d;});
+     return sse;}
+   var best=null;
+   for(var k=0.0005;k<=0.030001;k+=0.00025){
+     var sse=sseAt(k);
      if(!best||sse<best.sse)best={k:k,sse:sse};
    }
-   var fit=O.fitLine(pts);
+   var lo=Math.max(0.0001,best.k-0.00025),hi=best.k+0.00025;
+   for(var k2=lo;k2<=hi+1e-9;k2+=0.00001){
+     var sse2=sseAt(k2);
+     if(sse2<best.sse)best={k:k2,sse:sse2};
+   }
    var err=Math.abs(best.k-sm.k)/sm.k*100;
+   var top=counted.reduce(function(a,r){return r.x>a.x?r:a;},counted[0]);
    var xrows=[
      ["ملاءمة نموذج السحب التربيعي لمداك المقاس عند كل السرعات","Fitting the quadratic drag model to your measured ranges at all speeds","k grid search, SSE = "+best.sse.toFixed(3)+" m²"],
-     ["المدى الفراغي عند أعلى سرعة مقابل مداك المقاس عندها","Vacuum range at the highest speed against your measured range there",
-      "Rvac = "+(29*29/9.81).toFixed(1)+" m"],
+     ["المدى الفراغي عند أعلى سرعة قستها مقابل مداك المقاس عندها","Vacuum range at the highest speed you measured against your measured range there",
+      "v0 = "+top.x+" m/s: Rvac = "+(top.x*top.x/9.81).toFixed(1)+" m, R = "+top.read.toFixed(1)+" m"],
      ["التعويض: معامل السحب المستخرج من الملاءمة","Substituting: drag coefficient extracted from the fit","k = "+best.k.toFixed(4)+" /m"],
      ["القيمة المقبولة ونسبة خطأ مستخرجك","The accepted value and your percentage error","k true = "+sm.k.toFixed(3)+" /m (error "+err.toFixed(2)+"%)"]];
-   return{ok:true,pts:pts,excluded:excluded,gates:gates,fit:fit,
+   /* fit:null - the points curve below the vacuum line; a
+      straight best-fit line through them would misstate the model */
+   return{ok:true,pts:pts,excluded:excluded,gates:gates,fit:null,
      result:{sym:"k",value:best.k,unit:"/m",accepted:sm.k,errPct:err},
      xrows:xrows,
      explainAr:"أطلقت "+sm.nameAr+" بزاوية 45 درجة عند ست سرعات مختلفة على الأقل وقرأت مدى السقوط وكتبته بنفسك، فجاء مداك أقصر من الفراغي دائمًا وبفارق يكبر مع السرعة. ملاءمة نموذج السحب التربيعي لنقاطك أعطت معامل مقاومة k = "+best.k.toFixed(4)+" لكل متر ضد المقبول "+sm.k.toFixed(3)+" بنسبة خطأ "+err.toFixed(2)+" بالمئة. الدرس: مقاومة الهواء تربيعية في السرعة، فمضاعفة سرعة الإطلاق لا تضاعف المدى أربع مرات كما في الفراغ.",

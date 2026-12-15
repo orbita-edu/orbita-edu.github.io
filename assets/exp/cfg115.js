@@ -23,7 +23,7 @@ function txt(x,y,s,fill,size,anchor){
   return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" font-size="'+(size||12)+'" font-weight="700" fill="'+(fill||"#c9d4de")+'">'+s+'</text>';
 }
 
-/* ================= 111: Fibre optics — NA and attenuation ================= */
+/* ================= 111: Fibre optics - NA and attenuation ================= */
 EXPS.push({
  n:115,lab:"حرارة وخواص المادة",lvl:1,spec:"heat",bookTag:"Cengel · Radiation",
  titleAr:"انتقال حرارة بالإشعاع: قانون فين",
@@ -41,7 +41,7 @@ EXPS.push({
   {key:"c",b:2898,nameAr:"التجويف ج",nameEn:"Cavity C"}],
  trueRead:function(sm,x){return sm.b*1000/x;},
  pt:function(r){return{x:1000/r.x,y:r.read};},
- graph:{xAr:"مقلوب الحرارة 1000/T (1/K)",xEn:"Reciprocal temperature 1000/T (1/K)",
+ graph:{xAr:"مقلوب الحرارة 1000/T (1000/K)",xEn:"Reciprocal temperature 1000/T (1000/K)",
    yAr:"طول موجي القمة λmax (nm)",yEn:"Peak wavelength λmax (nm)",
    xMin:0,xMax:1.4,yMin:0,yMax:4000,
    xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);}},
@@ -79,7 +79,7 @@ EXPS.push({
      +'</g>';
    s+=txt(gx+gw/2,gy-12,"SPECTRUM · λ →","#c9d4de",12);
    s+=txt(gx+gw/2,gy+gh+22,st.on?("λmax = "+st.read.toFixed(0)+" nm"):L("المطياف صامت","spectrometer silent"),"#5ef2c0",13);
-   s+=disp(p,300,318,280,104,"PEAK · λmax",st.on?st.read.toFixed(0):"— —","nm · LC 5 nm");
+   s+=disp(p,300,318,280,104,"PEAK · λmax",st.on?st.read.toFixed(0):"- -","nm · LC 5 nm");
    s+=H.box(p,50,318,220,64,L("أحمر، برتقالي، أصفر مبيض","RED, ORANGE, YELLOW-WHITE"),L("القمة تزحف نحو الأزرق","peak slides toward blue"));
    s+=psuBox(p,st.on);
    return s;
@@ -97,8 +97,8 @@ EXPS.push({
   aimEn:"To extract Wien's constant from the slope of peak wavelength against reciprocal absolute temperature.",
   ideaAr:"كل جسم ساخن يشع طيفًا متصلًا له قمة عند طول موجي يحدده قانون فين: حاصل ضرب طول موجي القمة في الحرارة المطلقة ثابت عالمي. عند 800 كلفن القمة في تحت الحمراء والتوهج أحمر خافت، وعند 2000 كلفن تزحف القمة نحو المرئي فيبيضّ التوهج.",
   ideaEn:"Every hot body radiates a continuous spectrum with a peak at a wavelength set by Wien's law: peak wavelength times absolute temperature is a universal constant. At 800 kelvin the peak is infrared and the glow dull red; at 2000 kelvin the peak slides toward the visible and the glow whitens.",
-  worksAr:"التجويف جسم أسود مثالي فطيفه طيف بلانك النقي، والمطياف يعرض طول موجي القمة لأقرب 5 nm. عند كل حرارة تقرأ القمة وتكتبها، وترى منحنى الطيف وقمته تزحف في المشهد مع لون التوهج.",
-  worksEn:"The cavity is an ideal blackbody so its spectrum is the pure Planck spectrum, and the spectrometer shows the peak wavelength to the nearest 5 nm. At each temperature you read the peak and type it, watching the spectrum curve and its peak slide in the scene with the glow colour.",
+  worksAr:"التجويف قريب من الجسم الأسود فطيفه طيف بلانك مضروبًا في انبعاثيته، والمطياف يعرض طول موجي القمة لأقرب 5 nm. عند كل حرارة تقرأ القمة وتكتبها، وترى منحنى الطيف وقمته تزحف في المشهد مع لون التوهج.",
+  worksEn:"The cavity is near-blackbody, its spectrum the Planck spectrum scaled by its emissivity, and the spectrometer shows the peak wavelength to the nearest 5 nm. At each temperature you read the peak and type it, watching the spectrum curve and its peak slide in the scene with the glow colour.",
   movesAr:"كل شيء بيدك: الطاقة من مفتاحها في المشهد أو القائمة، والحرارة من وسادتي + و− أو بسحب المشهد أو من القائمة الجانبية، والتسجيل يفتح الكيباد لتكتب طول موجي القمة كما قرأته.",
   movesEn:"Everything is by hand: power from its switch in the scene or the menu, temperature from the + and − pads, by dragging the scene, or from the side menu, and recording opens the keypad to type the peak wavelength as read.",
   stepsAr:["بدّل التجويف من قائمة العينات في الدوك، وصفوف كل تجويف محفوظة كما تركتها، وإكمال أي تجويف واحد يكفي.",
@@ -142,8 +142,8 @@ EXPS.push({
   fx:"\\lambda_{max}\\,T = b = 2898\\ \\mu m\\cdot K \\qquad E_b = \\sigma T^4",
   fpAr:"طول موجي القمة في الحرارة المطلقة يساوي ثابت فين 2898 ميكرومتر كلفن، والقدرة الكلية المشعة تتناسب مع الحرارة المطلقة أس أربعة بقانون ستيفان",
   fpEn:"Peak wavelength times absolute temperature equals Wien's constant 2898 micrometre kelvin, and total radiated power is proportional to absolute temperature to the fourth by Stefan's law",
-  dAr:"الحرارة بالكلفن على درجات المنصة من 800 إلى 2000، وطول موجي القمة يُقرأ لأقرب 5 nm. التجاويف الثلاثة أجسام سوداء مثالية فثابتها واحد مقبول 2898 µm·K، والاختلاف بينها في الانبعاثية وشدة الطيف لا في موضع قمته، وإكمال أي تجويف واحد يحقق الهدف. هذه نقطة فيزيائية مقصودة: موضع القمة خاصية حرارة وحدها لا مادة.",
-  dEn:"Temperature in kelvin on the bench steps from 800 to 2000, and peak wavelength read to the nearest 5 nm. The three cavities are ideal blackbodies so their constant is one accepted 2898 µm K, differing in emissivity and spectrum intensity, not peak position, and completing any one cavity meets the goal. This is an intended physical point: peak position is a property of temperature alone, not material.",
+  dAr:"الحرارة بالكلفن على درجات المنصة من 800 إلى 2000، وطول موجي القمة يُقرأ لأقرب 5 nm. التجاويف الثلاثة قريبة من الجسم الأسود فثابتها واحد مقبول 2898 µm·K، والاختلاف بينها في الانبعاثية وشدة الطيف لا في موضع قمته، وإكمال أي تجويف واحد يحقق الهدف. هذه نقطة فيزيائية مقصودة: موضع القمة خاصية حرارة وحدها لا مادة.",
+  dEn:"Temperature in kelvin on the bench steps from 800 to 2000, and peak wavelength read to the nearest 5 nm. The three cavities are near-blackbody, so their constant is one accepted 2898 µm K, differing in emissivity and spectrum intensity, not peak position, and completing any one cavity meets the goal. This is an intended physical point: peak position is a property of temperature alone, not material.",
   derAr:"اشتقاق القانون: طيف بلانك يعطي الشدة عند كل طول موجي بدلالة الحرارة، واشتقاقه بالنسبة للطول الموجي ومساواة المشتقة بالصفر يعطيان معادلة لا حل مغلق لها، حلها العددي أن حاصل ضرب القمة في الحرارة ثابت. فين وصل إلى القانون قبل بلانك بحجج ديناميكا حرارية عامة، فالقانون أعمق من نموذج مادة بعينها: أي إشعاع حراري متوازن يزحف قمته بهذه النسبة.",
   derEn:"Deriving the law: the Planck spectrum gives intensity at each wavelength in terms of temperature, and differentiating with respect to wavelength and setting the derivative to zero gives an equation with no closed solution, whose numerical solution is that peak times temperature is constant. Wien reached the law before Planck by general thermodynamic arguments, so it is deeper than any one material model: any equilibrium thermal radiation slides its peak by this ratio.",
   expAr:"مثال محلول خطوة بخطوة: تجويف عند 1000 كلفن قمته 2898/1000 = 2.898 ميكرومتر أي 2898 نانومتر في تحت الحمراء وتوهجه أحمر. وعند 2000 كلفن القمة 1449 نانومتر وتوهجه أبيض مصفر لأن ذيل الطيف المرئي امتلأ. الميل بين نقطتي الرسم: القمة ضد مقلوب الحرارة، (2898−1449)/(1.0−0.5) بوحدات الرسم يساوي 2898 وهو الثابت نفسه.",
