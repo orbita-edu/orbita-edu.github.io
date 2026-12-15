@@ -19,7 +19,7 @@ EXPS.push({
  formula:"f = \\frac{1.44}{(R_1+2R_2)C} = \\frac{0.48}{RC}",
  settings:[10, 15, 22, 33, 47, 68, 100],setShort:"R",fmtX:function(x){return x.toFixed(0)+" kΩ";},
  setTitleAr:"المقاومة R1=R2",setTitleEn:"Resistance R1=R2",
- readTitle:"Output frequency",readUnit:"Hz",readMin:0,readMax:8000,res:1,scatter:0.0015,
+ readTitle:"Output frequency",readUnit:"Hz",readMin:0,readMax:12,res:0.01,scatter:0.0015,
  samples:[
   {key:"a",v:8.2,nameAr:"المكثف أ",nameEn:"Capacitor A"},
   {key:"b",v:10,nameAr:"المكثف ب",nameEn:"Capacitor B"},
@@ -27,15 +27,15 @@ EXPS.push({
  ],
  trueRead:function(sm,x){return 0.48/((x*1000)*(sm.v*1e-6));},
  pt:function(r){return{x:1/(r.x*1000),y:r.read};},
- graph:{xAr:"1/R (1/Ω)",xEn:"1/R (1/Ω)",yAr:"التردد f (Hz)",yEn:"Frequency f (Hz)",xMin:0,xMax:0.00011,yMin:0,yMax:6500,xFmt:function(v){return v.toFixed(5);},yFmt:function(v){return v.toFixed(0);}},
+ graph:{xAr:"1/R (1/Ω)",xEn:"1/R (1/Ω)",yAr:"التردد f (Hz)",yEn:"Frequency f (Hz)",xMin:0,xMax:0.00011,yMin:0,yMax:7,xFmt:function(v){return v.toFixed(5);},yFmt:function(v){return v.toFixed(1);}},
  graphIntroAr:" : التردد ضد مقلوب المقاومة",graphIntroEn:" : frequency against reciprocal resistance",
  colsAr:["القياس", "المقاومة R (kΩ)", "التردد f (Hz)", "1/R (1/Ω)", "الحالة", ""],colsEn:["Run", "Resistance R (kΩ)", "Frequency f (Hz)", "1/R (1/Ω)", "Status", ""],
- rowCells:function(r,i){return[i+1,r.x,r.read.toFixed(0),(1/(r.x*1000)).toExponential(2)];},
+ rowCells:function(r,i){return[i+1,r.x,r.read.toFixed(2),(1/(r.x*1000)).toExponential(2)];},
  tableAr:"، والمقاومة من ضبطك والتردد من كتابتك أنت، والرسم التردد ضد 1/R وميله يعطي السعة.",tableEn:", resistance from your setting and frequency typed by you, the graph of frequency against 1/R whose slope gives capacitance.",
  gateHintAr:"وزّع المقاومة من 10 إلى 100 kΩ حتى يتغير التردد عشر مرات.",gateHintEn:"Spread resistance from 10 to 100 kohm so frequency changes tenfold.",
  ariaAr:"مساحة عمل مؤقت 555: شريحة ومكثف وعداد تردد وموجة مربعة. شغّل الطاقة، واضبط المقاومة، واقرأ التردد واكتبه.",ariaEn:"The 555 workspace: chip, capacitor, frequency counter and square wave. Switch on, set resistance, read frequency and type it.",
  hintAr:"شغّل الطاقة، واضبط المقاومة، واقرأ التردد واكتبه عند ست قيم مختلفة على الأقل.",hintEn:"Switch the power on, set the resistance, read the frequency and type it at six different values at least.",
- keypadAr:"اقرأ التردد على العداد لأقرب 1 Hz واكتبه بنفسك.",keypadEn:"Read the frequency on the counter to the nearest 1 Hz and type it yourself.",
+ keypadAr:"اقرأ التردد على العداد لأقرب 0.01 Hz واكتبه بنفسك.",keypadEn:"Read the frequency on the counter to the nearest 0.01 Hz and type it yourself.",
  scene:function(p,b,sm,st){
    var s="";
    s+=H.chip(p,60,110,190,150,"555 TIMER");
@@ -45,7 +45,7 @@ EXPS.push({
    var per=st.on?Math.max(26,Math.min(120,st.x*1.4)):120,wv="M300 215";
    for(var i=0;i<4;i++){wv+=" h"+(per/2)+" v-44 h"+(per/2)+" v44";}
    s+='<path d="'+wv+'" fill="none" stroke="#5ef2c0" stroke-width="3" opacity="'+(st.on?0.95:0.25)+'"/>';
-   s+=disp(p,430,286,240,104,"FREQUENCY · f",st.on?st.read.toFixed(0):"— —","Hz · LC 1 Hz");
+   s+=disp(p,430,286,240,104,"FREQUENCY · f",st.on?st.read.toFixed(2):"— —","Hz · LC 0.01 Hz");
    s+=H.box(p,30,318,350,64,L("المكثف يشحن ويفرغ بين حدين","CAPACITOR CHARGES BETWEEN LIMITS"),L("بين ثلث التغذية وثلثيها","between one third and two thirds of supply"));
    s+=psuBox(p,st.on);return s;
  },
