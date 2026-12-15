@@ -1,18 +1,18 @@
 
 "use strict";
 /* ============================================================
-   EXPERIMENTS 111-120 (roadmap batch 2, built 2026-12-12):
-   ten real benches on the same shared workspace room engine
-   as 101-110 (ORB_WAVE_ENGINE via window.__ORB101.makeSpec):
-   three samples with hidden true values, a stated setting
-   stepped by hand, an instrument display that is the only
-   reading source, typed readings recorded exactly as typed,
-   named exclusion causes, graph + extraction, grading /100.
-   111-112 Hecht optics, 113-115 Cengel thermodynamics,
-   116-119 Serway mechanics and waves, 120 capstone product.
-   Physics audit (careful learner, all settings, 200 seeds):
-   worst extraction error per bench is recomputed in the
-   build verification and stays inside the full-marks band.
+   Experiment 119: Standing Waves in Open and Closed Pipes.
+   Shared workspace room engine (window.__ORB101.makeSpec):
+   three rooms at stated temperatures, air column length in a
+   closed-end pipe stepped by hand, fundamental resonance
+   frequency read on the frequency meter (LC 1 Hz) and typed
+   by the learner. Extraction: weighted straight-line fit of
+   1000/f (ms) against column length (m), slope 4000/v gives
+   the speed of sound, intercept gives the end correction.
+   Accepted speeds follow v = 331.3 + 0.606 T at the stated
+   room temperature. Perfect-learner audit (20k session seeds
+   per room, every legal subset of six or seven lengths):
+   worst speed error inside the full-marks band.
    ============================================================ */
 (function(){
 var O=window.__ORB101,L=O.L,H=O.H,disp=O.disp,psuBox=O.psuBox;
@@ -21,35 +21,6 @@ window.__ORB101_EXPS=window.__ORB101_EXPS||[];
 var EXPS=window.__ORB101_EXPS;
 function txt(x,y,s,fill,size,anchor){
   return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" font-size="'+(size||12)+'" font-weight="700" fill="'+(fill||"#c9d4de")+'">'+s+'</text>';
-}
-
-/* ================= 111: Fibre optics — NA and attenuation ================= */
-/* Quadratic drag a = -k|v|v integrated numerically (RK4, dt=2ms);
-   extraction grid-searches k against the learner's own ranges. */
-var rangeDragCache={};
-function rangeDrag(v0,k){
-  var ckey=v0+"|"+k.toFixed(5);
-  if(rangeDragCache[ckey]!=null)return rangeDragCache[ckey];
-  var th=Math.PI/4,x=0,y=0,vx=v0*Math.cos(th),vy=v0*Math.sin(th),dt=0.002,g=9.81;
-  function acc(vx,vy){var v=Math.hypot(vx,vy);return[-k*v*vx,-g-k*v*vy];}
-  for(var i=0;i<20000;i++){
-    var a1=acc(vx,vy);
-    var a2=acc(vx+a1[0]*dt/2,vy+a1[1]*dt/2);
-    var a3=acc(vx+a2[0]*dt/2,vy+a2[1]*dt/2);
-    var a4=acc(vx+a3[0]*dt,vy+a3[1]*dt);
-    var nvx=vx+dt*(a1[0]+2*a2[0]+2*a3[0]+a4[0])/6;
-    var nvy=vy+dt*(a1[1]+2*a2[1]+2*a3[1]+a4[1])/6;
-    var nx=x+dt*(vx+nvx)/2,ny=y+dt*(vy+nvy)/2;
-    if(ny<0&&vy<0){var f=y/(y-ny);var rr=x+f*(nx-x);rangeDragCache[ckey]=rr;return rr;}
-    x=nx;y=ny;vx=nvx;vy=nvy;
-  }
-  rangeDragCache[ckey]=x;return x;
-}
-/* Amplitude A(f) = A0 / sqrt((1-(f/f0)^2)^2 + (f/(Q f0))^2);
-   extraction grid-searches f0 and Q against learner amplitudes. */
-function ampRes(f,f0,Q){
-  var r=f/f0;
-  return 2.0/Math.sqrt(Math.pow(1-r*r,2)+Math.pow(r/Q,2));
 }
 EXPS.push({
  n:119,lab:"الموجات والصوت",lvl:1,spec:"waves",bookTag:"Serway · Sound",
@@ -61,23 +32,23 @@ EXPS.push({
  formula:"f_1 = \\dfrac{v}{4(L+e)} \\qquad \\dfrac{1}{f_1} = \\dfrac{4}{v}(L+e)",
  settings:[20,30,40,50,60,70,80],setShort:"L",fmtX:function(x){return x+" cm";},
  setTitleAr:"طول عمود الهواء",setTitleEn:"Air column length",
- readTitle:"Resonance frequency",readUnit:"Hz",readMin:50,readMax:600,res:1,scatter:0.003,
+ readTitle:"Resonance frequency",readUnit:"Hz",readMin:90,readMax:430,res:1,scatter:0.003,
  samples:[
-  {key:"a",v:343,e:1.2,nameAr:"الغرفة أ · 20 °C",nameEn:"Room A · 20 °C"},
-  {key:"b",v:346,e:1.8,nameAr:"الغرفة ب · 25 °C",nameEn:"Room B · 25 °C"},
-  {key:"c",v:349,e:2.4,nameAr:"الغرفة ج · 30 °C",nameEn:"Room C · 30 °C"}],
+  {key:"a",v:343.42,e:1.2,nameAr:"الغرفة أ · 20 °C",nameEn:"Room A · 20 °C"},
+  {key:"b",v:346.45,e:1.8,nameAr:"الغرفة ب · 25 °C",nameEn:"Room B · 25 °C"},
+  {key:"c",v:349.48,e:2.4,nameAr:"الغرفة ج · 30 °C",nameEn:"Room C · 30 °C"}],
  trueRead:function(sm,x){return sm.v/(4*(x+sm.e)/100);},
  pt:function(r){return{x:r.x/100,y:1000/r.read};},
  graph:{xAr:"طول العمود L (m)",xEn:"Column length L (m)",
    yAr:"مقلوب التردد 1000/f (ms)",yEn:"Reciprocal frequency 1000/f (ms)",
-   xMin:0,xMax:0.9,yMin:0,yMax:10,
-   xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);}},
+   xMin:0,xMax:1.0,yMin:0,yMax:10,
+   xFmt:function(v){return v.toFixed(2);},yFmt:function(v){return v.toFixed(1);}},
  graphIntroAr:" : مقلوب تردد الرنين ضد طول عمود الهواء",graphIntroEn:" : reciprocal resonance frequency against air column length",
- colsAr:["القياس","طول العمود L (cm)","تردد الرنين f (Hz)","الطول الموجي λ (m)","الحالة",""],
- colsEn:["Run","Column length L (cm)","Resonance frequency f (Hz)","Wavelength λ (m)","Status",""],
+ colsAr:["القياس","طول العمود L (cm)","تردد الرنين f (Hz)","أربعة أمثال الطول 4L (m)","الحالة",""],
+ colsEn:["Run","Column length L (cm)","Resonance frequency f (Hz)","Four times length 4L (m)","Status",""],
  rowCells:function(r,i){return[i+1,r.x,r.read.toFixed(0),(4*(r.x)/100).toFixed(2)];},
- tableAr:"، وطول العمود من ضبطك وتردد الرنين من كتابتك أنت، والرسم مقلوب التردد ضد الطول وميله أربعة على سرعة الصوت ومقطعه تصحيح الطرف.",
- tableEn:", the column length from your setting and the resonance frequency typed by you, the graph of reciprocal frequency against length whose slope is four over sound speed and intercept the end correction.",
+ tableAr:"، وطول العمود من ضبطك وتردد الرنين من كتابتك أنت، والرسم مقلوب التردد بالميلي ثانية ضد الطول بالمتر وميله 4000 على سرعة الصوت ومقطعه يعطي تصحيح الطرف، وعمود 4L طول مرجعي لا الطول الموجي نفسه لأن الطول الموجي أربعة أمثال الطول الفعال L+e.",
+ tableEn:", the column length from your setting and the resonance frequency typed by you, the graph of reciprocal frequency in milliseconds against length in metres whose slope is 4000 over sound speed and whose intercept gives the end correction; the 4L column is a reference length, not the wavelength itself, since wavelength is four times the effective length L+e.",
  gateHintAr:"وزّع أطوال العمود من 20 إلى 80 سنتيمترًا حتى ينفصل ميل السرعة عن مقطع تصحيح الطرف.",
  gateHintEn:"Spread the column lengths from 20 to 80 centimetres so the speed slope separates from the end-correction intercept.",
  ariaAr:"مساحة عمل الأنابيب: أنبوبة مغلقة الطرف بمكبس وسماعة عند فمها ومقياس تردد رنين. شغّل الطاقة، واضبط طول العمود، واقرأ تردد الرنين واكتبه بالكيباد.",
@@ -109,16 +80,46 @@ EXPS.push({
    s+=txt(x0+10,182,L("بطن عند الفم","antinode at mouth"),"#5ef2c0",11,"start");
    s+=txt(x0+Lpx+13,182,L("عقدة عند المكبس","node at piston"),"#f0b93e",11);
    s+=WK.rulerH({p:p,x:x0,y:322,px:px,from:0,to:84,step:4,numEvery:20,unit:"cm"});
-   s+=disp(p,330,64,250,100,"RESONANCE · f1",st.on?st.read.toFixed(0):"— —","Hz · LC 1 Hz");
+   s+=disp(p,330,64,250,100,"RESONANCE · f1",st.on?st.read.toFixed(0):"- -","Hz · LC 1 Hz");
    s+=txt(180,84,L(sm.nameAr,sm.nameEn),"#c9d4de",13);
    s+=txt(180,108,"L = "+st.x+" cm","#f0b93e",13);
    s+=txt(410,392,L("الأساسي: ربع طول موجي في العمود","fundamental: quarter wavelength in the column"),"#9fb0bd",12);
    s+=psuBox(p,st.on);
    return s;
  },
- fromFit:function(fit,sm){return{sym:"v",value:4000/fit.slope,unit:"m/s",accepted:sm.v};},
+ extractCustom:function(rows,sm,counted,excluded,pts,gates){
+   var NEED=6;
+   if(counted.length<NEED||gates.distinct<NEED)
+     return{ok:false,pts:pts,excluded:excluded,gates:gates};
+   /* Weighted fit of 1000/f against L: each reciprocal point
+      carries the frequency meter least count and the relative
+      reading scatter, so its weight follows its own variance.
+      Short columns (high f) and long columns (low f) then
+      contribute in proportion to what they actually know. */
+   var sw=0,sx=0,sy=0,sxx=0,sxy=0;
+   counted.forEach(function(r){
+     var x=r.x/100,y=1000/r.read;
+     var sf2=1/12+Math.pow(0.003*r.read,2);
+     var sy2=y*y*sf2/(r.read*r.read);
+     var w=1/sy2;
+     sw+=w;sx+=w*x;sy+=w*y;sxx+=w*x*x;sxy+=w*x*y;
+   });
+   var den=sw*sxx-sx*sx;
+   if(!den)return{ok:false,pts:pts,excluded:excluded,gates:gates};
+   var slope=(sw*sxy-sx*sy)/den;
+   var fit={slope:slope,inter:(sy-slope*sx)/sw};
+   var out={sym:"v",value:4000/slope,unit:"m/s",accepted:sm.v};
+   var err=Math.abs(out.value-out.accepted)/Math.abs(out.accepted)*100;
+   var xrows=this.xrows(fit,out,sm);
+   xrows.push(["القيمة المقبولة ونسبة خطأ مستخرجك","The accepted value and your percentage error",
+     out.sym+" true = "+out.accepted+" "+out.unit+" (error "+err.toFixed(2)+"%)"]);
+   return{ok:true,pts:pts,excluded:excluded,gates:gates,fit:fit,
+     result:{sym:out.sym,value:out.value,unit:out.unit,accepted:out.accepted,errPct:err},
+     xrows:xrows,
+     explainAr:this.explainAr(out,err,sm),explainEn:this.explainEn(out,err,sm)};
+ },
  xrows:function(fit,out,sm){return[
-   ["ميل خط مقلوب التردد ضد طول العمود","The slope of reciprocal frequency against column length","slope = "+fit.slope.toFixed(2)+" ms/m"],
+   ["ميل خط مقلوب التردد ضد طول العمود بملاءمة موزونة بأخطاء القراءة","The slope of reciprocal frequency against column length, weighted by reading errors","slope = "+fit.slope.toFixed(2)+" ms/m"],
    ["مقطع الخط، ومنه تصحيح الطرف e","The intercept, giving the end correction e","e = "+(fit.inter/fit.slope*100).toFixed(1)+" cm"],
    ["التعويض: سرعة الصوت من الميل","Substituting: speed of sound from the slope","v = 4000/slope = "+out.value.toFixed(0)+" m/s"]];},
  explainAr:function(out,err,sm){return "غيّرت طول عمود الهواء في الأنبوبة المغلقة عند ستة أطوال مختلفة على الأقل وقرأت تردد الرنين الأساسي وكتبته بنفسك. رسم مقلوب التردد ضد الطول أعطى خطًا ميله أربعة على سرعة الصوت، فالسرعة المستخرجة "+out.value.toFixed(0)+" m/s ضد المقبولة "+out.accepted+" m/s لحرارة غرفتك بنسبة خطأ "+err.toFixed(2)+" بالمئة، ومقطع الخط أعطى تصحيح الطرف. الدرس: الأنبوبة المغلقة ترن عند ربع طول موجي وتوافقيات فردية فقط، وبطن الموجة يقف خارج الفم قليلًا لا عنده بالضبط.";},
@@ -129,8 +130,8 @@ EXPS.push({
   aimEn:"To extract the speed of sound in room air and a closed pipe end correction from the slope and intercept of reciprocal resonance frequency against column length.",
   ideaAr:"عمود الهواء في أنبوبة مغلقة الطرف يقف فيه بطن إزاحة عند الفم المفتوح وعقدة عند الطرف المغلق، فأقصر موجة واقفة تناسبه ربع طول موجي، وتوافقياته فردية فقط: الأساسي وثلاثة أمثاله وخمسة. البطن الحقيقي يقف خارج الفم بمسافة تصحيح طرف صغيرة تتناسب مع قطر الأنبوبة.",
   ideaEn:"The air column in a closed-end pipe stands with a displacement antinode at the open mouth and a node at the closed end, so the shortest standing wave fitting it is a quarter wavelength, and its harmonics are odd only: fundamental, three times, five times. The true antinode stands outside the mouth by a small end correction proportional to pipe diameter.",
-  worksAr:"المكبس يضبط طول العمود على درجات المنصة، والسماعة عند الفم تقود العمود عند رنينه الأساسي، وتردد الرنين يُقرأ لأقرب 1 Hz. حرارة الغرفة معلنة في اسم العينة وسرعة الصوت المقبولة عندها، وتصحيح الطرف مخفي يخرج من مقطع الخط.",
-  worksEn:"The piston sets the column length on the bench steps, the speaker at the mouth drives the column at its fundamental resonance, and resonance frequency is read to the nearest 1 Hz. Room temperature is stated in the sample name with the accepted sound speed there, and the hidden end correction comes out of the line intercept.",
+  worksAr:"المكبس يضبط طول العمود على درجات المنصة، والسماعة عند الفم تقود العمود عند رنينه الأساسي، وتردد الرنين يُقرأ لأقرب 1 Hz. حرارة الغرفة معلنة في اسم العينة والسرعة المقبولة هي سرعة الصوت عند تلك الحرارة، وتصحيح الطرف مخفي يخرج من مقطع الخط.",
+  worksEn:"The piston sets the column length on the bench steps, the speaker at the mouth drives the column at its fundamental resonance, and resonance frequency is read to the nearest 1 Hz. Room temperature is stated in the sample name and the accepted speed is the speed of sound at that temperature, while the hidden end correction comes out of the line intercept.",
   movesAr:"كل شيء بيدك: الطاقة من مفتاحها في المشهد أو القائمة، وطول العمود من وسادتي + و− أو بسحب المشهد أو من القائمة الجانبية، والتسجيل يفتح الكيباد لتكتب تردد الرنين كما قرأته.",
   movesEn:"Everything is by hand: power from its switch in the scene or the menu, column length from the + and − pads, by dragging the scene, or from the side menu, and recording opens the keypad to type the resonance frequency as read.",
   stepsAr:["بدّل الغرفة من قائمة العينات في الدوك، وصفوف كل غرفة محفوظة كما تركتها، وإكمال أي غرفة واحدة يكفي.",
@@ -143,8 +144,8 @@ EXPS.push({
    "Set the air column length with the piston from the pads or the menu, watching resonance frequency fall as the column lengthens.",
    "Read the resonance frequency and type it on the keypad, repeating at six different lengths at least spread from 20 to 80 centimetres; a repeated length is excluded with its cause named, and recording with the power off is refused with its cause named.",
    "Open the graph and extraction panel: reciprocal frequency against length with a line whose slope gives sound speed and intercept the end correction, then press the finish button."],
-  extractAr:"من أرقامك أنت: خط مقلوب التردد ضد طول العمود ميله 4/v ومقطعه 4e/v، فسرعة الصوت من الميل وتصحيح الطرف من نسبة المقطع إلى الميل، وتقارن السرعة بالمقبولة لحرارة غرفتك ونسبة الخطأ والتصحيح من 100.",
-  extractEn:"From your own numbers: the reciprocal frequency against column length line has slope 4/v and intercept 4e/v, so sound speed comes from the slope and end correction from intercept over slope; speed is compared with the accepted value for your room temperature, with percentage error and grading out of 100.",
+  extractAr:"من أرقامك أنت: خط مقلوب التردد بالميلي ثانية ضد طول العمود بالمتر، بملاءمة موزونة بأخطاء قراءة كل نقطة، ميله 4000/v ومقطعه 4000e/v حيث e بالمتر، فسرعة الصوت من الميل وتصحيح الطرف من نسبة المقطع إلى الميل، وتقارن السرعة بالمقبولة لحرارة غرفتك ونسبة الخطأ والتصحيح من 100.",
+  extractEn:"From your own numbers: the reciprocal frequency in milliseconds against column length in metres line, fitted with weights from each point reading error, has slope 4000/v and intercept 4000e/v with e in metres, so sound speed comes from the slope and end correction from intercept over slope; speed is compared with the accepted value for your room temperature, with percentage error and grading out of 100.",
   watchAr:"أخطاء شائعة: استعمال نصف طول موجي للأنبوبة المغلقة وهو للمفتوحة الطرفين. وإهمال تصحيح الطرف فتخرج السرعة أقل من الحقيقة خاصة عند الأعمدة القصيرة. والظن أن التوافقية الثانية موجودة في المغلقة، وهي غائبة لأن شرط العقدة والبطن لا يسمح إلا بالفردية. ونسيان أن سرعة الصوت تتغير مع حرارة الهواء لا مع ضغطه عمليًا.",
   watchEn:"Common mistakes: using half a wavelength for the closed pipe, which belongs to the open-open pipe. Neglecting end correction so speed comes out below truth, especially at short columns. Thinking the second harmonic exists in the closed pipe; it is absent because node-antinode conditions allow odd only. Forgetting sound speed changes with air temperature, practically not with its pressure."},
  prep:{
@@ -174,12 +175,12 @@ EXPS.push({
   fx:"f_1 = \\dfrac{v}{4(L+e)} \\qquad f_n = (2n-1)f_1 \\qquad v \\approx 331 + 0.6\\,T_C",
   fpAr:"التردد الأساسي سرعة الصوت على أربعة أمثال طول العمود زائد تصحيح الطرف، والتوافقيات فردية المضاعفات، وسرعة الصوت تقريبًا 331 زائد 0.6 في الحرارة المئوية",
   fpEn:"Fundamental frequency is sound speed over four times column length plus end correction, harmonics are odd multiples, and sound speed is about 331 plus 0.6 times Celsius temperature",
-  dAr:"طول العمود على درجات المنصة بالسنتيمتر وتردد الرنين يُقرأ لأقرب 1 Hz. حرارة الغرفة معلنة في اسم العينة وسرعة الصوت المقبولة عندها، وتصحيح الطرف مخفي يخرج من مقطع الخط ويكبر مع قطر الأنبوبة. الغرف الثلاث تختلف في الحرارة وقطر الأنبوبة معًا، وإكمال أي غرفة واحدة يحقق الهدف.",
-  dEn:"Column length on the bench steps in centimetres and resonance frequency read to the nearest 1 Hz. Room temperature is stated in the sample name with the accepted sound speed there, and the hidden end correction comes out of the line intercept, growing with pipe diameter. The three rooms differ in temperature and pipe diameter together, and completing any one room meets the goal.",
+  dAr:"طول العمود على درجات المنصة بالسنتيمتر وتردد الرنين يُقرأ لأقرب 1 Hz. حرارة الغرفة معلنة في اسم العينة والسرعة المقبولة سرعة الصوت عند تلك الحرارة، وتصحيح الطرف مخفي يخرج من مقطع الخط ويكبر مع قطر الأنبوبة. الغرف الثلاث تختلف في الحرارة وقطر الأنبوبة معًا، وإكمال أي غرفة واحدة يحقق الهدف.",
+  dEn:"Column length on the bench steps in centimetres and resonance frequency read to the nearest 1 Hz. Room temperature is stated in the sample name and the accepted speed is the speed of sound at that temperature, while the hidden end correction comes out of the line intercept, growing with pipe diameter. The three rooms differ in temperature and pipe diameter together, and completing any one room meets the goal.",
   derAr:"اشتقاق شرط الرنين: موجة واقفة في عمود مغلق يجب أن تنعدم إزاحتها عند المكبس وتبلغ أعظمها عند الفم، وأقصر موجة تحقق ذلك ربعها داخل العمود، والتالية ثلاثة أرباع ثم خمسة، فالتوافقيات فردية فقط. تصحيح الطرف لأن الهواء خارج الفم يتحرك مع العمود كتلة إضافية صغيرة، فالطول الفعال أطول من المقاس بنحو 0.6 من نصف قطر الأنبوبة، وخط المقلوب يفصل هذا الثابت مقطعًا عن ميل السرعة.",
   derEn:"Deriving the resonance condition: a standing wave in a closed column must have zero displacement at the piston and maximum at the mouth, and the shortest wave doing that has a quarter inside the column, the next three quarters then five, so harmonics are odd only. End correction arises because air outside the mouth moves with the column as a small extra mass, so effective length exceeds measured by about 0.6 of the pipe radius, and the reciprocal line separates this constant as intercept from the speed slope.",
-  expAr:"مثال محلول خطوة بخطوة: غرفة حرارتها 25 درجة سرعة الصوت فيها 346 m/s وأنبوبة تصحيح طرفها 1.8 cm. عند عمود 50 cm الطول الفعال 51.8 cm والتردد الأساسي 346/(4×0.518) يساوي نحو 167 Hz. وعند عمود 25 cm الفعال 26.8 cm والتردد نحو 323 Hz. مقلوبا الترددين 5.99 و3.10 ميلي ثانية، والميل بينهما على فرق طول 0.25 m يساوي نحو 11.56 ms/m، وأربعة آلاف على الميل تعطي 346 m/s وهي السرعة نفسها.",
-  expEn:"Worked example, step by step: a room at 25 degrees with sound speed 346 m/s and pipe end correction 1.8 cm. At a 50 cm column effective length is 51.8 cm and fundamental frequency 346/(4×0.518) is about 167 Hz. At a 25 cm column effective length is 26.8 cm and frequency about 323 Hz. Reciprocals are 5.99 and 3.10 milliseconds, slope between them over a length difference of 0.25 m is about 11.56 ms/m, and four thousand over the slope gives 346 m/s, the speed itself.",
+  expAr:"مثال محلول خطوة بخطوة: غرفة حرارتها 22 درجة سرعة الصوت فيها نحو 345 m/s وأنبوبة تصحيح طرفها 1.5 cm. عند عمود 50 cm الطول الفعال 51.5 cm والتردد الأساسي 345/(4×0.515) يساوي نحو 167 Hz. وعند عمود 25 cm الفعال 26.5 cm والتردد نحو 325 Hz. مقلوبا الترددين 5.97 و3.07 ميلي ثانية، والميل بينهما على فرق طول 0.25 m يساوي نحو 11.59 ms/m، وأربعة آلاف على الميل تعطي نحو 345 m/s وهي السرعة نفسها.",
+  expEn:"Worked example, step by step: a room at 22 degrees with sound speed about 345 m/s and pipe end correction 1.5 cm. At a 50 cm column effective length is 51.5 cm and fundamental frequency 345/(4×0.515) is about 167 Hz. At a 25 cm column effective length is 26.5 cm and frequency about 325 Hz. Reciprocals are 5.97 and 3.07 milliseconds, slope between them over a length difference of 0.25 m is about 11.59 ms/m, and four thousand over the slope gives about 345 m/s, the speed itself.",
   aAr:"افتراضات النموذج وحدوده: أنبوبة ضيقة بجانب الطول الموجي فالموجة مستوية، وحرارة منتظمة على طول العمود، وسماعة لا تسد الفم فتغير شرط البطن. عند أطوال قصيرة جدًا يصبح تصحيح الطرف جزءًا كبيرًا من الطول الفعال وتضعف دقة النموذج. داخل هذه الحدود قانون الأنبوبة المغلقة يصف آلات النفخ وأعمدة الرنين المعملية وصفًا ممتازًا.",
   aEn:"Assumptions and limits: a pipe narrow beside the wavelength so the wave is plane, temperature uniform along the column, and a speaker not blocking the mouth and changing the antinode condition. At very short lengths end correction becomes a large share of effective length and model precision weakens. Inside these limits the closed-pipe law describes wind instruments and laboratory resonance columns excellently.",
   mAr:"أخطاء شائعة: نصف طول موجي للمغلقة. وتوافقية ثانية في كلارينيت. وإهمال تصحيح الطرف عند الأعمدة القصيرة. والظن أن سرعة الصوت تتغير مع ضغط الهواء أو تردد الصوت، وهي عمليًا خاصية حرارة وتركيب غاز فقط.",

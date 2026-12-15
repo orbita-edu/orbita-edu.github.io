@@ -1,11 +1,11 @@
 
 "use strict";
-/* ===== Experiments 101-120 audited and redrawn (Mohamed, 2026-12-12) =====
-   Every scene: correct topology/flow, labels clear of the pads and plate
-   (nothing below y=410), no hidden value leaked by a label, captions that
-   state the physics. Constants harmonised: speed of sound uses one formula
-   v = 331.3 + 0.606 T in 109 and 119; Wien cavities differ in emissivity
-   (spectrum height) while the peak, a universal constant, stays fixed. */
+/* Experiment 119 scene: speaker at the open mouth of a closed-end
+   pipe, piston setting the column length on a centimetre scale,
+   standing-wave envelope with antinode at the mouth and node at
+   the piston, resonance frequency on the meter. Accepted speeds
+   live in cfg119 samples (v = 331.3 + 0.606 T); nothing here
+   rewrites them and no hidden end correction is drawn to scale. */
 (function(){
 var O=window.__ORB101; if(!O)return;
 var H=O.H, disp=O.disp, psuBox=O.psuBox, L=O.L;
@@ -36,12 +36,12 @@ function dial(p,x,y,label,sub){
 }
 var SCENES={};
 
-/* 101 centripetal: top view, tangent velocity, inward force, radius stated */
+/* 119 closed pipe: quarter-wave fundamental in the column */
 SCENES[119]=function(p,b,sm,st){
   var s="",x0=196,sc=5.4,pistonX=x0+st.x*sc;
   s+=txt(150,66,L(sm.nameAr,sm.nameEn),"#c9d4de",14);
   s+=txt(150,90,"L = "+st.x+" cm","#f0b93e",13);
-  s+=disp(p,386,44,196,96,"RESONANCE · f1",st.on?st.read.toFixed(0):"— —","Hz · LC 1 Hz");
+  s+=disp(p,386,44,196,96,"RESONANCE · f1",st.on?st.read.toFixed(0):"- -","Hz · LC 1 Hz");
   s+=H.box(p,52,196,110,110,L("مكبر صوت","SPEAKER"),"");
   s+=circ(107,251,30,"#10181f","#9fb0bd",2.6)+circ(107,251,12,"#c9d4de","#c9d4de",1);
   s+=wire(162,252,196,252,"#5ef2c0",4);
@@ -68,7 +68,7 @@ SCENES[119]=function(p,b,sm,st){
   s+='<rect x="'+x0+'" y="322" width="'+(84*sc)+'" height="26" rx="4" fill="#e8e2d0"/>';
   for(var d=0;d<=80;d+=10){
     s+=wire(x0+d*sc,322,x0+d*sc,334,"#333333",1.8)
-      +txt(x0+d*sc,344,String(d),"#333333",10.5);
+      +txt(x0+d*sc+(d===0?7:0),344,String(d),"#333333",10.5);
   }
   s+=txt(x0+84*sc+14,340,"cm","#9fb0bd",11,"start");
   s+=txt(405,390,L("الأساسي: ربع طول موجي داخل العمود، L + e = λ/4",
@@ -78,6 +78,4 @@ SCENES[119]=function(p,b,sm,st){
   var _cfg=(window.__ORB101_EXPS||[]).find(function(c){return c.n===119;});
   if(_cfg&&SCENES[119])_cfg.scene=SCENES[119];
 
-  var _cfg119=(window.__ORB101_EXPS||[]).find(function(c){return c.n===119;});
-  if(_cfg119){_cfg119.samples.forEach(function(sm){var T=sm.nameEn.indexOf("20")>=0?20:(sm.nameEn.indexOf("25")>=0?25:30);sm.v=331.3+0.606*T;});}
 })();

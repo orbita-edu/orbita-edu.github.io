@@ -1,11 +1,8 @@
 
 "use strict";
-/* ===== Experiments 101-120 audited and redrawn (Mohamed, 2026-12-12) =====
-   Every scene: correct topology/flow, labels clear of the pads and plate
-   (nothing below y=410), no hidden value leaked by a label, captions that
-   state the physics. Constants harmonised: speed of sound uses one formula
-   v = 331.3 + 0.606 T in 109 and 119; Wien cavities differ in emissivity
-   (spectrum height) while the peak, a universal constant, stays fixed. */
+/* Experiment 118 scene: shaken support, spring and mass, amplitude
+   envelope against a millimetre ruler, and a digital amplitude meter
+   (LC 0.1 mm) as the typed reading source. No hidden f0 or Q label. */
 (function(){
 var O=window.__ORB101; if(!O)return;
 var H=O.H, disp=O.disp, psuBox=O.psuBox, L=O.L;
@@ -36,10 +33,11 @@ function dial(p,x,y,label,sub){
 }
 var SCENES={};
 
-/* 101 centripetal: top view, tangent velocity, inward force, radius stated */
+/* 118 resonance: envelope dashed lines mark plus and minus A */
 SCENES[118]=function(p,b,sm,st){
   var s="",A=st.on?st.read:0,off=Math.min(100,A*4.2);
-  s+=H.box(p,42,268,180,84,"DRIVE MOTOR","")+txt(132,370,"f = "+st.x+" Hz","#9fb0bd",12.5);
+  s+=H.box(p,42,268,180,84,L("محرك القيادة","DRIVE MOTOR"),"")+txt(132,370,"f = "+st.x+" Hz","#9fb0bd",12.5);
+  s+=disp(p,42,64,190,96,"AMPLITUDE · A",st.on?A.toFixed(1):"- -","mm · LC 0.1 mm");
   s+=circ(132,322,22,"none","#5ef2c0",3)+wire(132,300,132,344,"#5ef2c0",2.6)+wire(110,322,154,322,"#5ef2c0",2.6);
   /* eccentric rod from motor to the moving support */
   s+=wire(154,310,300,104,"#9fb0bd",3.4);
@@ -67,14 +65,14 @@ SCENES[118]=function(p,b,sm,st){
   s+=wire(438,253,452,253,"#ff7a6e",3.4);
   /* ruler */
   s+='<rect x="452" y="140" width="46" height="214" rx="4" fill="#e8e2d0"/>';
-  for(var v=0;v<=24;v+=2){
+  for(var v=0;v<=24;v++){
     var ry=252-v*4.2;
-    s+=wire(452,ry,452+(v%6===0?20:12),ry,"#333333",1.6);
+    s+=wire(452,ry,452+(v%6===0?20:(v%2===0?12:7)),ry,"#333333",v%6===0?1.8:1.2);
     if(v%6===0)s+=txt(492,ry+4,String(v),"#333333",10,"end");
   }
   s+=txt(475,130,"mm","#9fb0bd",11);
-  s+=txt(405,390,"f = "+st.x+" Hz · A = "+(st.on?A.toFixed(1)+" mm":"—")
-    +" · "+L("القمة عند التردد الطبيعي","the peak stands at the natural frequency"),"#9fb0bd",12.5);
+  s+=txt(405,390,"f = "+st.x+" Hz · "
+    +L("القمة عند التردد الطبيعي، حصّرها بترددين على كل جانب","the peak stands at the natural frequency, bracket it with two frequencies on each side"),"#9fb0bd",12.5);
   s+=psuBox(p,st.on);return s;
 };
   var _cfg=(window.__ORB101_EXPS||[]).find(function(c){return c.n===118;});

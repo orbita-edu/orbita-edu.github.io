@@ -1,11 +1,9 @@
 
 "use strict";
-/* ===== Experiments 101-120 audited and redrawn (Mohamed, 2026-12-12) =====
-   Every scene: correct topology/flow, labels clear of the pads and plate
-   (nothing below y=410), no hidden value leaked by a label, captions that
-   state the physics. Constants harmonised: speed of sound uses one formula
-   v = 331.3 + 0.606 T in 109 and 119; Wien cavities differ in emissivity
-   (spectrum height) while the peak, a universal constant, stays fixed. */
+/* Experiment 120 scene: stated illuminance source, prototype sensor
+   with amplifier to the output meter, and the specification card
+   stated before measurement (S at least 1.10 mV/lux, dark voltage
+   at most 30 mV). True sensitivity and dark voltage stay hidden. */
 (function(){
 var O=window.__ORB101; if(!O)return;
 var H=O.H, disp=O.disp, psuBox=O.psuBox, L=O.L;
@@ -36,10 +34,10 @@ function dial(p,x,y,label,sub){
 }
 var SCENES={};
 
-/* 101 centripetal: top view, tangent velocity, inward force, radius stated */
+/* 120 capstone sensor: light in, amplified voltage out */
 SCENES[120]=function(p,b,sm,st){
   var s="",E=st.x;
-  s+=H.box(p,42,96,160,104,"LIGHT SOURCE","E = "+E+" lux "+L("معلنة","stated"));
+  s+=H.box(p,42,96,160,104,L("مصدر الإضاءة","LIGHT SOURCE"),"E = "+E+" lux "+L("معلنة","stated"));
   s+=circ(122,158,18,st.on&&E>0?"#ffcf5e":"#39414a","#0b0e11",2);
   if(st.on&&E>0){
     var op=Math.min(0.95,0.18+E/900);
@@ -55,9 +53,9 @@ SCENES[120]=function(p,b,sm,st){
     +'<path d="M508 134 L508 188 L550 161 Z" fill="#10181f" stroke="#5ef2c0" stroke-width="2.4"/>'
     +wire(550,161,560,161)+wire(560,161,560,268)
     +txt(529,122,L("مضخّم","amplifier"),"#9fb0bd",11);
-  s+=H.box(p,42,268,220,76,L("بطاقة المواصفات","SPECIFICATION CARD"),
-           L("الحساسية مخفية حتى الاستخراج","sensitivity hidden until extraction"));
-  s+=disp(p,350,268,210,104,"OUTPUT · Vout",st.on?st.read.toFixed(0):"— —","mV · LC 1 mV");
+  s+=H.box(p,42,268,220,76,L("بطاقة المواصفة","SPECIFICATION CARD"),
+           L("S ≥ 1.10 mV/lux · ظلام ≤ 30 mV","S ≥ 1.10 mV/lux · dark ≤ 30 mV"));
+  s+=disp(p,350,268,210,104,"OUTPUT · Vout",st.on?st.read.toFixed(0):"- -","mV · LC 1 mV");
   s+=txt(405,390,E===0?L("في الظلام يبقى جهد الظلام وحده","In darkness only the dark voltage remains")
                        :L("الخرج يتناسب مع الإضاءة فوق جهد الظلام","Output grows with illuminance above the dark voltage"),
          "#9fb0bd",12.5);

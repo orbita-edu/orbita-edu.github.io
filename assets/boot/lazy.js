@@ -33,11 +33,11 @@ var CHANGED={612:1,641:1,611:1,613:1,614:1,616:1,618:1,619:1,632:1,117:1,118:1,1
   504:1,505:1,506:1,507:1,508:1,509:1,510:1,517:1,518:1,519:1,529:1,628:1,
   "th597-94":1,"th597-96":1,"th597-98":1,
   "cfg101":1,"cfg102":1,"cfg103":1,"cfg104":1,"cfg105":1,
-  "scene101":1,"scene102":1,"scene103":1,"scene104":1,"scene105":1,621:1,"cfg106":1,"cfg107":1,"cfg108":1,"cfg109":1,"cfg110":1,"cfg111":1,"cfg112":1,"cfg113":1,"cfg114":1,"cfg115":1,"cfg116":1,"cfg117":1,"scene106":1,"scene107":1,"scene108":1,"scene109":1,"scene110":1,"scene111":1,"scene112":1,"scene113":1,"scene114":1,"scene115":1,"scene116":1,"scene117":1};
+  "scene101":1,"scene102":1,"scene103":1,"scene104":1,"scene105":1,621:1,"cfg106":1,"cfg107":1,"cfg108":1,"cfg109":1,"cfg110":1,"cfg111":1,"cfg112":1,"cfg113":1,"cfg114":1,"cfg115":1,"cfg116":1,"cfg117":1,"scene106":1,"scene107":1,"scene108":1,"scene109":1,"scene110":1,"scene111":1,"scene112":1,"scene113":1,"scene114":1,"scene115":1,"scene116":1,"scene117":1,"cfg118":1,"cfg119":1,"cfg120":1,"scene118":1,"scene119":1,"scene120":1};
 function urlOf(it){
   /* version query matches the boot loader: no stale cached layers;
      only layers changed in this pass carry the new tag */
-  var v=CHANGED[it]?"?v=20261215o":"?v=20261214e";
+  var v=CHANGED[it]?"?v=20261215p":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;
