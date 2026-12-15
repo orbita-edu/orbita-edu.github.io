@@ -10,15 +10,17 @@
   var prevEnter=enterApp;
   function allowed(){
     try{
-      if(typeof SESSION==="undefined")return true;
+      if(typeof SESSION==="undefined"||!SESSION)return false;
       if(SESSION.mode==="owner")return true;
       if(typeof isOwnerSession==="function"&&isOwnerSession())return true;
-      var email=(SESSION.email||"").toLowerCase();
-      if(/test|everest|orbita-qa|qa@/.test(email))return true;
+      /* Only an account explicitly marked tester on its profile
+         enters. An email that merely contains a test-like word is
+         not proof Everest created it, and public registration
+         stays closed, so nobody can mint their own exception. */
       var acc=(typeof ACCOUNTS!=="undefined"&&SESSION.email)?ACCOUNTS[SESSION.email]:null;
       if(acc&&(acc.role==="owner"||acc.role==="tester"||acc.role==="test"))return true;
       return false;
-    }catch(e){return true;}
+    }catch(e){return false;}
   }
   enterApp=function(){
     if(allowed()){prevEnter();return;}

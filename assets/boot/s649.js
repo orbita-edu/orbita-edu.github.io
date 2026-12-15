@@ -8,7 +8,7 @@
    book on one page is exactly what he rejected), new routes and
    rebuilt screens lost (gates, quizzes, benches and saved progress
    all live in this DOM). Winner: the same book DOM, paged. Book
-   home shows the hero, the grades widget and coordinated square
+   home shows the hero, the grades widget and coordinated
    unit tiles; a unit opens its own page with organised lesson
    rows and the unit exam; a lesson opens its own page with the
    lesson panel and its bench door. One breadcrumb bar walks back.
@@ -33,24 +33,32 @@ var css=""
 +".bk-crumbs .bk-sep{opacity:.45}"
 +".bk-crumbs .bk-here{color:var(--ink)}"
 +".bk-page-home .bk-bar{display:none}"
-/* coordinated squares: hero stats, grade stats */
+/* coordinated stat widgets: content sets the height, never a forced square */
 +".book-world .book-hero-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}"
 +"@media(min-width:760px){.book-world .book-hero-stats{grid-template-columns:repeat(4,1fr)}}"
-+".book-world .book-hero-stats>span{display:grid;place-items:center;text-align:center;aspect-ratio:1/1;max-height:118px;width:100%;border-radius:16px;padding:10px;line-height:1.6;font-weight:700}"
-+".book-world .bk-stat{aspect-ratio:1/1;max-height:132px;display:grid;place-content:center;gap:4px;border-radius:16px}"
-/* book home: square unit tiles, coordinated */
-+".bk-page-home .book-units-sec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}"
++".book-world .book-hero-stats>span{display:grid;place-items:center;text-align:center;min-height:64px;width:100%;border-radius:16px;padding:10px;line-height:1.6;font-weight:700;overflow-wrap:anywhere}"
++".book-world .bk-stat{min-height:76px;display:grid;place-content:center;gap:4px;border-radius:16px;padding:10px;text-align:center;overflow-wrap:anywhere}"
+/* book home: unit tiles grow with their text; a fixed square clipped
+   the title, progress, grade and lock note into each other */
++".bk-page-home .book-units-sec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}"
++".bk-page-home .book-sec-head{min-width:0;flex-wrap:wrap}"
++".bk-page-home .book-sec-head>div{min-width:0;flex:1 1 260px}"
++".bk-page-home .flowsteps{display:flex;flex-wrap:wrap;gap:6px;min-width:0}"
 +"@media(min-width:760px){.bk-page-home .book-units-sec{grid-template-columns:repeat(3,minmax(0,1fr))}}"
 +"@media(min-width:1100px){.bk-page-home .book-units-sec{grid-template-columns:repeat(4,minmax(0,1fr))}}"
 +".bk-page-home .book-sec-head{grid-column:1/-1}"
-+".bk-page-home .book-unit{aspect-ratio:1/1;display:flex;flex-direction:column;margin:0;padding:14px;border-radius:18px;overflow:hidden}"
++".bk-page-home .book-unit{display:flex;flex-direction:column;gap:8px;min-height:168px;height:100%;margin:0;padding:14px;border-radius:18px;overflow:visible;min-width:0}"
++".bk-page-home .book-unit>*{min-width:0;overflow-wrap:anywhere}"
++".bk-page-home .book-unit .unit-toggle>span:first-child{display:block;line-height:1.65;overflow-wrap:anywhere}"
++".bk-page-home .book-unit .lsn-unitprog,.bk-page-home .book-unit .bk-unit-grade,.bk-page-home .book-unit .unit-lock-note{display:block;width:100%;margin:0;line-height:1.65;overflow-wrap:anywhere}"
++".bk-page-home .book-custom-lessons{display:none!important}"
 +".bk-page-home .book-unit .unit-body{display:none!important}"
-+".bk-page-home .book-unit .unit-toggle{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;line-height:1.6}"
++".bk-page-home .book-unit .unit-toggle{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;min-width:0;text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;line-height:1.6}"
 +".bk-page-home .book-unit .unit-toggle .chev{display:none}"
-+".bk-page-home .book-unit .lsn-unitprog,.bk-page-home .book-unit .bk-unit-grade{margin-top:auto;font-size:.82rem;line-height:1.6}"
-+".bk-page-home .book-unit .unit-lock-note{margin-top:auto;font-size:.82rem;line-height:1.65}"
++".bk-page-home .book-unit .lsn-unitprog,.bk-page-home .book-unit .bk-unit-grade{font-size:.82rem}"
++".bk-page-home .book-unit .unit-lock-note{font-size:.82rem}"
 +".bk-page-home .book-unit.unit-locked{opacity:.62}"
-+".bk-free-tile{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border-radius:18px;border:1.5px dashed var(--teal);background:var(--surface);color:var(--ink);font:inherit;text-align:start;cursor:pointer;line-height:1.6}"
++".bk-free-tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:168px;height:100%;min-width:0;padding:14px;border-radius:18px;border:1.5px dashed var(--teal);background:var(--surface);color:var(--ink);font:inherit;text-align:start;cursor:pointer;line-height:1.6;overflow-wrap:anywhere}"
 +".bk-free-tile b{font-size:1.02rem}.bk-free-tile span{color:var(--muted);font-size:.88rem;line-height:1.7}"
 +".bk-page-home .book-free-sec{display:none!important}"
 /* unit page */
@@ -64,7 +72,9 @@ var css=""
 /* organised lesson widgets */
 +".book-world .lesson-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:start;cursor:pointer;line-height:1.6}"
 +".book-world .lesson-num{flex:0 0 auto;width:40px;height:40px;aspect-ratio:1/1;display:grid;place-items:center;border-radius:12px;background:var(--chip);border:1px solid var(--line);font-weight:800;color:var(--teal-d)}"
-+".book-world .lesson-title{flex:1;min-width:0;font-weight:700}"
++".book-world .lesson-title{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere;line-height:1.65}"
++".book-world .lesson-badge{min-width:0;overflow-wrap:anywhere;text-align:end}"
++"@media(max-width:560px){.bk-page-home .book-units-sec{grid-template-columns:1fr}.bk-page-home .book-unit,.bk-free-tile{min-height:0}.book-world .lesson-row{align-items:flex-start}.book-world .lesson-badge{flex:0 1 auto}}"
 +".book-world .lesson-badge{flex:0 0 auto;font-weight:800;color:var(--teal-d);font-size:.85rem}"
 +".book-world .lesson-chev{flex:0 0 auto;opacity:.5}"
 +"@media(min-width:900px){.bk-page-unit .book-unit.bk-current .unit-body .lesson-row{width:calc(50% - 5px);display:inline-flex;vertical-align:top;margin-inline-end:10px}}"
