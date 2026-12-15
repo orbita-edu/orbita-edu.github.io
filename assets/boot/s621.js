@@ -131,7 +131,8 @@ function makeSpec(cfg){
     sceneAria:function(){return L(cfg.ariaAr,cfg.ariaEn);},
     state:state,extract:extract,
     /* animation tick passthrough: benches that declare cfg.tick
-       (101 rotating arm, 118 vibrating mass) repaint their scene
+       (101 rotating arm, 118 vibrating mass, 119 air particles)
+       repaint their scene
        on the engine tick loop; without this the tick was dropped
        here and those scenes stood frozen while powered. */
     tick:cfg.tick,
@@ -255,8 +256,12 @@ function makeSpec(cfg){
          the engine routes the pointer to tap() instead */
       if(p.y>=428&&p.y<=472&&((p.x>=452&&p.x<=504)||(p.x>=584&&p.x<=636)))return false;
       if(p.x>=596&&p.x<=700&&p.y>=36&&p.y<=150)return false;
+      /* a bench may claim the drag for its own apparatus (Exp 119
+         piston): returning false keeps the generic drag below */
+      if(cfg.dragStart&&cfg.dragStart(b,sm,st,p))return true;
       b._dragX=p.x;b._dragIx=cfg.settings.indexOf(st.x);return true;},
     dragMove:function(b,sm,st,p,api){
+      if(cfg.dragMove&&cfg.dragMove(b,sm,st,p,api))return;
       var di=Math.round((p.x-b._dragX)/70);
       var ix=Math.max(0,Math.min(cfg.settings.length-1,b._dragIx+di));
       if(cfg.settings[ix]!==b.x){b.x=cfg.settings[ix];api.paintAll();}
