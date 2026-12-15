@@ -59,8 +59,8 @@ W2.buildArduino=function(){
     "Code you write here runs on a real interpreter: pinMode, digitalWrite, analogWrite, delay, Serial, servo and sensors all work, and errors surface as they would in the Arduino IDE.")+'</p>'+
  '<div class="flowsteps"><span>'+L("وصّل المكون","Connect")+'</span><span class="flowarrow">←</span><span>'+L("اكتب الكود","Code")+'</span><span class="flowarrow">←</span>'+
  '<span>'+L("شغّل","Run")+'</span><span class="flowarrow">←</span><span>'+L("لاحظ وصحّح","Observe and fix")+'</span></div>'+
- '<p class="small">'+L("٤ وحدات · ٧ أمثلة جاهزة · ٨ أنواع مكونات · روبوت متتبع خط تفاعلي.",
-    "4 units · 7 ready examples · 8 component types · interactive line-follower robot.")+'</p></div></div>'+
+ '<p class="small">'+L("٤ وحدات · ١٢ تجربة قياس وعالم حر ختامي · ٧ أمثلة جاهزة · ٨ أنواع مكونات · روبوت متتبع خط تفاعلي.",
+    "4 units · 12 measurement benches plus a final free world · 7 ready examples · 8 component types · interactive line-follower robot.")+'</p></div></div>'+
  '<div class="bench"><div class="b-tools">'+
  '<button type="button" class="run" id="ardRun">'+L("تشغيل الكود","Run code")+'</button>'+
  '<button type="button" id="ardStop">'+L("إيقاف","Stop")+'</button>'+
@@ -106,8 +106,16 @@ W2.buildArduino=function(){
    if(units&&bench)wrap.insertBefore(units,bench);
    var fh=document.createElement("div");fh.className="w2-sec";
    fh.innerHTML="<h3>"+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+"</h3><p>"+
-     L("بعد وحدات الكتاب، اللوحة والكود والروبوت لك: وصّل أي مكون، اكتب أي اسكتش، وشاهد النتيجة تعمل أو تخطئ أمامك.",
-       "After the book units, the board, code and robot are yours: connect any component, write any sketch, and watch it work or fail in front of you.")+"</p>";
+     L("بعد وحدات الكتاب، اللوحة والكود والروبوت لك: وصّل أي مكون على طرفه، افحص التوصيل قبل التشغيل، اكتب أي اسكتش، وشاهد النتيجة تعمل أو تخطئ أمامك. وبعد ما توصل منظومتك، ادخل ورشة القياس الختامية وقِس ثابت محرك الروبوت وسرعته القصوى بنفسك وخذ درجتك من 100.",
+       "After the book units, the board, code and robot are yours: connect any component to its pin, check wiring before power, write any sketch, and watch it work or fail in front of you. Then enter the final measurement workspace, measure the robot motor constant and full speed yourself, and take your grade out of 100.")+"</p>"+
+     '<button type="button" class="btn primary" data-arduino-freebench style="min-height:54px;margin:6px 0 12px">'+
+     L("افتح ورشة العالم الحر: منضدة أردوينو مفتوحة موصولة","Open the free-world workspace: open wired Arduino bench")+"</button>";
+   var fb=fh.querySelector("[data-arduino-freebench]");
+   if(fb)fb.onclick=function(){
+     if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-arduino")){
+       window.__ORB_BOOK_GATE.openGate("scr-arduino","");return;}
+     window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+       if(ok)window.__ORB_BOOK_BENCH.open("scr-arduino",6,0);});};
    if(bench)wrap.insertBefore(fh,bench);})();
  /* ----- state ----- */
  var comps=[],pinState={},running=false,gen=null,virtualMs=0,waitUntil=0,lastFrame=0;

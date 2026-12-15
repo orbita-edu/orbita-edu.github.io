@@ -17,7 +17,7 @@ var WORLDS=[
  t:L("أردوينو والروبوتات","Arduino and Robotics"),
  d:L("من أول وميض LED إلى الحساسات والمحركات والروبوت متتبع الخط، قياسًا وكودًا داخل الكتاب.",
      "From the first LED blink to sensors, motors and a line-follower robot, measured and coded inside the book."),
- units:4,lessons:12,benches:12,free:false},
+ units:4,lessons:12,benches:13,free:true},
 {n:4,scr:"scr-hecht",cls:"bk-measure",book:"Optics",author:"Eugene Hecht",
  t:L("البصريات","Optics"),
  d:L("سنيل والعدسات والتداخل والحيود والاستقطاب والليزر، وينتهي بمنضدة بصريات حرة في ورشة كاملة.",

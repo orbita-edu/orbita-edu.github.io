@@ -18,7 +18,11 @@ Object.assign(I18N,{
  pf_guest_h:["أنت داخل كزائر","You are visiting as a guest"],
  pf_guest_d:["الزائر ليس له ملف شخصي ولا حفظ للتقدم. أنشئ حسابًا ليكون لك ملف وصورة واسم مستعار يظهر في الترتيب.","A guest has no profile and no saved progress. Create an account to get a profile, a picture, and a nickname that shows on the standings."],
  set_appr_h:["المظهر واللغة","Appearance & language"],
- set_appr_d:["زر واحد للثيم وزر واحد للغة. ضغطة واحدة تبدّل، وينعكس اختيارك فورًا في كل الشاشات.","One button for the theme and one for the language. A single tap switches, and your choice reflects instantly on every screen."]});
+ set_appr_d:["زر واحد للثيم وزر واحد للغة. ضغطة واحدة تبدّل، وينعكس اختيارك فورًا في كل الشاشات.","One button for the theme and one for the language. A single tap switches, and your choice reflects instantly on every screen."],
+ set_appr_preview:["معاينة مباشرة","Live preview"],
+ set_appr_sample_h:["تجربة قياس بنفسك","Measure it yourself"],
+ set_appr_sample_d:["هكذا ستبدو النصوص والأزرار في كل المنصة بعد اختيارك. جرّب التبديل وشاهد المعاينة تتغير فورًا.","This is how text and buttons will look across the platform after your choice. Switch and watch the preview change at once."],
+ set_appr_note:["اختيارك محفوظ على حسابك وجهازك، وينطبق على المختبر والكورسات وأوربي وكل الشاشات.","Your choice is saved on your account and device, and applies to the laboratory, courses, Orbi and every screen."]});
 function profAccount(){
   if(!((SESSION.mode==="user"||SESSION.mode==="owner")&&SESSION.email&&typeof ACCOUNTS!=="undefined"&&ACCOUNTS[SESSION.email]))return null;
   return ACCOUNTS[SESSION.email];
