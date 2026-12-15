@@ -89,6 +89,35 @@ var HECHT=[
    o:[L("مصباح مجهول","Unknown lamp"),L("عنصر معلوم كالزئبق","Known element such as mercury"),
       L("ضوء الشمس فقط","Sunlight only"),L("الليزر فقط","Laser only")],a:1,
    why:L("خطوط معلومة الأطوال الموجية ترسم منحنى المعايرة.","Known wavelengths draw the calibration curve.")}]}
+,
+{t:L("النظرية الكهرومغناطيسية والفوتونات","Electromagnetic theory and photons"),ch:"Hecht — Optics, Ch. 2–3, 13",
+ read:L("أساس الكتاب النظري: موجة ماكسويل ومتجه بوينتنج، وضغط الإشعاع وزخم الفوتون، والتدفق الفوتوني، وامتصاص بير-لامبرت الذي يحكم كل قياس طيفي.",
+        "The book's theoretical foundation: Maxwell's wave and the Poynting vector, radiation pressure and photon momentum, photon flux, and Beer-Lambert absorption behind every spectroscopic measurement."),
+ lessons:[L("الموجة الكهرومغناطيسية ومتجه بوينتنج","Electromagnetic wave and the Poynting vector"),
+   L("ضغط الإشعاع وزخم الفوتون","Radiation pressure and photon momentum"),
+   L("الفوتونات والتدفق الفوتوني","Photons and photon flux"),
+   L("قانون بير-لامبرت والامتصاص","Beer-Lambert law and absorption")],
+ exps:[45,55],
+ quiz:[{q:L("ضغط إشعاع شعاع شدته 300 W/m² على سطح ماص؟","Radiation pressure of 300 W/m² on an absorbing surface?"),
+   o:[L("1 µPa","1 µPa"),L("300 Pa","300 Pa"),L("1 Pa","1 Pa"),L("صفر","Zero")],a:0,
+   why:L("P=I/c=300/(3×10⁸)=1 µPa.","P=I/c=300/(3×10⁸)=1 µPa.")},
+  {q:L("نفاذية شريحة 50%، نفاذية شريحتين متماثلتين؟","One slab transmits 50%; two identical slabs?"),
+   o:[L("25%","25%"),L("50%","50%"),L("صفر","Zero"),L("75%","75%")],a:0,
+   why:L("كل شريحة تمرر نصف ما يصلها: 0.5×0.5=0.25.","Each slab passes half of what reaches it: 0.5×0.5=0.25.")}]},
+{t:L("بصريات فورييه والهولوغرافي والبصريات اللاخطية","Fourier optics, holography and nonlinear optics"),ch:"Hecht — Optics, Ch. 11–13",
+ read:L("فصول الكتاب المتقدمة: العدسة كحاسبة فورييه والترشيح المكاني، والهولوغرام الذي يسجل الطور، وتوليد التوافقية الثانية، وتماسك المصادر الممتدة.",
+        "The book's advanced chapters: the lens as a Fourier computer and spatial filtering, the hologram recording phase, second-harmonic generation, and extended-source coherence."),
+ lessons:[L("الترشيح المكاني وبصريات فورييه","Spatial filtering and Fourier optics"),
+   L("الهولوغرام وشبكة التداخل","Hologram and interference grating"),
+   L("البصريات اللاخطية وتوليد التوافقية الثانية","Nonlinear optics and second-harmonic generation"),
+   L("التماسك المكاني وحجم المصدر","Spatial coherence and source size")],
+ exps:[51,57],
+ quiz:[{q:L("حجب مركز مستوى فورييه في منظومة 4f يفعل ماذا بالصورة؟","Blocking the Fourier-plane centre in a 4f system does what?"),
+   o:[L("يبرز الحواف ويخفي الخلفية البطيئة","Highlights edges, hides slow background"),L("يظلمها بالتساوي فقط","Only darkens it evenly"),L("يقلبها رأسيًا","Flips it vertically"),L("لا شيء","Nothing")],a:0,
+   why:L("المركز يحمل الترددات المنخفضة، وحجبه مرشح تمرير عالٍ.","The centre carries low frequencies; blocking it is a high-pass filter.")},
+  {q:L("مضاعفة قدرة الأساسية في توليد التوافقية الثانية تجعل قدرة التوافقية؟","Doubling fundamental power in SHG makes harmonic power?"),
+   o:[L("أربع مرات","Four times"),L("ضعفين","Double"),L("ثابتة","Unchanged"),L("ثماني مرات","Eight times")],a:0,
+   why:L("P₂ω تتناسب مع مربع القدرة الأساسية.","P₂ω is proportional to fundamental power squared.")}]}
 ];
 function hechtSim(){
  return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
@@ -111,15 +140,15 @@ function hechtSim(){
 W2.buildHecht=function(){
  W2.bookWorld("scr-hecht",{
   title:L("العالم الرابع: البصريات","World 4: Optics"),
-  sub:L("كورس وحدات مختارة من كتاب Hecht في البصريات: لكل عنوان درس تجربة خاصة داخل الكتاب، وامتحان يفتح الوحدة التالية.",
-        "A world built on Hecht's Optics: from Snell and lenses to interference, diffraction, polarization and lasers."),
+  sub:L("كتاب Hecht في البصريات كاملًا داخل كورس واحد: لكل عنوان درس تجربة قياس خاصة، وامتحان وحدة يفتح اللي بعدها، ودرجة كورس تتجمع من شغلك.",
+        "The whole Hecht Optics book in one course: Snell and lenses to interference, diffraction, polarization, lasers, Fourier optics and nonlinear optics."),
   cls:"bk-measure",kicker:"Orbita Book World 4",book:"Optics",
   bookSub:L("البصريات الهندسية والموجية والليزر","Geometrical and wave optics, and lasers"),
   author:"Eugene Hecht",
   about:L("هخت هو مرجع البصريات الأشهر عالميًا، والمنصة غنية بتجارب البصريات المتقدمة: ميكلسون وفابري-بيرو وحلقات نيوتن والمطياف. هنا تجدها مرتبة كفصول كتاب لا كقائمة.",
           "Hecht is the world's best-known optics reference, and the platform is rich in advanced optics experiments, here ordered as book chapters."),
-  note:L("٦ وحدات مختارة · ٢٤ عنوان درس · ٢٥ تجربة داخل الكتاب منها ورشة العالم الحر · امتحان لكل وحدة.",
-         "6 selected units · 24 lesson titles · 25 book-internal experiments including the free-world workspace · exam per unit."),
+  note:L("الكتاب كاملًا في ٨ وحدات · ٣٢ عنوان درس · ٣٣ تجربة داخل الكتاب منها ورشة العالم الحر · امتحان لكل وحدة.",
+         "The whole book in 8 units · 32 lesson titles · 33 book-internal experiments including the free-world workspace · exam per unit."),
   prefix:"hc",units:HECHT,simHTML:hechtSim(),
   onBuild:function(scr){
     var freeBtn=scr.querySelector("#hcFreeBench"),freeMsg=scr.querySelector("#hcFreeMsg");
@@ -133,7 +162,7 @@ W2.buildHecht=function(){
         freeBtn.disabled=false;
         if(ok&&window.__ORB_BOOK_BENCH){
           if(freeMsg)freeMsg.textContent="";
-          window.__ORB_BOOK_BENCH.open("scr-hecht",6,0);
+          window.__ORB_BOOK_BENCH.open("scr-hecht",9,0);
         }else if(freeMsg){
           freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني، وباقي الكتاب شغال زي ما هو.","The workspace could not load just now. Check the connection and retry; the rest of the book still works.");
         }
@@ -340,6 +369,35 @@ var CENGEL=[
    o:[L("خرق القانون الأول","First law broken"),L("نقل حرارة أكبر من الشغل المبذول","More heat moved than work spent"),
       L("كفاءة فوق 100%","Efficiency over 100%"),L("مستحيل","Impossible")],a:1,
    why:L("الثلاجة تنقل حرارة موجودة أصلًا، لا تصنعها من الشغل وحده.","It moves existing heat; it does not create it from work alone.")}]}
+,
+{t:L("خصائص المواد النقية والحجم الضابط","Pure substances and control-volume analysis"),ch:"Cengel & Boles — Ch. 3, 5",
+ read:L("قلب الكتاب التطبيقي: منحنى التشبع وجداول البخار، وجودة الخليط المشبع، وموازنة الكتلة في الحجم الضابط، وفوهات تحوّل الإنثالبي إلى سرعة.",
+        "The book's applied core: saturation curve and steam tables, saturated-mixture quality, control-volume mass balance, and nozzles converting enthalpy to velocity."),
+ lessons:[L("ضغط التشبع ودرجة حرارة التشبع","Saturation pressure and temperature"),
+   L("الجودة والخليط المشبع","Quality and saturated mixture"),
+   L("موازنة الكتلة في الحجم الضابط","Mass balance in a control volume"),
+   L("الفوهات والناشرات وطاقة الجريان","Nozzles, diffusers and flow energy")],
+ exps:[70,71],
+ quiz:[{q:L("ماء يغلي عند ضغط 50 kPa، درجة غليانه؟","Water boiling at 50 kPa boils at about?"),
+   o:[L("أقل من 100 °C","Below 100 °C"),L("100 °C تمامًا","Exactly 100 °C"),L("أعلى من 100 °C","Above 100 °C"),L("0 °C","0 °C")],a:0,
+   why:L("خفض الضغط يخفض درجة حرارة التشبع.","Lowering pressure lowers saturation temperature.")},
+  {q:L("جودة خليط مشبع 0.3 تعني؟","Saturated mixture quality 0.3 means?"),
+   o:[L("30% من الكتلة بخار","30% of mass is vapour"),L("30% من الحجم بخار","30% of volume is vapour"),L("الحرارة 30 °C","Temperature 30 °C"),L("الضغط 30 kPa","Pressure 30 kPa")],a:0,
+   why:L("الجودة كسر كتلة بخارية فقط.","Quality is vapour mass fraction only.")}]},
+{t:L("الإكسرجي والمخاليط والاحتراق والجريان القابل للانضغاط","Exergy, mixtures, combustion and compressible flow"),ch:"Cengel & Boles — Ch. 8, 14, 15, 17",
+ read:L("فصول الكتاب الختامية: الإكسرجي كمقياس جودة الطاقة، وسيكرومترية الهواء الرطب، وستوكيومترية الاحتراق، وعدد ماخ واختناق الجريان.",
+        "The book's closing chapters: exergy as energy quality, moist-air psychrometrics, combustion stoichiometry, and Mach number with flow choking."),
+ lessons:[L("الإكسرجي وتدميرها","Exergy and exergy destruction"),
+   L("الرطوبة النسبية والسيكرومترية","Relative humidity and psychrometrics"),
+   L("الاحتراق ونسبة الهواء إلى الوقود","Combustion and air-fuel ratio"),
+   L("الجريان القابل للانضغاط وعدد ماخ","Compressible flow and Mach number")],
+ exps:[72,73],
+ quiz:[{q:L("الإكسرجي المدمرة في عملية عكوسة تمامًا؟","Exergy destroyed in a fully reversible process?"),
+   o:[L("صفر","Zero"),L("تساوي الشغل","Equals the work"),L("تساوي الحرارة","Equals the heat"),L("لا نهائية","Infinite")],a:0,
+   why:L("لا توليد إنتروبيا في العكوس، فلا تدمير إكسرجي.","No entropy generation when reversible, so no exergy destruction.")},
+  {q:L("نسبة الهواء إلى الوقود الستوكيومترية للبنزين تقريبًا؟","Stoichiometric air-fuel ratio for gasoline is about?"),
+   o:[L("14.7","14.7"),L("1.47","1.47"),L("147","147"),L("0.147","0.147")],a:0,
+   why:L("كل كيلوغرام بنزين يحتاج نحو 14.7 kg هواء للاحتراق الكامل.","Each kilogram of gasoline needs about 14.7 kg air for complete combustion.")}]}
 ];
 function cengelSim(){
  return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
@@ -373,15 +431,15 @@ function cengelSim(){
 W2.buildCengel=function(){
  W2.bookWorld("scr-cengel",{
   title:L("العالم الخامس: الديناميكا الحرارية","World 5: Thermodynamics"),
-  sub:L("كورس وحدات مختارة من كتاب Cengel & Boles: لكل عنوان درس تجربة خاصة داخل الكتاب، وامتحان يفتح الوحدة التالية.",
-        "A world built on Cengel & Boles: from properties and the first law to Carnot and refrigeration."),
+  sub:L("كتاب Cengel & Boles كاملًا داخل كورس واحد: لكل عنوان درس تجربة قياس خاصة، وامتحان وحدة يفتح اللي بعدها، ودرجة كورس تتجمع من شغلك.",
+        "The whole Cengel & Boles book in one course: properties and the first law to Carnot, refrigeration, exergy, combustion and compressible flow."),
   cls:"bk-rashid",kicker:"Orbita Book World 5",book:"Thermodynamics: An Engineering Approach",
   bookSub:L("الديناميكا الحرارية بمنهج هندسي تطبيقي","Thermodynamics with an engineering approach"),
   author:"Yunus A. Cengel · Michael A. Boles",
   about:L("جنغل هو الكتاب الذي يتعلم منه مهندسو العالم الديناميكا الحرارية بأمثلة من الحياة. هنا تتحول أمثلته إلى قياسات تجريها بنفسك: حرارة نوعية، كامنة، إشعاع، وتوصيل.",
           "Cengel is how the world's engineers learn thermodynamics, through life examples — here turned into measurements you run yourself."),
-  note:L("٦ وحدات مختارة · ٢٤ عنوان درس · ٢٥ تجربة داخل الكتاب منها ورشة العالم الحر · امتحان لكل وحدة.",
-         "6 selected units · 24 lesson titles · 25 book-internal experiments including the free-world workspace · exam per unit."),
+  note:L("الكتاب كاملًا في ٨ وحدات · ٣٢ عنوان درس · ٣٣ تجربة داخل الكتاب منها ورشة العالم الحر · امتحان لكل وحدة.",
+         "The whole book in 8 units · 32 lesson titles · 33 book-internal experiments including the free-world workspace · exam per unit."),
   prefix:"cg",units:CENGEL,simHTML:cengelSim(),
   onBuild:function(scr){
     var freeBtn=scr.querySelector("#cgFreeBench"),freeMsg=scr.querySelector("#cgFreeMsg");
@@ -396,7 +454,7 @@ W2.buildCengel=function(){
         if(ok&&window.__ORB_BOOK_BENCH){
           if(freeMsg)freeMsg.textContent="";
           window.__orbCurLesson="scr-cengel:6:0";
-          window.__ORB_BOOK_BENCH.open("scr-cengel",6,0);
+          window.__ORB_BOOK_BENCH.open("scr-cengel",9,0);
         }else if(freeMsg){
           freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني، وباقي الكتاب شغال زي ما هو.","The workspace could not load just now. Check the connection and retry; the rest of the book still works.");
         }

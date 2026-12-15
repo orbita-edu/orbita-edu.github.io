@@ -593,8 +593,22 @@ async function czServerExtras(uid,role){
            device survives */
         const newer=(b.t||0)>=(a.t||0)?b:a;
         S.bookBench[k]={v:newer.v,rows:newer.rows,best:Math.max(a.best||0,b.best||0)||null,
-          done:!!(a.done||b.done),t:Math.max(a.t||0,b.t||0)};});
+          done:!!(a.done||b.done),t:Math.max(a.t||0,b.t||0),
+          att:Math.max(a.att||0,b.att||0),last:(newer.last!=null?newer.last:null)};});
+      if(srv._checks){if(!S.bookBench._checks)S.bookBench._checks={};
+        Object.keys(srv._checks).forEach(k=>{S.bookBench._checks[k]=true;});}
       window.__ORB_BOOK_BENCH_STATE=S.bookBench;
+      if(md.book_quiz&&typeof md.book_quiz==="object"&&typeof sanitizeBookQuiz==="function"){
+        const q=sanitizeBookQuiz(md.book_quiz);
+        if(!S.bookQuiz||typeof S.bookQuiz!=="object")S.bookQuiz={};
+        Object.keys(q).forEach(k=>{const a=S.bookQuiz[k],b=q[k];
+          if(!a){S.bookQuiz[k]=b;return;}
+          const aPct=a.bestTotal?a.best/a.bestTotal:0,bPct=b.bestTotal?b.best/b.bestTotal:0;
+          const newer=(b.t||0)>=(a.t||0)?b:a;
+          S.bookQuiz[k]={score:newer.score,total:newer.total,
+            best:bPct>=aPct?b.best:a.best,bestTotal:bPct>=aPct?b.bestTotal:a.bestTotal,
+            passed:!!(a.passed||b.passed),t:Math.max(a.t||0,b.t||0)};});
+        window.__ORB_BOOK_QUIZ=S.bookQuiz;}
       try{saveCurrentAccount();}catch(e){}
       if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();}
   }catch(e){}

@@ -17,11 +17,11 @@ var W2=window.__ORB_W2,L=W2.L;
    channel as the home announcement. */
 var BOOK_PRICE=500;
 var BOOKS_META={
- "scr-serway":{key:"serway",cls:"bk-serway",units:8,lessons:32,benches:32,free:false,book:"Physics for Scientists and Engineers",author:"Serway & Jewett",tAr:"أساسيات الفيزياء",tEn:"Physics Fundamentals"},
- "scr-floyd":{key:"floyd",cls:"bk-floyd",units:6,lessons:24,benches:25,free:true,book:"Electronic Devices",author:"Thomas L. Floyd",tAr:"الدوائر والإلكترونيات",tEn:"Circuits and Electronics"},
- "scr-arduino":{key:"arduino",cls:"bk-arduino",units:4,lessons:12,benches:13,free:true,book:"Programming Arduino",author:"Simon Monk",tAr:"أردوينو والروبوتات",tEn:"Arduino and Robotics"},
- "scr-hecht":{key:"hecht",cls:"bk-measure",units:6,lessons:24,benches:25,free:true,book:"Optics",author:"Eugene Hecht",tAr:"البصريات",tEn:"Optics"},
- "scr-cengel":{key:"cengel",cls:"bk-rashid",units:6,lessons:24,benches:25,free:true,book:"Thermodynamics: An Engineering Approach",author:"Yunus A. Cengel · Michael A. Boles",tAr:"الديناميكا الحرارية",tEn:"Thermodynamics"}
+ "scr-serway":{key:"serway",cls:"bk-serway",units:10,lessons:40,benches:40,free:false,book:"Physics for Scientists and Engineers",author:"Serway & Jewett",tAr:"أساسيات الفيزياء",tEn:"Physics Fundamentals"},
+ "scr-floyd":{key:"floyd",cls:"bk-floyd",units:8,lessons:32,benches:33,free:true,book:"Electronic Devices",author:"Thomas L. Floyd",tAr:"الدوائر والإلكترونيات",tEn:"Circuits and Electronics"},
+ "scr-arduino":{key:"arduino",cls:"bk-arduino",units:6,lessons:18,benches:19,free:true,book:"Programming Arduino",author:"Simon Monk",tAr:"أردوينو والروبوتات",tEn:"Arduino and Robotics"},
+ "scr-hecht":{key:"hecht",cls:"bk-measure",units:8,lessons:32,benches:33,free:true,book:"Optics",author:"Eugene Hecht",tAr:"البصريات",tEn:"Optics"},
+ "scr-cengel":{key:"cengel",cls:"bk-rashid",units:8,lessons:32,benches:33,free:true,book:"Thermodynamics: An Engineering Approach",author:"Yunus A. Cengel · Michael A. Boles",tAr:"الديناميكا الحرارية",tEn:"Thermodynamics"}
 };
 var BOOK_SCREENS=Object.keys(BOOKS_META);
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){
@@ -34,8 +34,18 @@ try{if(typeof S!=="undefined"){
  if(!S.bookBench||typeof S.bookBench!=="object")S.bookBench={};window.__ORB_BOOK_BENCH_STATE=S.bookBench;
  if(!S.bookUnlocks||typeof S.bookUnlocks!=="object")S.bookUnlocks={};
  if(!S.bookCustom||typeof S.bookCustom!=="object")S.bookCustom={};
+ if(!S.bookQuiz||typeof S.bookQuiz!=="object")S.bookQuiz={};window.__ORB_BOOK_QUIZ=S.bookQuiz;
+ /* free-world bench moved from unit 6 to unit 9 so the completion
+    units could take their natural numbers; carry saved free-world
+    progress across instead of orphaning it */
+ ["scr-hecht","scr-cengel","scr-floyd","scr-arduino"].forEach(function(scr){
+   if(S.bookBench[scr+":6:0"]&&!S.bookBench[scr+":9:0"])
+     S.bookBench[scr+":9:0"]=S.bookBench[scr+":6:0"];
+   delete S.bookBench[scr+":6:0"];
+ });
 }}catch(e){}
 window.__ORB_BOOK_PASS=window.__ORB_BOOK_PASS||{};
+window.__ORB_BOOK_QUIZ=window.__ORB_BOOK_QUIZ||{};
 window.__ORB_BOOK_BENCH_STATE=window.__ORB_BOOK_BENCH_STATE||{};
 window.__ORB_BOOK_CUSTOM=window.__ORB_BOOK_CUSTOM||{};
 BOOK_SCREENS.forEach(function(scr){
@@ -88,11 +98,13 @@ function customSnapshot(){
    this device + auth metadata on the server. */
 window.__ORB_SAVE_BOOK_PROGRESS=function(){
   try{if(typeof S!=="undefined"){S.bookPass=window.__ORB_BOOK_PASS;S.bookBench=window.__ORB_BOOK_BENCH_STATE;
+    S.bookQuiz=window.__ORB_BOOK_QUIZ||{};
     if(!S.bookUnlocks||typeof S.bookUnlocks!=="object")S.bookUnlocks={};
     S.bookCustom=customSnapshot();}}catch(e){}
   try{if(typeof saveCurrentAccount==="function")saveCurrentAccount();}catch(e){}
   try{if(serverSession())
     SB.auth.updateUser({data:{book_pass:window.__ORB_BOOK_PASS,book_bench:window.__ORB_BOOK_BENCH_STATE,
+      book_quiz:window.__ORB_BOOK_QUIZ||{},
       book_unlocks:(typeof S!=="undefined"?S.bookUnlocks:{}),book_custom:customSnapshot()}}).catch(function(){});}catch(e){}
   try{if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();}catch(e){}
   try{decorateBooks();}catch(e){}
@@ -103,7 +115,7 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=css.then(function(){return new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261215m";
+    sc.src="assets/boot/s631.js?v=20261215n";
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
     sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
     document.head.appendChild(sc);
@@ -159,7 +171,8 @@ function syncOwnership(scr){
 function bookProgress(scr){
  var m=BOOKS_META[scr],st=window.__ORB_BOOK_BENCH_STATE||{},done=0,started=0;
  Object.keys(st).forEach(function(k){
-   if(k.indexOf(scr+":")!==0||k.indexOf(scr+":6:")===0)return;
+   if(k.indexOf(scr+":")!==0)return;
+   if(scr!=="scr-serway"&&k===scr+":9:0")return;
    var e=st[k];if(!e)return;
    if(typeof e.best==="number")done++;
    else if(e.rows&&e.rows.length)started++;
@@ -609,8 +622,12 @@ function wireQuiz(root,units,prefix){
       var unit=units.find(function(u,i){return prefix+i===uid;});
       if(!unit)return;
       var box=root.querySelector('[data-quiz="'+uid+'"]'),score=0;
+      var extra=Array.from(box.querySelectorAll("[data-xq]"));
+      var totalQ=unit.quiz.length+extra.length;
       var unanswered=unit.quiz.some(function(q,qi){
-        return !box.querySelector('input[name="'+uid+'q'+qi+'"]:checked');});
+        return !box.querySelector('input[name="'+uid+'q'+qi+'"]:checked');})
+        ||extra.some(function(qEl){
+          return !qEl.querySelector("input:checked");});
       if(unanswered){
         root.querySelector('[data-quizscore="'+uid+'"]').textContent=
           L("جاوب كل الأسئلة الأول، وبعدين صحّح عشان تشوف الصح وشرحه.","Answer every question first, then check to see the correct answers and explanations.");
@@ -626,10 +643,33 @@ function wireQuiz(root,units,prefix){
         box.querySelectorAll(".why")[qi].classList.add("show");
         if(sel&&+sel.value===q.a)score++;
       });
+      extra.forEach(function(qEl){
+        var ans=+qEl.dataset.xq,sel=qEl.querySelector("input:checked");
+        qEl.querySelectorAll("label").forEach(function(lb,oi){
+          lb.classList.toggle("ok",oi===ans);
+          lb.classList.toggle("no",!!sel&&+sel.value===oi&&oi!==ans);
+        });
+        var why=qEl.querySelector(".why");if(why)why.classList.add("show");
+        if(sel&&+sel.value===ans)score++;
+      });
       var el=root.querySelector('[data-quizscore="'+uid+'"]');
-      var need=Math.ceil(unit.quiz.length*0.75);
+      var need=Math.ceil(totalQ*0.75);
       var passed=score>=need;
-      el.textContent=L("نتيجتك: ","Your score: ")+score+" / "+unit.quiz.length+
+      /* the score itself is saved with the account, not only the pass
+         flag, so course grades aggregate from real exam results */
+      try{
+        if(!window.__ORB_BOOK_QUIZ||typeof window.__ORB_BOOK_QUIZ!=="object")window.__ORB_BOOK_QUIZ={};
+        var prevQ=window.__ORB_BOOK_QUIZ[uid]||null;
+        var prevPct=prevQ&&prevQ.bestTotal?prevQ.best/prevQ.bestTotal:-1;
+        var pct=totalQ?score/totalQ:0;
+        window.__ORB_BOOK_QUIZ[uid]={score:score,total:totalQ,
+          best:pct>=prevPct?score:(prevQ?prevQ.best:score),
+          bestTotal:pct>=prevPct?totalQ:(prevQ?prevQ.bestTotal:totalQ),
+          passed:!!(passed||(prevQ&&prevQ.passed)),t:Date.now()};
+        if(typeof S!=="undefined")S.bookQuiz=window.__ORB_BOOK_QUIZ;
+        if(window.__ORB_SAVE_BOOK_PROGRESS)window.__ORB_SAVE_BOOK_PROGRESS();
+      }catch(e){}
+      el.textContent=L("نتيجتك: ","Your score: ")+score+" / "+totalQ+
         (passed
           ?L(" — نجحت، والوحدة التالية مفتوحة الآن. المهارة المكتسبة: "," — passed, and the next unit is now open. Skill learned: ")+unit.t
           :L(" — تحتاج "+need+" على الأقل لفتح الوحدة التالية. راجع الشرح تحت كل سؤال ثم أعد المحاولة",

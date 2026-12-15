@@ -112,6 +112,35 @@ var SERWAY=[
    why:L("الشدة عدد فوتونات، والطاقة لكل فوتون يحددها التردد وحده.","Intensity is photon count; energy per photon is set by frequency alone.")},
   {q:L("طاقة فوتون طوله الموجي 500 نانومتر تقريبًا؟","Energy of a 500 nm photon is about?"),
    o:["2.48 eV","0.5 eV","5 eV","1240 eV"],a:0,why:"E=hc/λ=1240/500≈2.48 eV."}]}
+,
+{t:L("السوائل والديناميكا الحرارية","Fluids and thermodynamics"),ch:"Serway & Jewett — Ch. 14, 19–22",
+ read:L("من ضغط العمق وباسكال إلى برنولي، ثم الحرارة والغاز المثالي والمحركات: فصول الكتاب التي تربط الميكانيكا بالحرارة وتفسر الطفو والطيران وكفاءة المحرك.",
+        "From depth pressure and Pascal to Bernoulli, then heat, the ideal gas and engines: the chapters linking mechanics to heat, explaining buoyancy, flight and engine efficiency."),
+ lessons:[L("ضغط السائل والعمق ومبدأ باسكال","Fluid pressure, depth and Pascal's principle"),
+   L("الاستمرارية ومعادلة برنولي","Continuity and Bernoulli's equation"),
+   L("الحرارة والسعة الحرارية والمسعر","Heat, specific heat and calorimetry"),
+   L("الغاز المثالي والقانون الأول والمحركات","Ideal gas, first law and heat engines")],
+ exps:[24,70],
+ quiz:[{q:L("ضغط الماء القياسي عند عمق 10 m تقريبًا؟","Gauge pressure of water at 10 m depth is about?"),
+   o:[L("98 kPa","98 kPa"),L("9.8 kPa","9.8 kPa"),L("980 kPa","980 kPa"),L("1 kPa","1 kPa")],a:0,
+   why:L("P=ρgh=1000×9.8×10=98 kPa، أي نحو ضغط جوي كامل.","P=ρgh=1000×9.8×10=98 kPa, about one atmosphere.")},
+  {q:L("غاز مثالي عند حجم ثابت ارتفعت حرارته من 300 K إلى 600 K، ضغطه؟","Ideal gas at fixed volume heated from 300 K to 600 K: pressure?"),
+   o:[L("يتضاعف","Doubles"),L("يبقى ثابتًا","Stays"),L("ينقص للنصف","Halves"),L("يزيد أربع مرات","Quadruples")],a:0,
+   why:L("الضغط يتناسب مع الحرارة المطلقة عند ثبات الحجم.","Pressure is proportional to absolute temperature at fixed volume.")}]},
+{t:L("التيار المتردد والموجات الكهرومغناطيسية والنسبية والنواة","AC, electromagnetic waves, relativity and the nucleus"),ch:"Serway & Jewett — Ch. 33, 34, 39, 44",
+ read:L("ختام الكتاب: رنين دوائر AC، وموجات ماكسويل بسرعة الضوء، وتمدد زمن النسبية كما تشهد الميونات، واضمحلال الأنوية ونصف العمر.",
+        "The book's finale: AC resonance, Maxwell waves at light speed, relativistic time dilation witnessed by muons, and nuclear decay with half-life."),
+ lessons:[L("دوائر التيار المتردد والرنين","AC circuits and resonance"),
+   L("الموجات الكهرومغناطيسية وسرعة الضوء","Electromagnetic waves and the speed of light"),
+   L("النسبية الخاصة وتمدد الزمن والميونات","Special relativity, time dilation and muons"),
+   L("الاضمحلال النووي ونصف العمر","Nuclear decay and half-life")],
+ exps:[28,45],
+ quiz:[{q:L("في رنين دائرة RLC توالي، التيار يكون؟","At series RLC resonance, current is?"),
+   o:[L("أقصى ما يمكن","Maximum"),L("صفرًا","Zero"),L("نصف الأقصى دائمًا","Always half maximum"),L("لا يتأثر بالتردد","Unaffected by frequency")],a:0,
+   why:L("عند XL=XC تلغي المفاعلتان بعضهما وتبقى المقاومة وحدها.","At XL=XC the reactances cancel and only resistance remains.")},
+  {q:L("عينة نشاطها 800 Bq ونصف عمرها يومان، نشاطها بعد 4 أيام؟","Sample activity 800 Bq, half-life 2 days; after 4 days?"),
+   o:[L("200 Bq","200 Bq"),L("400 Bq","400 Bq"),L("100 Bq","100 Bq"),L("صفر","Zero")],a:0,
+   why:L("عمران نصفيان: 800 ثم 400 ثم 200.","Two half-lives: 800 then 400 then 200.")}]}
 ];
 function serwaySim(){
  return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
@@ -128,15 +157,15 @@ function serwaySim(){
 W2.buildSerway=function(){
  W2.bookWorld("scr-serway",{
   title:L("العالم الأول: أساسيات الفيزياء","World 1: Physics Fundamentals"),
-  sub:L("كورس وحدات مختارة من كتاب Serway & Jewett: كل عنوان درس له تجربة خاصة داخل الكتاب، وامتحان قصير يفتح الوحدة التالية.",
-        "Selected units from Serway & Jewett: every lesson title has its own book-internal experiment, and a short exam opens the next unit."),
+  sub:L("كتاب Serway & Jewett كاملًا داخل كورس واحد: كل عنوان درس له تجربة قياس خاصة، وامتحان وحدة يفتح اللي بعدها، ودرجة كورس تتجمع من شغلك.",
+        "The whole Serway & Jewett book in one course: every lesson title has its own measurement bench, a unit exam opens the next unit, and your course grade aggregates from your work."),
   cls:"bk-serway",kicker:"Orbita Book World 1",book:"Physics for Scientists and Engineers",
   bookSub:L("أساسيات الفيزياء — ميكانيكا وكهرباء وضوء وفيزياء حديثة","Physics fundamentals — mechanics, electricity, light and modern physics"),
   author:"Raymond A. Serway · John W. Jewett",
   about:L("هذا هو كتاب الأساسيات الذي تبني عليه بقية العوالم: كل عالم لاحق يتعمق في فرع بدأته هنا. اقرأ الوحدة، طبّق في تجاربها، وامتحن نفسك، وستجد أن تجارب المنصة المائة والعشرين ليست قائمة عشوائية بل فصول كتاب حي.",
           "The foundation book for every later world: each following world deepens a branch you start here."),
-  note:L("٨ وحدات مختارة · ٣٢ عنوان درس · ٣٢ تجربة داخل الكتاب · امتحان لكل وحدة · عالم حر في النهاية.",
-         "8 selected units · 32 lesson titles · 32 book-internal experiments · exam per unit · free world at the end."),
+  note:L("الكتاب كاملًا في ١٠ وحدات · ٤٠ عنوان درس · ٤٠ تجربة قياس داخل الكتاب · امتحان لكل وحدة · من القياس إلى النسبية والنواة.",
+         "The whole book in 10 units · 40 lesson titles · 40 book-internal measurement benches · exam per unit · from measurement to relativity and the nucleus."),
   prefix:"sw",units:SERWAY,simHTML:serwaySim(),
   onBuild:function(scr){
     var cv=scr.querySelector("#swCanvas"),ctx=cv.getContext("2d");
