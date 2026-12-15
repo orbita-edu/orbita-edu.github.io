@@ -204,8 +204,8 @@ function enhanceArduino(){
     var b=BOARDS[i];
     sec.querySelector("#boardNote").textContent=b[0]+" — "+b[1]+" · "+
       L("منطق الجهد ","Logic voltage ")+b[2]+" V"+
-      (b[2]===3.3?L(" — يحتاج محول مستوى عند توصيل حساسات 5V."," — needs a level shifter for 5 V sensors.")
-                 :L(" — يتحمل حساسات ومحركات 5V مباشرة."," — drives 5 V sensors and motors directly."));
+      (b[2]===3.3?L(" — يحتاج محول مستوى لإشارات 5V، والمحركات دائمًا عبر سائق وتغذية مناسبة."," — needs a level shifter for 5 V signals, and motors always need a driver and suitable supply.")
+                 :L(" — منطق 5V للحساسات المتوافقة، لكن المحرك لا يوصل بطرف إشارة: سائق وتغذية مناسبة دائمًا."," — 5 V logic for compatible sensors, but a motor never connects to a signal pin: driver and suitable supply always."));
   }
   sec.querySelectorAll("[data-board]").forEach(function(btn){
     btn.onclick=function(){
@@ -231,20 +231,56 @@ function enhanceArduino(){
     missionSteps();
     var code=(document.getElementById("ardCode")||{}).value||"";
     var comps=W2.arduino?W2.arduino.state().comps:[];
-    var bad=[];
+    var consts={},m;
+    var constRe=/(?:const\s+)?(?:int|byte|long)\s+(\w+)\s*=\s*(A[0-5]|\d+)\s*;/g;
+    while((m=constRe.exec(code)))consts[m[1]]=m[2];
+    function resolve(tok){return consts[tok]!=null?String(consts[tok]):String(tok);}
+    var used={},modes={};
+    var callRe=/(pinMode|digitalWrite|digitalRead|analogWrite|analogRead|pulseIn|tone|noTone|attach)\s*\(\s*([A-Za-z_]\w*|A[0-5]|\d+)\s*(?:,\s*([A-Za-z_]\w*|\d+))?/g;
+    while((m=callRe.exec(code))){
+      var pin=resolve(m[2]);used[pin]=used[pin]||[];used[pin].push(m[1]);
+      if(m[1]==="pinMode")modes[pin]=m[3];
+    }
+    if(code.indexOf("LED_BUILTIN")>=0)used["13"]=(used["13"]||[]).concat(["digitalWrite"]);
+    var bad=[],warn=[],seen={};
     comps.forEach(function(c,i){
-      var pin=String(c.pin);
-      var mentioned=code.indexOf("("+pin+")")>=0||code.indexOf("("+pin+",")>=0||
-        code.indexOf(" "+pin+")")>=0||code.indexOf("attach("+pin+")")>=0||
-        (pin==="13"&&code.indexOf("LED_BUILTIN")>=0);
+      var pin=String(c.pin),problems=[];
+      var pins=[pin];
+      if(c.type==="ultrasonic")pins.push(String(+pin+1));
+      pins.forEach(function(pp){
+        if(seen[pp])problems.push(L("طرف مكرر مع مكون آخر","pin shared with another component"));
+        seen[pp]=c.type;
+      });
+      var analogComp=(c.type==="ldr"||c.type==="pot");
+      if(analogComp&&!/^A[0-5]$/.test(pin))problems.push(L("حساس تناظري لازم على A0 إلى A5","analog sensor must sit on A0-A5"));
+      if(!analogComp&&/^A/.test(pin))problems.push(L("مكون رقمي على طرف تناظري","digital component on an analog pin"));
+      if(c.type==="ultrasonic"){
+        if(!used[pin]||used[pin].indexOf("digitalWrite")<0)
+          problems.push(L("Trig غير مكتوب في الكود","Trig is not driven in code"));
+        var echo=String(+pin+1);
+        if(!used[echo]||used[echo].indexOf("pulseIn")<0)
+          problems.push(L("Echo لازم يقرأ بـ pulseIn على الطرف ","Echo must be read with pulseIn on pin ")+echo);
+        if(modes[pin]!=="OUTPUT")problems.push(L("Trig لازم OUTPUT","Trig must be OUTPUT"));
+        if(modes[echo]!=="INPUT")problems.push(L("Echo لازم INPUT","Echo must be INPUT"));
+      }else if(!used[pin]){
+        problems.push(L("الطرف لا يستخدمه الكود فعليًا","pin is not actually used by the code"));
+      }
+      if(c.type==="button"&&modes[pin]!=="INPUT_PULLUP")
+        problems.push(L("الزر يحتاج INPUT_PULLUP أو مقاومة سحب خارجية","button needs INPUT_PULLUP or an external pull resistor"));
+      if((c.type==="led"||c.type==="buzzer"||c.type==="motor")&&modes[pin]!=="OUTPUT")
+        problems.push(L("المخرج يحتاج pinMode OUTPUT","output needs pinMode OUTPUT"));
+      if(c.type==="motor")warn.push(L("المحرك عبر سائق وتغذية مناسبة، لا من طرف الإشارة","motor through a driver and suitable supply, never from the signal pin"));
+      if(c.type==="led")warn.push(L("الليد بمقاومة 220Ω وقطبية صحيحة","LED with a 220 ohm resistor and correct polarity"));
+      if(c.type==="servo")warn.push(L("السيرفو الكبير يحتاج تغذية خارجية مناسبة مع GND مشترك","a large servo needs a suitable external supply with common GND"));
       var step=sec.querySelector('[data-step="'+i+'"]');
-      if(step)step.classList.toggle("done",mentioned);
-      if(!mentioned)bad.push(c.type+" → "+pin);
+      if(step)step.classList.toggle("done",!problems.length);
+      if(problems.length)bad.push(c.type+" → "+pin+": "+problems.join("، "));
     });
     var r=sec.querySelector("#missionResult");
     r.textContent=bad.length?
-      L("قبل التشغيل: هذه المكونات على أطراف لا يذكرها الكود: ","Before power: these components sit on pins the code never mentions: ")+bad.join("، ")
-      :L("التوصيل سليم: كل مكون على طرفه في الكود. شغّل بأمان.","Wiring is sound: every component is on its code pin. Power up safely.");
+      L("قبل التشغيل، صلّح: ","Before power, fix: ")+bad.join(" | ")
+      :L("التوصيل سليم: كل مكون على طرفه في الكود وباتجاهه الصحيح. ","Wiring is sound: every component is on its code pin with the right direction. ")
+       +(warn.length?L("تنبيه: ","Note: ")+warn.join("، "):L("شغّل بأمان.","Power up safely."));
     r.style.color=bad.length?"#f0ad4e":"#2fd4a7";
   };
   /* find the part */

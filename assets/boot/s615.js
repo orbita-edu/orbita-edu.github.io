@@ -10,14 +10,25 @@ function tokenize(src){
     if(/\s/.test(c)){i++;continue;}
     if(c==="/"&&src[i+1]==="/"){while(i<src.length&&src[i]!=="\n")i++;continue;}
     if(c==="/"&&src[i+1]==="*"){i+=2;while(i<src.length&&!(src[i]==="*"&&src[i+1]==="/"))i++;i+=2;continue;}
+    if(c==="0"&&(src[i+1]==="x"||src[i+1]==="X")){
+      var jh=i+2;while(jh<src.length&&/[0-9A-Fa-f]/.test(src[jh]))jh++;
+      toks.push({t:"num",v:parseInt(src.slice(i+2,jh),16)});i=jh;continue;}
     if(/[0-9]/.test(c)){var j=i;while(j<src.length&&/[0-9.]/.test(src[j]))j++;
+      while(j<src.length&&/[uUlLfF]/.test(src[j]))j++;
       toks.push({t:"num",v:parseFloat(src.slice(i,j))});i=j;continue;}
-    if(c==='"'){var j2=i+1,s="";while(j2<src.length&&src[j2]!=='"'){s+=src[j2];j2++;}
-      toks.push({t:"str",v:s});i=j2+1;continue;}
+    if(c==='"'||c==="'"){var quote=c,j2=i+1,s="";
+      while(j2<src.length&&src[j2]!==quote){
+        if(src[j2]==="\\"&&j2+1<src.length){var esc=src[j2+1];
+          s+=esc==="n"?"\n":esc==="t"?"\t":esc==="r"?"\r":esc;j2+=2;}
+        else{s+=src[j2];j2++;}}
+      toks.push(quote==="'"?{t:"num",v:s.charCodeAt(0)||0}:{t:"str",v:s});
+      i=j2+1;continue;}
     if(/[A-Za-z_]/.test(c)){var j3=i;while(j3<src.length&&/[A-Za-z0-9_]/.test(src[j3]))j3++;
       toks.push({t:"id",v:src.slice(i,j3)});i=j3;continue;}
+    var three=src.slice(i,i+3);
+    if(["<<=",">>="].indexOf(three)>=0){toks.push({t:"op",v:three});i+=3;continue;}
     var two=src.slice(i,i+2);
-    if(["==","!=","<=",">=","&&","||","++","--","+=","-=","*=","/="].indexOf(two)>=0){
+    if(["==","!=","<=",">=","&&","||","++","--","+=","-=","*=","/=","%=","&=","|=","^=","<<",">>"].indexOf(two)>=0){
       toks.push({t:"op",v:two});i+=2;continue;}
     toks.push({t:"op",v:c});i++;
   }
@@ -30,12 +41,17 @@ function parseSketch(src){
   function parseProgram(){
     var fns={},globals=[];
     while(peek().t!=="eof"){
+      while(["const","volatile","static"].indexOf(peek().v)>=0)next();
       var type=next().v;
       if(type==="#"){while(peek().t!=="eof"&&peek().v!==">")next();next();continue;}
+      if(type==="unsigned")type+=" "+next().v;
       var name=next().v;
       if(peek().v==="("){
         next();var params=[];
-        if(peek().v!==")"){for(;;){var pt=next().v,pn=next().v;params.push(pn);
+        if(peek().v!==")"){for(;;){
+          while(["const","volatile","static"].indexOf(peek().v)>=0)next();
+          var pt=next().v;if(pt==="unsigned")pt+=" "+next().v;
+          var pn=next().v;params.push(pn);
           if(peek().v===","){next();continue;}break;}}
         expect(")");fns[name]={params:params,body:parseBlock()};
       }else{
@@ -75,7 +91,8 @@ function parseSketch(src){
   }
   function parseSimple(){
     var t=peek();
-    if(TYPES.indexOf(t.v)>=0){
+    if(["const","volatile","static"].indexOf(t.v)>=0||TYPES.indexOf(t.v)>=0){
+      while(["const","volatile","static"].indexOf(peek().v)>=0)next();
       var type=next().v;
       if(type==="unsigned")type+=" "+next().v;
       var name=next().v,init=null;
@@ -86,10 +103,16 @@ function parseSketch(src){
   }
   function parseExpr(){return parseAssign();}
   function parseAssign(){
-    var left=parseOr();
-    if(["=","+=","-=","*=","/="].indexOf(peek().v)>=0){
+    var left=parseCond();
+    if(["=","+=","-=","*=","/=","%=","&=","|=","^=","<<=",">>="].indexOf(peek().v)>=0){
       var op=next().v;return{k:"assign",op:op,target:left,value:parseAssign()};}
     return left;
+  }
+  function parseCond(){
+    var c=parseOr();
+    if(peek().v==="?"){next();var a=parseExpr();expect(":");var b=parseCond();
+      return{k:"cond",c:c,a:a,b:b};}
+    return c;
   }
   function binary(sub,ops){
     var left=sub();
@@ -98,13 +121,17 @@ function parseSketch(src){
     return left;
   }
   function parseOr(){return binary(parseAnd,["||"]);}
-  function parseAnd(){return binary(parseEq,["&&"]);}
+  function parseAnd(){return binary(parseBitOr,["&&"]);}
+  function parseBitOr(){return binary(parseBitXor,["|"]);}
+  function parseBitXor(){return binary(parseBitAnd,["^"]);}
+  function parseBitAnd(){return binary(parseEq,["&"]);}
   function parseEq(){return binary(parseCmp,["==","!="]);}
-  function parseCmp(){return binary(parseAdd,["<",">","<=",">="]);}
+  function parseCmp(){return binary(parseShift,["<",">","<=",">="]);}
+  function parseShift(){return binary(parseAdd,["<<",">>"]);}
   function parseAdd(){return binary(parseMul,["+","-"]);}
   function parseMul(){return binary(parseUnary,["*","/","%"]);}
   function parseUnary(){
-    if(["!","-","++","--"].indexOf(peek().v)>=0){
+    if(["!","-","+","~","++","--"].indexOf(peek().v)>=0){
       var op=next().v;return{k:"un",op:op,e:parseUnary()};}
     return parsePostfix();
   }

@@ -8,15 +8,15 @@ var EXAMPLES=[
 {id:"fade",t:L("خفتان PWM","PWM fade"),comps:[["led",9]],
  code:"// PWM: سطوع تدريجي\nvoid setup() {\n  pinMode(9, OUTPUT);\n}\nvoid loop() {\n  for (int b = 0; b <= 255; b += 5) {\n    analogWrite(9, b);\n    delay(30);\n  }\n  for (int b = 255; b >= 0; b -= 5) {\n    analogWrite(9, b);\n    delay(30);\n  }\n}\n"},
 {id:"button",t:L("زر يتحكم في ليد","Button controls LED"),comps:[["led",13],["button",2]],
- code:"void setup() {\n  pinMode(13, OUTPUT);\n  pinMode(2, INPUT);\n}\nvoid loop() {\n  int pressed = digitalRead(2);\n  digitalWrite(13, pressed);\n  delay(20);\n}\n"},
+ code:"// INPUT_PULLUP: الزر المفتوح HIGH، والمضغوط LOW\nvoid setup() {\n  pinMode(13, OUTPUT);\n  pinMode(2, INPUT_PULLUP);\n}\nvoid loop() {\n  int pressed = digitalRead(2) == LOW;\n  digitalWrite(13, pressed ? HIGH : LOW);\n  delay(20);\n}\n"},
 {id:"servo",t:L("مقاومة متغيرة تحرك سيرفو","Potentiometer moves servo"),comps:[["pot","A0"],["servo",9]],
  code:"#include <Servo.h>\nServo arm;\nvoid setup() {\n  arm.attach(9);\n  Serial.begin(9600);\n}\nvoid loop() {\n  int raw = analogRead(A0);\n  int angle = map(raw, 0, 1023, 0, 180);\n  arm.write(angle);\n  Serial.println(angle);\n  delay(50);\n}\n"},
 {id:"night",t:L("مصباح ليلي بحساس ضوء","LDR night light"),comps:[["ldr","A1"],["led",13]],
  code:"void setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  int light = analogRead(A1);\n  Serial.println(light);\n  if (light < 400) {\n    digitalWrite(13, HIGH);\n  } else {\n    digitalWrite(13, LOW);\n  }\n  delay(100);\n}\n"},
-{id:"ultra",t:L("إنذار مسافة بالموجات فوق الصوتية","Ultrasonic distance alarm"),comps:[["ultrasonic",7],["buzzer",8]],
- code:"void setup() {\n  pinMode(8, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  int dist = analogRead(7);\n  Serial.println(dist);\n  if (dist < 30) {\n    tone(8, 880);\n  } else {\n    noTone(8);\n  }\n  delay(100);\n}\n"},
+{id:"ultra",t:L("إنذار مسافة بالموجات فوق الصوتية","Ultrasonic distance alarm"),comps:[["ultrasonic",7],["buzzer",10]],
+ code:"const int trigPin = 7;\nconst int echoPin = 8;\nconst int buzzerPin = 10;\nvoid setup() {\n  pinMode(trigPin, OUTPUT);\n  pinMode(echoPin, INPUT);\n  pinMode(buzzerPin, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  digitalWrite(trigPin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(trigPin, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(trigPin, LOW);\n  long echoUs = pulseIn(echoPin, HIGH);\n  long distCm = echoUs / 58;\n  Serial.println(distCm);\n  if (distCm > 0 && distCm < 30) {\n    tone(buzzerPin, 880);\n  } else {\n    noTone(buzzerPin);\n  }\n  delay(100);\n}\n"},
 {id:"robot",t:L("محركا روبوت: أمام ودوران","Robot motors: forward and turn"),comps:[["motor",5],["motor",6]],
- code:"// محرك أيسر على 5 وأيمن على 6\nvoid setup() {\n  pinMode(5, OUTPUT);\n  pinMode(6, OUTPUT);\n}\nvoid loop() {\n  analogWrite(5, 180);\n  analogWrite(6, 180);\n  delay(1500);\n  analogWrite(5, 60);\n  analogWrite(6, 200);\n  delay(700);\n}\n"}
+ code:"// D5 وD6 إشارتا PWM إلى سائق المحرك، والمحركان يأخذان قدرتهما من تغذية مناسبة عبر السائق\nconst int leftEnable = 5;\nconst int rightEnable = 6;\nvoid setup() {\n  pinMode(leftEnable, OUTPUT);\n  pinMode(rightEnable, OUTPUT);\n}\nvoid loop() {\n  analogWrite(leftEnable, 180);\n  analogWrite(rightEnable, 180);\n  delay(1500);\n  analogWrite(leftEnable, 60);\n  analogWrite(rightEnable, 200);\n  delay(700);\n}\n"}
 ];
 var UNITS=[
 {t:L("أساسيات أردوينو","Arduino basics"),src:"Arduino Starter Kit · Monk — Programming Arduino",
@@ -95,8 +95,8 @@ W2.buildArduino=function(){
  '<canvas id="robotCanvas" width="920" height="420" style="width:100%;height:auto;background:#0a1a1e;border-radius:16px"></canvas>'+
  '<div class="b-tools" style="margin-top:10px">'+
  '<button type="button" id="robotRun" class="run">'+L("تشغيل الروبوت","Run robot")+'</button>'+
- '<label class="small">'+L("السرعة","Speed")+' <input type="range" id="robotSpeed" min="20" max="140" value="70"></label>'+
- '<label class="small">'+L("قوة التصحيح","Correction gain")+' <input type="range" id="robotGain" min="0" max="300" value="130"></label>'+
+ '<span class="small">'+L("السرعة: اسحب بالإيد","Speed: drag by hand")+' <span id="robotSpeed" role="slider" tabindex="0" aria-label="Robot speed" aria-valuemin="20" aria-valuemax="140" aria-valuenow="70" data-value="70" style="display:inline-block;width:130px;height:34px;vertical-align:middle;border:1px solid #2fd4a7;border-radius:17px;background:linear-gradient(90deg,#2fd4a7 42%,#12262a 42%);cursor:ew-resize;touch-action:none"></span> <b id="robotSpeedVal" dir="ltr">70</b></span>'+
+ '<span class="small">'+L("قوة التصحيح: اسحب بالإيد","Correction gain: drag by hand")+' <span id="robotGain" role="slider" tabindex="0" aria-label="Correction gain" aria-valuemin="0" aria-valuemax="300" aria-valuenow="130" data-value="130" style="display:inline-block;width:130px;height:34px;vertical-align:middle;border:1px solid #e8a33d;border-radius:17px;background:linear-gradient(90deg,#e8a33d 43%,#12262a 43%);cursor:ew-resize;touch-action:none"></span> <b id="robotGainVal" dir="ltr">1.30</b></span>'+
  '<span class="small" id="robotOut" dir="ltr"></span></div></div>'+
  '<div class="w2-sec"><h3>'+L("وحدات الكتاب","Book units")+'</h3><div class="b-labs">'+
  UNITS.map(function(u,i){
@@ -132,29 +132,44 @@ W2.buildArduino=function(){
        if(ok)window.__ORB_BOOK_BENCH.open("scr-arduino",9,0);});};
    if(bench)wrap.insertBefore(fh,bench);})();
  /* ----- state ----- */
- var comps=[],pinState={},running=false,gen=null,virtualMs=0,waitUntil=0,lastFrame=0;
+ var comps=[],pinState={},pinModes={},running=false,gen=null,virtualMs=0,waitUntil=0,lastFrame=0;
+ var serialBegun=false,serialBaud=0,eepromCells={},wireRx=[],wireTx=[],interruptReg=null,pendingInterrupt=false;
+ var PWM_PINS=[3,5,6,9,10,11];
  function pinKey(p){return String(p);}
  function compForPin(p){return comps.find(function(c){return pinKey(c.pin)===pinKey(p);});}
  function analogValue(pin){
-   var c=compForPin(pin);
-   if(c){
-     if(c.type==="ldr")return Math.round(c.slider*10.23);
-     if(c.type==="pot")return Math.round(c.slider*10.23);
-     if(c.type==="ultrasonic")return Math.round(c.slider); /* distance cm */
-     if(c.type==="button")return c.pressed?1023:0;
-   }
+   var key=pinKey(pin);
+   if(/^A[0-5]$/.test(key))key=key;
+   else if(typeof pin==="number"&&pin>=14&&pin<=19)key="A"+(pin-14);
+   else throw new Error("analogRead needs an analog pin A0-A5, got "+pin);
+   var c=compForPin(key);
+   if(c&&(c.type==="ldr"||c.type==="pot"))return Math.round(c.slider*10.23);
+   if(c)throw new Error("analogRead("+key+") has no analog sensor wired there");
    return 0;
  }
  function digitalValue(pin){
-   var c=compForPin(pin);
-   if(c&&c.type==="button")return c.pressed?1:0;
+   var c=compForPin(pin),mode=pinModes[pinKey(pin)];
+   if(c&&c.type==="button"){
+     if(mode===2)return c.pressed?0:1; /* INPUT_PULLUP */
+     if(mode===1)return pinState[pinKey(pin)]?1:0;
+     return c.pressed?0:(Math.floor(virtualMs/137)%2); /* floating INPUT */
+   }
    return pinState[pinKey(pin)]?1:0;
  }
  function setPin(pin,val,pwm){
+   if(pinModes[pinKey(pin)]!==1)
+     throw new Error("pin "+pin+" is not OUTPUT: call pinMode("+pin+", OUTPUT) first");
+   if(pwm&&PWM_PINS.indexOf(+pin)<0)val=val<128?0:255; /* non-PWM pin: threshold */
    pinState[pinKey(pin)]=pwm?val:(val?255:0);
    var c=compForPin(pin);
    if(c){c.level=pinState[pinKey(pin)]/255;if(c.type==="servo"&&pwm)c.angle=Math.round(val/255*180);}
    renderComps();drawBoard();
+ }
+ function fmtSerial(v,digits){
+   if(typeof v==="string")return v;
+   if(typeof v!=="number")return String(v);
+   if(digits!=null)return v.toFixed(Math.max(0,Math.min(10,digits)));
+   return Number.isInteger(v)?String(v):v.toFixed(2);
  }
  function serialPrint(s){
    var el=scr.querySelector("#ardSerial");
@@ -163,6 +178,7 @@ W2.buildArduino=function(){
  }
  /* ----- executor ----- */
  var CONSTS={HIGH:1,LOW:0,OUTPUT:1,INPUT:0,INPUT_PULLUP:2,true:1,false:0,
+   RISING:3,FALLING:2,CHANGE:1,DEC:10,HEX:16,BIN:2,
    A0:"A0",A1:"A1",A2:"A2",A3:"A3",A4:"A4",A5:"A5",LED_BUILTIN:13};
  function makeEnv(prog){
    var env={vars:{},fns:prog.fns};
@@ -173,8 +189,10 @@ W2.buildArduino=function(){
    switch(e.k){
     case "num":case "str":return e.v;
     case "id":return env.vars[e.name]!=null?env.vars[e.name]:0;
+    case "cond":return (yield* evalExpr(e.c,env))?(yield* evalExpr(e.a,env)):(yield* evalExpr(e.b,env));
     case "un":{var v=yield* evalExpr(e.e,env);
-      if(e.op==="!")return v?0:1;if(e.op==="-")return -v;
+      if(e.op==="!")return v?0:1;if(e.op==="-")return -v;if(e.op==="+")return +v;
+      if(e.op==="~")return ~v;
       if(e.op==="++"){env.vars[e.e.name]=v+1;return v+1;}
       env.vars[e.e.name]=v-1;return v-1;}
     case "post":{var v2=yield* evalExpr(e.e,env);
@@ -183,6 +201,9 @@ W2.buildArduino=function(){
       var cur=env.vars[e.target.name]||0;
       if(e.op==="+=")val=cur+val;else if(e.op==="-=")val=cur-val;
       else if(e.op==="*=")val=cur*val;else if(e.op==="/=")val=cur/val;
+      else if(e.op==="%=")val=cur%val;else if(e.op==="&=")val=cur&val;
+      else if(e.op==="|=")val=cur|val;else if(e.op==="^=")val=cur^val;
+      else if(e.op==="<<=")val=cur<<val;else if(e.op===">>=")val=cur>>val;
       env.vars[e.target.name]=val;return val;}
     case "bin":{
       if(e.op==="&&"){var l=yield* evalExpr(e.l,env);if(!l)return 0;
@@ -197,26 +218,64 @@ W2.buildArduino=function(){
         case "==":return a==b?1:0;case "!=":return a!=b?1:0;
         case "<":return a<b?1:0;case ">":return a>b?1:0;
         case "<=":return a<=b?1:0;case ">=":return a>=b?1:0;
+        case "&":return a&b;case "|":return a|b;case "^":return a^b;
+        case "<<":return a<<b;case ">>":return a>>b;
       }return 0;}
     case "call":{
       var args=[];
-      for(var i=0;i<e.args.length;i++)args.push(yield* evalExpr(e.args[i],env));
+      for(var i=0;i<e.args.length;i++){
+        if(e.name==="attachInterrupt"&&i===1&&e.args[i].k==="id")args.push(e.args[i].name);
+        else args.push(yield* evalExpr(e.args[i],env));}
       return yield* callBuiltin(e.name,args,env);}
     case "mcall":{
       var args2=[];
       for(var j=0;j<e.args.length;j++)args2.push(yield* evalExpr(e.args[j],env));
       if(e.obj.name==="Serial"){
-        if(e.method==="println")serialPrint(args2.join(" ")+"\n");
-        else if(e.method==="print")serialPrint(args2.join(" "));
+        if(e.method==="begin"){serialBegun=true;serialBaud=args2[0]||9600;return 0;}
+        if(e.method==="end"){serialBegun=false;return 0;}
+        if(e.method==="available")return 0;
+        if(e.method==="read")return -1;
+        if(!serialBegun)throw new Error("Serial."+e.method+" before Serial.begin(9600)");
+        if(e.method==="println")serialPrint(fmtSerial(args2[0]==null?"":args2[0],args2[1])+String.fromCharCode(10));
+        else if(e.method==="print")serialPrint(fmtSerial(args2[0]==null?"":args2[0],args2[1]));
+        else if(e.method==="write")serialPrint(String.fromCharCode(args2[0]&255));
+        return 0;
+      }
+      if(e.obj.name==="Wire"){
+        if(e.method==="begin")return 0;
+        if(e.method==="setClock")return 0;
+        if(e.method==="beginTransmission"){wireTx=[];return 0;}
+        if(e.method==="write"){wireTx.push(args2[0]&255);return 1;}
+        if(e.method==="endTransmission")return 0;
+        if(e.method==="requestFrom"){
+          var n=Math.max(0,Math.min(32,args2[1]||0));wireRx=[];
+          for(var wi=0;wi<n;wi++)wireRx.push((args2[0]+wi*7)&255);
+          return n;}
+        if(e.method==="available")return wireRx.length;
+        if(e.method==="read")return wireRx.length?wireRx.shift():-1;
+        return 0;
+      }
+      if(e.obj.name==="EEPROM"){
+        var addr=Math.max(0,Math.min(1023,Math.round(args2[0]||0)));
+        if(e.method==="read")return eepromCells[addr]==null?255:eepromCells[addr];
+        if(e.method==="write"||e.method==="update"){eepromCells[addr]=args2[1]&255;return 0;}
+        if(e.method==="length")return 1024;
         return 0;
       }
       /* servo object */
       var servo=env.vars[e.obj.name];
       if(servo&&servo.__servo){
-        if(e.method==="attach")servo.pin=args2[0];
-        if(e.method==="write"){var c=compForPin(servo.pin);
-          if(c){c.angle=args2[0];renderComps();}
-          pinState[pinKey(servo.pin)]=Math.round(args2[0]/180*255);drawBoard();}
+        if(e.method==="attach"){servo.pin=args2[0];pinModes[pinKey(servo.pin)]=1;drawBoard();}
+        if(e.method==="write"||e.method==="writeMicroseconds"){
+          var us=e.method==="writeMicroseconds"?args2[0]
+            :(args2[0]>180?args2[0]:1000+Math.max(0,Math.min(180,args2[0]))/180*1000);
+          us=Math.max(544,Math.min(2400,us));servo.us=us;
+          servo.angle=Math.round(Math.max(0,Math.min(180,(us-1000)/1000*180)));
+          var c=compForPin(servo.pin);
+          if(c){c.angle=servo.angle;renderComps();}
+          pinState[pinKey(servo.pin)]=Math.round(servo.angle/180*255);drawBoard();}
+        if(e.method==="read")return servo.angle||0;
+        if(e.method==="detach")servo.pin=null;
         return 0;
       }
       return 0;}
@@ -225,15 +284,25 @@ W2.buildArduino=function(){
  }
  function* callBuiltin(name,args,env){
    switch(name){
-    case "pinMode":return 0;
+    case "pinMode":pinModes[pinKey(args[0])]=args[1];drawBoard();return 0;
+    case "pulseIn":{
+      var ultra=comps.find(function(c){return c.type==="ultrasonic";});
+      if(!ultra)return 0;
+      if(pinModes[pinKey(ultra.pin)]!==1||pinModes[pinKey(args[0])]===1)return 0;
+      return Math.round(ultra.slider*58);}
+    case "digitalPinToInterrupt":return args[0]===2?0:args[0]===3?1:-1;
+    case "attachInterrupt":
+      interruptReg={num:args[0],handler:args[1],mode:args[2],env:env};return 0;
+    case "detachInterrupt":interruptReg=null;return 0;
     case "digitalWrite":setPin(args[0],args[1],false);return 0;
     case "analogWrite":setPin(args[0],Math.max(0,Math.min(255,args[1])),true);return 0;
     case "digitalRead":return digitalValue(args[0]);
     case "analogRead":return analogValue(args[0]);
-    case "delay":yield args[0];return 0;
-    case "delayMicroseconds":yield args[0]/1000;return 0;
+    case "delay":yield Math.max(0,args[0]||0);return 0;
+    case "delayMicroseconds":yield Math.max(0,(args[0]||0)/1000);return 0;
     case "millis":return Math.round(virtualMs);
-    case "map":return (args[0]-args[1])*(args[4]-args[3])/(args[2]-args[1])+args[3];
+    case "micros":return Math.round(virtualMs*1000);
+    case "map":return Math.trunc((args[0]-args[1])*(args[4]-args[3])/(args[2]-args[1])+args[3]);
     case "constrain":return Math.max(args[1],Math.min(args[2],args[0]));
     case "min":return Math.min(args[0],args[1]);
     case "max":return Math.max(args[0],args[1]);
@@ -319,7 +388,8 @@ W2.buildArduino=function(){
      var prog=W2.parseSketch(scr.querySelector("#ardCode").value);
      if(!prog.fns.setup&&!prog.fns.loop)throw new Error("setup() / loop() not found");
      scr.querySelector("#ardSerial").textContent="";
-     pinState={};virtualMs=0;waitUntil=0;
+     pinState={};pinModes={};serialBegun=false;serialBaud=0;wireRx=[];wireTx=[];
+     interruptReg=null;pendingInterrupt=false;virtualMs=0;waitUntil=0;
      comps.forEach(function(c){c.level=0;c.freq=0;});
      gen=programGen(prog);running=true;
      msg.className="b-msg";msg.textContent="";
@@ -337,6 +407,18 @@ W2.buildArduino=function(){
    var dt=lastFrame?Math.min(50,ts-lastFrame):16;lastFrame=ts;
    if(running&&gen){
      virtualMs+=dt;
+     if(pendingInterrupt&&interruptReg){
+       pendingInterrupt=false;
+       try{
+         var hfn=interruptReg.env.fns[interruptReg.handler];
+         if(hfn){var hg=execBlock(hfn.body,interruptReg.env),hs=0;
+           while(hs++<2000&&!hg.next().done){}}
+       }catch(err2){
+         var msg2=scr.querySelector("#ardMsg");
+         msg2.textContent=L("خطأ أثناء التشغيل: ","Runtime error: ")+err2.message;
+         msg2.className="b-msg show warn";stopRun();
+       }
+     }
      var steps=0;
      while(virtualMs>=waitUntil&&steps<400){
        try{
@@ -393,12 +475,21 @@ W2.buildArduino=function(){
      else if(c.type==="buzzer")visual='<b dir="ltr">'+(c.freq?c.freq+" Hz":"—")+'</b>';
      else if(c.type==="button")visual='<button type="button" data-press="'+i+'" class="b-btn">'+
        (c.pressed?L("مضغوط","Pressed"):L("اضغط واستمر","Press and hold"))+'</button>';
-     else if(c.type==="ldr"||c.type==="pot"||c.type==="ultrasonic")
-       visual='<input type="range" data-slider="'+i+'" min="0" max="'+(c.type==="ultrasonic"?200:100)+
-         '" value="'+c.slider+'"><b dir="ltr">'+Math.round(c.slider)+
-         (c.type==="ultrasonic"?" cm":"%")+'</b>';
+     else if(c.type==="ldr"||c.type==="pot"||c.type==="ultrasonic"){
+       var dmax=c.type==="ultrasonic"?200:100,dpct=Math.round(c.slider/dmax*100);
+       visual='<span role="slider" tabindex="0" data-drag="'+i+'" aria-label="'+
+         L("اسحب بالإيد","Drag by hand")+'" aria-valuemin="0" aria-valuemax="'+dmax+
+         '" aria-valuenow="'+Math.round(c.slider)+'" style="display:inline-block;width:130px;height:34px;vertical-align:middle;border:1px solid #2fd4a7;border-radius:17px;background:linear-gradient(90deg,#2fd4a7 '+
+         dpct+'%,#12262a '+dpct+'%);cursor:ew-resize;touch-action:none"></span>'+
+         '<b dir="ltr" data-drag-val="'+i+'">'+Math.round(c.slider)+
+         (c.type==="ultrasonic"?" cm":"%")+'</b>'+
+         '<span class="small">'+L("اسحب بالإيد","drag by hand")+'</span>';}
+     var pinLabel=c.type==="ultrasonic"?"Trig":c.type==="motor"?L("إشارة السائق","Driver signal"):L("الطرف","Pin");
+     var pinNote=c.type==="ultrasonic"?'<span class="small">Echo '+(+c.pin+1)+'</span>'
+       :c.type==="motor"?'<span class="small">'+L("المحرك عبر سائق وتغذية مناسبة","motor via driver and suitable supply")+'</span>'
+       :c.type==="led"?'<span class="small">220 Ω</span>':"";
      return '<div class="ard-comp">'+visual+'<b>'+L(COMPDEF[c.type].ar,COMPDEF[c.type].en)+'</b>'+
-       '<label class="small">'+L("الطرف","Pin")+' <select data-pin="'+i+'">'+pinOptions(c.type,c.pin)+'</select></label>'+
+       '<label class="small">'+pinLabel+' <select data-pin="'+i+'">'+pinOptions(c.type,c.pin)+'</select></label>'+pinNote+
        '<button type="button" data-delcomp="'+i+'" class="b-btn" aria-label="delete">✕</button></div>';
    }).join("")||'<p class="small">'+L("أضف مكونات من الأزرار أعلاه.","Add components from the buttons above.")+'</p>';
    box.querySelectorAll("[data-pin]").forEach(function(sel){
@@ -406,11 +497,32 @@ W2.buildArduino=function(){
        c.pin=isNaN(+sel.value)?sel.value:+sel.value;drawBoard();};});
    box.querySelectorAll("[data-delcomp]").forEach(function(b){
      b.onclick=function(){comps.splice(+b.dataset.delcomp,1);renderComps();drawBoard();};});
-   box.querySelectorAll("[data-slider]").forEach(function(s){
-     s.oninput=function(){comps[+s.dataset.slider].slider=+s.value;renderComps();};});
+   box.querySelectorAll("[data-drag]").forEach(function(el){
+     var idx=+el.dataset.drag,c=comps[idx],dmax=c.type==="ultrasonic"?200:100;
+     function setDrag(v){
+       c.slider=Math.max(0,Math.min(dmax,Math.round(v)));
+       el.setAttribute("aria-valuenow",c.slider);
+       el.style.background="linear-gradient(90deg,#2fd4a7 "+(c.slider/dmax*100)+"%,#12262a "+(c.slider/dmax*100)+"%)";
+       var out=box.querySelector('[data-drag-val="'+idx+'"]');
+       if(out)out.textContent=c.slider+(c.type==="ultrasonic"?" cm":"%");
+     }
+     el.onpointerdown=function(ev){
+       el.setPointerCapture(ev.pointerId);
+       var rect=el.getBoundingClientRect();
+       setDrag((ev.clientX-rect.left)/rect.width*dmax);
+       el.onpointermove=function(ev2){
+         if(ev2.buttons)setDrag((ev2.clientX-rect.left)/rect.width*dmax);};
+     };
+     el.onkeydown=function(ev){
+       if(ev.key==="ArrowRight"||ev.key==="ArrowUp"){setDrag(c.slider+(dmax>100?2:1));ev.preventDefault();}
+       if(ev.key==="ArrowLeft"||ev.key==="ArrowDown"){setDrag(c.slider-(dmax>100?2:1));ev.preventDefault();}
+     };
+   });
    box.querySelectorAll("[data-press]").forEach(function(b){
      var c=comps[+b.dataset.press];
-     b.onpointerdown=function(){c.pressed=true;renderComps();};
+     b.onpointerdown=function(){c.pressed=true;
+       if(interruptReg&&(pinKey(c.pin)==="2"||pinKey(c.pin)==="3"))pendingInterrupt=true;
+       renderComps();};
      b.onpointerup=b.onpointerleave=function(){c.pressed=false;renderComps();};});
  }
  function loadExample(id){
@@ -455,8 +567,8 @@ W2.buildArduino=function(){
    ctx.strokeStyle="rgba(47,212,167,.5)";ctx.lineWidth=2;ctx.setLineDash([8,8]);
    ctx.beginPath();ctx.ellipse(460,210,330,130,0,0,7);ctx.stroke();ctx.setLineDash([]);
    if(robot.on&&dt>0&&dt<0.1){
-     var speed=+scr.querySelector("#robotSpeed").value;
-     var gain=+scr.querySelector("#robotGain").value/100;
+     var speed=+scr.querySelector("#robotSpeed").dataset.value;
+     var gain=+scr.querySelector("#robotGain").dataset.value/100;
      var fx=Math.cos(robot.th),fy=Math.sin(robot.th);
      var lx=robot.x+fx*26-fy*16,ly=robot.y+fy*26+fx*16;
      var rx=robot.x+fx*26+fy*16,ry=robot.y+fy*26-fx*16;
@@ -478,6 +590,30 @@ W2.buildArduino=function(){
    ctx.fillText("ORB",0,5);
    ctx.restore();
  }
+ function wireRobotDrag(id,valId,min,max,format){
+   var el=scr.querySelector(id),out=scr.querySelector(valId);if(!el)return;
+   function setV(v){
+     v=Math.max(min,Math.min(max,Math.round(v)));el.dataset.value=v;
+     el.setAttribute("aria-valuenow",v);
+     var pct=(v-min)/(max-min)*100;
+     el.style.background="linear-gradient(90deg,#2fd4a7 "+pct+"%,#12262a "+pct+"%)";
+     if(out)out.textContent=format(v);
+   }
+   el.onpointerdown=function(ev){
+     el.setPointerCapture(ev.pointerId);var rect=el.getBoundingClientRect();
+     setV(min+(ev.clientX-rect.left)/rect.width*(max-min));
+     el.onpointermove=function(ev2){
+       if(ev2.buttons)setV(min+(ev2.clientX-rect.left)/rect.width*(max-min));};
+   };
+   el.onkeydown=function(ev){
+     var cur=+el.dataset.value;
+     if(ev.key==="ArrowRight"||ev.key==="ArrowUp"){setV(cur+2);ev.preventDefault();}
+     if(ev.key==="ArrowLeft"||ev.key==="ArrowDown"){setV(cur-2);ev.preventDefault();}
+   };
+   setV(+el.dataset.value);
+ }
+ wireRobotDrag("#robotSpeed","#robotSpeedVal",20,140,function(v){return v;});
+ wireRobotDrag("#robotGain","#robotGainVal",0,300,function(v){return (v/100).toFixed(2);});
  loadExample("blink");
  drawRobot(0);
  W2.arduino={loadExample:loadExample,start:startRun,state:function(){
