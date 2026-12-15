@@ -27,7 +27,18 @@
    never negative below threshold, Poynting derived value fixed),
    each perfect-learner path simulated before any claim.
    perfect-learner simulations through this engine before any
-   claim. Floyd round done to the Arena standard, then Arduino:
+   claim. Cengel round done to the Arena standard after Hecht:
+   all 33 benches re-audited kind by kind (per-kind thermal set-up
+   fault with its real symptom on the reading and on the apparatus,
+   chapter identity and the bench's own aim on the entry card,
+   ordered Orbi measurement instruction per kind, per-kind wrong
+   precautions, fixed physical constants no longer drifting with
+   the sample, finer instruments where the slope needs them, a
+   live state-diagram signature per chapter mechanism, and a
+   thermal-plant apparatus art pass: steel, glass cutaways, copper
+   pipework, insulation, frost, flame and flow at computed rates),
+   each perfect-learner path simulated before any claim.
+   Floyd round done to the Arena standard, then Arduino:
    all 19 benches re-audited kind by kind (fixed physical constants
    no longer drift with the sample, integer instruments read in
    whole counts/bytes, per-kind pinMode/wiring setup faults with
@@ -155,6 +166,24 @@ Object.keys(BOOKS).forEach(function(scr){
  KINDMAP[scr]={};
  (BOOKS[scr]||[]).forEach(function(d,i){KINDMAP[scr][d.u+"-"+d.l]=(KINDS[scr]||[])[i];});
 });
+/* Cengel constants that are physics, not sample properties, stay
+   fixed across samples A/B/C: g, the adiabatic factor, Carnot and
+   COP relations, saturation and quality at one atmosphere, steady
+   mass balance, the nozzle constant, saturation humidity at
+   25 C and the stoichiometric air-fuel ratio. Sample benches
+   (density, conductivity, COP of a real machine, ...) still vary. */
+(function(){
+ var fixed={tank:1,adiabatic:1,carnot:1,cop:1,saturation:1,quality:1,
+  massbalance:1,nozzle:1,humidity:1,combustion:1};
+ var finer={adiabatic:4,carnot:4,cop:4,freethermo:4,quality:4,entropy:5};
+ (BOOKS["scr-cengel"]||[]).forEach(function(d,i){
+  var k=(KINDS["scr-cengel"]||[])[i];
+  if(fixed[k])d.fix=1;
+  if(finer[k])d.dec=finer[k];
+  if(k==="quality"){d.a=0.01693;d.b=0.00104;}
+  if(k==="nozzle")d.a=44.721;
+ });
+})();
 function kindOf(scr,d){
  if(d.kind&&d.kind!=="custom")return d.kind;
  var mapped=KINDMAP[scr]&&KINDMAP[scr][d.u+"-"+d.l];
@@ -1256,7 +1285,7 @@ function heatArrows(x,y,n,ph,col){
  }
  return s;
 }
-function sceneThermo(kind,d,p,q,ph){
+function sceneThermoLegacy(kind,d,p,q,ph){
  var s=benchFloor(470),i;
  if(kind==="freethermo"){
   var spin=ph*(2+7*q),i2;
@@ -1589,6 +1618,740 @@ function sceneThermo(kind,d,p,q,ph){
   +txt(480,142,kind==="gaslaw"?"P = (nR/V)T":kind==="boyle"?"PV = const":kind==="density"?"m = ρV":kind==="tank"?"W = mg":
     kind==="isothermal"?"W = nRT ln(V₂/V₁)":kind==="adiabatic"?"PV^γ = const":"ΔU = mcΔT",21,C.gold);
  return s;
+}
+/* ===== Cengel apparatus art (Arena round, 2026-12-15) =====
+   One thermal-plant visual language for all 33 benches: brushed
+   steel, glass cutaways, copper pipework, brass valves, insulation
+   jackets, frost, flame and steam. Colour is state: hot metal
+   glows, cold surfaces frost, flow dashes move at the computed
+   rate, and the set-up fault is visible on the apparatus itself
+   until the student fixes it. The legacy thermo scene stays for
+   the Serway benches that share it. */
+function cgDefs(){
+ return '<defs>'
+  +'<linearGradient id="cgWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16333a"/><stop offset=".62" stop-color="#0d2229"/><stop offset="1" stop-color="#08161a"/></linearGradient>'
+  +'<linearGradient id="cgSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5d7d88"/><stop offset=".22" stop-color="#c7dde2"/><stop offset=".48" stop-color="#7d99a3"/><stop offset=".76" stop-color="#d9ecec"/><stop offset="1" stop-color="#4d6a73"/></linearGradient>'
+  +'<linearGradient id="cgSteelV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9ecec"/><stop offset=".35" stop-color="#7d99a3"/><stop offset=".72" stop-color="#425d66"/><stop offset="1" stop-color="#2b424a"/></linearGradient>'
+  +'<linearGradient id="cgCopper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".38" stop-color="#c97b3d"/><stop offset=".72" stop-color="#8a4b22"/><stop offset="1" stop-color="#e8a33d"/></linearGradient>'
+  +'<linearGradient id="cgGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(190,230,255,.34)"/><stop offset=".28" stop-color="rgba(190,230,255,.08)"/><stop offset=".72" stop-color="rgba(109,179,242,.16)"/><stop offset="1" stop-color="rgba(190,230,255,.30)"/></linearGradient>'
+  +'<linearGradient id="cgWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(140,210,255,.82)"/><stop offset="1" stop-color="rgba(28,105,170,.88)"/></linearGradient>'
+  +'<linearGradient id="cgHot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a1f16"/><stop offset=".45" stop-color="#e85d2a"/><stop offset=".78" stop-color="#ffb347"/><stop offset="1" stop-color="#ffe9a8"/></linearGradient>'
+  +'<linearGradient id="cgCold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#173f63"/><stop offset=".5" stop-color="#3f8fd2"/><stop offset="1" stop-color="#c9ecff"/></linearGradient>'
+  +'<radialGradient id="cgGlowHot" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(255,150,60,.55)"/><stop offset="1" stop-color="rgba(255,150,60,0)"/></radialGradient>'
+  +'<radialGradient id="cgGlowCold" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(109,200,255,.42)"/><stop offset="1" stop-color="rgba(109,200,255,0)"/></radialGradient>'
+  +'<pattern id="cgInsul" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="18" height="18" fill="#8a6a35"/><rect width="9" height="18" fill="#c9a45c"/></pattern>'
+  +'<pattern id="cgGrid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="rgba(140,210,198,.07)" stroke-width="1"/></pattern>'
+  +'</defs>';
+}
+function cgBack(hotX,coldX){
+ var s=cgDefs()+'<rect x="0" y="0" width="960" height="600" fill="url(#cgWall)"/>'
+  +'<rect x="0" y="0" width="960" height="600" fill="url(#cgGrid)"/>';
+ if(hotX!=null)s+='<ellipse cx="'+hotX+'" cy="330" rx="300" ry="230" fill="url(#cgGlowHot)"/>';
+ if(coldX!=null)s+='<ellipse cx="'+coldX+'" cy="330" rx="280" ry="220" fill="url(#cgGlowCold)"/>';
+ s+='<path d="M0 505 L960 505 L960 600 L0 600 Z" fill="#0a1c21"/>'
+  +'<path d="M70 505 H890" stroke="rgba(140,210,198,.35)" stroke-width="3"/>'
+  +'<path d="M120 600 L330 505 M840 600 L630 505 M480 600 V505" stroke="rgba(140,210,198,.10)" stroke-width="2"/>'
+  +'<rect x="58" y="492" width="844" height="22" rx="9" fill="url(#cgSteelV)" stroke="rgba(201,236,236,.35)"/>'
+  +'<rect x="58" y="492" width="844" height="6" rx="3" fill="rgba(255,255,255,.28)"/>';
+ return s;
+}
+function cgShadow(cx,cy,rx){
+ return '<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="16" fill="rgba(0,0,0,.42)"/>';
+}
+function cgPlate(x,y,label,col){
+ var w=Math.max(92,label.length*9+28);
+ return '<g><rect x="'+(x-w/2)+'" y="'+(y-17)+'" width="'+w+'" height="34" rx="10" fill="rgba(8,22,26,.86)" stroke="'+(col||C.line)+'"/>'
+  +txt(x,y+6,label,15,col||C.ink)+'</g>';
+}
+function cgPipe(pts,col,w,ph,speed){
+ var d=pts.map(function(p,i){return (i?"L":"M")+p[0]+" "+p[1];}).join(" ");
+ var s='<path d="'+d+'" fill="none" stroke="#20363d" stroke-width="'+((w||12)+7)+'" stroke-linejoin="round" stroke-linecap="round"/>'
+  +'<path d="'+d+'" fill="none" stroke="'+(col||"url(#cgCopper)")+'" stroke-width="'+(w||12)+'" stroke-linejoin="round" stroke-linecap="round"/>'
+  +'<path d="'+d+'" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 -3)"/>';
+ if(speed)s+='<path d="'+d+'" fill="none" stroke="#fff3cf" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 26" stroke-dashoffset="'+(-(ph*70*speed)%28)+'" opacity=".9"/>';
+ return s;
+}
+function cgValve(x,y,open,label){
+ var s='<g><circle cx="'+x+'" cy="'+y+'" r="25" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'
+  +'<circle cx="'+x+'" cy="'+y+'" r="10" fill="#8a4b22" stroke="#ffd9a0" stroke-width="2"/>';
+ for(var i=0;i<4;i++){var a=(open?0.5:0)+i*Math.PI/2;
+  s+='<line x1="'+x+'" y1="'+y+'" x2="'+(x+21*Math.cos(a))+'" y2="'+(y+21*Math.sin(a))+'" stroke="'+(open?C.acc:C.amber)+'" stroke-width="6" stroke-linecap="round"/>';}
+ if(label)s+=txt(x,y+48,label,14,open?C.acc:C.amber);
+ return s+'</g>';
+}
+function cgGauge(cx,cy,r,frac,label){
+ var s='<g><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="url(#cgSteel)" stroke="#20363d" stroke-width="4"/>'
+  +'<circle cx="'+cx+'" cy="'+cy+'" r="'+(r-9)+'" fill="#eef7f2" stroke="#9db8b2" stroke-width="2"/>';
+ for(var i=0;i<=10;i++){var a=Math.PI*(0.82+1.36*i/10),maj=i%5===0;
+  s+='<line x1="'+(cx+(r-(maj?24:18))*Math.cos(a))+'" y1="'+(cy+(r-(maj?24:18))*Math.sin(a))+'" x2="'+(cx+(r-12)*Math.cos(a))+'" y2="'+(cy+(r-12)*Math.sin(a))+'" stroke="#33565e" stroke-width="'+(maj?3:2)+'"/>';}
+ var na=Math.PI*(0.82+1.36*clamp(frac,0,1));
+ s+='<path d="M'+cx+' '+cy+' L'+(cx+(r-24)*Math.cos(na))+' '+(cy+(r-24)*Math.sin(na))+'" stroke="#c0392b" stroke-width="5" stroke-linecap="round"/>'
+  +'<circle cx="'+cx+'" cy="'+cy+'" r="8" fill="#20363d"/><circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#ffd166"/>'
+  +'<path d="M'+(cx-r+14)+' '+(cy-r+20)+' A'+(r-16)+' '+(r-16)+' 0 0 1 '+(cx+r-30)+' '+(cy-r+12)+'" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="6" stroke-linecap="round"/>'
+  +txt(cx,cy+r+25,label,15,C.mut)+'</g>';
+ return s;
+}
+function cgTherm(x,y,h,frac,label,col){
+ var f=clamp(frac,0,1),top=y+h*(1-f);
+ var s='<g><rect x="'+x+'" y="'+y+'" width="24" height="'+h+'" rx="12" fill="rgba(238,247,242,.92)" stroke="#9db8b2" stroke-width="2.5"/>';
+ for(var i=0;i<=5;i++){var ty=y+h*i/5;
+  s+='<line x1="'+(x+24)+'" y1="'+ty+'" x2="'+(x+(i%5===0?42:34))+'" y2="'+ty+'" stroke="'+C.mut+'" stroke-width="2.5"/>';}
+ s+='<rect x="'+(x+7)+'" y="'+top+'" width="10" height="'+(y+h-top+14)+'" rx="5" fill="'+(col||C.red)+'"/>'
+  +'<circle cx="'+(x+12)+'" cy="'+(y+h+22)+'" r="24" fill="'+(col||C.red)+'" stroke="rgba(255,255,255,.55)" stroke-width="3"/>'
+  +'<circle cx="'+(x+4)+'" cy="'+(y+h+14)+'" r="7" fill="rgba(255,255,255,.55)"/>'
+  +(label?txt(x+12,y-16,label,15,C.mut):"")+'</g>';
+ return s;
+}
+function cgMolecules(x,y,w,h,ph,speed,n,col,r){
+ var out="";
+ for(var i=0;i<(n||22);i++){
+  var seed=((i*137.508)%100)/100,seed2=((i*89.31)%100)/100;
+  var px=x+(((seed+ph*0.035*(0.35+speed)*(i%2?1:-0.72))%1)+1)%1*w;
+  var py=y+(((seed2+ph*0.027*(0.35+speed)*(i%3?1:-1))%1)+1)%1*h;
+  out+='<circle cx="'+px+'" cy="'+py+'" r="'+((r||4)+(i%3))+'" fill="'+(col||"rgba(220,245,255,.92)")+'" opacity=".88"/>'
+   +'<circle cx="'+(px-1.5)+'" cy="'+(py-1.5)+'" r="1.4" fill="rgba(255,255,255,.8)"/>';
+ }
+ return out;
+}
+function cgBubbles(x,y,w,h,ph,n,speed){
+ var out="";
+ for(var i=0;i<(n||16);i++){
+  var bx=x+((i*67)%Math.max(1,w)),u=((ph*(0.12+0.2*speed)+i/(n||16))%1+1)%1;
+  var by=y+h-u*h,br=3+(i%4)*1.6+u*3;
+  out+='<circle cx="'+(bx+Math.sin(ph*2+i)*4)+'" cy="'+by+'" r="'+br+'" fill="rgba(220,245,255,.28)" stroke="rgba(255,255,255,.75)" stroke-width="1.6"/>';
+ }
+ return out;
+}
+function cgSteam(x,y,ph,n,scale,col){
+ var out="";
+ for(var i=0;i<(n||4);i++){
+  var u=((ph*0.22+i/(n||4))%1+1)%1,yy=y-u*105*(scale||1),xx=x+(i-(n-1)/2)*34+Math.sin(ph*1.7+i*2)*10;
+  out+='<path d="M'+xx+' '+yy+' q'+(18*(scale||1))+' '+(-24*(scale||1))+' 0 '+(-48*(scale||1))+'" fill="none" stroke="'+(col||"rgba(220,245,255,.72)")+'" stroke-width="'+(7+9*u)+'" stroke-linecap="round" opacity="'+(0.65*(1-u))+'"/>';
+ }
+ return out;
+}
+function cgHeat(x,y,ph,n,col,scale){
+ var out="";
+ for(var i=0;i<(n||4);i++){
+  var u=((ph*0.34+i/(n||4))%1+1)%1,yy=y-u*92*(scale||1),xx=x+i*48;
+  out+='<path d="M'+xx+' '+yy+' q14 '+(-20*(scale||1))+' 0 '+(-42*(scale||1))+'" fill="none" stroke="'+(col||C.amber)+'" stroke-width="6" stroke-linecap="round" opacity="'+(0.25+0.7*(1-u))+'"/>';
+ }
+ return out;
+}
+function cgFlame(cx,baseY,size,ph){
+ var flick=1+0.08*Math.sin(ph*11)+0.05*Math.sin(ph*17+1);
+ var h=size*flick,w=size*0.62;
+ return '<g><ellipse cx="'+cx+'" cy="'+baseY+'" rx="'+(w*1.25)+'" ry="18" fill="url(#cgGlowHot)"/>'
+  +'<path d="M'+cx+' '+(baseY-h)+' Q'+(cx+w)+' '+(baseY-h*0.38)+' '+(cx+w*0.55)+' '+baseY+' Q'+cx+' '+(baseY+12)+' '+(cx-w*0.55)+' '+baseY+' Q'+(cx-w)+' '+(baseY-h*0.38)+' '+cx+' '+(baseY-h)+'Z" fill="#e85d2a" opacity=".94"/>'
+  +'<path d="M'+cx+' '+(baseY-h*0.72)+' Q'+(cx+w*0.62)+' '+(baseY-h*0.3)+' '+(cx+w*0.34)+' '+baseY+' Q'+cx+' '+(baseY+8)+' '+(cx-w*0.34)+' '+baseY+' Q'+(cx-w*0.62)+' '+(baseY-h*0.3)+' '+cx+' '+(baseY-h*0.72)+'Z" fill="#ffb347"/>'
+  +'<path d="M'+cx+' '+(baseY-h*0.42)+' Q'+(cx+w*0.3)+' '+(baseY-h*0.16)+' '+(cx+w*0.16)+' '+baseY+' Q'+cx+' '+(baseY+5)+' '+(cx-w*0.16)+' '+baseY+' Q'+(cx-w*0.3)+' '+(baseY-h*0.16)+' '+cx+' '+(baseY-h*0.42)+'Z" fill="#fff0b3"/></g>';
+}
+function cgFan(cx,cy,r,ph,speed,col,label){
+ var s='<g><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="rgba(8,22,26,.72)" stroke="url(#cgSteel)" stroke-width="8"/>';
+ for(var i=0;i<5;i++){var a=ph*(1.5+7*speed)+i*Math.PI*2/5;
+  s+='<path d="M'+cx+' '+cy+' Q'+(cx+r*0.62*Math.cos(a+0.75))+' '+(cy+r*0.62*Math.sin(a+0.75))+' '+(cx+r*0.82*Math.cos(a))+' '+(cy+r*0.82*Math.sin(a))+' Q'+(cx+r*0.42*Math.cos(a-0.35))+' '+(cy+r*0.42*Math.sin(a-0.35))+' '+cx+' '+cy+'Z" fill="'+(col||C.blue)+'" opacity=".88"/>';}
+ s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.2)+'" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'
+  +(label?txt(cx,cy+r+28,label,15,C.mut):"")+'</g>';
+ return s;
+}
+function cgTurbine(cx,cy,r,ph,speed,label){
+ var s='<g><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="rgba(8,22,26,.78)" stroke="url(#cgSteel)" stroke-width="10"/>'
+  +'<circle cx="'+cx+'" cy="'+cy+'" r="'+(r-18)+'" fill="none" stroke="rgba(140,210,198,.28)" stroke-width="3"/>';
+ for(var i=0;i<9;i++){var a=ph*(2+8*speed)+i*Math.PI*2/9;
+  s+='<path d="M'+cx+' '+cy+' L'+(cx+(r-24)*Math.cos(a))+' '+(cy+(r-24)*Math.sin(a))+' Q'+(cx+(r-48)*Math.cos(a+0.5))+' '+(cy+(r-48)*Math.sin(a+0.5))+' '+cx+' '+cy+'Z" fill="'+C.acc+'" opacity=".9"/>';}
+ s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(r*0.24)+'" fill="url(#cgSteel)" stroke="#20363d" stroke-width="4"/>'
+  +txt(cx,cy+7,"G",22,"#10282d")
+  +(label?txt(cx,cy+r+30,label,15,C.acc):"")+'</g>';
+ return s;
+}
+function cgCoil(x,y,w,h,turns,col,glow){
+ var pts=[],n=turns||6;
+ for(var i=0;i<=n*2;i++)pts.push((x+w*i/(n*2))+","+(y+(i%2?h:0)));
+ return '<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+(col||C.red)+'" stroke-width="'+(glow?10:7)+'" stroke-linejoin="round" stroke-linecap="round" opacity="'+(glow?0.95:0.8)+'"/>'
+  +(glow?'<polyline points="'+pts.join(" ")+'" fill="none" stroke="#ffd166" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>':"");
+}
+function cgBoundary(x,y,w,h,label,ready,ph){
+ return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="24" fill="none" stroke="'+(ready?C.acc:C.amber)+'" stroke-width="3.5" stroke-dasharray="14 10" stroke-dashoffset="'+(-(ph*18)%24)+'"/>'
+  +cgPlate(x+w/2,y-4,label,ready?C.acc:C.amber);
+}
+function cgVessel(x,y,w,h,level,liqCol,label,ph,speed){
+ var ly=y+h*(1-clamp(level,0,1));
+ var s=cgShadow(x+w/2,y+h+22,w*0.58)
+  +'<path d="M'+x+' '+(y+28)+' Q'+x+' '+y+' '+(x+34)+' '+y+' H'+(x+w-34)+' Q'+(x+w)+' '+y+' '+(x+w)+' '+(y+28)+' V'+(y+h-24)+' Q'+(x+w)+' '+(y+h)+' '+(x+w-34)+' '+(y+h)+' H'+(x+34)+' Q'+x+' '+(y+h)+' '+x+' '+(y+h-24)+'Z" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="7"/>'
+  +'<path d="M'+(x+10)+' '+ly+' Q'+(x+w*0.28)+' '+(ly-9)+' '+(x+w*0.5)+' '+ly+' T'+(x+w-10)+' '+ly+' V'+(y+h-12)+' H'+(x+10)+'Z" fill="'+(liqCol||"url(#cgWater)")+'"/>'
+  +cgBubbles(x+28,ly+8,w-56,Math.max(24,y+h-ly-24),ph,12,speed||0.4)
+  +'<path d="M'+(x+24)+' '+(y+34)+' V'+(y+h-42)+'" stroke="rgba(255,255,255,.55)" stroke-width="9" stroke-linecap="round"/>'
+  +'<rect x="'+(x+18)+'" y="'+(y-18)+'" width="'+(w-36)+'" height="24" rx="10" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>';
+ for(var i=0;i<5;i++){var by=y+42+i*(h-84)/4;
+  s+='<circle cx="'+(x+18)+'" cy="'+by+'" r="5" fill="#20363d"/><circle cx="'+(x+w-18)+'" cy="'+by+'" r="5" fill="#20363d"/>';}
+ if(label)s+=cgPlate(x+w/2,y+h+38,label,C.ink);
+ return s;
+}
+function cgPistonV(x,y,w,h,pos,gasCol,label,ph,speed){
+ var py=y+34+(h-92)*clamp(pos,0,1);
+ var s=cgShadow(x+w/2,y+h+20,w*0.62)
+  +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="18" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="8"/>'
+  +'<rect x="'+(x+10)+'" y="'+(py+28)+'" width="'+(w-20)+'" height="'+(y+h-py-38)+'" fill="'+(gasCol||"rgba(109,179,242,.24)")+'"/>'
+  +cgMolecules(x+26,py+42,w-52,Math.max(28,y+h-py-66),ph,speed||0.5,24,"rgba(220,245,255,.92)",4)
+  +'<rect x="'+(x-8)+'" y="'+py+'" width="'+(w+16)+'" height="34" rx="9" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'
+  +'<rect x="'+(x+w/2-11)+'" y="'+(y-58)+'" width="22" height="'+(py-y+62)+'" fill="url(#cgSteel)" stroke="#20363d" stroke-width="2.5"/>'
+  +'<path d="M'+(x+24)+' '+(y+28)+' V'+(y+h-34)+'" stroke="rgba(255,255,255,.5)" stroke-width="8" stroke-linecap="round"/>'
+  +'<rect x="'+(x-14)+'" y="'+(y+h-8)+'" width="'+(w+28)+'" height="22" rx="8" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="3"/>';
+ if(label)s+=cgPlate(x+w/2,y+h+42,label,C.ink);
+ return s;
+}
+function cgReservoir(x,y,w,h,hot,label,frac,ph){
+ var col=hot?"url(#cgHot)":"url(#cgCold)",glow=hot?"url(#cgGlowHot)":"url(#cgGlowCold)";
+ var s='<ellipse cx="'+(x+w/2)+'" cy="'+(y+h/2)+'" rx="'+(w*0.78)+'" ry="'+(h*0.78)+'" fill="'+glow+'"/>'
+  +cgShadow(x+w/2,y+h+18,w*0.58)
+  +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="22" fill="'+col+'" stroke="'+(hot?C.red:C.blue)+'" stroke-width="5"/>'
+  +'<rect x="'+(x+14)+'" y="'+(y+14)+'" width="'+(w-28)+'" height="'+(h-28)+'" rx="16" fill="rgba(8,22,26,.28)" stroke="rgba(255,255,255,.35)" stroke-width="2"/>'
+  +cgMolecules(x+24,y+28,w-48,h-56,ph,hot?0.9:0.25,20,hot?"#fff0b3":"rgba(220,245,255,.92)",4)
+  +'<path d="M'+(x+24)+' '+(y+30)+' V'+(y+h-36)+'" stroke="rgba(255,255,255,.5)" stroke-width="8" stroke-linecap="round"/>'
+  +cgPlate(x+w/2,y+h+34,label,hot?C.red:C.blue);
+ return s;
+}
+function cgFrost(x,y,w,h,n){
+ var out="";
+ for(var i=0;i<(n||14);i++){
+  var fx=x+((i*73)%Math.max(1,w)),fy=y+((i*47)%Math.max(1,h)),r=7+(i%3)*4;
+  out+='<path d="M'+(fx-r)+' '+fy+' H'+(fx+r)+' M'+fx+' '+(fy-r)+' V'+(fy+r)+' M'+(fx-r*0.7)+' '+(fy-r*0.7)+' L'+(fx+r*0.7)+' '+(fy+r*0.7)+' M'+(fx+r*0.7)+' '+(fy-r*0.7)+' L'+(fx-r*0.7)+' '+(fy+r*0.7)+'" stroke="rgba(220,245,255,.82)" stroke-width="2.4" stroke-linecap="round"/>';
+ }
+ return out;
+}
+function cgHandle(x,y,label){
+ return '<g><circle cx="'+x+'" cy="'+y+'" r="27" fill="url(#cgCopper)" stroke="#fff2df" stroke-width="4"/>'
+  +'<path d="M'+(x-15)+' '+(y-8)+' H'+(x+15)+' M'+(x-17)+' '+y+' H'+(x+17)+' M'+(x-15)+' '+(y+8)+' H'+(x+15)+'" stroke="#5b3218" stroke-width="4" stroke-linecap="round"/>'
+  +(label?txt(x,y+52,label,14,C.amber):"")+'</g>';
+}
+function sceneThermoCengel(kind,d,p,q,ph,ready){
+ var x=d._x,y=d._y,fault=!ready,s="",i;
+ if(kind==="tank"){
+  s=cgBack(null,null)+cgBoundary(292,166,376,330,L("حدود النظام","system boundary"),ready,ph)
+   +cgPipe([[292,252],[218,252]],"url(#cgCopper)",13,ph,fault?0.8:0)
+   +cgPipe([[292,404],[218,404]],"url(#cgCopper)",13,ph,0)
+   +cgValve(202,252,fault,L(fault?"صمام مفتوح":"مقفول",fault?"open":"closed"))
+   +cgValve(202,404,false,L("مقفول","closed"))
+   +cgVessel(356,196,248,252,0.28+0.5*p,"rgba(47,212,167,.42)",L("خزان مغلق على خلية حمل","sealed tank on load cell"),ph,0.35);
+  for(i=0;i<Math.round(1+6*p);i++){
+   var mx=398+(i%3)*58,my=392-Math.floor(i/3)*48;
+   s+='<path d="M'+mx+' '+my+' h48 l-7 -34 h-34Z" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'+txt(mx+24,my-8,"m",16,"#10282d");
+  }
+  s+='<rect x="330" y="452" width="300" height="30" rx="10" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="3"/>'
+   +arrow(480,486,480,540,C.amber,7)+cgPlate(480,552,"W = mg",C.gold)
+   +(fault?cgSteam(150,252,ph,4,0.75,"rgba(167,194,187,.75)"):txt(724,252,L("لا كتلة تعبر","no mass crosses"),17,C.acc))
+   +txt(724,404,L("طاقة قد تعبر","energy may cross"),17,C.amber);
+  return s;
+ }
+ if(kind==="manometer"){
+  var dh=36+150*p,leftY=330+dh/2,rightY=330-dh/2;
+  s=cgBack(null,300)
+   +'<path d="M150 178 H430 V470 H150Z" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="7"/>'
+   +'<path d="M162 226 Q230 214 290 226 T418 226 V458 H162Z" fill="url(#cgWater)"/>'
+   +cgBubbles(190,250,200,180,ph,14,0.3)
+   +'<line x1="290" y1="178" x2="290" y2="'+(226+190*p)+'" stroke="url(#cgCopper)" stroke-width="9"/>'
+   +'<circle cx="290" cy="'+(226+190*p)+'" r="17" fill="url(#cgCopper)" stroke="#fff2df" stroke-width="3"/>'
+   +arrow(205,250,205,226+190*p,C.gold,5)+txt(205,205,"h",20,C.gold)
+   +cgPlate(290,500,L("عمق القياس","measurement depth"),C.blue)
+   +cgPipe([[430,300],[548,300],[548,420]],"url(#cgCopper)",12,ph,fault?0.25:0.55);
+  if(fault)s+='<circle cx="492" cy="300" r="17" fill="rgba(255,255,255,.82)" stroke="#fff" stroke-width="3"/>'+txt(492,272,L("فقاعة هوا","air bubble"),15,C.amber);
+  s+='<path d="M548 238 V420 A72 72 0 0 0 692 420 V238" fill="none" stroke="url(#cgGlass)" stroke-width="30"/>'
+   +'<path d="M548 '+leftY+' V420 A72 72 0 0 0 692 420 V'+rightY+'" fill="none" stroke="#e85d2a" stroke-width="19" stroke-linecap="round"/>'
+   +'<path d="M548 238 V420 A72 72 0 0 0 692 420 V238" fill="none" stroke="url(#cgSteel)" stroke-width="4"/>';
+  for(i=0;i<7;i++){var ty=250+i*34;
+   s+='<line x1="512" y1="'+ty+'" x2="540" y2="'+ty+'" stroke="'+C.mut+'" stroke-width="3"/><line x1="700" y1="'+ty+'" x2="728" y2="'+ty+'" stroke="'+C.mut+'" stroke-width="3"/>';}
+  s+=arrow(742,rightY,742,leftY,C.amber,5)+txt(766,(leftY+rightY)/2+6,"Δh",18,C.amber)
+   +cgPlate(620,500,L("مانومتر","manometer"),C.amber)
+   +txt(620,190,"P = ρgh",23,C.gold);
+  return s;
+ }
+ if(kind==="density"){
+  var level=0.18+0.68*p;
+  s=cgBack(null,470)+cgShadow(480,492,250)
+   +'<path d="M386 190 H574 L548 452 H412Z" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="7"/>'
+   +'<path d="M404 '+(452-238*level)+' Q480 '+(438-238*level)+' 556 '+(452-238*level)+' L548 440 H412Z" fill="rgba(232,163,61,.72)"/>'
+   +cgBubbles(430,452-220*level,100,190*level,ph,10,0.25);
+  for(i=0;i<8;i++){var gy=224+i*30,gx=548-i*2.2;
+   s+='<line x1="'+(gx-34)+'" y1="'+gy+'" x2="'+gx+'" y2="'+gy+'" stroke="'+C.ink+'" stroke-width="3"/>'+txt(gx+28,gy+5,String(i+1),14,C.mut);}
+  s+='<path d="M330 452 H630 L660 492 H300Z" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="4"/>'
+   +'<rect x="402" y="500" width="156" height="42" rx="12" fill="#08161a" stroke="'+C.line+'"/>'
+   +txt(480,528,L("ميزان مصفّر","tared balance"),16,fault?C.amber:C.acc)
+   +cgPlate(480,164,"m = ρV · v = 1/ρ",C.gold)
+   +(fault?'<circle cx="366" cy="330" r="9" fill="#e8a33d"/><circle cx="596" cy="386" r="8" fill="#e8a33d"/>'+txt(480,574,L("قطرات خارجية وكتلة مخبار غير مصفرة","outside droplets, vessel not tared"),16,C.amber)
+          :txt(480,574,L("المينيسكس عند العلامة","meniscus on the mark"),16,C.acc));
+  return s;
+ }
+ if(kind==="boyle"||kind==="isothermal"||kind==="adiabatic"){
+  var bath=kind!=="adiabatic",pos=kind==="boyle"?1-p:p;
+  s=cgBack(kind==="adiabatic"?null:480,kind==="adiabatic"?480:300);
+  if(bath){
+   s+='<path d="M292 226 H668 V478 H292Z" fill="rgba(109,179,242,.20)" stroke="'+C.blue+'" stroke-width="6"/>'
+    +'<path d="M304 286 Q390 272 480 286 T656 286 V466 H304Z" fill="rgba(63,143,210,.42)"/>'
+    +cgBubbles(330,320,300,120,ph,18,0.35)
+    +cgPlate(480,506,L("حمام مائي ثابت الحرارة","constant-temperature bath"),C.blue);
+   if(fault&&kind==="boyle")s+=cgSteam(650,300,ph,3,0.7,"rgba(167,194,187,.7)")+txt(650,238,L("تسريب","leak"),16,C.amber);
+   if(fault&&kind==="isothermal")s+='<path d="M292 226 L668 478 M668 226 L292 478" stroke="'+C.amber+'" stroke-width="5" stroke-dasharray="12 10" opacity=".65"/>';
+  }else{
+   s+='<rect x="318" y="178" width="324" height="318" rx="30" fill="url(#cgInsul)" stroke="#c9a45c" stroke-width="6" opacity="'+(fault?0.38:0.92)+'"/>'
+    +'<rect x="348" y="208" width="264" height="258" rx="24" fill="#0d2229"/>'
+    +cgPlate(480,526,fault?L("جاكيت مفتوح: حرارة داخلة","jacket open: heat leaks in"):L("عزل كامل: Q = 0","full insulation: Q = 0"),fault?C.amber:C.amber);
+   if(fault)s+=cgHeat(650,430,ph,3,C.red,0.8);
+  }
+  s+=cgPistonV(398,218,164,248,pos,kind==="adiabatic"?"rgba(109,200,255,"+(0.16+0.3*p)+")":"rgba(47,212,167,.24)",null,ph,0.35+0.8*q)
+   +cgGauge(742,300,62,q,"P")
+   +cgTherm(190,238,190,kind==="adiabatic"?0.78-0.42*p:0.58,"T",kind==="adiabatic"?C.blue:C.red)
+   +cgPlate(480,164,kind==="boyle"?"PV = const":kind==="isothermal"?"W = nRT ln(V₂/V₁)":"PV^γ = const",C.gold)
+   +(kind==="isothermal"?arrow(330,390,398,390,C.red,6)+txt(330,366,"Qin",17,C.red)+arrow(562,330,650,330,C.acc,6)+txt(650,306,"Wout",17,C.acc):"")
+   +(kind==="adiabatic"?txt(742,430,L("الغاز يبرد","gas cools"),17,C.blue):"");
+  return s;
+ }
+ if(kind==="heater"||kind==="phase"){
+  var melt=kind==="phase"?p:0;
+  s=cgBack(480,null)+cgShadow(480,492,270)
+   +'<path d="M300 252 H660 L630 468 H330Z" fill="url(#cgInsul)" stroke="#c9a45c" stroke-width="6"/>'
+   +'<path d="M326 278 H634 L612 444 H348Z" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="6"/>'
+   +'<path d="M340 342 Q480 326 620 342 L612 444 H348Z" fill="'+(kind==="phase"?"url(#cgWater)":"rgba(255,140,60,"+(0.3+0.45*p)+")")+'"/>'
+   +cgBubbles(380,360,200,64,ph,16,0.3+0.7*q);
+  if(kind==="phase"){
+   for(i=0;i<7;i++){
+    var ix=382+(i%4)*58,iy=330+Math.floor(i/4)*48,sz=38*(1-melt*0.72)-(i%3)*3;
+    if(sz>8)s+='<rect x="'+ix+'" y="'+iy+'" width="'+sz+'" height="'+sz+'" rx="8" fill="rgba(220,245,255,.82)" stroke="#fff" stroke-width="2.5" transform="rotate('+(i*13-20)+' '+(ix+sz/2)+' '+(iy+sz/2)+')"/>';
+   }
+   s+=cgPlate(480,196,"Q = mL · T = const",C.gold);
+  }else{
+   s+=cgCoil(382,392,196,34,6,C.red,true)+cgHeat(404,360,ph,4,C.red,0.75)
+    +cgPlate(480,196,"ΔU = mcΔT",C.gold);
+  }
+  s+='<rect x="292" y="226" width="376" height="34" rx="14" fill="url(#cgSteel)" stroke="#20363d" stroke-width="4" transform="rotate('+(fault?-7:0)+' 292 243)"/>'
+   +'<line x1="480" y1="226" x2="480" y2="398" stroke="url(#cgSteel)" stroke-width="10"/>'
+   +'<path d="M480 398 L410 428 M480 398 L550 428" stroke="url(#cgSteel)" stroke-width="12" stroke-linecap="round"/>'
+   +cgTherm(712,248,180,kind==="phase"?0.5:0.25+0.65*p,"T")
+   +cgPlate(480,512,kind==="phase"?L("مسعر انصهار معزول","insulated melting calorimeter"):L("مسعر بسخان ومقلّب","calorimeter, heater and stirrer"),C.amber)
+   +(fault?cgHeat(620,250,ph,3,C.red,0.85)+txt(650,196,L("حرارة هاربة","heat escaping"),16,C.amber):"");
+  return s;
+ }
+ if(kind==="conduction"||kind==="expansion"){
+  s=cgBack(250,760);
+  if(kind==="conduction"){
+   s+='<rect x="150" y="238" width="92" height="220" rx="16" fill="url(#cgHot)" stroke="'+C.red+'" stroke-width="5"/>'
+    +cgCoil(168,292,56,112,5,"#fff0b3",true)
+    +'<rect x="242" y="286" width="476" height="112" rx="16" fill="url(#cgHot)" stroke="url(#cgSteel)" stroke-width="6"/>';
+   for(i=0;i<8;i++){
+    var bx=242+i*59.5;
+    s+='<rect x="'+bx+'" y="286" width="59.5" height="112" fill="rgba('+(230-i*22)+','+(90+i*12)+','+(40+i*24)+','+(0.18+0.5*p)+')"/>';
+   }
+   s+='<rect x="718" y="238" width="92" height="220" rx="16" fill="url(#cgCold)" stroke="'+C.blue+'" stroke-width="5"/>'
+    +cgFrost(730,258,68,170,10)
+    +'<rect x="242" y="252" width="476" height="28" fill="url(#cgInsul)" opacity="'+(fault?0.25:0.9)+'"/>'
+    +'<rect x="242" y="404" width="476" height="28" fill="url(#cgInsul)" opacity="'+(fault?0.25:0.9)+'"/>'
+    +arrow(300,342,660,342,C.gold,7)+txt(480,322,"Q̇",24,C.gold)
+    +cgTherm(190,150,86,0.35+0.6*p,"Th")
+    +cgTherm(742,150,86,0.2+0.3*p,"Tc",C.blue)
+    +cgPlate(480,512,"Q̇ = kAΔT/L",C.gold)
+    +(fault?cgHeat(430,250,ph,4,C.red,0.8)+txt(480,190,L("فقد جانبي وفجوة تلامس","side loss and contact gap"),16,C.amber):"");
+  }else{
+   var grow=18+92*p;
+   s+='<rect x="150" y="282" width="70" height="150" rx="14" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="4"/>'
+    +txt(185,468,L("طرف ثابت","fixed end"),15,fault?C.amber:C.mut)
+    +'<rect x="220" y="322" width="'+(430+grow)+'" height="58" rx="18" fill="url(#cgHot)" stroke="url(#cgSteel)" stroke-width="5"/>'
+    +cgCoil(250,292,360,28,9,C.red,true)
+    +'<rect x="'+(650+grow)+'" y="300" width="34" height="104" rx="10" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'
+    +cgGauge(812,352,58,p,"ΔL")
+    +arrow(650,438,650+grow,438,C.acc,6)+txt(650+grow/2,470,"ΔL",18,C.acc)
+    +cgPlate(480,196,"ΔL = αLΔT",C.gold)
+    +cgTherm(480,222,72,0.25+0.68*p,"ΔT");
+   for(i=0;i<9;i++){
+    var lx=292+i*(38+7*p);
+    s+='<circle cx="'+lx+'" cy="410" r="7" fill="'+C.gold+'"/><line x1="'+lx+'" y1="410" x2="'+(lx+38+7*p)+'" y2="410" stroke="rgba(255,209,102,.55)" stroke-width="3"/>';
+   }
+   if(fault)s+='<path d="M150 282 L220 432 M220 282 L150 432" stroke="'+C.amber+'" stroke-width="5" stroke-dasharray="10 8"/>';
+  }
+  return s;
+ }
+ if(kind==="convection"){
+  s=cgBack(610,220)+cgFan(190,342,82,ph,fault?1:0.45,C.blue,L("هوا بسرعة ثابتة","fixed air speed"));
+  for(i=0;i<5;i++){
+   var yy=262+i*42;
+   s+='<path d="M282 '+yy+' C390 '+(yy-24)+' 470 '+(yy+18)+' 560 '+(yy-8)+'" fill="none" stroke="'+C.blue+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 24" stroke-dashoffset="'+(-(ph*90)%27)+'"/>';
+  }
+  s+='<rect x="574" y="218" width="190" height="258" rx="20" fill="url(#cgHot)" stroke="'+C.red+'" stroke-width="5"/>';
+  for(i=0;i<7;i++)s+='<rect x="'+(592+i*24)+'" y="238" width="13" height="218" rx="6" fill="rgba(255,240,179,.72)"/>';
+  s+=cgHeat(610,226,ph,4,C.red,0.9)
+   +cgTherm(812,252,170,0.3+0.62*p,"Ts")
+   +cgPlate(480,164,"Q̇ = hA(Ts − T∞)",C.gold)
+   +cgPlate(669,512,L("سطح مزعنف ساخن","hot finned surface"),C.red)
+   +(fault?arrow(420,180,620,250,C.amber,7)+txt(470,176,L("تيار جانبي","cross draught"),16,C.amber):"");
+  return s;
+ }
+ if(kind==="radiation"){
+  var temp=x,glow=0.25+0.75*p;
+  s=cgBack(330,null)
+   +'<path d="M150 222 H500 L470 478 H180Z" fill="url(#cgInsul)" stroke="#c9a45c" stroke-width="6"/>'
+   +'<path d="M196 268 H454 L438 432 H212Z" fill="#2b120c" stroke="url(#cgSteel)" stroke-width="6"/>'
+   +'<circle cx="325" cy="350" r="'+(62+34*p)+'" fill="url(#cgHot)" opacity="'+glow+'"/>'
+   +'<circle cx="325" cy="350" r="'+(34+20*p)+'" fill="#fff0b3" opacity="'+(0.35+0.65*p)+'"/>'
+   +cgMolecules(252,282,146,136,ph,0.4+1.1*p,24,"#ffd166",4)
+   +txt(325,512,L("فرن جسم أسود","blackbody furnace"),16,C.amber);
+  for(i=0;i<6;i++){
+   var ry=272+i*32,wave="M500 "+ry+" ";
+   for(var j=0;j<8;j++)wave+="q18 "+(j%2?18:-18)+" 36 0 ";
+   s+='<path d="'+wave+'" fill="none" stroke="'+(i%2?C.amber:C.red)+'" stroke-width="'+(3+4*q)+'" stroke-linecap="round" opacity="'+(0.35+0.6*q)+'" stroke-dasharray="10 8" stroke-dashoffset="'+(-(ph*80)%18)+'"/>';
+  }
+  s+='<rect x="790" y="252" width="92" height="196" rx="18" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="4"/>'
+   +'<circle cx="836" cy="350" r="42" fill="#08161a" stroke="'+C.acc+'" stroke-width="5"/>'
+   +'<circle cx="836" cy="350" r="'+(12+18*q)+'" fill="'+C.gold+'" opacity=".9"/>'
+   +cgPlate(836,512,L("راديومتر","radiometer"),C.acc)
+   +cgPlate(480,164,"P = εσAT⁴ · T = "+temp+" K",C.gold)
+   +'<rect x="548" y="214" width="18" height="272" rx="8" fill="url(#cgSteel)" opacity="'+(fault?0.25:0.9)+'"/>'
+   +txt(557,196,L("درع","shield"),14,fault?C.amber:C.mut);
+  return s;
+ }
+ if(kind==="piston"){
+  var px=330+300*p;
+  s=cgBack(null,480)+cgShadow(480,492,330)
+   +'<rect x="210" y="262" width="540" height="190" rx="24" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="8"/>'
+   +'<rect x="222" y="274" width="'+(px-222)+'" height="166" fill="rgba(47,212,167,.24)"/>'
+   +cgMolecules(246,296,Math.max(40,px-270),118,ph,0.45,26,"rgba(220,245,255,.92)",4)
+   +'<rect x="'+px+'" y="248" width="42" height="218" rx="12" fill="url(#cgSteel)" stroke="#20363d" stroke-width="4"/>'
+   +'<rect x="'+(px+42)+'" y="340" width="'+(750-px)+'" height="26" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'
+   +'<rect x="690" y="238" width="130" height="72" rx="14" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="4"/>'
+   +txt(755,282,L("حمل ثابت","fixed load"),17,"#e9f3f0")
+   +arrow(300,486,px,486,C.acc,6)+txt((300+px)/2,520,"ΔV",19,C.acc)
+   +cgPlate(480,196,"W = PΔV",C.gold)
+   +cgGauge(170,352,54,q,"P")
+   +(fault?cgSteam(px+20,262,ph,3,0.65,"rgba(167,194,187,.72)")+txt(px+20,224,L("تسريب ختم","seal leak"),15,C.amber):"");
+  return s;
+ }
+ if(kind==="enthalpy"){
+  s=cgBack(480,null)
+   +cgPipe([[130,356],[830,356]],"url(#cgCopper)",34,ph,0.7)
+   +'<rect x="330" y="252" width="300" height="208" rx="26" fill="url(#cgInsul)" stroke="#c9a45c" stroke-width="6"/>'
+   +'<rect x="356" y="278" width="248" height="156" rx="20" fill="rgba(8,22,26,.72)" stroke="url(#cgSteel)" stroke-width="5"/>'
+   +cgCoil(382,318,196,74,7,C.red,true)
+   +cgHeat(420,292,ph,3,C.red,0.65)
+   +cgTherm(196,238,150,0.3,"T1",C.blue)
+   +cgTherm(742,238,150,0.3+0.62*p,"T2",C.red)
+   +arrow(150,292,290,292,C.blue,6)+txt(220,268,L("دخول","inlet"),16,C.blue)
+   +arrow(670,292,810,292,C.red,6)+txt(740,268,L("خروج","outlet"),16,C.red)
+   +cgPlate(480,196,"ΔH = mcpΔT",C.gold)
+   +cgPlate(480,512,L("سخان تدفق مستقر","steady-flow heater"),C.amber)
+   +(fault?txt(480,548,L("التدفق لسه بيتراكم","flow still accumulating"),16,C.amber):"");
+  return s;
+ }
+ if(kind==="joule"){
+  var massY=238+150*p;
+  s=cgBack(560,null)
+   +cgVessel(430,286,260,190,0.72,"rgba(255,140,60,"+(0.34+0.42*q)+")",L("وعاء معزول ومجداف","insulated vessel and paddle"),ph,0.5)
+   +'<line x1="560" y1="286" x2="560" y2="410" stroke="url(#cgSteel)" stroke-width="10"/>';
+  for(i=0;i<4;i++){var a=ph*3+i*Math.PI/2;
+   s+='<rect x="'+(560+58*Math.cos(a)-30)+'" y="'+(410+24*Math.sin(a)-10)+'" width="60" height="20" rx="7" fill="url(#cgCopper)" stroke="#5b3218" stroke-width="2.5"/>';}
+  s+='<line x1="560" y1="286" x2="560" y2="196" stroke="url(#cgSteel)" stroke-width="9"/>'
+   +'<line x1="560" y1="196" x2="742" y2="196" stroke="url(#cgSteel)" stroke-width="8"/>'
+   +'<circle cx="742" cy="196" r="34" fill="url(#cgSteel)" stroke="#20363d" stroke-width="4"/>'
+   +'<line x1="742" y1="196" x2="'+(742+28*Math.cos(ph*3))+'" y2="'+(196+28*Math.sin(ph*3))+'" stroke="'+C.amber+'" stroke-width="6"/>'
+   +'<line x1="776" y1="196" x2="776" y2="'+massY+'" stroke="#e9f3f0" stroke-width="5"/>'
+   +'<path d="M730 '+massY+' h92 l-12 66 h-68Z" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="4"/>'
+   +txt(776,massY+42,"m",22,"#e9f3f0")
+   +arrow(830,massY+10,830,massY+76,C.amber,6)
+   +cgTherm(250,286,150,0.25+0.6*q,"ΔT")
+   +cgPlate(480,164,"W = mcΔT",C.gold)
+   +(fault?cgHeat(650,300,ph,3,C.red,0.75)+txt(690,262,L("فقد واحتكاك","loss and friction"),15,C.amber):"");
+  return s;
+ }
+ if(kind==="pv"){
+  var u=(ph*0.16)%1,pts=[[300,250],[660,250],[660,430],[300,430]],seg=Math.floor(u*4),fu=u*4-seg;
+  var sx=pts[seg][0]+(pts[(seg+1)%4][0]-pts[seg][0])*fu;
+  var sy=pts[seg][1]+(pts[(seg+1)%4][1]-pts[seg][1])*fu;
+  s=cgBack(480,null)
+   +'<rect x="250" y="196" width="460" height="292" rx="24" fill="rgba(8,22,26,.72)" stroke="'+C.line+'" stroke-width="3"/>'
+   +'<line x1="286" y1="452" x2="700" y2="452" stroke="'+C.mut+'" stroke-width="4"/>'
+   +'<line x1="300" y1="452" x2="300" y2="218" stroke="'+C.mut+'" stroke-width="4"/>'
+   +txt(712,460,"V",20,C.mut)+txt(278,214,"P",20,C.mut)
+   +'<rect x="300" y="250" width="360" height="180" fill="rgba(232,163,61,"+(0.14+0.34*q)+")"/>'
+   +'<path d="M300 250 H660 V430 H300Z" fill="none" stroke="'+C.amber+'" stroke-width="7" stroke-linejoin="round" stroke-dasharray="16 10" stroke-dashoffset="'+(-(ph*55)%26)+'"/>'
+   +txt(480,350,"W = ∮P dV",27,C.gold)
+   +'<circle cx="'+sx+'" cy="'+sy+'" r="17" fill="'+C.acc+'" stroke="#fff" stroke-width="4"/>'
+   +txt(300,232,"1",17,C.ink)+txt(660,232,"2",17,C.ink)+txt(660,460,"3",17,C.ink)+txt(300,460,"4",17,C.ink)
+   +cgPistonV(752,252,104,196,0.25+0.5*Math.sin(ph*1.4)*0.5+0.25*p,"rgba(232,163,61,.28)",L("مكبس الدورة","cycle piston"),ph,0.6)
+   +arrow(360,222,560,222,C.red,6)+txt(460,206,"Qin",17,C.red)
+   +arrow(560,478,360,478,C.blue,6)+txt(460,512,"Qout",17,C.blue)
+   +(fault?'<path d="M660 250 L610 300 L660 430" fill="none" stroke="'+C.amber+'" stroke-width="6" stroke-dasharray="10 8"/>'+txt(650,196,L("حلقة بتسرب","loop leaking"),15,C.amber):"");
+  return s;
+ }
+ if(kind==="engine"||kind==="carnot"){
+  var eta=kind==="carnot"?q:0.34*(0.92+0.16*q);
+  s=cgBack(220,760)
+   +cgReservoir(110,218,210,150,true,L("خزان ساخن Th","hot reservoir Th"),p,ph)
+   +cgReservoir(110,392,210,104,false,L("خزان بارد Tc","cold reservoir Tc"),1-p,ph)
+   +arrow(330,286,438,318,C.red,8+8*q)+txt(384,282,"Qin",18,C.red)
+   +arrow(438,382,330,430,C.blue,7+5*(1-eta))+txt(384,442,"Qout",18,C.blue)
+   +'<circle cx="560" cy="350" r="112" fill="rgba(8,22,26,.78)" stroke="url(#cgSteel)" stroke-width="10"/>';
+  for(i=0;i<8;i++){var aa=ph*(2+6*q)+i*Math.PI/4;
+   s+='<path d="M560 350 L'+(560+88*Math.cos(aa))+' '+(350+88*Math.sin(aa))+'" stroke="'+C.acc+'" stroke-width="13" stroke-linecap="round"/>';}
+  s+='<circle cx="560" cy="350" r="34" fill="url(#cgSteel)" stroke="#20363d" stroke-width="4"/>'
+   +txt(560,358,kind==="carnot"?"C":"η",24,"#10282d")
+   +arrow(682,350,830,350,C.gold,8+10*eta)+txt(756,322,"Wout",19,C.gold)
+   +cgPlate(480,176,kind==="carnot"?"ηCarnot = 1 − Tc/Th":"W = ηQin",C.gold)
+   +cgPlate(560,512,kind==="carnot"?L("محرك عكوس مثالي","ideal reversible engine"):L("محرك حراري حقيقي","real heat engine"),C.acc);
+  if(kind==="carnot"){
+   s+='<rect x="712" y="196" width="150" height="104" rx="16" fill="rgba(8,22,26,.78)" stroke="'+C.line+'"/>'
+    +'<rect x="742" y="222" width="88" height="52" fill="rgba(47,212,167,.28)" stroke="'+C.acc+'" stroke-width="4"/>'
+    +txt(787,216,"T-s",16,C.mut)+txt(787,296,"Δs",15,C.acc);
+  }
+  if(fault)s+='<path d="M492 276 l28 22 l-34 12 l30 24" fill="none" stroke="'+C.amber+'" stroke-width="6" stroke-linejoin="round"/>'
+   +txt(560,238,L("لاعكوسية واحتكاك","irreversibility and friction"),15,C.amber);
+  return s;
+ }
+ if(kind==="entropy"){
+  s=cgBack(270,700)
+   +cgReservoir(130,232,250,220,true,L("ساخن: طاقة مركزة","hot: concentrated"),0.8,ph)
+   +cgReservoir(580,232,250,220,false,L("بارد: طاقة منتشرة","cold: dispersed"),0.3,ph)
+   +arrow(392,306,568,306,C.red,7+7*p)+txt(480,282,"Qrev",19,C.red)
+   +arrow(392,386,568,386,C.amber,5+4*p)
+   +cgPlate(480,182,"ΔS = Qrev/T",C.gold)
+   +cgTherm(480,410,72,0.55,"T",C.amber)
+   +(fault?txt(480,548,L("الحساس بعيد عن حد النظام","sensor away from boundary"),16,C.amber)
+          :txt(480,548,L("الحساس على حد النظام","sensor on the boundary"),16,C.acc));
+  return s;
+ }
+ if(kind==="cycles"){
+  s=cgBack(480,null);
+  /* Rankine loop */
+  s+='<rect x="96" y="226" width="240" height="226" rx="22" fill="rgba(8,22,26,.66)" stroke="'+C.blue+'" stroke-width="4"/>'
+   +txt(216,204,"Rankine",20,C.blue)
+   +cgPipe([[150,392],[150,292],[282,292],[282,392],[150,392]],"url(#cgCopper)",10,ph,0.7)
+   +cgFlame(150,306,54,ph)+cgTurbine(282,292,42,ph,q,null)
+   +cgFan(282,392,38,ph,0.5,C.blue,null)
+   +'<rect x="118" y="372" width="64" height="42" rx="10" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="3"/>'+txt(150,400,"P",18,"#e9f3f0");
+  /* Otto piston */
+  var oy=314+34*Math.sin(ph*3.2);
+  s+='<rect x="372" y="226" width="216" height="226" rx="22" fill="rgba(8,22,26,.66)" stroke="'+C.amber+'" stroke-width="4"/>'
+   +txt(480,204,"Otto",20,C.amber)
+   +'<rect x="420" y="258" width="120" height="150" rx="16" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="6"/>'
+   +'<rect x="428" y="266" width="104" height="'+(oy-266)+'" fill="rgba(255,140,60,"+(0.28+0.45*q)+")"/>'
+   +'<rect x="414" y="'+oy+'" width="132" height="30" rx="9" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'
+   +'<line x1="480" y1="'+(oy+30)+'" x2="'+(480+42*Math.cos(ph*3.2))+'" y2="438" stroke="url(#cgSteel)" stroke-width="10"/>'
+   +'<circle cx="480" cy="438" r="24" fill="none" stroke="'+C.amber+'" stroke-width="7"/>'
+   +'<path d="M480 258 l-14 28 h22 l-18 30" fill="none" stroke="#fff0b3" stroke-width="6" stroke-linejoin="round"/>';
+  /* Diesel piston */
+  var dy=314+34*Math.sin(ph*3.2+2.1);
+  s+='<rect x="624" y="226" width="240" height="226" rx="22" fill="rgba(8,22,26,.66)" stroke="'+C.red+'" stroke-width="4"/>'
+   +txt(744,204,"Diesel",20,C.red)
+   +'<rect x="684" y="258" width="120" height="150" rx="16" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="6"/>'
+   +'<rect x="692" y="266" width="104" height="'+(dy-266)+'" fill="rgba(255,90,60,"+(0.3+0.5*q)+")"/>'
+   +'<rect x="678" y="'+dy+'" width="132" height="30" rx="9" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'
+   +'<line x1="744" y1="'+(dy+30)+'" x2="'+(744+42*Math.cos(ph*3.2+2.1))+'" y2="438" stroke="url(#cgSteel)" stroke-width="10"/>'
+   +'<circle cx="744" cy="438" r="24" fill="none" stroke="'+C.red+'" stroke-width="7"/>'
+   +'<path d="M744 258 v34 M744 292 l-28 34 M744 292 v42 M744 292 l28 34" stroke="#ffd166" stroke-width="6" stroke-linecap="round"/>';
+  s+=cgPlate(480,512,"Ẇ = ηQ̇in",C.gold)
+   +(fault?txt(480,552,L("الدورات لسه في الإقلاع","cycles still starting up"),16,C.amber)
+          :txt(480,552,L("ثلاث دورات، سقف كارنو واحد","three cycles, one Carnot ceiling"),16,C.acc));
+  return s;
+ }
+ if(kind==="fridge"||kind==="cop"||kind==="heatpump"){
+  var hotLabel=kind==="heatpump"?L("بيت دافئ","warm house"):L("مكثف يطرد حرارة","condenser rejects heat");
+  var coldLabel=kind==="heatpump"?L("هوا خارجي بارد","cold outdoor air"):L("مبخر يمتص حرارة","evaporator absorbs heat");
+  s=cgBack(720,240)
+   +'<rect x="120" y="238" width="230" height="218" rx="24" fill="rgba(109,200,255,.16)" stroke="'+C.blue+'" stroke-width="6"/>'
+   +cgFrost(142,262,186,166,kind==="heatpump"&&fault?24:12)
+   +cgCoil(154,404,162,28,6,C.blue,false)
+   +cgPlate(235,492,coldLabel,C.blue)
+   +'<rect x="610" y="238" width="230" height="218" rx="24" fill="rgba(255,140,60,.16)" stroke="'+C.red+'" stroke-width="6"/>'
+   +cgCoil(644,282,162,112,6,C.red,true)
+   +cgFan(725,350,58,ph,fault&&kind==="fridge"?0.15:0.65,C.amber,null)
+   +cgPlate(725,492,hotLabel,C.red)
+   +cgPipe([[350,300],[470,300],[470,392]],"url(#cgCopper)",13,ph,0.65)
+   +cgPipe([[610,300],[540,300],[540,392]],"url(#cgCopper)",13,ph,0.65)
+   +cgPipe([[350,420],[610,420]],"url(#cgCopper)",13,ph,0.5)
+   +'<circle cx="505" cy="420" r="58" fill="rgba(8,22,26,.82)" stroke="url(#cgSteel)" stroke-width="9"/>';
+  for(i=0;i<6;i++){var ca=ph*(2+6*q)+i*Math.PI/3;
+   s+='<path d="M505 420 Q'+(505+38*Math.cos(ca+0.7))+' '+(420+38*Math.sin(ca+0.7))+' '+(505+48*Math.cos(ca))+' '+(420+48*Math.sin(ca))+'" fill="none" stroke="'+C.acc+'" stroke-width="9" stroke-linecap="round"/>';}
+  s+='<circle cx="505" cy="420" r="17" fill="url(#cgSteel)" stroke="#20363d" stroke-width="3"/>'
+   +txt(505,512,L("ضاغط","compressor"),16,C.acc)
+   +'<path d="M470 300 l34 -22 v44Z M538 300 l-34 -22 v44Z" fill="'+C.amber+'" stroke="#5b3218" stroke-width="3"/>'
+   +txt(505,252,L("صمام تمدد","expansion valve"),15,C.amber)
+   +arrow(235,238,235,196,C.blue,6)+txt(235,182,"Q̇L",19,C.blue)
+   +arrow(505,362,505,320,C.gold,6)+txt(538,338,"Ẇ",19,C.gold)
+   +arrow(725,196,725,238,C.red,6)+txt(725,182,"Q̇H",19,C.red)
+   +cgPlate(480,164,kind==="cop"?"COP = Tc/(Th−Tc)":kind==="heatpump"?"Q̇H = COP·Ẇ":"Q̇L = COP·Ẇ",C.gold);
+  if(kind==="cop")s+=cgGauge(480,286,44,q,"COP");
+  if(fault)s+=txt(480,552,kind==="fridge"?L("ملفات مكثف متسخة","dirty condenser coils")
+    :kind==="heatpump"?L("صقيع خانق الملف الخارجي","frost choking outdoor coil")
+    :L("لاعكوسية تحت سقف كارنو","irreversibility below Carnot"),16,C.amber);
+  return s;
+ }
+ if(kind==="insulation"){
+  var th=34+150*p;
+  s=cgBack(250,780)
+   +'<rect x="130" y="206" width="250" height="270" fill="url(#cgHot)" stroke="'+C.red+'" stroke-width="5"/>'
+   +cgMolecules(160,240,190,200,ph,0.85,24,"#fff0b3",4)
+   +txt(255,190,L("داخل دافئ","warm inside"),17,C.red)
+   +'<rect x="380" y="206" width="'+th+'" height="270" fill="url(#cgInsul)" stroke="#c9a45c" stroke-width="5"/>'
+   +txt(380+th/2,190,L("عزل","insulation"),16,C.amber)
+   +'<rect x="'+(380+th)+'" y="206" width="'+(450-th)+'" height="270" fill="url(#cgCold)" stroke="'+C.blue+'" stroke-width="5"/>'
+   +cgFrost(410+th,232,Math.max(40,390-th),210,14)
+   +txt(610+th/2,190,L("خارج بارد","cold outside"),17,C.blue);
+  for(i=0;i<4;i++){
+   var hy=262+i*58;
+   s+=arrow(300,hy,760,hy,C.red,3+7*(1-p));
+  }
+  s+='<path d="M255 476 V430 H705 V476" fill="none" stroke="url(#cgSteel)" stroke-width="8"/>'
+   +cgPlate(480,526,"Q̇ ∝ 1/thickness",C.gold)
+   +(fault?'<rect x="452" y="206" width="26" height="270" fill="url(#cgSteelV)" stroke="'+C.amber+'" stroke-width="4"/>'
+     +txt(465,552,L("جسر حراري","thermal bridge"),16,C.amber):"");
+  return s;
+ }
+ if(kind==="saturation"||kind==="quality"){
+  var vap=kind==="quality"?0.16+0.68*p:0.34+0.34*p;
+  s=cgBack(480,300)
+   +cgVessel(318,210,324,262,1-vap,"url(#cgWater)",null,ph,0.35+0.65*q)
+   +cgMolecules(348,238,264,Math.max(36,230*vap),ph,0.35+0.75*q,30,"rgba(220,245,255,.94)",4)
+   +cgSteam(480,226,ph,4,0.75)
+   +txt(480,286,kind==="quality"?L("بخار مشبع","saturated vapour"):L("بخار في اتزان","vapour in equilibrium"),18,C.blue)
+   +txt(480,430,L("ماء سائل","liquid water"),17,C.ink)
+   +cgHeat(390,512,ph,4,C.red,0.8)
+   +cgGauge(190,330,60,q,"Psat")
+   +cgTherm(746,238,180,0.2+0.68*p,"Tsat")
+   +cgPlate(480,176,kind==="quality"?"v = vf + x·vfg":"ln Psat = aT + b",C.gold);
+  if(kind==="quality"){
+   s+='<rect x="330" y="500" width="300" height="24" rx="12" fill="rgba(8,22,26,.8)" stroke="'+C.line+'"/>'
+    +'<rect x="334" y="504" width="'+(292*p)+'" height="16" rx="8" fill="'+C.blue+'"/>'
+    +txt(480,552,"x = "+Math.round(x)+"%",18,C.blue);
+  }
+  if(fault)s+='<ellipse cx="590" cy="252" rx="48" ry="28" fill="rgba(255,255,255,.55)" stroke="#fff" stroke-width="3"/>'
+   +txt(590,222,kind==="quality"?L("ضغط مش جوي","pressure not atmospheric"):L("هوا محبوس","trapped air"),15,C.amber);
+  return s;
+ }
+ if(kind==="massbalance"){
+  var lvl=fault?0.42+0.22*Math.sin(ph*1.5):0.55;
+  s=cgBack(null,480)+cgBoundary(330,190,300,286,L("حجم ضابط","control volume"),ready,ph)
+   +cgVessel(382,226,196,222,lvl,"rgba(47,212,167,.52)",null,ph,0.45)
+   +cgPipe([[150,282],[382,282]],"url(#cgCopper)",16,ph,0.35+0.8*p)
+   +cgPipe([[578,398],[812,398]],"url(#cgCopper)",16,ph,0.35+0.8*q)
+   +arrow(190,240,330,240,C.gold,7)+txt(260,216,L("دخول ṁin","inlet ṁin"),17,C.gold)
+   +arrow(630,356,790,356,C.blue,7)+txt(710,332,L("خروج ṁout","outlet ṁout"),17,C.blue)
+   +cgGauge(190,392,48,p,"ṁin")
+   +cgGauge(772,282,48,q,"ṁout")
+   +cgPlate(480,164,"dm/dt = ṁin − ṁout = 0",C.gold)
+   +txt(480,526,fault?L("المستوى بيتحرك: تراكم جوه","level moving: accumulation inside")
+                     :L("مستوى ثابت: دخول يساوي خروج","steady level: inlet equals outlet"),17,fault?C.amber:C.acc);
+  return s;
+ }
+ if(kind==="nozzle"){
+  s=cgBack(300,null)
+   +'<path d="M150 238 L540 312 L540 368 L150 442Z" fill="url(#cgInsul)" stroke="#c9a45c" stroke-width="6" opacity="'+(fault?0.45:0.95)+'"/>'
+   +'<path d="M178 268 L512 322 L512 358 L178 412Z" fill="rgba(255,140,60,.30)" stroke="url(#cgSteel)" stroke-width="5"/>'
+   +cgMolecules(210,292,270,96,ph,0.35,24,"#ffd166",4)
+   +arrow(220,340,430,340,C.red,7)
+   +txt(320,300,L("بخار بطيء عالي الإنثالبي","slow high-enthalpy steam"),16,C.red)
+   +cgPlate(330,500,L("فوهة متقاربة معزولة","insulated converging nozzle"),C.amber);
+  for(i=0;i<7;i++){
+   var jy=316+i*8,len=120+250*q;
+   s+='<path d="M548 '+jy+' H'+(548+len)+'" stroke="'+C.acc+'" stroke-width="'+(3+4*q)+'" stroke-linecap="round" stroke-dasharray="4 24" stroke-dashoffset="'+(-(ph*(90+180*q))%28)+'"/>';
+  }
+  s+='<path d="M548 306 L850 286 M548 374 L850 394" stroke="rgba(47,212,167,.35)" stroke-width="4"/>'
+   +txt(700,272,L("نفثة سريعة","fast jet"),17,C.acc)
+   +'<line x1="690" y1="'+(fault?286:340)+'" x2="790" y2="'+(fault?286:340)+'" stroke="url(#cgSteel)" stroke-width="8"/>'
+   +'<path d="M690 '+(fault?286:340)+' l-28 -12 v24Z" fill="url(#cgSteel)"/>'
+   +txt(740,(fault?252:306),L("بيتو","pitot"),15,fault?C.amber:C.mut)
+   +cgPlate(480,176,"V = √(2Δh)",C.gold)
+   +cgGauge(190,190,46,p,"Δh");
+  return s;
+ }
+ if(kind==="exergy"){
+  s=cgBack(270,700)
+   +'<rect x="130" y="232" width="250" height="220" rx="24" fill="url(#cgHot)" stroke="'+C.red+'" stroke-width="5"/>'
+   +cgMolecules(164,266,182,150,ph,0.9,28,"#fff0b3",4)
+   +cgPlate(255,492,L("طاقة منظمة قابلة للشغل","ordered, work-capable"),C.red)
+   +arrow(392,306,568,306,C.amber,7+8*p)+txt(480,280,L("لاعكوسية","irreversibility"),17,C.amber)
+   +'<path d="M430 356 l34 28 l-44 14 l38 30" fill="none" stroke="'+C.amber+'" stroke-width="7" stroke-linejoin="round"/>'
+   +'<rect x="580" y="232" width="250" height="220" rx="24" fill="url(#cgCold)" stroke="'+C.blue+'" stroke-width="5"/>'
+   +cgMolecules(614,266,182,150,ph,0.28,28,"rgba(220,245,255,.92)",4)
+   +cgPlate(705,492,L("طاقة مبعثرة في البيئة","dispersed to environment"),C.blue)
+   +arrow(480,452,480,512,C.gold,6)
+   +cgPlate(480,176,"Xdestroyed = T₀·Sgen",C.gold)
+   +cgTherm(480,410,62,0.42,"T₀",C.blue);
+  return s;
+ }
+ if(kind==="humidity"){
+  s=cgBack(null,480)
+   +'<rect x="250" y="206" width="460" height="270" rx="26" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="7"/>'
+   +cgMolecules(282,238,396,206,ph,0.25+0.65*p,38,"rgba(190,230,255,.92)",4)
+   +cgSteam(360,452,ph,5,0.9,"rgba(190,230,255,.62)");
+  for(i=0;i<Math.round(3+13*p);i++){
+   var dx=300+(i*67)%360,dy=252+(i*53)%170;
+   s+='<path d="M'+dx+' '+dy+' q13 22 0 36 q-13 -14 0 -36Z" fill="'+C.blue+'" opacity=".86"/>';
+  }
+  s+='<rect x="318" y="430" width="120" height="46" rx="14" fill="url(#cgSteelV)" stroke="#20363d" stroke-width="3"/>'
+   +txt(378,459,L("مرطّب","humidifier"),16,"#e9f3f0")
+   +cgTherm(756,238,170,0.45,"dry",C.red)
+   +cgTherm(812,238,170,fault?0.45:0.32+0.1*p,"wet",C.blue)
+   +cgPlate(480,176,"w = φ · wsat · 25 °C",C.gold)
+   +cgPlate(480,526,L("حجرة هواء مضبوطة الحرارة","temperature-controlled air chamber"),C.blue)
+   +(fault?txt(784,470,L("فتيل ناشف","dry wick"),15,C.amber):"");
+  return s;
+ }
+ if(kind==="combustion"){
+  var flame=74+92*q;
+  s=cgBack(480,null)
+   +cgPipe([[130,282],[372,326]],"url(#cgCold)",18,ph,0.7)
+   +cgPipe([[130,420],[372,376]],"url(#cgCopper)",14,ph,0.55)
+   +cgGauge(190,226,46,q,L("هوا","air"))
+   +cgGauge(190,478,42,p,L("وقود","fuel"))
+   +'<rect x="372" y="246" width="216" height="210" rx="26" fill="rgba(255,110,40,.20)" stroke="'+C.red+'" stroke-width="6"/>'
+   +cgFlame(480,432,flame,ph)
+   +cgPipe([[588,350],[822,350]],"url(#cgSteel)",20,ph,0.65)
+   +cgSteam(790,330,ph,4,0.8,fault?"rgba(90,90,90,.78)":"rgba(200,215,210,.72)")
+   +txt(705,292,L("عادم CO₂ + H₂O","exhaust CO₂ + H₂O"),17,C.mut)
+   +cgPlate(480,190,"AFR = mair/mfuel ≈ 14.7",C.gold)
+   +cgPlate(480,512,L("حارق احتراق كامل","complete-combustion burner"),C.red)
+   +(fault?txt(480,552,L("دخان وCO: احتراق ناقص أو هوا زائد","smoke and CO: incomplete or excess air"),16,C.amber):"");
+  return s;
+ }
+ if(kind==="mach"){
+  var ma=y,cone=ma>1?Math.asin(1/ma):0;
+  s=cgBack(null,480)
+   +'<rect x="110" y="206" width="740" height="270" rx="26" fill="url(#cgGlass)" stroke="url(#cgSteel)" stroke-width="7"/>';
+  for(i=0;i<7;i++){
+   var ly=242+i*34;
+   s+='<path d="M140 '+ly+' C330 '+(ly-18)+' 560 '+(ly+18)+' 820 '+ly+'" fill="none" stroke="'+C.blue+'" stroke-width="4" stroke-dasharray="4 26" stroke-dashoffset="'+(-(ph*(60+160*p))%30)+'" opacity=".82"/>';
+  }
+  s+='<path d="M250 306 L430 342 L250 378 L316 342Z" fill="url(#cgCopper)" stroke="#ffd9a0" stroke-width="4"/>'
+   +txt(300,282,L("جسم في نفق رياح","body in wind tunnel"),16,C.amber)
+   +cgFan(790,342,62,ph,0.35+0.85*p,C.blue,null);
+  if(ma>1){
+   var cl=360,cy2=342,coy=Math.min(cl*Math.sin(cone),126),cox=coy/Math.tan(cone);
+   s+='<path d="M430 '+cy2+' L'+(430+cox)+' '+(cy2-coy)+' M430 '+cy2+' L'+(430+cox)+' '+(cy2+coy)+'" stroke="'+C.gold+'" stroke-width="6" stroke-linecap="round"/>'
+    +txt(650,246,L("مخروط ماخ يضيق مع السرعة","Mach cone narrows with speed"),16,C.gold);
+  }else{
+   s+=txt(620,246,L("تحت صوتي: مفيش مخروط ماخ","subsonic: no Mach cone"),16,C.blue);
+  }
+  s+=cgPlate(480,176,"Ma = V/c · Ma = "+fmt(ma),C.gold)
+   +cgTherm(190,392,66,0.5,"Tair",C.blue)
+   +(fault?txt(480,526,L("حرارة الهوا غير مقاسة","air temperature not measured"),16,C.amber)
+          :txt(480,526,L("سرعة الصوت من حرارة الهوا","sound speed from air temperature"),16,C.acc));
+  return s;
+ }
+ if(kind==="freethermo"){
+  s=cgBack(220,760)
+   +cgReservoir(96,220,190,150,true,L("خزان ساخن Th","hot reservoir Th"),p,ph)
+   +cgReservoir(96,398,190,92,false,L("خزان بارد Tc","cold reservoir Tc"),1-p,ph)
+   +cgPistonV(356,238,132,218,0.3+0.42*Math.sin(ph*1.7)*0.5+0.2*p,"rgba(255,140,60,.30)",L("مكبس","piston"),ph,0.65)
+   +cgTurbine(650,330,96,ph,q,L("توربين ومولد","turbine and generator"))
+   +cgPipe([[286,286],[356,286]],"url(#cgCopper)",14,ph,fault?0:0.75)
+   +cgPipe([[488,286],[560,286]],"url(#cgCopper)",14,ph,fault?0:0.75)
+   +cgPipe([[650,426],[650,470],[286,470]],"url(#cgCold)",13,ph,fault?0:0.55)
+   +cgPipe([[286,430],[356,430]],"url(#cgCold)",12,ph,fault?0:0.5)
+   +cgValve(322,286,!fault,null)
+   +cgValve(524,286,!fault,null)
+   +cgValve(650,470,!fault,null)
+   +arrow(756,330,856,330,C.gold,8+7*q)+txt(806,302,"Wout",18,C.gold)
+   +cgPlate(480,176,"η = 1 − Tc/Th",C.gold)
+   +cgPlate(480,540,L("محطة حرارية مفتوحة موصولة","open connected thermal plant"),C.acc)
+   +(fault?cgSteam(524,286,ph,3,0.65,"rgba(167,194,187,.72)")+txt(524,238,L("صمام مقفول أو تسريب","closed valve or leak"),15,C.amber):"");
+  return s;
+ }
+ return cgBack(480,300)+cgVessel(350,220,260,240,0.55,"url(#cgWater)",L("جهاز حراري","thermal apparatus"),ph,0.5);
 }
 function circuitFrame(comp,ph,q,scopeFn){
  var path=[[230,400],[230,220],[730,220],[730,400],[230,400]];
@@ -2213,7 +2976,7 @@ function sceneArduino(kind,d,p,q,ph){
  }
  return s;
 }
-function sceneSVG(scr,d,x,y,ph){
+function sceneSVG(scr,d,x,y,ph,opts){
  var set=d.set;
  var p=set.length>1?clamp((x-set[0])/((set[set.length-1]-set[0])||1),0,1):0.5;
  var ys=set.map(function(v){return trueY(d,v,0);});
@@ -2224,15 +2987,17 @@ function sceneSVG(scr,d,x,y,ph){
  if(d.scene==="circuit")body=sceneCircuit(kind,d,p,q,ph);
  else if(d.scene==="optics"||d.scene==="modern"&&kind==="doubleslit")body=sceneOptics(kind,d,p,q,ph);
  else if(d.scene==="modern")body=sceneModern(kind,d,p,q,ph);
- else if(d.scene==="thermo")body=sceneThermo(kind,d,p,q,ph);
+ else if(d.scene==="thermo")body=scr==="scr-cengel"
+   ?sceneThermoCengel(kind,d,p,q,ph,!opts||opts.ready!==false)
+   :sceneThermoLegacy(kind,d,p,q,ph);
  else if(d.scene==="arduino")body=sceneArduino(kind,d,p,q,ph);
  else if(d.scene==="wave")body=sceneWave(kind,d,p,q,ph);
  else body=sceneMech(kind,d,p,q,ph);
+ var chrome=readout(24,20,EN()?d.xEn:d.xAr,x,d.xu,C.line)
+  +scaleReadout(606,16,EN()?d.yEn:d.yAr,y,d.yu,scr+"-"+d.u+"-"+d.l+"-"+x,d.dec);
  return '<svg viewBox="0 0 960 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'
   +esc(EN()?d.tEn:d.tAr)+'">'
-  +readout(24,20,EN()?d.xEn:d.xAr,x,d.xu,C.line)
-  +scaleReadout(606,16,EN()?d.yEn:d.yAr,y,d.yu,scr+"-"+d.u+"-"+d.l+"-"+x,d.dec)
-  +body+'</svg>';
+  +(scr==="scr-cengel"?body+chrome:chrome+body)+'</svg>';
 }
 function graphSVG(d,rows,fit){
  var W=720,H=380,pad=72;
@@ -2672,6 +3437,216 @@ var HECHT_META={
 };
 function hechtMeta(d){return HECHT_META[kindOf("scr-hecht",d)]||HECHT_META.freeoptics;}
 
+/* Cengel mechanism card per bench (Arena round, 2026-12-15): the
+   chapter the bench is born from, the real thermal set-up action,
+   what its absence does to the reading (simulated in displayed()),
+   the ordered measurement instruction Orbi speaks, and two wrong
+   precautions that must not be ticked. A Cengel bench is a state,
+   a boundary and an energy or mass balance made visible, never a
+   renamed vessel with a formula pasted over it. */
+var CENGEL_META={
+ tank:{chap:"Cengel & Boles, Ch. 1",fx:"s88",
+  setup:["اقفل صمامي الخزان وارسم حدود النظام حوالين الكتلة اللي جواه","Close both tank valves and draw the system boundary around the mass inside"],
+  done:["الصمامات مقفولة والحدود مرسومة","Valves closed, boundary drawn"],
+  fault:["صمام مفتوح بيخلي كتلة تعبر الحدود، فالوزن المقاس أصغر من وزن النظام المغلق","An open valve lets mass cross the boundary, so measured weight is below the closed-system weight"],
+  meas:["زوّد كتلة الخزان بالسحب، استنى الميزان يثبت، واقرأ الوزن وسجله بنفسك.","Drag the tank mass up, let the balance settle, read the weight, and record it yourself."],
+  bad:[["افتح صمام أثناء الوزن عشان الضغط يتعادل","Open a valve while weighing so pressure equalises"],["عامل حدود النظام كأنها جدار الخزان المادي بس","Treat the system boundary as only the tank wall"]]},
+ manometer:{chap:"Cengel & Boles, Ch. 1",fx:"s92",
+  setup:["اطرد فقاعة الهوا من خط المانومتر ووصّل الطرف المرجعي بالجو","Purge the air bubble from the manometer line and vent the reference side to atmosphere"],
+  done:["الخط مليان والمرجع على الجو","Line filled, reference vented"],
+  fault:["فقاعة هوا في الخط بتنضغط، ففرق الارتفاع والضغط المقاس أصغر من الحقيقي","An air bubble in the line compresses, so height difference and measured pressure read too small"],
+  meas:["نزّل مجس العمق بالسحب، اقرأ فرق عمودي المانومتر والضغط المقياسي، وسجله.","Drag the depth probe down, read the manometer difference and gauge pressure, and record it."],
+  bad:[["اقرأ الضغط المطلق من المانومتر من غير ما تزود الضغط الجوي","Read absolute pressure from the manometer without adding atmospheric pressure"],["سيب فقاعة هوا في خط التوصيل","Leave an air bubble in the connecting line"]]},
+ density:{chap:"Cengel & Boles, Ch. 3",fx:"abs0.08",
+  setup:["صفّر الميزان والمخبار الفاضي عليه، ونشّف جداره من بره","Tare the balance with the empty graduated vessel on it and dry its outside wall"],
+  done:["المخبار مصفّر وجاف","Vessel tared and dry"],
+  fault:["من غير تصفير كتلة المخبار والقطرات الخارجية بتتزود على كتلة السائل","Without taring, vessel mass and outside droplets add to the liquid mass"],
+  meas:["زوّد حجم السائل بالسحب لحد العلامة، اقرأ كتلته من الميزان، وسجلها.","Drag the liquid volume up to the mark, read its mass on the balance, and record it."],
+  bad:[["اقرأ الحجم من أعلى حافة المينيسكس","Read volume from the top edge of the meniscus"],["عامل الحجم النوعي كأنه الكثافة نفسها","Treat specific volume as the density itself"]]},
+ boyle:{chap:"Cengel & Boles, Ch. 3",fx:"s90",
+  setup:["اغمر الأسطوانة في الحمام المائي واستنى حرارة الغاز تثبت","Immerse the cylinder in the water bath and wait for gas temperature to settle"],
+  done:["الغاز في الحمام وحرارته ثابتة","Gas in the bath, temperature steady"],
+  fault:["من غير حمام ثابت أو مع تسريب، حاصل الضغط في الحجم بيقل عن قيمة بويل","Without a steady bath, or with a leak, pressure times volume falls below the Boyle value"],
+  meas:["حرّك المكبس بالسحب لحجوم متباعدة، استنى الاتزان، واقرأ الضغط وسجله.","Drag the piston to spread volumes, wait for equilibrium, read the pressure, and record it."],
+  bad:[["اضغط بسرعة وسجل قبل ما الغاز يبرد","Compress fast and record before the gas cools"],["استخدم الضغط المقياسي في قانون بويل","Use gauge pressure in Boyle's law"]]},
+ heater:{chap:"Cengel & Boles, Ch. 2",fx:"s86",
+  setup:["اقفل غطا المسعر المعزول ووصّل السخان والمقلّب قبل التسخين","Close the insulated calorimeter lid and connect heater and stirrer before heating"],
+  done:["الغطا مقفول والسخان جاهز","Lid closed, heater ready"],
+  fault:["غطا مفتوح بيهرب حرارة للجو، فزيادة الطاقة الداخلية المقاسة أصغر من الداخلة","An open lid leaks heat to the room, so measured internal-energy rise is below the input"],
+  meas:["ارفع حرارة العينة بالسحب، قلّب واستنى التجانس، واقرأ زيادة الطاقة الداخلية وسجلها.","Drag the sample temperature rise up, stir to uniformity, read the internal-energy rise, and record it."],
+  bad:[["سخّن من غير تقليب واقرأ حرارة نقطة واحدة","Heat without stirring and read one point's temperature"],["عامل الحرارة والشغل كخواص حالة","Treat heat and work as state properties"]]},
+ conduction:{chap:"Cengel & Boles, Ch. 2",fx:"s84",
+  setup:["حط معجون التلامس وعازل الحماية حوالين العينة قبل التسخين","Apply contact paste and the guard insulation around the sample before heating"],
+  done:["التلامس والعازل جاهزين","Contact and guard ready"],
+  fault:["فجوة هوا عند السطح أو فقد جانبي بيقلل معدل الحرارة اللي بيعدي العينة","An air gap at the face or side loss cuts the heat rate through the sample"],
+  meas:["زوّد فرق الحرارة بالسحب، استنى الحالة المستقرة، واقرأ معدل الحرارة وسجله.","Drag the temperature difference up, wait for steady state, read the heat rate, and record it."],
+  bad:[["زوّد سمك العازل عشان التوصيل يزيد","Thicken the insulation so conduction increases"],["سجل قبل ما توزيع الحرارة يستقر","Record before the temperature profile steadies"]]},
+ convection:{chap:"Cengel & Boles, Ch. 2",fx:"s118",
+  setup:["ثبّت سرعة الهوا وابعِد أي تيار جانبي عن السطح الساخن","Fix the air speed and keep stray draughts off the hot surface"],
+  done:["سرعة الهوا ثابتة","Air speed fixed"],
+  fault:["تيار جانبي غير محسوب بيرفع معامل الحمل الظاهري فوق قيمة التجربة","An uncounted cross-draught raises the apparent convection coefficient above the bench value"],
+  meas:["زوّد فرق حرارة السطح والهوا بالسحب، واقرأ معدل الحمل وسجله بعد الاستقرار.","Drag the surface-to-air difference up, then read and record the convective rate once steady."],
+  bad:[["عامل h كخاصية ثابتة للمادة","Treat h as a fixed material property"],["غيّر سرعة المروحة بين القراءات","Change fan speed between readings"]]},
+ radiation:{chap:"Cengel & Boles, Ch. 2",fx:"s112",
+  setup:["ركّب الدرع واطرح إشعاع الخلفية قبل ما تفتح فتحة الفرن","Fit the shield and subtract background radiation before opening the furnace aperture"],
+  done:["الدرع راكب والخلفية مطروحة","Shield fitted, background subtracted"],
+  fault:["خلفية غير مطروحة بتزود القدرة اللي الكاشف شايفها فوق إشعاع السطح","Unsubtracted background adds to the power the detector sees above the surface emission"],
+  meas:["ارفع الحرارة المطلقة بالسحب، واقرأ قدرة الإشعاع من الراديومتر وسجلها.","Drag the absolute temperature up, read radiated power on the radiometer, and record it."],
+  bad:[["استخدم الحرارة بالسيلزيوس في قانون T أس أربعة","Use Celsius temperature in the T-to-the-fourth law"],["افتح الدرع على إضاءة الأوضة أثناء القياس","Open the shield to room lighting while measuring"]]},
+ piston:{chap:"Cengel & Boles, Ch. 4",fx:"s90",
+  setup:["راجع ختم المكبس وثبّت الحمل عشان الضغط يفضل ثابت","Check the piston seal and fix the load so pressure stays constant"],
+  done:["الختم سليم والحمل ثابت","Seal sound, load fixed"],
+  fault:["تسريب من الختم بيضيع جزء من شغل الحدود قبل ما يتحسب","Seal leakage loses part of the boundary work before it is counted"],
+  meas:["حرّك المكبس بالسحب لتغيرات حجم متباعدة، واقرأ شغل الحدود وسجله.","Drag the piston through spread volume changes, read the boundary work, and record it."],
+  bad:[["احسب شغل العمود مكان شغل الحدود","Count shaft work instead of boundary work"],["غيّر الحمل أثناء التمدد الواحد","Change the load during one expansion"]]},
+ enthalpy:{chap:"Cengel & Boles, Ch. 5",fx:"s92",
+  setup:["ثبّت معدل التدفق والضغط لحد ما الدخول والخروج يستقروا","Fix mass flow and pressure until inlet and outlet both steady"],
+  done:["التدفق مستقر والضغط ثابت","Flow steady, pressure constant"],
+  fault:["تدفق لسه بيتراكم جوه السخان بيخلي زيادة الإنثالبي المقاسة أصغر","Flow still accumulating in the heater makes measured enthalpy rise too small"],
+  meas:["زوّد ارتفاع حرارة التيار بالسحب، واقرأ زيادة الإنثالبي بعد الاستقرار وسجلها.","Drag the stream temperature rise up, read the enthalpy rise once steady, and record it."],
+  bad:[["سجل أثناء ما معدل التدفق بيتغير","Record while the mass flow is changing"],["عامل الإنثالبي كأنها حرارة مخزونة جوه التيار","Treat enthalpy as heat stored inside the stream"]]},
+ phase:{chap:"Cengel & Boles, Ch. 3",fx:"s94",
+  setup:["قلّب خليط التلج والمية وخلي الترمومتر في قلب الخليط","Stir the ice-water mixture and keep the thermometer in its core"],
+  done:["الخليط متجانس والترمومتر في القلب","Mixture uniform, thermometer in core"],
+  fault:["ترمومتر عند الجدار أو تبريد فائق بيخلي الحرارة المحسوبة للانصهار أصغر","A wall thermometer or supercooling makes the counted melting heat too small"],
+  meas:["زوّد الكتلة المنصهرة بالسحب عند حرارة ثابتة، واقرأ الحرارة الممتصة وسجلها.","Drag the melted mass up at fixed temperature, read absorbed heat, and record it."],
+  bad:[["استنى حرارة الخليط ترتفع قبل ما تسجل الانصهار","Wait for mixture temperature to rise before recording melting"],["عامل الحرارة الكامنة كحرارة نوعية","Treat latent heat as a specific heat"]]},
+ joule:{chap:"Cengel & Boles, Ch. 2",fx:"s88",
+  setup:["اعزل وعاء المجداف وزيّت البكرة قبل ما تنزّل الكتلة","Insulate the paddle vessel and oil the pulley before dropping the mass"],
+  done:["الوعاء معزول والبكرة حرة","Vessel insulated, pulley free"],
+  fault:["احتكاك البكرة وفقد الوعاء بياكلوا جزء من الشغل قبل ما يسخن المية","Pulley friction and vessel loss eat part of the work before it warms the water"],
+  meas:["زوّد شغل الكتلة الساقطة بالسحب، واقرأ ارتفاع حرارة المية وسجله.","Drag the falling-mass work up, read the water temperature rise, and record it."],
+  bad:[["نزّل الكتلة بسرعة وخبطها في الأرض","Drop the mass fast and let it slam the floor"],["تجاهل طاقة حركة الكتلة عند الوصول","Ignore the mass kinetic energy on arrival"]]},
+ isothermal:{chap:"Cengel & Boles, Ch. 4",fx:"s92",
+  setup:["اغمر الأسطوانة في حمام ثابت ومدّد ببطء شديد","Immerse the cylinder in a constant bath and expand very slowly"],
+  done:["الحمام ثابت والتمدد بطيء","Bath constant, expansion slow"],
+  fault:["من غير حمام الغاز بيبرد أثناء التمدد، والشغل المحسوب من الضغط بيطلع أعلى من الأيزوثيرمال","Without the bath the gas cools as it expands, and expansion work reads below isothermal"],
+  meas:["زوّد لوغاريتم نسبة الحجم بالسحب، واقرأ شغل التمدد الأيزوثيرمال وسجله.","Drag the log volume ratio up, read the isothermal expansion work, and record it."],
+  bad:[["مدّد بسرعة وسمي العملية أيزوثيرمال","Expand fast and call the process isothermal"],["استخدم نسبة الحجم نفسها مكان لوغاريتمها","Use the volume ratio itself instead of its logarithm"]]},
+ adiabatic:{chap:"Cengel & Boles, Ch. 4",fx:"s104",
+  setup:["اقفل جاكيت العزل حوالين الأسطوانة قبل التمدد","Close the insulation jacket around the cylinder before expanding"],
+  done:["الجاكيت مقفول وQ صفر","Jacket closed, Q is zero"],
+  fault:["حرارة داخلة من جاكيت مفتوح بترفع نسبة الحرارة فوق الأدياباتية العكوسة","Heat leaking through an open jacket raises the temperature ratio above reversible adiabatic"],
+  meas:["زوّد نسبة التمدد بالسحب، واقرأ نسبة الحرارة النهائية للأولى وسجلها.","Drag the expansion ratio up, read the final-to-initial temperature ratio, and record it."],
+  bad:[["افتح العزل عشان الغاز ما يبردش","Open the insulation so the gas does not cool"],["عامل الأدياباتي كأنه أيزوثيرمال","Treat adiabatic as isothermal"]]},
+ pv:{chap:"Cengel & Boles, Ch. 4",fx:"s90",
+  setup:["صفّر حساس الضغط وراجع تسريب حلقة P-V قبل الدورة","Zero the pressure transducer and check the P-V loop for leaks before the cycle"],
+  done:["الحساس مصفّر والحلقة محكمة","Transducer zeroed, loop sealed"],
+  fault:["تسريب أثناء الدورة بيصغّر مساحة الحلقة وشغل الدورة المقاس","Leakage during the cycle shrinks loop area and measured cycle work"],
+  meas:["ارفع مستوى ضغط الدورة بالسحب، واقرأ مساحة الحلقة كشغل لكل دورة وسجلها.","Drag the cycle pressure level up, read loop area as work per cycle, and record it."],
+  bad:[["احسب الشغل من أعلى ضغط بس","Compute work from peak pressure alone"],["امشِ في الحلقة عكس اتجاه الدورة","Traverse the loop against the cycle direction"]]},
+ expansion:{chap:"Cengel & Boles, Ch. 3",fx:"s82",
+  setup:["ثبّت طرف القضيب وصفّر مقياس الإزاحة وهو بارد","Clamp the rod end and zero the displacement gauge while cold"],
+  done:["الطرف ثابت والمقياس مصفّر","End clamped, gauge zeroed"],
+  fault:["طرف سايب بيتحرك مع التمدد، فالإزاحة المقاسة أصغر من ΔL الحقيقية","A loose end moves with the expansion, so measured displacement is below true ΔL"],
+  meas:["ارفع حرارة القضيب بالسحب، واقرأ زيادة طوله من مقياس الإزاحة وسجلها.","Drag the rod temperature rise up, read length increase on the gauge, and record it."],
+  bad:[["قِس التمدد من الطرفين واجمعهم مرتين","Measure expansion at both ends and add it twice"],["سخّن طرف واحد واعتبر القضيب كله سخن","Heat one end and call the whole rod hot"]]},
+ engine:{chap:"Cengel & Boles, Ch. 6",fx:"s90",
+  setup:["ثبّت حرارة الخزان البارد وشغّل المحرك لحد الاستقرار","Fix cold-reservoir temperature and run the engine to steady state"],
+  done:["البارد ثابت والمحرك مستقر","Cold side fixed, engine steady"],
+  fault:["خزان بارد بيسخن أثناء التشغيل بيقلل الشغل الخارج لنفس الحرارة الداخلة","A cold reservoir warming during the run cuts work out for the same heat in"],
+  meas:["زوّد الحرارة الداخلة بالسحب، واقرأ الشغل الخارج بعد الاستقرار وسجله.","Drag heat input up, read work output once steady, and record it."],
+  bad:[["اعتبر الحرارة المرفوضة ضايعة من حساب الطاقة","Drop rejected heat from the energy balance"],["قارن الكفاءة من غير ما تثبت الخزانين","Compare efficiency without fixing both reservoirs"]]},
+ carnot:{chap:"Cengel & Boles, Ch. 6",fx:"s92",
+  setup:["ثبّت الخزان الساخن عند 600 K وقلّل احتكاك المكبس","Fix the hot reservoir at 600 K and minimise piston friction"],
+  done:["الساخن 600 K والاحتكاك أقل ما يمكن","Hot side 600 K, friction minimised"],
+  fault:["لاعكوسية واحتكاك بيخلوا الكفاءة المقاسة تحت سقف كارنو","Irreversibility and friction hold measured efficiency below the Carnot ceiling"],
+  meas:["غيّر حرارة الخزان البارد بالسحب، واقرأ كفاءة كارنو وسجلها.","Drag cold-reservoir temperature, read Carnot efficiency, and record it."],
+  bad:[["استخدم السيلزيوس في كفاءة كارنو","Use Celsius in Carnot efficiency"],["توقع محرك حقيقي يعدي سقف كارنو","Expect a real engine to beat the Carnot ceiling"]]},
+ entropy:{chap:"Cengel & Boles, Ch. 7",fx:"s90",
+  setup:["حط حساس الحرارة على حد النظام نفسه قبل نقل الحرارة","Put the temperature sensor on the system boundary itself before heat transfer"],
+  done:["الحساس على الحد","Sensor on the boundary"],
+  fault:["حساس بعيد عن الحد بيقرأ حرارة أعلى، فتغير الإنتروبيا المحسوب أصغر","A sensor away from the boundary reads hotter, so computed entropy change is too small"],
+  meas:["زوّد الحرارة المنقولة عكوسيًا بالسحب، واقرأ تغير الإنتروبيا وسجله.","Drag reversibly transferred heat up, read entropy change, and record it."],
+  bad:[["احسب ΔS من حرارة لاعكوسية على حرارة الجو","Compute ΔS from irreversible heat over room temperature"],["عامل الإنتروبيا كطاقة مخزونة","Treat entropy as stored energy"]]},
+ cycles:{chap:"Cengel & Boles, Ch. 9-10",fx:"s91",
+  setup:["شغّل الدورة لحد ما ضغوطها وحراراتها تستقر قبل القياس","Run the cycle until its pressures and temperatures steady before measuring"],
+  done:["الدورة في حالة مستقرة","Cycle at steady state"],
+  fault:["قياس أثناء الإقلاع بيخلي القدرة الصافية أصغر من قيمة التشغيل المستقر","Measuring during start-up makes net power below the steady operating value"],
+  meas:["زوّد معدل الحرارة الداخلة بالسحب، واقرأ القدرة الصافية بعد الاستقرار وسجلها.","Drag heat-input rate up, read net power once steady, and record it."],
+  bad:[["قارن رانكين وأوتو من غير نفس الحرارة الداخلة","Compare Rankine and Otto at different heat inputs"],["تجاهل شغل المضخة أو الضاغط في الصافي","Ignore pump or compressor work in the net"]]},
+ fridge:{chap:"Cengel & Boles, Ch. 11",fx:"s86",
+  setup:["نضّف ملفات المكثف وشغّل مروحته قبل تشغيل الضاغط","Clean the condenser coils and run its fan before starting the compressor"],
+  done:["المكثف نضيف والمروحة شغالة","Condenser clean, fan running"],
+  fault:["مكثف متسخ بيرفع ضغط الطرد، فمعدل التبريد لنفس الشغل بيقل","A dirty condenser raises discharge pressure, so cooling rate for the same work falls"],
+  meas:["زوّد شغل الضاغط بالسحب، واقرأ معدل التبريد من المبخر وسجله.","Drag compressor work up, read cooling rate at the evaporator, and record it."],
+  bad:[["افتح باب التلاجة عشان التبريد يزيد","Open the fridge door so cooling increases"],["عامل COP كأنه كفاءة أقل من واحد دايمًا","Treat COP as an efficiency always below one"]]},
+ cop:{chap:"Cengel & Boles, Ch. 11",fx:"s90",
+  setup:["ثبّت الجانب الساخن عند 300 K وقلّل اللاعكوسية في الدورة","Fix the hot side at 300 K and minimise cycle irreversibility"],
+  done:["الساخن 300 K والدورة قريبة للعكوسية","Hot side 300 K, cycle near reversible"],
+  fault:["لاعكوسية حقيقية بتخلي COP المقاس تحت قيمة كارنو لنفس الحرارتين","Real irreversibility holds measured COP below the Carnot value for the same temperatures"],
+  meas:["غيّر حرارة الجانب البارد بالسحب، واقرأ COP كارنو وسجله.","Drag cold-side temperature, read Carnot COP, and record it."],
+  bad:[["استخدم فرق الحرارة بالسيلزيوس مكان الحرارة المطلقة في البسط","Use Celsius difference instead of absolute temperature in the numerator"],["توقع COP يكبر لما البارد يبعد عن الساخن","Expect COP to grow as the cold side moves away from the hot"]]},
+ heatpump:{chap:"Cengel & Boles, Ch. 11",fx:"s88",
+  setup:["دوّب صقيع الملف الخارجي قبل ما تقيس الحرارة المسلمة","Defrost the outdoor coil before measuring delivered heat"],
+  done:["الملف الخارجي من غير صقيع","Outdoor coil frost-free"],
+  fault:["صقيع على الملف الخارجي بيخنق سحب الحرارة من الجو، فالمسلّم للبيت بيقل","Frost on the outdoor coil chokes heat uptake from air, so house delivery falls"],
+  meas:["زوّد شغل الضاغط بالسحب، واقرأ الحرارة المسلمة للبيت وسجلها.","Drag compressor work up, read heat delivered to the house, and record it."],
+  bad:[["اعتبر الحرارة المسلمة مساوية للشغل الداخل بس","Call delivered heat equal to work input alone"],["شغّل سخان مساعد وانساه في الحساب","Run an auxiliary heater and forget it in the balance"]]},
+ insulation:{chap:"Cengel & Boles, Ch. 2",fx:"s122",
+  setup:["اقفل حواف العزل وامنع الجسور الحرارية حوالين العينة","Seal insulation edges and block thermal bridges around the sample"],
+  done:["الحواف مقفولة ومفيش جسور","Edges sealed, no bridges"],
+  fault:["جسر حراري عند الحافة بيعدي حرارة زيادة فوق فقد العزل نفسه","An edge thermal bridge passes extra heat above the insulation loss itself"],
+  meas:["زوّد سماكة العزل بالسحب، واقرأ فقد الحرارة بعد الاستقرار وسجله.","Drag insulation thickness up, read heat loss once steady, and record it."],
+  bad:[["زوّد السماكة واعتبر الفقد بيقل خطيًا","Thicken insulation and call the loss linear"],["سيب فراغ هوا مفتوح عند الحواف","Leave an open air gap at the edges"]]},
+ saturation:{chap:"Cengel & Boles, Ch. 3",fx:"s112",
+  setup:["اطرد الهوا من غلاية التشبع وخلي المية وبخارها بس جواها","Purge air from the saturation boiler so only water and its vapour remain"],
+  done:["الهوا مطرود والاتزان نقي","Air purged, equilibrium pure"],
+  fault:["هوا محبوس بيزود ضغطه الجزئي فوق ضغط تشبع المية المقاس","Trapped air adds its partial pressure above measured water saturation pressure"],
+  meas:["ارفع حرارة التشبع بالسحب، استنى الاتزان، واقرأ ضغط التشبع وسجله.","Drag saturation temperature up, wait for equilibrium, read saturation pressure, and record it."],
+  bad:[["اقرأ الضغط قبل ما المية وبخارها يتزنوا","Read pressure before water and vapour equilibrate"],["عامل ضغط التشبع كأنه بيزيد خطيًا مع الحرارة","Treat saturation pressure as linear in temperature"]]},
+ quality:{chap:"Cengel & Boles, Ch. 3",fx:"s90",
+  setup:["ثبّت ضغط الخليط عند ضغط جوي واحد قبل تغيير الجودة","Fix mixture pressure at one atmosphere before changing quality"],
+  done:["الضغط جوي واحد ثابت","Pressure fixed at one atmosphere"],
+  fault:["ضغط أعلى من الجوي بيصغّر حجم البخار النوعي، فحجم الخليط المقاس أصغر","Pressure above atmospheric shrinks vapour specific volume, so mixture volume reads too small"],
+  meas:["زوّد جودة الخليط بالسحب، واقرأ حجمه النوعي وسجله.","Drag mixture quality up, read mixture specific volume, and record it."],
+  bad:[["عامل الجودة كنسبة حجم مش نسبة كتلة","Treat quality as a volume fraction, not mass"],["اقرأ الجودة بره قبة التشبع","Read quality outside the saturation dome"]]},
+ massbalance:{chap:"Cengel & Boles, Ch. 5",fx:"s90",
+  setup:["استنى مستوى الخزان يثبت قبل ما تقرأ الدخول والخروج","Wait for tank level to steady before reading inlet and outlet"],
+  done:["المستوى ثابت والجريان مستقر","Level steady, flow steady"],
+  fault:["مستوى لسه بيتغير يعني تراكم جوه الحجم الضابط، فالخروج المقاس أصغر من الدخول","A still-moving level means accumulation in the control volume, so outlet reads below inlet"],
+  meas:["زوّد معدل الدخول بالسحب، استنى ثبات المستوى، واقرأ معدل الخروج وسجله.","Drag inlet rate up, wait for a steady level, read outlet rate, and record it."],
+  bad:[["سجل والمستوى لسه بيطلع","Record while the level is still rising"],["تجاهل كتلة متراكمة جوه الحجم الضابط","Ignore mass accumulating inside the control volume"]]},
+ nozzle:{chap:"Cengel & Boles, Ch. 5",fx:"s93",
+  setup:["اعزل الفوهة وحط أنبوب بيتو في قلب النفثة بالظبط","Insulate the nozzle and place the pitot tube exactly in the jet core"],
+  done:["الفوهة معزولة وبيتو في القلب","Nozzle insulated, pitot in core"],
+  fault:["بيتو بره القلب أو فقد حراري بيخلي سرعة الخروج المقاسة أصغر","An off-core pitot or heat loss makes measured exit velocity too small"],
+  meas:["زوّد هبوط الإنثالبي بالسحب، واقرأ سرعة الخروج من بيتو وسجلها.","Drag enthalpy drop up, read exit velocity from the pitot, and record it."],
+  bad:[["قِس السرعة عند حافة النفثة","Measure velocity at the jet edge"],["تجاهل طاقة حركة الدخول دايمًا من غير ما تتحقق منها","Always ignore inlet kinetic energy without checking it"]]},
+ exergy:{chap:"Cengel & Boles, Ch. 8",fx:"s90",
+  setup:["ثبّت حالة البيئة المرجعية وحرارتها قبل حساب الإكسرجي","Fix the reference environment state and its temperature before exergy accounting"],
+  done:["حالة البيئة ثابتة","Environment state fixed"],
+  fault:["بيئة مرجعية بتتحرك أثناء القياس بتخلي الإكسرجي المدمرة المحسوبة أصغر","A drifting reference environment makes computed destroyed exergy too small"],
+  meas:["زوّد توليد الإنتروبيا بالسحب، واقرأ الإكسرجي المدمرة وسجلها.","Drag entropy generation up, read destroyed exergy, and record it."],
+  bad:[["عامل الإكسرجي ككمية طاقة بس من غير جودة","Treat exergy as energy quantity with no quality"],["غيّر حرارة البيئة بين القراءات","Change environment temperature between readings"]]},
+ humidity:{chap:"Cengel & Boles, Ch. 14",fx:"s90",
+  setup:["ثبّت حجرة الهوا عند 25 درجة وبلّل فتيل الترمومتر المبلل","Hold the air chamber at 25 °C and wet the wet-bulb wick"],
+  done:["الحجرة 25 درجة والفتيل مبلل","Chamber 25 °C, wick wet"],
+  fault:["حرارة حجرة أقل أو فتيل ناشف بيخلي نسبة الرطوبة المقاسة أصغر","A cooler chamber or dry wick makes measured humidity ratio too small"],
+  meas:["زوّد الرطوبة النسبية بالسحب، واقرأ نسبة الرطوبة وسجلها.","Drag relative humidity up, read humidity ratio, and record it."],
+  bad:[["عامل الرطوبة النسبية كنسبة رطوبة نفسها","Treat relative humidity as humidity ratio itself"],["اقرأ الترمومتر المبلل والفتيل ناشف","Read the wet bulb with a dry wick"]]},
+ combustion:{chap:"Cengel & Boles, Ch. 15",fx:"s115",
+  setup:["عاير عداد الهوا والوقود وخلي الاحتراق كامل من غير دخان","Calibrate air and fuel meters and keep combustion complete with no smoke"],
+  done:["العدادات معايرة والاحتراق كامل","Meters calibrated, combustion complete"],
+  fault:["هوا زائد غير محسوب أو احتراق ناقص بيرفع هوا القياس فوق الستوكيومتري","Uncounted excess air or incomplete combustion raises measured air above stoichiometric"],
+  meas:["زوّد كتلة الوقود بالسحب، واقرأ كتلة الهوا الستوكيومترية وسجلها.","Drag fuel mass up, read stoichiometric air mass, and record it."],
+  bad:[["زوّد هوا زائد وسميه ستوكيومتري","Add excess air and call it stoichiometric"],["تجاهل أول أكسيد الكربون في العادم","Ignore carbon monoxide in the exhaust"]]},
+ mach:{chap:"Cengel & Boles, Ch. 17",fx:"s94",
+  setup:["قِس حرارة الهوا في نفق الرياح قبل ما تحسب سرعة الصوت","Measure wind-tunnel air temperature before computing speed of sound"],
+  done:["حرارة الهوا مقاسة","Air temperature measured"],
+  fault:["سرعة صوت مفترضة غلط بتخلي عدد ماخ المقاس أصغر من الحقيقي","A wrong assumed speed of sound makes measured Mach number too small"],
+  meas:["زوّد سرعة التيار بالسحب، واقرأ عدد ماخ وسجله.","Drag stream speed up, read Mach number, and record it."],
+  bad:[["ارسم مخروط ماخ عند سرعة تحت صوتية","Draw a Mach cone at subsonic speed"],["عامل سرعة الصوت كثابت في كل الحرارات","Treat speed of sound as constant at all temperatures"]]},
+ freethermo:{chap:"Cengel & Boles, Ch. 6 and 10",fx:"s88",
+  setup:["افحص كل صمام ووصلة بين الخزان والمكبس والتوربين والمكثف قبل الطاقة","Check every valve and connection between reservoir, piston, turbine and condenser before power"],
+  done:["المحطة موصولة وجاهزة للطاقة","Plant connected, ready for power"],
+  fault:["صمام مقفول أو وصلة بتسرب بيخلي كفاءة المحطة المقاسة تحت سقف كارنو","A closed valve or leaking connection holds measured plant efficiency below the Carnot ceiling"],
+  meas:["ارفع حرارة الخزان الساخن بالسحب، واقرأ كفاءة المحطة وسجلها.","Drag hot-reservoir temperature up, read plant efficiency, and record it."],
+  bad:[["شغّل الطاقة قبل فحص الصمامات","Apply power before checking valves"],["وصل الساخن بالبارد مباشرة وسميه دورة","Connect hot straight to cold and call it a cycle"]]}
+};
+function cengelMeta(d){return CENGEL_META[kindOf("scr-cengel",d)]||CENGEL_META.freethermo;}
+
+
 function bbZero(scr,d){
  if(scr==="scr-arduino")return {ar:"راجع GND المشترك والتوصيل قبل الطاقة",en:"Check common GND and wiring before power",
   doneAr:"GND والتوصيل جاهزين",doneEn:"GND + wiring ready",
@@ -2681,7 +3656,7 @@ function bbZero(scr,d){
 }
 function bbSecond(scr,d){
  if(scr==="scr-hecht"){var hm=hechtMeta(d);return {ar:hm.setup[0],en:hm.setup[1],doneAr:hm.done[0],doneEn:hm.done[1]};}
- if(scr==="scr-cengel")return {ar:"اعزل المحطة حراريًا",en:"Insulate the plant",doneAr:"المحطة معزولة",doneEn:"Plant insulated"};
+ if(scr==="scr-cengel"){var cm=cengelMeta(d);return {ar:cm.setup[0],en:cm.setup[1],doneAr:cm.done[0],doneEn:cm.done[1]};}
  if(scr==="scr-floyd")return {ar:"وصّل أطراف القياس بالقطبية الصح",en:"Connect the leads with correct polarity",doneAr:"القطبية صح",doneEn:"Polarity correct"};
  if(scr==="scr-arduino"){var m=ardMeta(d);return {ar:m.setupAr,en:m.setupEn,doneAr:m.doneAr,doneEn:m.doneEn};}
  return {ar:"حاذِ الجهاز على علامات المركز",en:"Align the apparatus on the centre marks",doneAr:"الجهاز محاذى",doneEn:"Apparatus aligned"};
@@ -2700,9 +3675,8 @@ function bbDistract(scr,d){
   return {id:"ardbad"+i,ar:b[0],en:b[1]};});
  if(scr==="scr-hecht")return hechtMeta(d).bad.map(function(b,i){
   return {id:"hechtbad"+i,ar:b[0],en:b[1]};});
- if(scr==="scr-cengel")return [
-  {id:"gloves",ar:"البس جوانتي قطني طول القياس",en:"Wear cotton gloves throughout"},
-  {id:"fan",ar:"شغّل مروحة على المحطة عشان تبرد",en:"Run a fan over the plant to cool it"}];
+ if(scr==="scr-cengel")return cengelMeta(d).bad.map(function(b,i){
+  return {id:"cengelbad"+i,ar:b[0],en:b[1]};});
  if(scr==="scr-floyd")return [
   {id:"gloves",ar:"البس جوانتي قطني طول القياس",en:"Wear cotton gloves throughout"},
   {id:"earth",ar:"وصّل كل نقطة في الدائرة بالأرضي",en:"Connect every node in the circuit to earth"}];
@@ -2739,12 +3713,221 @@ function bbAim(d){
  return L("قِس "+(d.yAr)+" مقابل "+(d.xAr)+" واستخرج "+(d.extAr)+" من ميل رسمك.",
           "Measure "+d.yEn+" against "+d.xEn+" and extract "+d.extEn+" from your graph slope.");
 }
+/* Cengel signature: the state diagram the chapter actually uses,
+   live with the drag. Cover the title and the mechanism still
+   names the book: boundary, dome, T-s rectangle, psychrometric
+   curve, Mach cone, or an energy balance that must close. */
+function cengelSignature(d,p,q,ph,rows){
+ var kind=kindOf("scr-cengel",d);
+ var titles={
+  tank:["حدود نظام وتدفقات","System boundary and fluxes"],
+  manometer:["ضغط هيدروستاتيكي مع العمق","Hydrostatic pressure with depth"],
+  density:["كتلة ضد حجم","Mass against volume"],
+  boyle:["أيزوثيرمات P-v","P-v isotherms"],
+  heater:["طاقة داخلية وحرارة","Internal energy and temperature"],
+  conduction:["توزيع حرارة في جدار","Temperature profile in a wall"],
+  convection:["طبقة حدية حرارية","Thermal boundary layer"],
+  radiation:["طيف إشعاع وقانون T⁴","Radiation spectrum and T⁴"],
+  piston:["شغل حدود كمساحة","Boundary work as area"],
+  enthalpy:["موازنة طاقة تدفق","Flow energy balance"],
+  phase:["منحنى تسخين وهضبة انصهار","Heating curve, melting plateau"],
+  joule:["شغل يتحول لطاقة داخلية","Work becomes internal energy"],
+  isothermal:["تمدد أيزوثيرمال P-v","Isothermal P-v expansion"],
+  adiabatic:["أدياباتي أشد انحدارًا","Steeper adiabatic path"],
+  pv:["حلقة P-v ومساحتها","P-v loop and its area"],
+  expansion:["شبكة بلورية تتمدد","Expanding lattice"],
+  engine:["موازنة محرك حراري","Heat-engine balance"],
+  carnot:["مستطيل كارنو T-s","Carnot T-s rectangle"],
+  entropy:["إنتروبيا واتجاه العملية","Entropy and process direction"],
+  cycles:["ثلاث دورات قدرة","Three power cycles"],
+  fridge:["دورة تبريد معكوسة","Reversed refrigeration cycle"],
+  cop:["COP ضد حرارة البارد","COP against cold temperature"],
+  heatpump:["QL + W = QH","QL + W = QH"],
+  insulation:["فقد ضد سماكة العزل","Loss against insulation thickness"],
+  saturation:["قبة تشبع الماء","Water saturation dome"],
+  quality:["خط ربط الجودة في القبة","Quality tie line in the dome"],
+  massbalance:["موازنة كتلة حجم ضابط","Control-volume mass balance"],
+  nozzle:["إنثالبي يتحول لسرعة","Enthalpy becomes velocity"],
+  exergy:["إكسرجي مفيدة ومدمرة","Useful and destroyed exergy"],
+  humidity:["مخطط سيكرومتري","Psychrometric chart"],
+  combustion:["موازنة كتل احتراق","Combustion mass balance"],
+  mach:["مخروط ماخ","Mach cone"],
+  freethermo:["محطة ودورة حالة","Plant and state cycle"]
+ };
+ var t=titles[kind]||["حالة حرارية حية","Live thermal state"];
+ var s='<text x="10" y="18" class="bb-sig-t">'+L(t[0],t[1])+'</text>';
+ function axes(xl,yl){
+  return '<line x1="38" y1="108" x2="236" y2="108" stroke="#8cd2c6" stroke-width="2"/>'
+   +'<line x1="38" y1="108" x2="38" y2="30" stroke="#8cd2c6" stroke-width="2"/>'
+   +'<text x="236" y="124" class="bb-sig-l" text-anchor="end">'+xl+'</text>'
+   +'<text x="24" y="36" class="bb-sig-l">'+yl+'</text>';
+ }
+ function curve(fn,col,w,dash){
+  var out="";
+  for(var i=0;i<=48;i++){var u=i/48;out+=(i?"L":"M")+(42+u*188)+" "+(104-clamp(fn(u),0,1)*68)+" ";}
+  return '<path d="'+out+'" fill="none" stroke="'+col+'" stroke-width="'+(w||3)+'" stroke-linejoin="round"'
+   +(dash?' stroke-dasharray="'+dash+'"':"")+'/>';
+ }
+ function state(u,v,col){
+  return '<circle cx="'+(42+clamp(u,0,1)*188)+'" cy="'+(104-clamp(v,0,1)*68)+'" r="7" fill="'+(col||"#e8a33d")+'" stroke="#fff" stroke-width="2"/>';
+ }
+ function bars(items){
+  var out="";
+  items.forEach(function(b,i){
+   var bx=48+i*62,bh=12+58*clamp(b[1],0,1);
+   out+='<rect x="'+bx+'" y="'+(106-bh)+'" width="38" height="'+bh+'" rx="6" fill="'+b[2]+'" opacity=".9"/>'
+    +'<text x="'+(bx+19)+'" y="124" class="bb-sig-l" text-anchor="middle">'+b[0]+'</text>';
+  });
+  return out;
+ }
+ function loopPath(x,y,w,h,col,rev){
+  var u=(ph*0.18)%1,per=2*(w+h),dist=u*per,px,py;
+  if(rev)dist=per-dist;
+  if(dist<w){px=x+dist;py=y;}
+  else if(dist<w+h){px=x+w;py=y+dist-w;}
+  else if(dist<2*w+h){px=x+w-(dist-w-h);py=y+h;}
+  else{px=x;py=y+h-(dist-2*w-h);}
+  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="12" fill="'+col+'" fill-opacity=".16" stroke="'+col+'" stroke-width="3.5"/>'
+   +'<circle cx="'+px+'" cy="'+py+'" r="7" fill="#e9f3f0" stroke="'+col+'" stroke-width="3"/>';
+ }
+ function dome(){
+  return '<path d="M48 106 C76 42 112 30 138 30 C172 30 206 58 228 106" fill="rgba(109,179,242,.16)" stroke="#6db3f2" stroke-width="3.5"/>'
+   +'<text x="138" y="24" class="bb-sig-l" text-anchor="middle">critical</text>';
+ }
+ if(kind==="tank"){
+  s+='<rect x="62" y="36" width="126" height="70" rx="14" fill="rgba(47,212,167,.14)" stroke="#2fd4a7" stroke-width="3" stroke-dasharray="9 7" stroke-dashoffset="'+(-(ph*16)%16)+'"/>'
+   +'<rect x="92" y="54" width="66" height="38" rx="10" fill="rgba(47,212,167,.30)" stroke="#2fd4a7" stroke-width="2.5"/>'
+   +arrow(30,62,62,62,"#ff7a6b",3)+'<text x="28" y="54" class="bb-sig-l">Q</text>'
+   +arrow(188,62,224,62,"#ffd166",3)+'<text x="226" y="54" class="bb-sig-l">W</text>'
+   +'<line x1="30" y1="96" x2="52" y2="96" stroke="#a7c2bb" stroke-width="3"/><path d="M44 88 L56 96 L44 104" fill="none" stroke="#ff7a6b" stroke-width="3"/>'
+   +'<text x="125" y="124" class="bb-sig-l" text-anchor="middle">m = const</text>';
+ }else if(kind==="manometer"||kind==="density"){
+  s+=axes(kind==="manometer"?"h":"V",kind==="manometer"?"P":"m")
+   +curve(function(u){return 0.08+0.84*u;},"#e8a33d",3.5)
+   +state(p,q)+'<text x="150" y="44" class="bb-sig-l">'+(kind==="manometer"?"slope = ρg":"slope = ρ")+'</text>';
+ }else if(kind==="boyle"||kind==="isothermal"||kind==="adiabatic"){
+  s+=axes("v","P");
+  [0.42,0.62,0.84].forEach(function(k,i){
+   s+=curve(function(u){return clamp(k/(0.22+u),0,1);},i===1?"#e8a33d":"rgba(140,210,198,.45)",i===1?3.5:2.2);
+  });
+  if(kind==="adiabatic")s+=curve(function(u){return clamp(0.72/Math.pow(0.22+u,1.4),0,1);},"#6db3f2",3.5,"7 5");
+  s+=state(p,q)+'<text x="150" y="40" class="bb-sig-l">'+(kind==="adiabatic"?"adiabatic":"isotherm")+'</text>';
+ }else if(kind==="heater"||kind==="enthalpy"||kind==="joule"){
+  s+=bars(kind==="joule"
+    ?[["W",0.25+0.7*p,"#ffd166"],["ΔU",0.2+0.68*q,"#ff7a6b"],["loss",0.18,"#a7c2bb"]]
+    :[["Qin",0.3+0.62*p,"#ff7a6b"],[kind==="enthalpy"?"ΔH":"ΔU",0.24+0.66*q,"#e8a33d"],["out",0.22,"#6db3f2"]]);
+ }else if(kind==="conduction"||kind==="insulation"){
+  s+='<rect x="48" y="38" width="34" height="68" fill="#e85d2a"/>'
+   +'<rect x="82" y="38" width="'+(kind==="insulation"?34+72*p:96)+'" height="68" fill="url(#cgInsul)" opacity=".9"/>'
+   +'<rect x="'+(kind==="insulation"?116+72*p:178)+'" y="38" width="'+(kind==="insulation"?114-72*p:52)+'" height="68" fill="#3f8fd2"/>'
+   +curve(function(u){return 0.88-0.72*u;},"#ffd166",3.5)
+   +'<text x="58" y="124" class="bb-sig-l">Th</text><text x="214" y="124" class="bb-sig-l">Tc</text>';
+ }else if(kind==="convection"){
+  s+='<rect x="196" y="34" width="34" height="74" fill="#e85d2a"/>';
+  for(var i=0;i<5;i++){
+   var yy=48+i*14;
+   s+='<path d="M42 '+yy+' C100 '+(yy-10)+' 150 '+(yy+8)+' 196 '+yy+'" fill="none" stroke="#6db3f2" stroke-width="3" stroke-dasharray="3 14" stroke-dashoffset="'+(-(ph*70)%17)+'"/>';
+  }
+  s+=curve(function(u){return 0.18+0.72*Math.pow(u,3);},"#ffd166",3)
+   +'<text x="52" y="124" class="bb-sig-l">T∞</text><text x="204" y="124" class="bb-sig-l">Ts</text>';
+ }else if(kind==="radiation"){
+  s+=axes("λ","Eλ")
+   +curve(function(u){var peak=0.72-0.42*p;return (0.25+0.7*q)*Math.exp(-Math.pow(u-peak,2)/0.035);},"#ff7a6b",3.5)
+   +curve(function(u){return 0.18*Math.exp(-Math.pow(u-0.72,2)/0.05);},"rgba(140,210,198,.5)",2.2,"6 5")
+   +'<text x="142" y="40" class="bb-sig-l">T⁴</text>';
+ }else if(kind==="piston"||kind==="pv"){
+  s+=axes("V","P")+loopPath(72,42,132,58,"#e8a33d",false)
+   +'<text x="138" y="76" class="bb-sig-l" text-anchor="middle">area = W</text>';
+ }else if(kind==="phase"){
+  s+=axes("Q","T")
+   +'<path d="M44 96 L104 70 H176 L226 42" fill="none" stroke="#6db3f2" stroke-width="4" stroke-linejoin="round"/>'
+   +state(0.32+0.36*p,0.5,"#6db3f2")
+   +'<text x="140" y="60" class="bb-sig-l" text-anchor="middle">melt</text>';
+ }else if(kind==="expansion"){
+  for(var r=0;r<3;r++)for(var c=0;c<6;c++){
+   var lx=58+c*(24+10*p),ly=52+r*26;
+   s+='<circle cx="'+lx+'" cy="'+ly+'" r="7" fill="#ffd166"/>'
+    +(c<5?'<line x1="'+lx+'" y1="'+ly+'" x2="'+(lx+24+10*p)+'" y2="'+ly+'" stroke="rgba(255,209,102,.55)" stroke-width="3"/>':"");
+  }
+  s+='<text x="138" y="124" class="bb-sig-l" text-anchor="middle">spacing grows with ΔT</text>';
+ }else if(kind==="engine"||kind==="exergy"){
+  var useful=kind==="engine"?0.34:0.42;
+  s+=bars([["Qin",0.35+0.6*p,"#ff7a6b"],["W",0.18+0.62*q*useful/0.34,"#2fd4a7"],
+           [kind==="exergy"?"Xdest":"Qout",0.55,"#6db3f2"]]);
+ }else if(kind==="carnot"||kind==="entropy"||kind==="freethermo"){
+  s+=axes("s","T")+loopPath(76,42,124,58,kind==="entropy"?"#ff7a6b":"#2fd4a7",false)
+   +'<text x="138" y="76" class="bb-sig-l" text-anchor="middle">'+(kind==="entropy"?"ΔS":"area = W")+'</text>';
+ }else if(kind==="cycles"){
+  s+='<path d="M34 96 C48 44 74 38 92 96Z" fill="rgba(109,179,242,.18)" stroke="#6db3f2" stroke-width="3"/>'
+   +loopPath(108,48,48,52,"#e8a33d",false)
+   +'<path d="M178 100 L196 44 H224 L232 100Z" fill="rgba(255,122,107,.16)" stroke="#ff7a6b" stroke-width="3"/>'
+   +'<text x="62" y="120" class="bb-sig-l" text-anchor="middle">Rankine</text>'
+   +'<text x="132" y="120" class="bb-sig-l" text-anchor="middle">Otto</text>'
+   +'<text x="205" y="120" class="bb-sig-l" text-anchor="middle">Diesel</text>';
+ }else if(kind==="fridge"||kind==="heatpump"){
+  s+=axes("s","T")+loopPath(76,42,124,58,"#6db3f2",true)
+   +arrow(52,96,76,96,"#6db3f2",3)+'<text x="34" y="90" class="bb-sig-l">QL</text>'
+   +arrow(200,48,228,48,"#ff7a6b",3)+'<text x="214" y="40" class="bb-sig-l">QH</text>';
+ }else if(kind==="cop"){
+  s+=axes("Tc","COP")
+   +curve(function(u){return clamp(0.08+0.9*Math.pow(u,2.2),0,1);},"#2fd4a7",3.5)
+   +state(p,q)+'<text x="150" y="40" class="bb-sig-l">Th = 300 K</text>';
+ }else if(kind==="saturation"){
+  s+=axes("v","T")+dome()+state(0.25+0.5*p,0.25+0.62*q,"#ff7a6b")
+   +'<text x="62" y="124" class="bb-sig-l">liquid</text><text x="190" y="124" class="bb-sig-l">vapour</text>';
+ }else if(kind==="quality"){
+  s+=axes("v","T")+dome()
+   +'<line x1="62" y1="82" x2="216" y2="82" stroke="#ffd166" stroke-width="3.5"/>'
+   +state(0.08+0.78*p,0.32,"#ffd166")
+   +'<text x="52" y="74" class="bb-sig-l">vf</text><text x="208" y="74" class="bb-sig-l">vg</text>'
+   +'<text x="138" y="124" class="bb-sig-l" text-anchor="middle">x = '+Math.round(d._x||0)+'%</text>';
+ }else if(kind==="massbalance"){
+  s+='<rect x="82" y="38" width="92" height="68" rx="14" fill="rgba(47,212,167,.14)" stroke="#2fd4a7" stroke-width="3" stroke-dasharray="9 7"/>'
+   +'<rect x="94" y="'+(92-34*q)+'" width="68" height="'+(14+34*q)+'" fill="rgba(47,212,167,.45)"/>'
+   +arrow(28,58,82,58,"#ffd166",4)+'<text x="24" y="50" class="bb-sig-l">in</text>'
+   +arrow(174,88,228,88,"#6db3f2",4)+'<text x="204" y="80" class="bb-sig-l">out</text>'
+   +'<text x="128" y="124" class="bb-sig-l" text-anchor="middle">dm/dt = 0</text>';
+ }else if(kind==="nozzle"){
+  s+=axes("x","h / V")
+   +curve(function(u){return 0.86-0.62*u;},"#ff7a6b",3.5)
+   +curve(function(u){return 0.16+0.72*Math.sqrt(u);},"#2fd4a7",3.5)
+   +'<text x="58" y="42" class="bb-sig-l">h</text><text x="202" y="42" class="bb-sig-l">V</text>';
+ }else if(kind==="humidity"){
+  s+=axes("T","w");
+  [0.35,0.55,0.78,1].forEach(function(k,i){
+   s+=curve(function(u){return clamp(k*Math.pow(u,2.4),0,1);},i===3?"#6db3f2":"rgba(140,210,198,.45)",i===3?3.5:2.2);
+  });
+  s+=state(0.52,0.12+0.62*p,"#ffd166")
+   +'<text x="166" y="40" class="bb-sig-l">φ = 100%</text>';
+ }else if(kind==="combustion"){
+  s+=bars([["fuel",0.2+0.55*p,"#e8a33d"],["air",0.25+0.68*q,"#6db3f2"],["exhaust",0.62,"#a7c2bb"]]);
+ }else if(kind==="mach"){
+  var ma=d._y||0;
+  if(ma>1){
+   var cone=Math.asin(1/ma),cl=150;
+   s+='<path d="M52 72 L'+(52+cl*Math.cos(cone))+' '+(72-cl*Math.sin(cone))+' M52 72 L'+(52+cl*Math.cos(cone))+' '+(72+cl*Math.sin(cone))+'" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>'
+    +'<path d="M24 44 H210 M24 100 H210" stroke="rgba(109,179,242,.5)" stroke-width="2.5" stroke-dasharray="3 12" stroke-dashoffset="'+(-(ph*70)%15)+'"/>'
+    +'<circle cx="52" cy="72" r="8" fill="#e8a33d" stroke="#fff" stroke-width="2"/>'
+    +'<text x="150" y="36" class="bb-sig-l" text-anchor="middle">Ma &gt; 1</text>'
+    +'<text x="150" y="124" class="bb-sig-l" text-anchor="middle">sin μ = 1/Ma</text>';
+  }else{
+   s+=axes("V","Ma")+curve(function(u){return 0.08+0.84*u;},"#6db3f2",3.5)
+    +state(p,q)+'<text x="142" y="40" class="bb-sig-l">Ma &lt; 1</text>'
+    +'<path d="M58 58 C104 44 150 44 196 58 M58 86 C104 100 150 100 196 86" fill="none" stroke="rgba(109,179,242,.55)" stroke-width="2.5" stroke-dasharray="3 12" stroke-dashoffset="'+(-(ph*60)%15)+'"/>'
+    +'<text x="150" y="124" class="bb-sig-l" text-anchor="middle">Ma = V/c</text>';
+  }
+ }else{
+  s+=axes("v","P")+curve(function(u){return 0.2+0.65*u;},"#e8a33d",3.5)+state(p,q);
+ }
+ return s;
+}
 function bbSignature(scr,d,x,y,ph,rows){
  var set=d.set;
  var p=set.length>1?clamp((x-set[0])/((set[set.length-1]-set[0])||1),0,1):0.5;
  var ys=set.map(function(v){return trueY(d,v,0);});
  var y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
  var q=y1>y0?clamp((y-y0)/(y1-y0),0,1):0.5;
+ d._x=x;d._y=y;
  var s="";
  if(scr==="scr-serway"){
   var fx=30+120*p,fy=20+70*q;
@@ -2991,25 +4174,7 @@ function bbSignature(scr,d,x,y,ph,rows){
   s+='<text x="10" y="128" class="bb-sig-l"><tspan dir="ltr">'
    +fmt(x)+' '+esc(d.xu)+'</tspan></text>';
  }else if(scr==="scr-cengel"){
-  s+='<text x="10" y="18" class="bb-sig-t">'+L("مخطط حالة P-v حي","Live P-v state diagram")+'</text>'
-   +'<line x1="38" y1="108" x2="238" y2="108" stroke="#8cd2c6" stroke-width="2"/>'
-   +'<line x1="38" y1="108" x2="38" y2="30" stroke="#8cd2c6" stroke-width="2"/>'
-   +'<text x="238" y="124" class="bb-sig-l" text-anchor="end">v</text>'
-   +'<text x="24" y="36" class="bb-sig-l">P</text>';
-  var pts=set.map(function(v,i){
-   var yy=trueY(d,v,0),qq=y1>y0?clamp((yy-y0)/(y1-y0),0,1):0.5;
-   return (48+i*(180/Math.max(1,set.length-1)))+","+(102-62*qq);
-  }).join(" ");
-  s+='<polyline points="'+pts+'" fill="none" stroke="#e8a33d" stroke-width="2.6" stroke-dasharray="5 4"/>';
-  (rows||[]).forEach(function(r){
-   var i=set.indexOf(r.x);if(i<0)return;
-   var qq=y1>y0?clamp((r.y-y0)/(y1-y0),0,1):0.5;
-   s+='<circle cx="'+(48+i*(180/Math.max(1,set.length-1)))+'" cy="'+(102-62*qq)+'" r="4" fill="#2fd4a7"/>';
-  });
-  s+='<circle cx="'+(48+p*180)+'" cy="'+(102-62*q)+'" r="7" fill="#e8a33d" stroke="#fff" stroke-width="2"/>'
-   +arrow(70,34,118,34,"#ff7a6b",3)+'<text x="94" y="28" class="bb-sig-l" text-anchor="middle">Qin · Th</text>'
-   +arrow(190,104,142,104,"#6db3f2",3)+'<text x="166" y="124" class="bb-sig-l" text-anchor="middle">Qout · Tc</text>'
-   +'<text x="'+(56+p*180)+'" y="'+(96-62*q)+'" class="bb-sig-l">state</text>';
+  s+=cengelSignature(d,p,q,ph,rows);
  }else if(scr==="scr-floyd"){
   var kind=kindOf(scr,d);
   var compLab={ohm:"R",powerres:"R",seriespar:"R1 R2",kirchhoff:"R1 R2 R3",divider:"R1 R2",
@@ -3202,8 +4367,8 @@ function open(scr,unit,lesson){
     else if(ak==="rssi")v-=12;
     else v=0;
    }
-   else if(scr==="scr-hecht"){
-    var fx=hechtMeta(d).fx;
+   else if(scr==="scr-hecht"||scr==="scr-cengel"){
+    var fx=scr==="scr-hecht"?hechtMeta(d).fx:cengelMeta(d).fx;
     if(fx==="off6")v+=6*lc;
     else if(fx.indexOf("abs")===0)v+=parseFloat(fx.slice(3));
     else if(fx.charAt(0)==="s")v*=parseFloat(fx.slice(1))/100;
@@ -3299,9 +4464,11 @@ function open(scr,unit,lesson){
    {ar:"الإعداد",en:"Set up",pts:setupPts,max:15,
     whyAr:scr==="scr-arduino"?"أكبر خسارة في الإعداد: "+ardMeta(d).faultAr+". راجع GND والتوصيل وخطوة تجهيز التجربة قبل أول قراءة."
       :scr==="scr-hecht"?"أكبر خسارة في الإعداد: "+hechtMeta(d).fault[0]+". صفّر العداد ونفّذ خطوة تجهيز البصريات قبل أول قراءة."
+      :scr==="scr-cengel"?"أكبر خسارة في الإعداد: "+cengelMeta(d).fault[0]+". صفّر العداد ونفّذ خطوة تجهيز المحطة الحرارية قبل أول قراءة."
       :"أكبر خسارة في الإعداد: صفّر العداد ونفّذ احتياطات ما قبل القياس قبل أول قراءة.",
     whyEn:scr==="scr-arduino"?"Most marks were lost in set up: "+ardMeta(d).faultEn+". Check GND, wiring and this bench's set-up step before the first reading."
       :scr==="scr-hecht"?"Most marks were lost in set up: "+hechtMeta(d).fault[1]+". Zero the instrument and do the optics set-up step before the first reading."
+      :scr==="scr-cengel"?"Most marks were lost in set up: "+cengelMeta(d).fault[1]+". Zero the instrument and do the thermal-plant set-up step before the first reading."
       :"Most marks were lost in set up: zero the instrument and do the pre-measurement precautions first."},
    {ar:"تقنية القياس",en:"Measurement technique",pts:measPts,max:20,
     whyAr:fabFlag?"قراءاتك المكتوبة لاحقت المنحنى النظري الأملس بينما العداد كان بيتناثر، فاتسقفت درجات التقنية. اكتب اللي العداد يعرضه فعلًا."
@@ -3335,22 +4502,26 @@ function open(scr,unit,lesson){
  }
  overlay=document.createElement("div");
  overlay.id="bookBenchOverlay";
- overlay.className="ww-shell bb-shell";
+ overlay.className="ww-shell bb-shell"+(scr==="scr-cengel"?" bb-book-cengel":"");
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  overlay.setAttribute("aria-label",EN()?d.tEn:d.tAr);
  overlay.style.zIndex="2950";
  document.body.appendChild(overlay);document.body.style.overflow="hidden";
  var myOverlay=overlay;
- var phase=0,lastT=0;
+ var phase=0,lastT=0,lastPaint=0;
  function animate(t){
   if(overlay!==myOverlay)return;
   if(!lastT)lastT=t;
   var dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
   if(!reduced&&!document.hidden)phase+=dt;
+  if(scr==="scr-cengel"&&window.innerWidth<900&&t-lastPaint<33){
+   rafId=requestAnimationFrame(animate);return;
+  }
+  lastPaint=t;
   var host=overlay.querySelector("#bbScene");
-  if(host)host.innerHTML=sceneSVG(scr,d,cur,displayed(),phase);
+  if(host)host.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone});
   var mini=overlay.querySelector("#bbEntryScene");
-  if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase);
+  if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone});
   var sig=overlay.querySelector("#bbSig");
   if(sig&&sigOpen)sig.innerHTML=bbSignature(scr,d,cur,displayed(),phase,rows);
   var rot=overlay.querySelector(".ww-rotate");
@@ -3388,11 +4559,11 @@ function open(scr,unit,lesson){
    +'<div class="bb-entry-band '+meta.cls+'"><span class="bb-entry-k" dir="ltr">Orbita Book Course</span>'
    +'<strong dir="ltr">'+esc(meta.book)+'</strong><small dir="ltr">'+esc(meta.author)+'</small>'
    +'<span class="bb-entry-unit">'+esc(unitTitle)+' · '+esc(EN()?d.tEn:d.tAr)+'</span>'
-   +((scr==="scr-hecht"?hechtMeta(d).chap:(BB_CHAPTER[scr]&&BB_CHAPTER[scr][unit]))
-     ?'<small dir="ltr" class="bb-entry-chap">'+esc(scr==="scr-hecht"?hechtMeta(d).chap:BB_CHAPTER[scr][unit])+'</small>':"")
+   +((scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:(BB_CHAPTER[scr]&&BB_CHAPTER[scr][unit]))
+     ?'<small dir="ltr" class="bb-entry-chap">'+esc(scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:BB_CHAPTER[scr][unit])+'</small>':"")
    +'</div>'
    +'<div class="bb-entry-body">'
-   +'<p class="bb-entry-aim"><b>'+L("الهدف: ","Aim: ")+'</b>'+esc((scr==="scr-arduino"||scr==="scr-hecht")&&ex?ex.aim[li]:bbAim(d))+'</p>'
+   +'<p class="bb-entry-aim"><b>'+L("الهدف: ","Aim: ")+'</b>'+esc((scr==="scr-arduino"||scr==="scr-hecht"||scr==="scr-cengel")&&ex?ex.aim[li]:bbAim(d))+'</p>'
    +'<div class="bb-entry-mini" id="bbEntryScene" aria-hidden="true"></div>'
    +'<div class="bb-facts">'
    +'<span><b dir="ltr">'+minutes+'</b> '+L("دقيقة تقريبًا","min approx")+'</span>'
@@ -3409,6 +4580,10 @@ function open(scr,unit,lesson){
        ?'<li>'+L("بدّل المستقطب والعدسة والمحزوز على المنضدة وشوف كل عنصر بيشتغل إزاي لوحده.","Swap polarizer, lens and grating on the bench and see what each element does alone.")+'</li>'
         +'<li>'+L("ثبّت المحزوز، سجّل عند طرفي مدى الطول الموجي، وميّز الرتبة الأولى عن الصفرية.","Fix the grating, record at both wavelength ends, and tell first order from zero order.")+'</li>'
         +'<li>'+L("استخرج ثابت المحزوز وعدد خطوطه بدرجة ٧٥ أو أعلى.","Extract grating spacing and line density with a grade of 75 or more.")+'</li>'
+       :scr==="scr-cengel"
+       ?'<li>'+L("افحص كل صمام ووصلة بين الخزان الساخن والمكبس والتوربين والمكثف قبل الطاقة.","Check every valve and connection between hot reservoir, piston, turbine and condenser before power.")+'</li>'
+        +'<li>'+L("سجّل عند طرفي مدى حرارة الخزان الساخن، وميّز كفاءة المحطة عن سقف كارنو.","Record at both hot-reservoir ends, and tell plant efficiency from the Carnot ceiling.")+'</li>'
+        +'<li>'+L("استخرج حرارة الخزان البارد وكفاءة 600 K بدرجة ٧٥ أو أعلى.","Extract cold-reservoir temperature and efficiency at 600 K with a grade of 75 or more.")+'</li>'
        :'<li>'+L("سجّل عند طرفي المدى الاتنين.","Record at both ends of the range.")+'</li>'
         +'<li>'+L("استخرج الثابت بدرجة ٧٥ أو أعلى.","Extract the constant with a grade of 75 or more.")+'</li>'
         +'<li>'+L("غيّر العينة وكرر الاستخراج.","Change the sample and extract again.")+'</li>')
@@ -3455,6 +4630,7 @@ function open(scr,unit,lesson){
         :L("بص على العداد: قراءته مش صفر وانت لسه ما قستش. ده خطأ صفر لازم يتصفر.","Look at the instrument: it reads non-zero before you measure. That is a zero error to clear."))
       :!secondDone?(scr==="scr-arduino"?esc(EN()?ardMeta(d).faultEn:ardMeta(d).faultAr)+"."
         :scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
+        :scr==="scr-cengel"?esc(EN()?cengelMeta(d).fault[1]:cengelMeta(d).fault[0])+"."
         :L("لسه خطوة تجهيز ناقصة، وأثرها باين على قراءة العداد.","One set-up step is missing, and its effect shows on the instrument reading."))
       :L("كله جاهز. ابدأ القياس.","All ready. Start measuring."))
    +'</p>'
@@ -3472,6 +4648,7 @@ function open(scr,unit,lesson){
    if(!secondDone)return {n:2,key:"second",t:esc(EN()?bbSecond(scr,d).en:bbSecond(scr,d).ar)+".",
     why:scr==="scr-arduino"?esc(EN()?ardMeta(d).faultEn:ardMeta(d).faultAr)+"."
       :scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
+      :scr==="scr-cengel"?esc(EN()?cengelMeta(d).fault[1]:cengelMeta(d).fault[0])+"."
       :L("الخطوة دي بتمنع خطأ منهجي باين على العداد.","This step prevents a systematic error visible on the instrument."),gate:true};
    return {n:3,key:"prec",t:L("أكّد الاحتياطات قبل أول قراءة.","Confirm the precautions before the first reading."),
     why:L("الاحتياطات بعد القياس ما بتصلحش قراءات اتاخدت خلاص.","Precautions after measuring cannot fix readings already taken."),gate:true};
@@ -3479,6 +4656,7 @@ function open(scr,unit,lesson){
   if(nd===0)return {n:4,key:"first",
    t:scr==="scr-arduino"?esc(EN()?ardMeta(d).measEn:ardMeta(d).measAr)
      :scr==="scr-hecht"?esc(EN()?hechtMeta(d).meas[1]:hechtMeta(d).meas[0])
+     :scr==="scr-cengel"?esc(EN()?cengelMeta(d).meas[1]:cengelMeta(d).meas[0])
      :L("اسحب الجهاز بإيدك لدرجة، اقرأ المقياس، وسجّل قراءتك.","Drag the apparatus to a setting, read the scale, and record your reading."),
    why:L("القراءة بتتكتب من عينك على المقياس، مش بتتنسخ.","The reading is typed from your eye on the scale, never copied."),gate:false};
   if(nd<6){
@@ -3817,11 +4995,13 @@ function open(scr,unit,lesson){
    +step(2,esc(EN()?bbSecond(scr,d).en:bbSecond(scr,d).ar),
      scr==="scr-arduino"?esc(EN()?ardMeta(d).faultEn:ardMeta(d).faultAr)+"."
        :scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
+       :scr==="scr-cengel"?esc(EN()?cengelMeta(d).fault[1]:cengelMeta(d).fault[0])+"."
        :L("خطوة تجهيز الكتاب، وأثر غيابها باين على العداد.","The book set-up step; its absence shows on the instrument."),secondDone)
    +step(3,L("أكّد الاحتياطات","Confirm precautions"),esc(ex?ex.prec[li]:L("قبل القياس، مش بعده.","Before measuring, not after.")),precDone)
    +step(4,L("أول قياس بإيدك","First measurement by hand"),
      scr==="scr-arduino"?esc(EN()?ardMeta(d).measEn:ardMeta(d).measAr)
        :scr==="scr-hecht"?esc(EN()?hechtMeta(d).meas[1]:hechtMeta(d).meas[0])
+       :scr==="scr-cengel"?esc(EN()?cengelMeta(d).meas[1]:cengelMeta(d).meas[0])
        :L("اسحب الجهاز على السكة، اقرأ المقياس، واكتب قراءتك. مفيش رقم جاهز يتنسخ.","Drag the apparatus along the rail, read the scale, and type your reading. No ready number to copy."),nd>0)
    +step(5,L("كمّل درجات متباعدة","Complete spread settings"),L("ست درجات مختلفة على الأقل، وكلها لدرجات تغطية كاملة.","At least six distinct settings, all of them for full coverage marks."),nd>=6)
    +step(6,L("الجدول والعمود المشتق","Table and derived column"),L("احسب أول ٣ صفوف بإيدك، وبعدها طبّق على الباقي.","Compute the first 3 rows by hand, then apply to the rest."),derivedApplied||Object.keys(derivedOk).length>=3)
@@ -3946,7 +5126,7 @@ function open(scr,unit,lesson){
    overlay.innerHTML=hud+'<main class="ww-main bb-entry-main">'+entryHTML()+'</main>'
     +'<div class="ww-toast'+(toastMsg?" show "+toastKind:"")+'" role="status">'+esc(toastMsg)+'</div>';
    var mini=overlay.querySelector("#bbEntryScene");
-   if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase);
+   if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone});
    wire();return;
   }
   overlay.innerHTML=hud
@@ -3980,7 +5160,7 @@ function open(scr,unit,lesson){
    +'<div class="ww-toast'+(toastMsg?" show "+toastKind:"")+'" role="status">'+esc(toastMsg)+'</div>';
   var host=overlay.querySelector("#bbScene");
   if(host){
-   host.innerHTML=sceneSVG(scr,d,cur,displayed(),phase);
+   host.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone});
    var svg=host.querySelector("svg");
    if(svg&&zoom!==1)svg.style.transform="scale("+zoom+")";
   }
@@ -4382,7 +5562,7 @@ function printBook(scr,unit,title,unitTitle){
 }
 mergeCustomIntoBooks();
 window.__ORB_BOOK_BENCH={open:open,printBook:printBook,books:BOOKS,kinds:KINDS,
- kindOf:kindOf,sceneSVG:sceneSVG,signature:bbSignature,
+ kindOf:kindOf,sceneSVG:sceneSVG,signature:bbSignature,cengelMeta:cengelMeta,
  addExperiment:function(scr,def){
    if(!window.__ORB_BOOK_GATE)return Promise.reject(new Error("gate-missing"));
    return window.__ORB_BOOK_GATE.addExperiment(scr,def).then(function(res){
