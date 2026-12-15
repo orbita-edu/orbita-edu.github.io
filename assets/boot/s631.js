@@ -91,6 +91,7 @@ function decimals(v){var a=Math.abs(v);return a>=100?1:a>=10?2:a>=1?3:4;}
 function fmt(v){
  v=+v;if(!isFinite(v))return String(v);
  var a=Math.abs(v);
+ if(a<1e-12)return "0";
  if(a>=10000||(a>0&&a<0.01))return v.toExponential(3).replace("e+","e");
  return v.toFixed(decimals(v));
 }
@@ -1852,70 +1853,326 @@ function close(){
  try{if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();}catch(e){}
  try{if(window.__ORB_BOOK_GATE)window.__ORB_BOOK_GATE.decorate();}catch(e){}
 }
+/* ===== Arena standard template (2026-12-15, Mohamed approved) =====
+   One shared bench template for all five books, book by book:
+   entry card with book identity, aim, live miniature, facts and
+   collapsed apparatus/steps/precautions; prediction checkpoint;
+   fixed six-stage flow with physical gates (setup, measure, table,
+   graph, extract, finish); hand drag on a detent rail, no preset
+   value buttons and no sliders for physical quantities; typed
+   readings graded against the displayed snapshot; scatter by
+   instrument class (deterministic scales stay still, noisy
+   detectors vary on repeat); two causable setup errors with
+   visible symptoms and recovery; mechanism representation per
+   book live in the scene; ordered sensed Orbi steps with a hint
+   ladder; exam lock with no Orbi and no theory; composite grade
+   15/20/15/20/20/10 with the largest lost-mark cause named.
+   Workspace organisation mirrors the core experiments: HUD with
+   the six-step flow, apparatus dominating, glass control bar,
+   dock with record attached on top, drawers, glass menu. */
+var BB_META={
+ "scr-serway":{book:"Physics for Scientists and Engineers",author:"Serway & Jewett",cls:"bk-serway",tAr:"أساسيات الفيزياء",tEn:"Physics Fundamentals"},
+ "scr-hecht":{book:"Optics",author:"Eugene Hecht",cls:"bk-measure",tAr:"البصريات",tEn:"Optics"},
+ "scr-cengel":{book:"Thermodynamics: An Engineering Approach",author:"Yunus A. Cengel · Michael A. Boles",cls:"bk-rashid",tAr:"الديناميكا الحرارية",tEn:"Thermodynamics"},
+ "scr-floyd":{book:"Electronic Devices",author:"Thomas L. Floyd",cls:"bk-floyd",tAr:"الدوائر والإلكترونيات",tEn:"Circuits and Electronics"},
+ "scr-arduino":{book:"Programming Arduino",author:"Simon Monk",cls:"bk-arduino",tAr:"أردوينو والروبوتات",tEn:"Arduino and Robotics"}
+};
+function bbClass(scr,d){
+ var kind=kindOf(scr,d);
+ if(["caliper","vectors","dot","logic","truth","board","blink","button","serial"].indexOf(kind)>=0)return "D";
+ if(d.scene==="optics"||d.scene==="thermo"||d.scene==="circuit")return "N";
+ if(d.scene==="arduino")return "N";
+ return "A";
+}
+function bbSecond(scr){
+ if(scr==="scr-hecht")return {ar:"غطِّ الكاشف من نور الأوضة",en:"Cover the detector from room light",doneAr:"الكاشف متغطي",doneEn:"Detector covered"};
+ if(scr==="scr-cengel")return {ar:"اعزل المحطة حراريًا",en:"Insulate the plant",doneAr:"المحطة معزولة",doneEn:"Plant insulated"};
+ if(scr==="scr-floyd")return {ar:"وصّل أطراف القياس بالقطبية الصح",en:"Connect the leads with correct polarity",doneAr:"القطبية صح",doneEn:"Polarity correct"};
+ if(scr==="scr-arduino")return {ar:"اضبط pinMode على OUTPUT للطرف الموصول",en:"Set pinMode OUTPUT for the wired pin",doneAr:"الطرف مضبوط OUTPUT",doneEn:"Pin set to OUTPUT"};
+ return {ar:"حاذِ الجهاز على علامات المركز",en:"Align the apparatus on the centre marks",doneAr:"الجهاز محاذى",doneEn:"Apparatus aligned"};
+}
+function bbPrec(scr){
+ var second=bbSecond(scr);
+ return [
+  {id:"zero",ar:"صفّر العداد قبل أول قراءة",en:"Zero the instrument before the first reading"},
+  {id:"second",ar:second.ar,en:second.en},
+  {id:"least",ar:"اقرأ المؤشر على المقياس وانتبه لأصغر تدريج، واستنى استقراره",en:"Read the needle on the scale, mind the least count, and wait for it to settle"}
+ ];
+}
+function bbDistract(scr){
+ if(scr==="scr-hecht")return [
+  {id:"gloves",ar:"البس جوانتي قطني طول القياس",en:"Wear cotton gloves throughout"},
+  {id:"level",ar:"سوِّ السكة بميزان مياه قبل كل قراءة",en:"Level the rail with a spirit level before every reading"}];
+ if(scr==="scr-cengel")return [
+  {id:"gloves",ar:"البس جوانتي قطني طول القياس",en:"Wear cotton gloves throughout"},
+  {id:"fan",ar:"شغّل مروحة على المحطة عشان تبرد",en:"Run a fan over the plant to cool it"}];
+ if(scr==="scr-floyd"||scr==="scr-arduino")return [
+  {id:"gloves",ar:"البس جوانتي قطني طول القياس",en:"Wear cotton gloves throughout"},
+  {id:"earth",ar:"وصّل كل نقطة في الدائرة بالأرضي",en:"Connect every node in the circuit to earth"}];
+ return [
+  {id:"gloves",ar:"البس جوانتي قطني طول القياس",en:"Wear cotton gloves throughout"},
+  {id:"level",ar:"سوِّ الترابيزة بميزان مياه قبل كل قراءة",en:"Level the table with a spirit level before every reading"}];
+}
+function bbAim(d){
+ return L("قِس "+(d.yAr)+" مقابل "+(d.xAr)+" واستخرج "+(d.extAr)+" من ميل رسمك.",
+          "Measure "+d.yEn+" against "+d.xEn+" and extract "+d.extEn+" from your graph slope.");
+}
+function bbSignature(scr,d,x,y,ph,rows){
+ var set=d.set;
+ var p=set.length>1?clamp((x-set[0])/((set[set.length-1]-set[0])||1),0,1):0.5;
+ var ys=set.map(function(v){return trueY(d,v,0);});
+ var y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys);
+ var q=y1>y0?clamp((y-y0)/(y1-y0),0,1):0.5;
+ var s="";
+ if(scr==="scr-serway"){
+  var fx=30+120*p,fy=20+70*q;
+  s+='<text x="10" y="18" class="bb-sig-t">'+L("متجهات حية وطاقة","Live vectors and energy")+'</text>'
+   +arrow(45,105,45+fx*0.55,105,"#2fd4a7",4)
+   +arrow(45,105,45,105-fy*0.8,"#e8a33d",4)
+   +arrow(45,105,45+fx*0.55,105-fy*0.8,"#e9f3f0",3,"5 4")
+   +'<text x="'+(52+fx*0.55)+'" y="108" class="bb-sig-l">Fx</text>'
+   +'<text x="30" y="'+(100-fy*0.8)+'" class="bb-sig-l">Fy</text>'
+   +'<text x="'+(52+fx*0.55)+'" y="'+(100-fy*0.8)+'" class="bb-sig-l">R</text>';
+  var ke=q,pe=1-q,th=0.12+0.2*p;
+  [["KE",ke,"#2fd4a7"],["PE",pe,"#e8a33d"],["Q",th,"#ff7a6b"]].forEach(function(b,i){
+   var bx=150+i*34;
+   s+='<rect x="'+bx+'" y="'+(105-70*b[1])+'" width="22" height="'+(70*b[1])+'" rx="4" fill="'+b[2]+'" opacity=".85"/>'
+    +'<text x="'+(bx+11)+'" y="120" class="bb-sig-l" text-anchor="middle">'+b[0]+'</text>';
+  });
+ }else if(scr==="scr-hecht"){
+  s+='<text x="10" y="18" class="bb-sig-t">'+L("موجة وشعاع حي","Live wavefront and ray")+'</text>';
+  for(var i=0;i<6;i++){
+   var wx=35+i*(14+26*q)+((ph*22)%(14+26*q));
+   if(wx>235)continue;
+   s+='<path d="M'+wx+' 34 Q'+(wx+10)+' 70 '+wx+' 106" stroke="#2fd4a7" stroke-width="2.4" fill="none" opacity="'+(0.35+0.6*q)+'"/>';
+  }
+  var ang=p*Math.PI/2;
+  s+=arrow(125-Math.cos(ang)*34,70+Math.sin(ang)*34,125+Math.cos(ang)*34,70-Math.sin(ang)*34,"#e8a33d",4)
+   +'<text x="125" y="126" class="bb-sig-l" text-anchor="middle">θ = '+Math.round(p*90)+'°</text>';
+ }else if(scr==="scr-cengel"){
+  s+='<text x="10" y="18" class="bb-sig-t">'+L("مخطط حالة P-v حي","Live P-v state diagram")+'</text>'
+   +'<line x1="38" y1="108" x2="238" y2="108" stroke="#8cd2c6" stroke-width="2"/>'
+   +'<line x1="38" y1="108" x2="38" y2="30" stroke="#8cd2c6" stroke-width="2"/>'
+   +'<text x="238" y="124" class="bb-sig-l" text-anchor="end">v</text>'
+   +'<text x="24" y="36" class="bb-sig-l">P</text>';
+  var pts=set.map(function(v,i){
+   var yy=trueY(d,v,0),qq=y1>y0?clamp((yy-y0)/(y1-y0),0,1):0.5;
+   return (48+i*(180/Math.max(1,set.length-1)))+","+(102-62*qq);
+  }).join(" ");
+  s+='<polyline points="'+pts+'" fill="none" stroke="#e8a33d" stroke-width="2.6" stroke-dasharray="5 4"/>';
+  (rows||[]).forEach(function(r){
+   var i=set.indexOf(r.x);if(i<0)return;
+   var qq=y1>y0?clamp((r.y-y0)/(y1-y0),0,1):0.5;
+   s+='<circle cx="'+(48+i*(180/Math.max(1,set.length-1)))+'" cy="'+(102-62*qq)+'" r="4" fill="#2fd4a7"/>';
+  });
+  s+='<circle cx="'+(48+p*180)+'" cy="'+(102-62*q)+'" r="7" fill="#e8a33d" stroke="#fff" stroke-width="2"/>';
+ }else if(scr==="scr-floyd"){
+  s+='<text x="10" y="18" class="bb-sig-t">'+L("عقد حية وأثر راسم","Live nodes and scope trace")+'</text>'
+   +'<text x="14" y="48" class="bb-sig-l">V = <tspan dir="ltr">'+fmt(x)+' '+esc(d.xu)+'</tspan></text>'
+   +'<text x="14" y="72" class="bb-sig-l">'+esc(EN()?d.yEn:d.yAr)+' = <tspan dir="ltr">'+fmt(y)+' '+esc(d.yu)+'</tspan></text>';
+  var tp="";
+  for(var i2=0;i2<=40;i2++){
+   var tx=14+i2*5.6,ty=104-Math.sin(i2/40*Math.PI*4+ph*3)*(8+26*q);
+   tp+=(i2?"L":"M")+tx.toFixed(1)+" "+ty.toFixed(1)+" ";
+  }
+  s+='<path d="'+tp+'" fill="none" stroke="#2fd4a7" stroke-width="2.6"/>';
+ }else if(scr==="scr-arduino"){
+  var pinOn=q>0.45,duty=Math.round(p*255);
+  s+='<text x="10" y="18" class="bb-sig-t">'+L("حالة الأطراف وPWM","Pin states and PWM")+'</text>'
+   +'<circle cx="34" cy="52" r="11" fill="'+(pinOn?"#2fd4a7":"#33565e")+'" stroke="#e9f3f0" stroke-width="2"/>'
+   +'<text x="54" y="58" class="bb-sig-l">D9 '+(pinOn?"HIGH":"LOW")+'</text>'
+   +'<circle cx="140" cy="52" r="11" fill="'+(pinOn?"#33565e":"#e8a33d")+'" stroke="#e9f3f0" stroke-width="2"/>'
+   +'<text x="160" y="58" class="bb-sig-l">D10 '+(pinOn?"LOW":"HIGH")+'</text>'
+   +'<rect x="14" y="82" width="220" height="14" rx="7" fill="rgba(140,210,198,.18)"/>'
+   +'<rect x="14" y="82" width="'+(220*p)+'" height="14" rx="7" fill="#2fd4a7"/>'
+   +'<text x="14" y="118" class="bb-sig-l">PWM duty = '+duty+' / 255</text>';
+ }
+ return '<svg viewBox="0 0 250 132" direction="ltr" role="img" aria-label="'+esc(L("تمثيل آلية الكتاب","Book mechanism representation"))+'">'+s+'</svg>';
+}
 function open(scr,unit,lesson){
  mergeCustomIntoBooks();
  if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked(scr)){
   window.__ORB_BOOK_GATE.openGate(scr,"");return;
  }
- var list=BOOKS[scr]||[];
+ var list=(BOOKS[scr]||[]).slice().sort(function(a,b){return a.u-b.u||a.l-b.l;});
  var d=list.find(function(x){return x.u===unit&&x.l===lesson;});
  if(!d)return;
  close();
  var key=scr+":"+unit+":"+lesson;
  window.__orbCurLesson=key;
+ var meta=BB_META[scr]||{book:"Orbita",author:"",cls:"",tAr:"",tEn:""};
+ var unitTitle=unit>=9?L("العالم الحر في نهاية الكتاب","Free world at the end of the book")
+  :L("الوحدة ","Unit ")+(unit+1)+L(" · درس "," · Lesson ")+(lesson+1);
  var state=(window.__ORB_BOOK_BENCH_STATE=window.__ORB_BOOK_BENCH_STATE||{});
  var saved=state[key]||null;
  var variant=saved?[0,1,2].indexOf(+saved.v)>=0?+saved.v:0:0;
  var rows=saved&&Array.isArray(saved.rows)
   ?saved.rows.filter(function(r){return Array.isArray(r)&&d.set.indexOf(+r[0])>=0&&isFinite(+r[1]);})
-    .map(function(r){return {x:+r[0],y:+r[1]};}).sort(function(a,b){return a.x-b.x;})
+    .map(function(r){return {x:+r[0],y:+r[1],disp:+r[1],str:String(r[1]),resumed:true};})
+    .sort(function(a,b){return a.x-b.x;})
   :[];
  var best=saved&&typeof saved.best==="number"?saved.best:null;
  var cur=rows.length?rows[rows.length-1].x:d.set[0];
  var fit=(saved&&saved.done&&rows.length>=6)?regression(d,rows):null;
- var drawer=fit?"result":null,menuOpen=false,infoOpen=false,sampleOpen=false,orbiOpen=false;
- var kpOpen=false,kpVal="",toastMsg="",toastKind="";
- var rotateDismissed=false,rotateMsg="";
+ var resumedDone=!!fit;
+ /* session state */
+ var mode="entry",exam=false;
+ var drawer=fit?"result":null,menuOpen=false,infoOpen=false,sampleOpen=false,orbiOpen=false,codeOpen=false;
+ var kpOpen=false,kpVal="",kpSnap=null,kpOverride=false,toastMsg="",toastKind="";
+ var rotateDismissed=false,rotateMsg="",magOn=false,zoom=1,sigOpen=window.innerWidth>=window.innerHeight;
+ var zeroDone=rows.length>0,secondDone=rows.length>0,precDone=rows.length>0;
+ var setupDone=rows.length>0;
+ var prediction=null,predCorrect=false;
+ var deletedRows=[],graphOpened=false,tableOpened=false;
+ var derivedVals={},derivedOk={},derivedApplied=false;
+ var axisX=null,axisY=null,axisFirstOk=null,titlesOk=false,slopeEst=null,slopeEstOk=false,fitShown=!!fit;
+ var slopeTyped=null,finalTyped=null,unitTyped=null;
+ var precTick={},conclChoice=null,conclPct=null,transferChoice=null,finished=false;
+ var hintLevel=0,orbiSkipped=false,readSeed=0,dispCache=null,lastStepKey="";
  var reduced=false;
  try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
  function persist(){
   var prev=state[key]||{};
   state[key]={v:variant,rows:rows.map(function(r){return [r.x,r.y];}),
-   best:best,done:!!(prev.done||fit),t:Date.now(),
+   best:best,done:!!(prev.done||finished||resumedDone),t:Date.now(),
    att:prev.att||0,last:(prev.last!=null?prev.last:null)};
   if(window.__ORB_SAVE_BOOK_PROGRESS)window.__ORB_SAVE_BOOK_PROGRESS();
  }
- function reading(){
-  var y=trueY(d,cur,variant);
-  var amp=Math.max(Math.abs(y)*(typeof d.noise==="number"?d.noise:0.0005),leastOf(d,y)*0.5);
-  return y+scatter(scr+unit+"-"+lesson+"-"+variant+"-"+cur,amp);
+ function least(){return leastOf(d,trueY(d,cur,variant));}
+ function displayed(){
+  var ck=cur+"|"+variant+"|"+readSeed+"|"+(zeroDone?1:0)+"|"+(secondDone?1:0);
+  if(dispCache&&dispCache.k===ck)return dispCache.v;
+  var y=trueY(d,cur,variant),cls=bbClass(scr,d),lc=leastOf(d,y),v=y;
+  if(cls==="D"){v=Math.round(y/lc)*lc;}
+  else if(cls==="A"){v=y+scatter(key+"-"+variant+"-"+cur+"-"+readSeed,lc*0.45);}
+  else{v=y+scatter(key+"-"+variant+"-"+cur+"-"+readSeed,Math.max(Math.abs(y)*0.002,lc*0.6));}
+  if(!zeroDone)v+=2*lc;
+  if(!secondDone){
+   if(scr==="scr-floyd")v=-v;
+   else if(scr==="scr-arduino")v=0;
+   else v+=1.5*lc;
+  }
+  dispCache={k:ck,v:v};
+  return v;
  }
+ function reading(){return displayed();}
  function distinctCount(){
   var seen={};rows.forEach(function(r){seen[r.x]=1;});
   return Object.keys(seen).length;
  }
+ function derivedOf(r){return f(d.model,r.x);}
+ function derivedLabel(){return transformLabel(d);}
  function gradeInfo(){
   if(!fit)return null;
   var accepted=acceptedSlope(d,variant);
   var errPct=Math.abs(fit.slope-accepted)/Math.abs(accepted)*100;
-  var accPts=Math.max(0,70-errPct*2.8);
-  var fitPts=Math.max(0,Math.min(15,(fit.r2||0)*15));
-  var covPts=15*Math.min(1,distinctCount()/Math.max(6,d.set.length));
-  var grade=Math.max(0,Math.min(100,Math.round(accPts+fitPts+covPts)));
-  return {accepted:accepted,errPct:errPct,grade:grade,
-   accPts:accPts,fitPts:fitPts,covPts:covPts};
+  var ex=extraOf(scr,d);
+  var dv=derivedValue(ex,fit);
+  /* setup 15 */
+  var setupPts=(precDone?8:0)+(zeroDone?4:0)+(secondDone?3:0);
+  if(resumedDone&&!finished)setupPts=15;
+  /* measurement 20: reading 12, spread 4, prediction/repeats 4 */
+  var readShares=rows.map(function(r){
+   var lc=leastOf(d,r.disp!=null?r.disp:r.y);
+   var diff=Math.abs(r.y-(r.disp!=null?r.disp:r.y));
+   return diff<=lc?1:diff<=2*lc?0.5:0;
+  });
+  var readPts=readShares.length?12*readShares.reduce(function(a,b){return a+b;},0)/readShares.length:0;
+  var xs=rows.map(function(r){return r.x;});
+  var range=d.set[d.set.length-1]-d.set[0];
+  var cover=range? (Math.max.apply(null,xs)-Math.min.apply(null,xs))/Math.abs(range):0;
+  var spreadPts=4*Math.min(1,cover/0.7)*Math.min(1,distinctCount()/6);
+  var predPts=predCorrect?4:(prediction?1.5:0);
+  if(resumedDone&&!finished){readPts=12;spreadPts=4;predPts=4;}
+  var measPts=readPts+spreadPts+predPts;
+  /* fabrication flag: typed tracks smooth theory while display scattered */
+  var fab=0;
+  rows.forEach(function(r){
+   var lc=leastOf(d,r.y);
+   if(Math.abs(r.y-trueY(d,r.x,variant))<=0.25*lc&&Math.abs((r.disp!=null?r.disp:r.y)-trueY(d,r.x,variant))>lc)fab++;
+  });
+  var fabFlag=fab>=5;
+  if(fabFlag)measPts=Math.min(measPts,10);
+  /* table 15 */
+  var handRows=rows.slice(0,3);
+  var handOk=handRows.filter(function(r){return derivedOk[r.x];}).length;
+  var tablePts=(tableOpened||resumedDone?4:0)+(handRows.length?7*handOk/handRows.length:0);
+  var sigOk=rows.filter(function(r){
+   if(r.resumed)return true;
+   var dec=(String(r.str||r.y).split(".")[1]||"").length;
+   return Math.abs(dec-decimalsOf(d,r.y))<=1;
+  }).length;
+  tablePts+=rows.length?4*sigOk/rows.length:0;
+  if(resumedDone&&!finished)tablePts=15;
+  /* graph 20 */
+  var graphPts=0;
+  if(axisFirstOk===true)graphPts+=5;else if(axisX&&axisY)graphPts+=2;
+  if(titlesOk)graphPts+=4;
+  if(graphOpened)graphPts+=4;
+  if(fitShown&&distinctCount()>=5)graphPts+=4;
+  if(fitShown)graphPts+=3;
+  if(resumedDone&&!finished)graphPts=20;
+  /* extraction 20: slope read 7, conversion+unit 5, agreement 8 */
+  var slopePts=0;
+  if(slopeEstOk)slopePts+=3.5;
+  if(slopeTyped!=null&&fit.slope&&Math.abs(slopeTyped-fit.slope)/Math.abs(fit.slope)<=0.03)slopePts+=3.5;
+  else if(slopeTyped!=null&&fit.slope&&Math.abs(slopeTyped-fit.slope)/Math.abs(fit.slope)<=0.08)slopePts+=1.75;
+  var convPts=0;
+  if(finalTyped!=null&&dv!=null&&isFinite(dv)&&dv!==0&&Math.abs(finalTyped-dv)/Math.abs(dv)<=0.05)convPts+=3;
+  if(unitTyped!=null&&ex&&unitTyped===ex.dunit)convPts+=2;
+  else if(unitTyped!=null&&!ex)convPts+=2;
+  var agreePts=errPct<=2?8:errPct>=15?0:8*(15-errPct)/13;
+  var extractPts=slopePts+convPts+agreePts;
+  if(resumedDone&&!finished)extractPts=7+5+agreePts;
+  /* conclusion + precautions 10 */
+  var concPts=0;
+  if(conclChoice==="law")concPts+=2.5;
+  if(conclPct!=null&&Math.abs(conclPct-errPct)<=Math.max(1,errPct*0.5))concPts+=1.5;
+  if(transferChoice==="ok")concPts+=1;
+  var precList=bbPrec(scr),distr=bbDistract(scr);
+  var precPts=5;
+  precList.forEach(function(p){if(!precTick[p.id])precPts-=1.5;});
+  distr.forEach(function(p){if(precTick[p.id])precPts-=2;});
+  precPts=Math.max(0,precPts);
+  var concTotal=concPts+precPts;
+  if(resumedDone&&!finished)concTotal=10;
+  var parts=[
+   {ar:"الإعداد",en:"Set up",pts:setupPts,max:15,
+    whyAr:"أكبر خسارة في الإعداد: صفّر العداد ونفّذ احتياطات ما قبل القياس قبل أول قراءة.",
+    whyEn:"Most marks were lost in set up: zero the instrument and do the pre-measurement precautions first."},
+   {ar:"تقنية القياس",en:"Measurement technique",pts:measPts,max:20,
+    whyAr:fabFlag?"قراءاتك المكتوبة لاحقت المنحنى النظري الأملس بينما العداد كان بيتناثر، فاتسقفت درجات التقنية. اكتب اللي العداد يعرضه فعلًا."
+      :"أكبر خسارة في تقنية القياس: اكتب القراءة كما يعرضها العداد بالظبط، ووزّع درجاتك على مدى واسع.",
+    whyEn:fabFlag?"Your typed values tracked the smooth theory curve while the display scattered, so technique marks were capped. Type what the instrument actually shows."
+      :"Most marks were lost in measurement technique: type the reading exactly as displayed and spread your settings widely."},
+   {ar:"الجدول",en:"Table",pts:tablePts,max:15,
+    whyAr:"أكبر خسارة في الجدول: احسب العمود المشتق بإيدك لأول ٣ صفوف وراجع الأرقام المعنوية.",
+    whyEn:"Most marks were lost in the table: compute the derived column by hand for the first 3 rows and mind significant figures."},
+   {ar:"الرسم",en:"Graph",pts:graphPts,max:20,
+    whyAr:"أكبر خسارة في الرسم: عيّن المحاور بنفسك، عنونها بالوحدات، وقدّر الميل قبل ما تشوف الملاءمة.",
+    whyEn:"Most marks were lost in the graph: assign the axes yourself, title them with units, and estimate the slope before seeing the fit."},
+   {ar:"الاستخراج",en:"Extraction",pts:extractPts,max:20,
+    whyAr:"أكبر خسارة في الاستخراج: اقرأ الميل من رسمك، حوّله للثابت بالعلاقة الصح، واكتب الوحدة.",
+    whyEn:"Most marks were lost in extraction: read the slope from your own graph, convert it with the right relation, and write the unit."},
+   {ar:"الاستنتاج والاحتياطات",en:"Conclusion and precautions",pts:concTotal,max:10,
+    whyAr:"أكبر خسارة في الاستنتاج والاحتياطات: قارن بنسبة خطأ صادقة وعلّم على الاحتياطات اللي عملتها فعلًا بس.",
+    whyEn:"Most marks were lost in conclusion and precautions: compare with an honest percentage and tick only the precautions you actually took."}
+  ];
+  var grade=Math.max(0,Math.min(100,Math.round(parts.reduce(function(a,p){return a+p.pts;},0))));
+  var worst=parts.slice().sort(function(a,b){return (a.pts/a.max)-(b.pts/b.max);})[0];
+  return {accepted:accepted,errPct:errPct,grade:grade,parts:parts,worst:worst,fabFlag:fabFlag,dv:dv};
  }
- function stepIndex(){
-  if(fit)return 5;
+ function stageIndex(){
+  if(finished||fit)return 5;
   if(distinctCount()>=6)return 4;
   if(drawer==="graph")return 3;
   if(drawer==="table")return 2;
-  if(rows.length)return 1;
+  if(setupDone)return 1;
   return 0;
  }
  overlay=document.createElement("div");
  overlay.id="bookBenchOverlay";
- overlay.className="ww-shell";
+ overlay.className="ww-shell bb-shell";
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  overlay.setAttribute("aria-label",EN()?d.tEn:d.tAr);
  overlay.style.zIndex="2950";
@@ -1928,24 +2185,155 @@ function open(scr,unit,lesson){
   var dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
   if(!reduced&&!document.hidden)phase+=dt;
   var host=overlay.querySelector("#bbScene");
-  if(host)host.innerHTML=sceneSVG(scr,d,cur,reading(),phase);
+  if(host)host.innerHTML=sceneSVG(scr,d,cur,displayed(),phase);
+  var mini=overlay.querySelector("#bbEntryScene");
+  if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase);
+  var sig=overlay.querySelector("#bbSig");
+  if(sig&&sigOpen)sig.innerHTML=bbSignature(scr,d,cur,displayed(),phase,rows);
   var rot=overlay.querySelector(".ww-rotate");
   if(rot){
    var portrait=window.matchMedia&&window.matchMedia("(max-width:767px) and (orientation:portrait)").matches;
-   rot.classList.toggle("open",!!(portrait&&!rotateDismissed&&!drawer&&!menuOpen&&!infoOpen&&!kpOpen&&!sampleOpen&&!orbiOpen));
+   rot.classList.toggle("open",!!(portrait&&!rotateDismissed&&mode==="bench"&&setupDone&&!drawer&&!menuOpen&&!infoOpen&&!kpOpen&&!sampleOpen&&!orbiOpen&&!codeOpen));
   }
   rafId=requestAnimationFrame(animate);
  }
  function toolBtn(id,icon,label,badge){
-  return '<button type="button" class="ww-tool'+(drawer===id||(id==="theory"&&infoOpen)||(id==="sample"&&sampleOpen)||(id==="orbi"&&orbiOpen)?" on":"")+(id==="orbi"?" ww-orbi":"")
+  return '<button type="button" class="ww-tool'+(drawer===id||(id==="theory"&&infoOpen)||(id==="sample"&&sampleOpen)||(id==="orbi"&&orbiOpen)||(id==="code"&&codeOpen)?" on":"")+(id==="orbi"?" ww-orbi":"")
    +'" data-bb-tool="'+id+'">'+icon+'<span class="ww-lab">'+label+'</span>'
    +(badge?'<span class="ww-badge">'+badge+'</span>':"")+'</button>';
+ }
+ function predOptions(){
+  var yA=trueY(d,d.set[0],variant),yB=trueY(d,d.set[Math.floor(d.set.length/2)],variant),yC=trueY(d,d.set[d.set.length-1],variant);
+  var dir=yC>yA?1:yC<yA?-1:0;
+  var curve=Math.abs(yC-yB)-Math.abs(yB-yA);
+  var correct=dir===0?"flat":dir<0?"down":curve>Math.abs(yC-yA)*0.12?"fast":curve<-Math.abs(yC-yA)*0.12?"slow":"prop";
+  var opts=[
+   {id:"prop",ar:"تزيد بنفس نسبة زيادة المتغير",en:"Increases in the same proportion"},
+   {id:"fast",ar:"تزيد أسرع من التناسب المباشر",en:"Increases faster than direct proportion"},
+   {id:"slow",ar:"تزيد لكن بمعدل يتباطأ ويقترب من حد",en:"Increases ever more slowly toward a limit"},
+   {id:"down",ar:"تقل كلما زاد المتغير",en:"Decreases as the variable increases"}
+  ];
+  if(correct==="flat")opts[3]={id:"flat",ar:"تفضل ثابتة تقريبًا",en:"Stays roughly constant"};
+  return {opts:opts,correct:correct};
+ }
+ function entryHTML(){
+  var ex=extraOf(scr,d),li=EN()?1:0;
+  var minutes=8+d.set.length, diff=unit<3?1:unit<6?2:3;
+  var pred=predOptions();
+  var free=unit>=9;
+  return '<div class="bb-entry-wrap"><article class="bb-entry">'
+   +'<div class="bb-entry-band '+meta.cls+'"><span class="bb-entry-k" dir="ltr">Orbita Book Course</span>'
+   +'<strong dir="ltr">'+esc(meta.book)+'</strong><small dir="ltr">'+esc(meta.author)+'</small>'
+   +'<span class="bb-entry-unit">'+esc(unitTitle)+' · '+esc(EN()?d.tEn:d.tAr)+'</span></div>'
+   +'<div class="bb-entry-body">'
+   +'<p class="bb-entry-aim"><b>'+L("الهدف: ","Aim: ")+'</b>'+esc(bbAim(d))+'</p>'
+   +'<div class="bb-entry-mini" id="bbEntryScene" aria-hidden="true"></div>'
+   +'<div class="bb-facts">'
+   +'<span><b dir="ltr">'+minutes+'</b> '+L("دقيقة تقريبًا","min approx")+'</span>'
+   +'<span>'+L("الصعوبة ","Difficulty ")+'<b dir="ltr">'+diff+' / 3</b></span>'
+   +'<span><b dir="ltr">'+d.set.length+'</b> '+L("قراءات","readings")+'</span>'
+   +'<span>'+(best!==null?L("أفضل درجة ","Best grade ")+'<b dir="ltr">'+best+' / 100</b>':L("لسه ما اتحاولتش","Not attempted"))+'</span>'
+   +'</div>'
+   +(free?'<div class="bb-challenges"><b>'+L("تحديات العالم الحر","Free-world challenges")+'</b><ol>'
+     +'<li>'+L("سجّل عند طرفي المدى الاتنين.","Record at both ends of the range.")+'</li>'
+     +'<li>'+L("استخرج الثابت بدرجة ٧٥ أو أعلى.","Extract the constant with a grade of 75 or more.")+'</li>'
+     +'<li>'+L("غيّر العينة وكرر الاستخراج.","Change the sample and extract again.")+'</li></ol></div>':"")
+   +'<details class="bb-fold"><summary>'+L("الأدوات","Apparatus")+'</summary><p>'
+   +esc(ex?ex.app[li]:L("الجهاز على البنش ومقياسه المدرج قدامك.","The apparatus and its graduated scale are on the bench."))+'</p></details>'
+   +'<details class="bb-fold"><summary>'+L("الخطوات","Steps")+'</summary><p>'
+   +esc(ex?ex.proc[li]:L("جهّز، قِس عند درجات متباعدة، جدول، رسم، استخراج، إنهاء.","Set up, measure at spread settings, table, graph, extract, finish."))+'</p></details>'
+   +'<details class="bb-fold"><summary>'+L("احتياطات","Precautions")+'</summary><p>'
+   +esc(ex?ex.prec[li]:"")+'</p><ul>'
+   +bbPrec(scr).map(function(p){return '<li>'+esc(EN()?p.en:p.ar)+'</li>';}).join("")+'</ul></details>'
+   +'<div class="bb-predict"><b>'+L("توقّع قبل ما تقيس","Predict before you measure")+'</b>'
+   +'<p>'+L("لو زوّدت ","If you increase ")+esc(EN()?d.xEn:d.xAr)+L("، تتوقع "," what do you expect ")+esc(EN()?d.yEn:d.yAr)+L(" تعمل إيه؟"," to do?")+'</p>'
+   +'<div class="bb-pred-opts">'
+   +pred.opts.map(function(o){
+     return '<button type="button" data-bb-pred="'+o.id+'" class="'+(prediction===o.id?"on":"")+'">'+esc(EN()?o.en:o.ar)+'</button>';
+    }).join("")+'</div>'
+   +(prediction?'<p class="bb-pred-feed" role="status">'+(predCorrect
+      ?L("توقعك مطابق لشكل القانون. ادخل وقِس بنفسك لتثبته بالأرقام.","Your prediction matches the law's shape. Go in and prove it with numbers.")
+      :L("توقعك اتسجل وهيظهر تاني في النتيجة. القياس هو اللي هيحسم.","Your prediction is locked and will reappear on the result screen. Measurement decides."))
+     +'</p>':"")
+   +'</div>'
+   +'<div class="bb-entry-btns">'
+   +'<button type="button" class="btn primary" data-bb-start '+(prediction?"":"disabled")+'>'+L("ابدأ التجربة","Start experiment")+'</button>'
+   +'<button type="button" class="btn" data-bb-exam '+(prediction?"":"disabled")+'>'+L("وضع الامتحان: من غير أوربي ولا شرح","Exam mode: no Orbi, no theory")+'</button>'
+   +'</div></div></article></div>';
+ }
+ function setupHTML(){
+  if(mode!=="bench"||setupDone)return "";
+  var second=bbSecond(scr);
+  function act(id,done,label){
+   return '<button type="button" class="bb-setup-act'+(done?" done":"")+'" data-bb-setup="'+id+'" aria-pressed="'+!!done+'">'
+    +'<span class="bb-setup-tick">'+(done?"✓":"○")+'</span><span>'+label+'</span></button>';
+  }
+  return '<section class="bb-setup" aria-label="'+esc(L("مرحلة الإعداد","Set-up stage"))+'">'
+   +'<b>'+L("١ · جهّز البنش قبل القياس","1 · Set up the bench before measuring")+'</b>'
+   +'<div class="bb-setup-acts">'
+   +act("zero",zeroDone,L("صفّر العداد","Zero the instrument"))
+   +act("second",secondDone,esc(EN()?second.en:second.ar))
+   +act("prec",precDone,L("أكّد الاحتياطات","Confirm the precautions"))
+   +'</div>'
+   +'<p class="small">'+(!zeroDone
+      ?L("بص على العداد: قراءته مش صفر وانت لسه ما قستش. ده خطأ صفر لازم يتصفر.","Look at the instrument: it reads non-zero before you measure. That is a zero error to clear.")
+      :!secondDone?L("لسه خطوة تجهيز ناقصة، وأثرها باين على قراءة العداد.","One set-up step is missing, and its effect shows on the instrument reading.")
+      :L("كله جاهز. ابدأ القياس.","All ready. Start measuring."))
+   +'</p>'
+   +'<button type="button" class="btn primary" data-bb-setup-done '+((zeroDone&&secondDone&&precDone)?"":"disabled")+'>'
+   +L("ابدأ القياس","Start measuring")+'</button></section>';
+ }
+ function orbiStep(){
+  var nd=distinctCount();
+  if(!setupDone){
+   if(!zeroDone)return {n:1,key:"zero",t:L("صفّر العداد من زر التجهيز.","Zero the instrument from the set-up switch."),
+    why:L("خطأ الصفر بيزيح كل قراءة بنفس المقدار.","A zero offset shifts every reading by the same amount."),gate:true};
+   if(!secondDone)return {n:2,key:"second",t:esc(EN()?bbSecond(scr).en:bbSecond(scr).ar)+".",
+    why:L("الخطوة دي بتمنع خطأ منهجي باين على العداد.","This step prevents a systematic error visible on the instrument."),gate:true};
+   return {n:3,key:"prec",t:L("أكّد الاحتياطات قبل أول قراءة.","Confirm the precautions before the first reading."),
+    why:L("الاحتياطات بعد القياس ما بتصلحش قراءات اتاخدت خلاص.","Precautions after measuring cannot fix readings already taken."),gate:true};
+  }
+  if(nd===0)return {n:4,key:"first",t:L("اسحب الجهاز بإيدك لدرجة، اقرأ المقياس، وسجّل قراءتك.","Drag the apparatus to a setting, read the scale, and record your reading."),
+   why:L("القراءة بتتكتب من عينك على المقياس، مش بتتنسخ.","The reading is typed from your eye on the scale, never copied."),gate:false};
+  if(nd<6){
+   var missing=d.set.filter(function(v){return !rows.some(function(r){return r.x===v;});});
+   return {n:5,key:"bins",t:L("خد قراءة عند درجة لسه فاضية، زي ","Take a reading in an uncovered region, such as ")+missing[0]+" "+esc(d.xu)+".",
+    why:L("تغطية مدى واسع بتخلي ميل الرسم صادق.","Covering a wide range makes the graph slope honest."),gate:false};
+  }
+  if(!derivedApplied&&Object.keys(derivedOk).length<3)return {n:6,key:"table",t:L("افتح الجدول واحسب العمود المشتق بإيدك لأول ٣ صفوف.","Open the table and compute the derived column by hand for the first 3 rows."),
+   why:L("الحساب اليدوي بيكشف أخطاء الوحدات بدري.","Hand computation catches unit errors early."),gate:false};
+  if(!axisX||!axisY)return {n:7,key:"axes",t:L("افتح الرسم وعيّن المحورين بلمس عناوين الأعمدة.","Open the graph and assign the axes by tapping the column headers."),
+   why:L("اختيار المحاور جزء من المهارة اللي الدرجة بتقيسها.","Choosing axes is part of the skill the grade measures."),gate:false};
+  if(slopeEst==null)return {n:8,key:"slope",t:L("قدّر الميل من نقطتين على رسمك واكتبه قبل الملاءمة.","Estimate the slope from two points on your graph and type it before the fit."),
+   why:L("تقديرك الأول بيخلي رقم الملاءمة له معنى عندك.","Your first estimate makes the fit number meaningful to you."),gate:false};
+  if(!fit)return {n:9,key:"extract",t:L("استخرج الميل والثابت واكتبهم بوحداتهم.","Extract the slope and constant and type them with their units."),
+   why:L("الاستخراج من رسمك انت، مش من قيمة جاهزة.","Extraction comes from your own graph, not a ready value."),gate:false};
+  return {n:10,key:"finish",t:L("كمّل الاستنتاج والاحتياطات وسؤال النقل.","Complete the conclusion, precautions and transfer question."),
+   why:L("الاستنتاج لازم يجاوب هدف التجربة.","The conclusion must answer the experiment's aim."),gate:false};
+ }
+ function orbiBarHTML(){
+  if(mode!=="bench"||exam||orbiSkipped)return "";
+  var st=orbiStep();
+  if(st.key!==lastStepKey){lastStepKey=st.key;hintLevel=0;}
+  var hint="";
+  if(hintLevel===1)hint=L("ركّز على الخطوة دي بس، والباقي بعدها.","Focus on this step only; the rest follows.");
+  else if(hintLevel===2)hint=L("العنصر المطلوب مظلّل بنبض على الشاشة.","The part you need is pulsing on screen.");
+  else if(hintLevel>=3)hint=L("اعمل الحركة بإيدك على الجهاز نفسه، وبعدين راجع العداد قبل التسجيل.","Make the move by hand on the apparatus itself, then re-check the instrument before recording.");
+  return '<div class="bb-orbi-bar" role="status">'
+   +'<img src="assets/orbi-fab.webp" alt="" width="34" height="34">'
+   +'<div class="bb-orbi-txt"><b>'+L("أوربي · خطوة ","Orbi · step ")+st.n+' / 10</b><span>'+st.t+'</span>'
+   +(hint?'<span class="bb-orbi-hint">'+hint+'</span>':"")+'</div>'
+   +'<div class="bb-orbi-btns">'
+   +'<button type="button" data-bb-why>'+L("ليه؟","Why?")+'</button>'
+   +'<button type="button" data-bb-hint>'+L("تلميح","Hint")+'</button>'
+   +(!st.gate?'<button type="button" data-bb-did>'+L("عملتها","I did this")+'</button>':"")
+   +'</div></div>';
  }
  function resultCardHTML(gi){
   var ex=extraOf(scr,d),li=EN()?1:0;
   var dv=derivedValue(ex,fit),dv2=derivedValue2(ex,fit);
   var unc=(fit.se&&fit.slope)?Math.abs(fit.se/fit.slope)*100:null;
-  var s='<div class="ww-card" style="background:rgba(18,38,42,.7);border:1px solid var(--line);border-radius:16px;padding:14px 16px;line-height:1.95">'
+  var s='<div class="ww-card bb-result-card">'
    +'<b>'+esc(EN()?d.extEn:d.extAr)+'</b> = <span dir="ltr">'+fmt(fit.slope)
    +(fit.se?' ± '+fmt(fit.se):"")+'</span>'
    +(unc!==null?' <span class="small">('+L("عدم يقين الميل ","slope uncertainty ")+'<span dir="ltr">'+unc.toFixed(2)+'%</span>)</span>':"")
@@ -1953,28 +2341,69 @@ function open(scr,unit,lesson){
    +'<br>'+L("القيمة المقبولة لهذه العينة: ","Accepted value for this sample: ")+'<span dir="ltr">'+fmt(gi.accepted)+'</span><br>'
    +L("الخطأ: ","Error: ")+'<span dir="ltr">'+gi.errPct.toFixed(2)+'%</span> · R² = <span dir="ltr">'+fit.r2.toFixed(3)+'</span>'
    +(best!==null?'<br>'+L("أفضل درجة محفوظة: ","Best saved grade: ")+'<b dir="ltr">'+best+' / 100</b>':"")
-   +'<div style="margin-top:10px;display:grid;gap:6px">'
-   +[['دقة الاستخراج','Extraction accuracy',gi.accPts,70],
-     ['استقامة الرسم R²','Graph straightness R²',gi.fitPts,15],
-     ['تغطية درجات الضبط','Setting coverage',gi.covPts,15]].map(function(r){
-       var pct=Math.max(0,Math.min(100,r[2]/r[3]*100));
-       return '<div><div style="display:flex;justify-content:space-between;gap:10px"><span>'
-        +L(r[0],r[1])+'</span><b dir="ltr">'+r[2].toFixed(1)+' / '+r[3]+'</b></div>'
-        +'<div style="height:7px;border-radius:99px;background:rgba(140,210,198,.18);overflow:hidden">'
-        +'<i style="display:block;height:100%;width:'+pct+'%;background:var(--teal)"></i></div></div>';
+   +(prediction?'<br>'+L("توقعك قبل القياس: ","Your prediction before measuring: ")
+     +(predCorrect?L("كان مطابق لشكل القانون.","matched the law's shape."):L("القياس صحّحه، وده جزء من التعلم.","measurement corrected it, and that is part of learning.")):"")
+   +'<div class="bb-parts">'
+   +gi.parts.map(function(p){
+      var pct=Math.max(0,Math.min(100,p.pts/p.max*100));
+      return '<div class="bb-part"><div class="bb-part-head"><span>'+L(p.ar,p.en)+'</span><b dir="ltr">'
+       +p.pts.toFixed(1)+' / '+p.max+'</b></div>'
+       +'<div class="bb-part-bar"><i style="width:'+pct+'%"></i></div></div>';
      }).join("")
-   +'</div></div>';
+   +'</div>'
+   +'<p class="bb-worst">'+esc(EN()?gi.worst.whyEn:gi.worst.whyAr)+'</p>'
+   +'<div class="bb-result-graph">'+graphSVG(d,rows,fit)+'</div>'
+   +'</div>';
   if(ex&&dv!==null&&isFinite(dv)){
    var conc=ex.conc[li].replace("{v}",fmt(dv)).replace("{v2}",fmt(dv2!==null&&isFinite(dv2)?dv2:fit.slope/9.81));
-   s+='<div class="ww-card" style="border:1px solid rgba(47,212,167,.45);border-radius:16px;padding:14px 16px;line-height:1.95;margin-top:10px">'
-    +'<h3 style="margin:0 0 6px">'+L("الاستنتاج","Conclusion")+'</h3>'
-    +(ex.dlabel[li]?'<p style="margin:0 0 6px"><b>'+esc(ex.dlabel[li])+'</b> = <span dir="ltr" style="font-weight:800">'+fmt(dv)+(ex.dunit?' '+esc(ex.dunit):"")+'</span></p>':"")
-    +(ex.dlabel2[li]&&dv2!==null&&isFinite(dv2)?'<p style="margin:0 0 6px"><b>'+esc(ex.dlabel2[li])+'</b> = <span dir="ltr" style="font-weight:800">'+fmt(dv2)+(ex.dunit2?' '+esc(ex.dunit2):"")+'</span></p>':"")
-    +'<p style="margin:0">'+esc(conc)+'</p></div>';
+   s+='<div class="ww-card bb-conc-card">'
+    +'<h3>'+L("الاستنتاج","Conclusion")+'</h3>'
+    +(ex.dlabel[li]?'<p><b>'+esc(ex.dlabel[li])+'</b> = <span dir="ltr" class="bb-dv">'+fmt(dv)+(ex.dunit?' '+esc(ex.dunit):"")+'</span></p>':"")
+    +(ex.dlabel2[li]&&dv2!==null&&isFinite(dv2)?'<p><b>'+esc(ex.dlabel2[li])+'</b> = <span dir="ltr" class="bb-dv">'+fmt(dv2)+(ex.dunit2?' '+esc(ex.dunit2):"")+'</span></p>':"")
+    +'<p>'+esc(conc)+'</p></div>';
   }
-  s+='<p class="small" style="line-height:1.9">'+esc(EN()?d.lawEn:d.lawAr)+' '
+  s+='<p class="small bb-law-note">'+esc(EN()?d.lawEn:d.lawAr)+' '
    +L("النتيجة جت من قراءاتك انت ومن رسمك.","The result came from your own readings and your graph.")+'</p>';
   return s;
+ }
+ function finishHTML(gi){
+  var ex=extraOf(scr,d);
+  var precAll=bbPrec(scr).concat(bbDistract(scr));
+  var tx=(d.set[0]+d.set[d.set.length-1])/2;
+  var ty=fit?fit.slope*f(d.model,tx)+fit.inter:0;
+  if(d.yTransform==="ln")ty=Math.exp(ty);
+  var opts=[
+   {id:"ok",v:ty},{id:"hi",v:ty*1.6+least()},{id:"lo",v:ty*0.55}
+  ];
+  return '<section class="bb-finish"><h3>'+L("٦ · الإنهاء: استنتاج واحتياطات ونقل","6 · Finish: conclusion, precautions, transfer")+'</h3>'
+   +'<p><b>'+L("جملة الآلية: ","Mechanism clause: ")+'</b>'+L("اختر الجملة اللي بتوصف آلية الفصل فعلًا.","Choose the sentence that truly describes the chapter mechanism.")+'</p>'
+   +'<div class="bb-choice-col">'
+   +'<button type="button" data-bb-concl="law" class="'+(conclChoice==="law"?"on":"")+'">'+esc(EN()?d.lawEn:d.lawAr)+'</button>'
+   +'<button type="button" data-bb-concl="generic" class="'+(conclChoice==="generic"?"on":"")+'">'
+   +L("العلاقة دي ثابتة في كل الأجهزة وكل الظروف من غير استثناء.","This relation is fixed in every apparatus and every condition without exception.")+'</button>'
+   +'<button type="button" data-bb-concl="reverse" class="'+(conclChoice==="reverse"?"on":"")+'">'
+   +L("النتيجة بتتحدد من لون الجهاز وحجمه الخارجي.","The result is determined by the apparatus colour and outer size.")+'</button>'
+   +'</div>'
+   +'<label class="bb-field">'+L("نسبة خطأ نتيجتك عن المقبولة (٪) كما تحسبها انت","Your percentage error against the accepted value, as you compute it")
+   +'<span class="bb-field-row"><input type="number" inputmode="decimal" step="any" data-bb-concl-pct value="'+(conclPct!=null?conclPct:"")+'" dir="ltr">'
+   +'<button type="button" class="btn sm" data-bb-concl-pct-btn>'+L("ثبّت","Set")+'</button></span></label>'
+   +'<p><b>'+L("سؤال نقل: ","Transfer: ")+'</b>'
+   +L("لو ضبطت ","If you set ")+esc(EN()?d.xEn:d.xAr)+' = <span dir="ltr">'+fmt(tx)+' '+esc(d.xu)+'</span>'
+   +L("، تتوقع "," you expect ")+esc(EN()?d.yEn:d.yAr)+L(" قريبة من إيه؟"," near what?")+'</p>'
+   +'<div class="bb-choice-row">'
+   +opts.map(function(o){
+      return '<button type="button" data-bb-transfer="'+o.id+'" class="'+(transferChoice===o.id?"on":"")+'"><span dir="ltr">'+fmt(o.v)+' '+esc(d.yu)+'</span></button>';
+     }).join("")+'</div>'
+   +'<p><b>'+L("الاحتياطات اللي عملتها فعلًا:","Precautions you actually took:")+'</b></p>'
+   +'<div class="bb-choice-col">'
+   +precAll.map(function(p){
+      return '<button type="button" data-bb-prec="'+p.id+'" aria-pressed="'+!!precTick[p.id]+'" class="'+(precTick[p.id]?"on":"")+'">'
+       +(precTick[p.id]?"✓ ":"○ ")+esc(EN()?p.en:p.ar)+'</button>';
+     }).join("")+'</div>'
+   +'<button type="button" class="btn primary bb-finish-btn" data-bb-finish>'
+   +(finished?L("الدرجة اتحفظت، حدّثها لو غيّرت إجابة","Grade saved; update it if you changed an answer")
+              :L("احسب الدرجة واحفظها","Compute and save the grade"))+'</button>'
+   +'</section>';
  }
  function drawerHTML(){
   if(!drawer)return "";
@@ -1983,38 +2412,102 @@ function open(scr,unit,lesson){
    :drawer==="graph"?L("الرسم البياني","Graph"):L("النتيجة والدرجة","Result and grade");
   var body="";
   if(drawer==="table"){
+   tableOpened=true;
    body=rows.length
-    ?'<table><thead><tr><th>#</th><th>'+esc((EN()?d.xEn:d.xAr)+unitParen(d.xu))+'</th><th>'
-     +esc((EN()?d.yEn:d.yAr)+unitParen(d.yu))+'</th><th></th></tr></thead><tbody>'
-     +rows.map(function(r,i){return '<tr><td>'+(i+1)+'</td><td dir="ltr">'+r.x+'</td><td dir="ltr">'+esc(String(r.y))
-       +'</td><td><button type="button" data-bb-del="'+i+'" class="btn sm" style="min-height:44px">'
-       +L("حذف","Delete")+'</button></td></tr>';}).join("")+'</tbody></table>'
-    :'<p class="small">'+L("لسه مفيش قراءات. اضبط الدرجة بإيدك من أزرار التحكم، اقرأ العداد على الجهاز، وسجّل قراءتك من زر التسجيل.",
-        "No readings yet. Set the setting by hand, read the instrument on the apparatus, and record it with the record button.")+'</p>';
+    ?'<div class="bb-table-wrap"><table><thead><tr><th>#</th><th>'+esc((EN()?d.xEn:d.xAr)+unitParen(d.xu))+'</th><th>'
+     +esc((EN()?d.yEn:d.yAr)+unitParen(d.yu))+'</th><th>'+esc(derivedLabel())+'</th><th></th></tr></thead><tbody>'
+     +rows.map(function(r,i){
+       var dv=derivedOf(r);
+       var cell;
+       if(derivedOk[r.x]||derivedApplied)cell='<span dir="ltr">'+fmt(dv)+'</span> ✓';
+       else if(i<3)cell='<span class="bb-derived-row"><input type="number" inputmode="decimal" step="any" dir="ltr" data-bb-derived="'+r.x+'" value="'+(derivedVals[r.x]!=null?derivedVals[r.x]:"")+'" aria-label="'+esc(derivedLabel())+'">'
+        +'<button type="button" class="btn sm" data-bb-derived-btn="'+r.x+'">'+L("راجع","Check")+'</button></span>';
+       else cell='<span class="small">'+L("بعد ٣ صفوف صح","After 3 correct rows")+'</span>';
+       return '<tr><td>'+(i+1)+'</td><td dir="ltr">'+r.x+'</td><td dir="ltr">'+esc(String(r.y))
+        +'</td><td>'+cell+'</td><td>'
+        +(graphOpened?'<span class="small">'+L("مقفول بعد الرسم","Locked after graphing")+'</span>'
+          :'<button type="button" data-bb-del="'+i+'" class="btn sm bb-del">'+L("حذف","Delete")+'</button>')
+        +'</td></tr>';}).join("")+'</tbody></table></div>'
+     +(deletedRows.length?'<p class="small">'+L("صفوف محذوفة: ","Deleted rows: ")
+       +deletedRows.map(function(r){return '<s dir="ltr">'+r.x+' → '+r.y+'</s>';}).join(" · ")+'</p>':"")
+     +(Object.keys(derivedOk).length>=3&&!derivedApplied
+       ?'<button type="button" class="btn primary bb-wide" data-bb-derived-all>'+L("طبّق الحساب على باقي الصفوف","Apply the computation to the remaining rows")+'</button>':"")
+    :'<p class="small">'+L("لسه مفيش قراءات. جهّز البنش، اسحب الجهاز بإيدك، اقرأ المقياس، وسجّل قراءتك من زر التسجيل.",
+        "No readings yet. Set up the bench, drag the apparatus by hand, read the scale, and record with the record button.")+'</p>';
    body+='<p class="small">'+L("درجات مختلفة مسجلة: ","Distinct settings recorded: ")+nd+' / '+d.set.length+L(" (الحد الأدنى للاستخراج 6)"," (six minimum to extract)")+'</p>';
   }else if(drawer==="graph"){
-   body=rows.length?graphSVG(d,rows,fit)
-    :'<p class="small">'+L("الرسم يظهر مع أول قراءة مسجلة، وخط الملاءمة يظهر بعد الاستخراج.",
-        "The graph appears with your first reading; the fit line appears after extraction.")+'</p>';
-   if(fit)body+='<p style="line-height:1.9">'+L("ميل خط الملاءمة: ","Fit slope: ")
+   graphOpened=true;
+   var cols=[
+    {id:"trans",label:derivedLabel()},
+    {id:"read",label:(EN()?d.yEn:d.yAr)+unitParen(d.yu)}
+   ];
+   if(d.model!=="lin"&&d.model!=="step45"&&d.model!=="xor")
+    cols.push({id:"set",label:(EN()?d.xEn:d.xAr)+unitParen(d.xu)});
+   body='<div class="bb-axes"><b>'+L("عيّن المحاور بلمس الأعمدة: الأول الأفقي وبعده الرأسي","Assign axes by tapping columns: horizontal first, then vertical")+'</b>'
+    +'<div class="bb-choice-row">'
+    +cols.map(function(c){
+      var tag=axisX===c.id?"X":axisY===c.id?"Y":"";
+      return '<button type="button" data-bb-axis="'+c.id+'" class="'+(tag?"on":"")+'">'+esc(c.label)+(tag?' <b dir="ltr">('+tag+')</b>':"")+'</button>';
+     }).join("")+'</div>'
+    +(axisX&&axisY&&!(axisX==="trans"&&axisY==="read")
+      ?'<p class="bb-warn" role="status">'+L("بص على شكل النقط: المحورين دول مش بيستقيموا. صحّح التعيين وكمل.","Look at the points: these axes do not straighten. Correct the assignment and continue.")+'</p>':"")
+    +'<label class="bb-field">'+L("وحدة المحور الرأسي","Vertical axis unit")
+    +'<span class="bb-field-row"><select data-bb-title-unit>'
+    +[d.yu,d.xu,""].map(function(u){
+       return '<option value="'+esc(u)+'"'+(titlesOk&&u===d.yu?" selected":"")+'>'+esc(u||L("من غير وحدة","No unit"))+'</option>';
+      }).join("")+'</select>'
+    +'<button type="button" class="btn sm" data-bb-titles>'+L("ثبّت العناوين","Set titles")+'</button></span></label>'
+    +'<label class="bb-field">'+L("تقديرك للميل من نقطتين على رسمك، قبل الملاءمة","Your slope estimate from two points, before the fit")
+    +'<span class="bb-field-row"><input type="number" inputmode="decimal" step="any" dir="ltr" data-bb-slope-est value="'+(slopeEst!=null?slopeEst:"")+'">'
+    +'<button type="button" class="btn sm" data-bb-slope-est-btn>'+L("ثبّت التقدير","Set estimate")+'</button></span></label>'
+    +(slopeEst!=null?'<p class="small" role="status">'+(slopeEstOk
+       ?L("تقديرك قريب من ملاءمة رسمك.","Your estimate is close to your graph's fit.")
+       :L("تقديرك بعيد عن ملاءمة رسمك، والفرق هيتسمى في النتيجة.","Your estimate is far from your graph's fit; the difference is named on the result screen."))+'</p>':"")
+    +'</div>';
+   body+=rows.length?graphSVG(d,rows,fitShown?fit:null)
+    :'<p class="small">'+L("الرسم يظهر مع أول قراءة مسجلة، وخط الملاءمة يظهر بعد خمس درجات مختلفة وتقدير الميل.",
+        "The graph appears with your first reading; the fit line appears after five distinct settings and your slope estimate.")+'</p>';
+   if(fit&&fitShown)body+='<p class="bb-fit-line">'+L("ميل خط الملاءمة: ","Fit slope: ")
     +'<b dir="ltr">'+fmt(fit.slope)+'</b> · R² = <b dir="ltr">'+fit.r2.toFixed(3)+'</b></p>';
   }else{
    if(fit&&gi){
     var verdict=gi.grade>=90?L("أداء خرافي، قياسك مضبوط.","Outstanding, your measurement is precise.")
      :gi.grade>=75?L("شغل محترم، قراءاتك قريبة من الحقيقة.","Solid work, your readings are close to the truth.")
-     :gi.grade>=50?L("قريب، بس راجع القراءة المشكوك فيها وأعدها.","Close, but re-check the doubtful reading and redo it.")
+     :gi.grade>=60?L("قريب، بس راجع أكبر خسارة تحت وكرر.","Close, but review the largest loss below and repeat.")
      :L("راجع كتابة القراءات ووحداتها، وبعدين أعد القياس.","Check how you typed the readings and their units, then measure again.");
-    body='<div style="text-align:center;padding:6px 0 2px">'
-     +'<div style="font-size:3rem;font-weight:800;line-height:1.1;color:var(--teal-d)" dir="ltr">'+gi.grade+'<span style="font-size:1.2rem;color:var(--muted)"> / 100</span></div>'
-     +'<p style="font-weight:800;line-height:1.8;margin:6px 0">'+verdict+'</p></div>'
-     +resultCardHTML(gi);
+    body='<div class="bb-grade-head">'
+     +'<div class="bb-grade-num" dir="ltr">'+gi.grade+'<span> / 100</span></div>'
+     +'<p>'+verdict+'</p></div>'
+     +resultCardHTML(gi)
+     +finishHTML(gi)
+     +'<div class="bb-result-btns">'
+     +(exam?'<button type="button" class="btn" data-bb-tab="table">'+L("راجع إجاباتك","Review answers")+'</button>'
+           :'<button type="button" class="btn" data-bb-repeat>'+L("كرر التجربة","Repeat bench")+'</button>')
+     +'<button type="button" class="btn" data-bb-back-book>'+L("ارجع للكتاب","Back to book")+'</button>'
+     +'</div>';
    }else{
-    body='<p style="line-height:1.9">'+L("الاستخراج يفتح بعد ست درجات مختلفة، ودرجات التغطية الكاملة عند تسجيل الدرجات كلها. المسجلة الآن: ",
-      "Extraction opens after six distinct settings; full coverage marks need every setting recorded. Recorded now: ")+nd+' / '+d.set.length+'</p>'
-     +'<p class="small" style="line-height:1.9">'+L("الهدف: استخرج ","Goal: extract ")
-     +'<b>'+esc(EN()?d.extEn:d.extAr)+'</b>'+L(" من رسمك."," from your graph.")+'</p>';
+    var missing=[];
+    if(!setupDone)missing.push(L("الإعداد","set up"));
+    if(nd<6)missing.push(L("ست قراءات مختلفة","six distinct readings"));
+    if(!axisX||!axisY)missing.push(L("تعيين المحاور","axis assignment"));
+    if(slopeEst==null)missing.push(L("تقدير الميل","slope estimate"));
+    body='<p class="bb-extract-note">'+L("الاستخراج يفتح لما تكمل: ","Extraction opens when you complete: ")
+     +missing.join(L("، ", ", "))+'.</p>'
+     +'<p class="small">'+L("الهدف: استخرج ","Goal: extract ")
+     +'<b>'+esc(EN()?d.extEn:d.extAr)+'</b>'+L(" من رسمك."," from your graph.")+'</p>'
+     +'<label class="bb-field">'+L("الميل كما تقرأه من رسمك","Slope as you read it from your graph")
+     +'<input type="number" inputmode="decimal" step="any" dir="ltr" data-bb-slope-typed value="'+(slopeTyped!=null?slopeTyped:"")+'"></label>'
+     +'<label class="bb-field">'+esc(EN()?d.extEn:d.extAr)
+     +'<span class="bb-field-row"><input type="number" inputmode="decimal" step="any" dir="ltr" data-bb-final-typed value="'+(finalTyped!=null?finalTyped:"")+'">'
+     +'<select data-bb-unit-typed>'
+     +(function(){
+        var ex=extraOf(scr,d),units=[ex?ex.dunit:"",d.yu,d.xu].filter(function(u,i,a){return a.indexOf(u)===i;});
+        return units.map(function(u){
+         return '<option value="'+esc(u)+'"'+(unitTyped===u?" selected":"")+'>'+esc(u||L("من غير وحدة","No unit"))+'</option>';
+        }).join("");
+       })()+'</select></span></label>';
    }
-   body+='<button type="button" id="bbExtract" class="btn primary" style="min-height:54px;width:100%" '+(nd>=6?"":"disabled")+'>'
+   body+='<button type="button" id="bbExtract" class="btn primary bb-wide" '+(nd>=6&&setupDone?"":"disabled")+'>'
     +L("استخرج من الرسم","Extract from the graph")+'</button>'
     +'<div class="bb-result-host"></div>';
   }
@@ -2023,12 +2516,11 @@ function open(scr,unit,lesson){
    +'<div class="ww-drawer-head"><b>'+title+'</b>'
    +'<button type="button" class="ww-drawer-close" data-bb-drawer-close aria-label="'+esc(L("إغلاق","Close"))+'">×</button></div>'
    +'<div class="ww-drawer-body">'
-   +'<div style="display:flex;gap:8px;margin-bottom:12px">'
+   +'<div class="bb-drawer-tabs">'
    +["table","graph","result"].map(function(id){
-      return '<button type="button" class="btn sm" data-bb-tab="'+id+'" style="flex:1;min-height:48px;'
-       +(drawer===id?'background:var(--teal);color:#fff;border-color:var(--teal);font-weight:800':'')+'">'
+      return '<button type="button" class="btn sm'+(drawer===id?" on":"")+'" data-bb-tab="'+id+'">'
        +(id==="table"?L("الجدول","Table"):id==="graph"?L("الرسم","Graph"):L("النتيجة","Result"))+'</button>';
-    }).join("")+'</div>'+body+'</div></aside>';
+     }).join("")+'</div>'+body+'</div></aside>';
  }
  function menuHTML(){
   if(!menuOpen)return "";
@@ -2039,35 +2531,39 @@ function open(scr,unit,lesson){
   }
   return '<nav class="ww-menu open" aria-label="'+esc(L("قائمة التجربة","Experiment menu"))+'">'
    +'<h3>'+esc(EN()?d.tEn:d.tAr)+'</h3>'
-   +item("orbi",L("أوربي: تعليمات مرتبة خطوة خطوة","Orbi: ordered step-by-step instructions"))
-   +item("theory",L("شرح الدرس والقانون","Lesson and law"))
+   +'<p class="ww-menu-sub bb-menu-book" dir="ltr">'+esc(meta.book)+' · '+esc(meta.author)+'</p>'
+   +(exam?"":item("orbi",L("أوربي: تعليمات مرتبة خطوة خطوة","Orbi: ordered step-by-step instructions")))
+   +(exam?"":item("theory",L("شرح الدرس والقانون","Lesson and law")))
+   +(scr==="scr-arduino"?item("code",L("كود الاسكتش وحالة الأطراف","Sketch code and pin states")):"")
    +item("table",L("جدول القراءات","Readings table"),nd+" / "+d.set.length)
    +item("graph",L("الرسم البياني","Graph"))
    +item("result",L("الاستخراج والنتيجة","Extraction and result"),best!==null?best+" / 100":"")
+   +item("rotate",L("تدوير الشاشة أفقيًا","Rotate screen to landscape"))
    +'<div class="ww-menu-ctx"><h4>'+L("العينة","Sample")+'</h4>'
    +[0,1,2].map(function(v){
       return '<button type="button" class="ww-menu-opt'+(v===variant?" on":"")+'" data-bb-var="'+v+'">'
        +'<span class="ww-menu-dot"></span>'+L("عينة ","Sample ")+String.fromCharCode(65+v)+'</button>';
-    }).join("")
+     }).join("")
    +'<h4>'+esc((EN()?d.xEn:d.xAr)+unitParen(d.xu))+'</h4>'
    +d.set.map(function(v){
       var done=rows.some(function(r){return r.x===v;});
       return '<button type="button" class="ww-menu-opt'+(v===cur?" on":"")+'" data-bb-set="'+v+'">'
        +'<span class="ww-menu-dot"></span><span dir="ltr">'+v+'</span>'
        +(done?'<span class="ww-menu-sub">✓</span>':"")+'</button>';
-    }).join("")
+     }).join("")
    +'</div>'
    +item("back",L("رجوع لقائمة الدروس","Back to the lesson list"))
    +'</nav>';
  }
  function infoHTML(){
-  if(!infoOpen)return "";
+  if(!infoOpen||exam)return "";
   var ex=extraOf(scr,d),li=EN()?1:0;
   return '<div class="ww-info open"><div class="ww-info-scrim" data-bb-info-close></div>'
    +'<aside class="ww-info-sheet"><div class="ww-info-head"><b>'+L("شرح الدرس والقانون","Lesson and law")+'</b>'
    +'<button type="button" class="ww-drawer-close" data-bb-info-close aria-label="'+esc(L("إغلاق","Close"))+'">×</button></div>'
    +'<div class="ww-info-body">'
    +'<div class="ww-card"><h3>'+esc(EN()?d.tEn:d.tAr)+'</h3>'
+   +'<p class="small" dir="ltr">'+esc(meta.book)+' · '+esc(meta.author)+'</p>'
    +(ex?'<p><b>'+L("الهدف: ","Aim: ")+'</b>'+esc(ex.aim[li])+'</p>'
         +'<p><b>'+L("الأدوات: ","Apparatus: ")+'</b>'+esc(ex.app[li])+'</p>'
      :'<p>'+L("الهدف: استخرج ","Goal: extract ")+'<b>'+esc(EN()?d.extEn:d.extAr)+'</b>'
@@ -2075,62 +2571,84 @@ function open(scr,unit,lesson){
    +'</div>'
    +'<div class="ww-card"><h3>'+L("القانون","The law")+'</h3>'
    +'<p>'+esc(EN()?d.lawEn:d.lawAr)+'</p>'
-   +'<p dir="ltr" style="font-family:ui-monospace,Menlo,monospace;font-size:1.1rem;text-align:center;margin-top:10px">'+esc(d.formula)+'</p></div>'
+   +'<p dir="ltr" class="bb-formula">'+esc(d.formula)+'</p></div>'
    +'<div class="ww-card"><h3>'+L("الخطوات","Steps")+'</h3>'
-   +(ex?'<p style="line-height:1.95">'+esc(ex.proc[li])+'</p>':"")
-   +'<ol style="margin:0;padding-inline-start:22px;line-height:2">'
-   +'<li>'+L("اسحب الجهاز بإيدك يمين وشمال أو استخدم أزرار التحكم لضبط الدرجة.","Drag the apparatus left or right by hand, or use the controls, to set the setting.")+'</li>'
-   +'<li>'+L("اقرأ مؤشر المقياس المدرج على الجهاز واكتب القراءة بنفسك، وانتبه لأصغر تدريج.","Read the needle on the graduated scale and type the reading yourself, minding the least count.")+'</li>'
-   +'<li>'+L("سجّل عند درجات الضبط كلها (سبع درجات) عشان تاخد درجات التغطية كاملة، والحد الأدنى للاستخراج ست درجات مختلفة.","Record at every setting (seven) for full coverage marks; six distinct settings is the minimum to extract.")+'</li>'
-   +'<li>'+L("افتح الرسم، فالمحور الأفقي محوّل حتى يستقيم الخط، واستخرج النتيجة ودرجتك.","Open the graph: the horizontal axis is transformed so the line is straight. Extract your result and grade.")+'</li>'
+   +(ex?'<p>'+esc(ex.proc[li])+'</p>':"")
+   +'<ol class="bb-steps">'
+   +'<li>'+L("جهّز البنش: صفّر العداد، نفّذ خطوة التجهيز الخاصة بالكتاب، وأكّد الاحتياطات.","Set up: zero the instrument, do the book set-up step, and confirm precautions.")+'</li>'
+   +'<li>'+L("اسحب الجهاز بإيدك على سكة الدرجات، واقرأ مؤشر المقياس المدرج واكتب القراءة بنفسك.","Drag the apparatus by hand along the setting rail, read the graduated scale, and type the reading yourself.")+'</li>'
+   +'<li>'+L("سجّل عند درجات متباعدة، واحسب العمود المشتق في الجدول بإيدك.","Record at spread settings and compute the derived table column by hand.")+'</li>'
+   +'<li>'+L("عيّن محاور الرسم وعنونها، قدّر الميل، وبعدين استخرج الثابت بوحدته.","Assign and title the graph axes, estimate the slope, then extract the constant with its unit.")+'</li>'
    +'</ol></div>'
-   +(ex?'<div class="ww-card"><h3>'+L("احتياطات","Precautions")+'</h3><p style="line-height:1.95">'+esc(ex.prec[li])+'</p></div>':"")
+   +(ex?'<div class="ww-card"><h3>'+L("احتياطات","Precautions")+'</h3><p>'+esc(ex.prec[li])+'</p></div>':"")
    +'</div></aside></div>';
  }
-
+ function codeHTML(){
+  if(!codeOpen||scr!=="scr-arduino")return "";
+  var p=d.set.length>1?clamp((cur-d.set[0])/((d.set[d.set.length-1]-d.set[0])||1),0,1):0.5;
+  var duty=Math.round(p*255);
+  var lines=[
+   "const int pin = 9;",
+   "void setup() {",
+   "  pinMode(pin, "+(secondDone?"OUTPUT":"INPUT")+");",
+   "  Serial.begin(9600);",
+   "}",
+   "void loop() {",
+   "  analogWrite(pin, "+duty+");",
+   "  Serial.println("+duty+");",
+   "  delay(200);",
+   "}"
+  ];
+  var active=6+Math.floor(phase*2)%3;
+  return '<div class="ww-info open"><div class="ww-info-scrim" data-bb-code-close></div>'
+   +'<aside class="ww-info-sheet"><div class="ww-info-head"><b>'+L("كود الاسكتش","Sketch code")+'</b>'
+   +'<button type="button" class="ww-drawer-close" data-bb-code-close aria-label="'+esc(L("إغلاق","Close"))+'">×</button></div>'
+   +'<div class="ww-info-body"><div class="ww-card">'
+   +'<pre class="bb-code" dir="ltr">'+lines.map(function(l,i){
+      return '<span class="'+(i===active?"bb-code-on":"")+'">'+esc(l)+'</span>';
+     }).join("\n")+'</pre>'
+   +'<p>'+(secondDone
+      ?L("الطرف D9 مضبوط OUTPUT، والكود بيتنفذ على التوصيلة اللي قدامك.","Pin D9 is set to OUTPUT and the code runs against the wiring in front of you.")
+      :L("الطرف مضبوط INPUT بالغلط، فالمخرج صفر. صلّح pinMode من خطوة التجهيز وشوف الفرق.","The pin is wrongly set to INPUT, so the output is zero. Fix pinMode in set-up and see the difference."))
+   +'</p>'
+   +'<button type="button" class="btn primary bb-wide" data-bb-setup="second">'
+   +(secondDone?L("رجّع الخطأ وشوف أثره","Reintroduce the fault and see its effect")
+                :L("صلّح pinMode إلى OUTPUT","Fix pinMode to OUTPUT"))+'</button>'
+   +'</div></div></aside></div>';
+ }
  function orbiHTML(){
-  if(!orbiOpen)return "";
-  var ex=extraOf(scr,d),li=EN()?1:0,nd=distinctCount();
-  var now=fit?L("خلصت الاستخراج. راجع نتيجتك واستنتاجك، ولو عايز درجة أعلى غيّر العينة وابدأ جدول جديد.",
-      "Extraction done. Review your result and conclusion; for a higher grade change the sample and start a new table.")
-   :nd>=d.set.length?L("سجلت الدرجات كلها. افتح النتيجة واضغط الاستخراج من الرسم.",
-      "Every setting recorded. Open Result and extract from the graph.")
-   :nd>=6?L("كملت ست درجات والاستخراج مفتوح. سجّل الدرجة الباقية عشان درجات التغطية كاملة، وبعدين استخرج.",
-      "Six settings complete and extraction is open. Record the remaining setting for full coverage marks, then extract.")
-   :L("سجلت ","Recorded ")+nd+L(" من "," of ")+d.set.length+L(" درجات، والحد الأدنى للاستخراج ست درجات. كمّل عند درجة متباعدة جديدة، واقرأ المؤشر بنفسك قبل التسجيل.",
-      " settings; six is the minimum to extract. Continue at a new well-spread setting and read the needle yourself before recording.");
-  function step(n,title,body){
-   return '<li style="display:flex;gap:10px;margin:0 0 12px"><span style="flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center">'+n+'</span>'
-    +'<span style="min-width:0"><b>'+title+'</b><br><span style="line-height:1.9">'+body+'</span></span></li>';
+  if(!orbiOpen||exam)return "";
+  var ex=extraOf(scr,d),li=EN()?1:0;
+  var st=orbiStep();
+  function step(n,title,body,done){
+   return '<li class="bb-orbi-step'+(done?" done":"")+'"><span class="bb-orbi-n">'+(done?"✓":n)+'</span>'
+    +'<span><b>'+title+'</b><br><span>'+body+'</span></span></li>';
   }
+  var nd=distinctCount();
   return '<div class="ww-orbi-panel open" role="dialog" aria-label="'+esc(L("أوربي: تعليمات التجربة","Orbi: experiment instructions"))+'">'
-   +'<div style="display:flex;gap:10px;align-items:center">'
+   +'<div class="bb-orbi-head">'
    +'<img src="assets/orbi-fab.webp" alt="" width="44" height="44">'
-   +'<div style="flex:1;min-width:0"><b>'+L("أوربي معاك في التجربة","Orbi is with you in this experiment")+'</b>'
-   +'<p style="margin:2px 0 0">'+esc(EN()?d.tEn:d.tAr)+'</p></div>'
+   +'<div><b>'+L("أوربي معاك في التجربة","Orbi is with you in this experiment")+'</b>'
+   +'<p>'+esc(EN()?d.tEn:d.tAr)+'</p></div>'
    +'<button type="button" class="ww-drawer-close" data-bb-orbi-close aria-label="'+esc(L("إغلاق","Close"))+'">×</button></div>'
-   +'<div class="bb-orbi-body" style="overflow-y:auto;min-height:0;padding-inline-end:2px">'
-   +'<p style="background:rgba(47,212,167,.14);border:1px solid rgba(47,212,167,.45);border-radius:12px;padding:10px 12px;line-height:1.9"><b>'
-   +L("إنت واقف فين دلوقتي: ","Where you are now: ")+'</b>'+esc(now)+'</p>'
-   +'<ol style="list-style:none;margin:14px 0 0;padding:0">'
-   +step(1,L("الهدف","Aim"),esc(ex?ex.aim[li]:L("استخرج ","Extract ")+(EN()?d.extEn:d.extAr)+L(" من قراءاتك ورسمك."," from your readings and graph.")))
-   +step(2,L("الأدوات والتوصيل","Apparatus and wiring"),esc(ex?ex.app[li]:L("الجهاز قدامك على البنش، وكل وصلة مرسومة في المشهد.","The apparatus is on the bench and every connection is drawn in the scene.")))
-   +step(3,L("خطوات القياس","Measurement steps"),esc(ex?ex.proc[li]:L("غيّر الدرجة عند ست قيم متباعدة وسجل القراءة في كل مرة.","Change the setting over six well-spread values and record the reading each time.")))
-   +step(4,L("اضبط واقرأ بنفسك","Set and read yourself"),
-     L("اسحب الجهاز بإيدك يمين وشمال أو استخدم أزرار الدرجات تحت المشهد، وبعدين اقرأ موضع المؤشر على المقياس المدرج وانتبه لأصغر تدريج. مفيش رقم جاهز يتنسخ.",
-       "Drag the apparatus left or right by hand or use the setting buttons under the scene, then read the needle on the graduated scale and mind the least count. No ready number to copy."))
-   +step(5,L("سجل وراجع الجدول","Record and check the table"),
-       L("اضغط تسجيل قراءة العداد واكتب قراءتك بلوحة الأرقام. كرر عند درجات الضبط كلها لدرجات تغطية كاملة، والحد الأدنى للاستخراج ست درجات، وافتح الجدول لمراجعة أي قراءة مشكوك فيها وحذفها وإعادتها.",
-       "Press Record and type your reading on the keypad. Repeat at every setting for full coverage marks (six distinct is the minimum to extract), and open the table to delete and redo any doubtful reading."))
-   +step(6,L("الرسم والاستخراج","Graph and extraction"),
-     L("افتح الرسم: المحور الأفقي محوّل حتى يستقيم الخط، والميل هو نتيجتك. بعد ست درجات على الأقل افتح النتيجة واضغط الاستخراج لتأخذ درجتك من 100 والاستنتاج.",
-       "Open the graph: the horizontal axis is transformed so the line is straight and the slope is your result. After at least six settings open Result and extract for your grade out of 100 and the conclusion."))
+   +'<div class="bb-orbi-body">'
+   +'<p class="bb-orbi-now"><b>'+L("إنت واقف فين دلوقتي: ","Where you are now: ")+'</b>'+st.t+'</p>'
+   +'<ol class="bb-orbi-list">'
+   +step(1,L("صفّر العداد","Zero the instrument"),L("من زر التجهيز، قبل أي قراءة.","From the set-up switch, before any reading."),zeroDone)
+   +step(2,esc(EN()?bbSecond(scr).en:bbSecond(scr).ar),L("خطوة تجهيز الكتاب، وأثر غيابها باين على العداد.","The book set-up step; its absence shows on the instrument."),secondDone)
+   +step(3,L("أكّد الاحتياطات","Confirm precautions"),esc(ex?ex.prec[li]:L("قبل القياس، مش بعده.","Before measuring, not after.")),precDone)
+   +step(4,L("أول قياس بإيدك","First measurement by hand"),L("اسحب الجهاز على السكة، اقرأ المقياس، واكتب قراءتك. مفيش رقم جاهز يتنسخ.","Drag the apparatus along the rail, read the scale, and type your reading. No ready number to copy."),nd>0)
+   +step(5,L("كمّل درجات متباعدة","Complete spread settings"),L("ست درجات مختلفة على الأقل، وكلها لدرجات تغطية كاملة.","At least six distinct settings, all of them for full coverage marks."),nd>=6)
+   +step(6,L("الجدول والعمود المشتق","Table and derived column"),L("احسب أول ٣ صفوف بإيدك، وبعدها طبّق على الباقي.","Compute the first 3 rows by hand, then apply to the rest."),derivedApplied||Object.keys(derivedOk).length>=3)
+   +step(7,L("الرسم والمحاور","Graph and axes"),L("عيّن المحورين وعنونهم بالوحدات.","Assign both axes and title them with units."),!!(axisX&&axisY&&titlesOk))
+   +step(8,L("تقدير الميل","Slope estimate"),L("من نقطتين على رسمك، قبل ما تشوف الملاءمة.","From two points on your graph, before seeing the fit."),slopeEst!=null)
+   +step(9,L("الاستخراج","Extraction"),L("الميل والثابت بوحداتهم، من رسمك انت.","Slope and constant with units, from your own graph."),!!fit)
+   +step(10,L("الإنهاء","Finish"),L("استنتاج واحتياطات وسؤال نقل، وبعدها الدرجة.","Conclusion, precautions and transfer, then the grade."),finished)
    +'</ol>'
-   +(ex?'<p style="line-height:1.9"><b>'+L("احتياطات: ","Precautions: ")+'</b>'+esc(ex.prec[li])+'</p>':"")
-   +'<p style="line-height:1.9">'+L("القانون: ","The law: ")+esc(EN()?d.lawEn:d.lawAr)
-   +' <span dir="ltr" style="font-family:ui-monospace,Menlo,monospace">'+esc(d.formula)+'</span></p>'
+   +'<p><b>'+L("القانون: ","The law: ")+'</b>'+esc(EN()?d.lawEn:d.lawAr)
+   +' <span dir="ltr" class="bb-formula-inline">'+esc(d.formula)+'</span></p>'
    +'</div>'
-   +'<button type="button" class="btn primary" data-bb-orbi-ask style="min-height:52px;width:100%">'
+   +'<button type="button" class="btn primary bb-wide" data-bb-orbi-ask>'
    +L("اسأل أوربي عن التجربة دي","Ask Orbi about this experiment")+'</button></div>';
  }
  function sampleHTML(){
@@ -2141,19 +2659,20 @@ function open(scr,unit,lesson){
       return '<button type="button" data-bb-var="'+v+'" class="'+(v===variant?"on":"")+'">'
        +'<span class="grow">'+L("عينة ","Sample ")+String.fromCharCode(65+v)+'</span>'
        +(v===variant?'<span>✓</span>':"")+'</button>';
-    }).join("")+'</div>'
-   +'<p class="small" style="line-height:1.85">'+L("تغيير العينة بيبدأ جدول جديد.",
-      "Changing the sample starts a new table.")+'</p></div>';
+     }).join("")+'</div>'
+   +'<p class="small">'+L("تغيير العينة بيبدأ جدول جديد بقيمة مخفية مختلفة.",
+      "Changing the sample starts a new table with a different hidden value.")+'</p></div>';
  }
  function keypadHTML(){
   if(!kpOpen)return "";
   var keys=["7","8","9","4","5","6","1","2","3",".","0","⌫"];
+  var lc=leastOf(d,kpSnap!=null?kpSnap:displayed());
   return '<div class="ww-keypad open"><div class="ww-kp-card" role="dialog" aria-modal="true">'
    +'<h3>'+L("اكتب قراءة العداد بنفسك","Type the instrument reading yourself")+'</h3>'
    +'<p class="ww-kp-hint">'+esc(EN()?d.yEn:d.yAr)+' · '+esc(EN()?d.xEn:d.xAr)
    +' = <span dir="ltr">'+cur+' '+esc(d.xu)+'</span><br>'
    +L("اقرأ موضع المؤشر على المقياس المدرج، أصغر تدريج ","Read the needle position on the graduated scale; least count ")
-   +'<span dir="ltr">'+leastOf(d,reading()).toFixed(decimalsOf(d,reading()))+' '+esc(d.yu)+'</span></p>'
+   +'<span dir="ltr">'+lc.toFixed(decimalsOf(d,kpSnap!=null?kpSnap:displayed()))+' '+esc(d.yu)+'</span></p>'
    +'<div class="ww-kp-disp"><span dir="ltr">'+(kpVal||"-")+'</span><span class="ww-kp-unit">'+esc(d.yu)+'</span></div>'
    +'<div class="ww-kp-grid">'
    +keys.map(function(k){return '<button type="button" data-bb-key="'+k+'">'+k+'</button>';}).join("")
@@ -2164,9 +2683,9 @@ function open(scr,unit,lesson){
    +'</div></div>';
  }
  function rotateHTML(){
-  return '<div class="ww-rotate" role="dialog" aria-label="'+esc(L("ورشة أفقية","Landscape workspace"))+'">'
-   +'<h3>'+L("أدر هاتفك أفقيًا","Turn your phone sideways")+'</h3>'
-   +'<p>'+esc(rotateMsg||L("الورشة أوسع أفقيًا: الجهاز والمقياس وأدوات التحكم يظهرون معًا. تقدر تكمل عموديًا برضه.","The workspace is wider in landscape: apparatus, scale and controls fit together. You can also continue in portrait."))+'</p>'
+  return '<div class="ww-rotate bb-rotate" role="dialog" aria-label="'+esc(L("ورشة أفقية","Landscape workspace"))+'">'
+   +'<h3>'+L("الورشة أوسع أفقيًا","Wider in landscape")+'</h3>'
+   +'<p>'+esc(rotateMsg||L("الجهاز والمقياس وأدوات التحكم يظهرون معًا. تقدر تكمل عموديًا برضه.","Apparatus, scale and controls fit together. You can also continue in portrait."))+'</p>'
    +'<div class="ww-rotate-btns"><button type="button" class="ww-rotate-go" data-bb-rotate>'+L("دوّر الشاشة","Rotate")+'</button>'
    +'<button type="button" class="ww-rotate-stay" data-bb-rotate-stay>'+L("كمّل عموديًا","Continue portrait")+'</button></div></div>';
  }
@@ -2193,47 +2712,74 @@ function open(scr,unit,lesson){
    }else lock();
   }catch(e){done(false);}
  }
+ function ctlHTML(){
+  var ix=d.set.indexOf(cur);
+  var pct=d.set.length>1?ix/(d.set.length-1)*100:50;
+  return '<div class="ww-ctlbar bb-ctlbar">'
+   +'<div class="bb-ctl-head"><b>'+esc((EN()?d.xEn:d.xAr)+unitParen(d.xu))+'</b>'
+   +'<span dir="ltr" class="bb-ctl-val">'+cur+'</span>'
+   +'<span class="bb-ctl-drag-hint">'+L("اسحب الجهاز أو المقبض بإيدك","Drag the apparatus or the handle by hand")+'</span></div>'
+   +'<div class="bb-rail" data-bb-rail role="slider" tabindex="0" aria-label="'+esc((EN()?d.xEn:d.xAr))+'" aria-valuemin="'+d.set[0]+'" aria-valuemax="'+d.set[d.set.length-1]+'" aria-valuenow="'+cur+'">'
+   +'<div class="bb-rail-track"></div>'
+   +d.set.map(function(v,i){
+      var done=rows.some(function(r){return r.x===v;});
+      var left=d.set.length>1?i/(d.set.length-1)*100:50;
+      return '<span class="bb-rail-detent'+(done?" done":"")+(v===cur?" now":"")+'" style="inset-inline-start:'+left+'%"></span>';
+     }).join("")
+   +'<span class="bb-rail-handle" style="inset-inline-start:'+pct+'%"></span>'
+   +'</div>'
+   +'<div class="bb-ctl-tools">'
+   +'<button type="button" data-bb-setup="zero" aria-pressed="'+zeroDone+'" class="'+(zeroDone?"on":"")+'">'+L("تصفير","Zero")+(zeroDone?" ✓":"")+'</button>'
+   +'<button type="button" data-bb-setup="second" aria-pressed="'+secondDone+'" class="'+(secondDone?"on":"")+'">'
+   +esc(EN()?bbSecond(scr).doneEn:bbSecond(scr).doneAr)+(secondDone?" ✓":"")+'</button>'
+   +'<button type="button" data-bb-mag aria-pressed="'+magOn+'" class="'+(magOn?"on":"")+'">'+L("عدسة المقياس","Scale lens")+'</button>'
+   +'<span class="bb-zoom"><button type="button" data-bb-zoom="in" aria-label="'+L("تكبير الجهاز","Zoom in")+'">+</button>'
+   +'<button type="button" data-bb-zoom="out" aria-label="'+L("تصغير","Zoom out")+'">−</button>'
+   +'<button type="button" data-bb-zoom="reset" aria-label="'+L("إعادة الحجم","Reset zoom")+'">⟲</button></span>'
+   +'</div></div>';
+ }
  function render(){
   if(overlay!==myOverlay)return;
-  var nd=distinctCount(),step=stepIndex(),ix=d.set.indexOf(cur);
-  overlay.innerHTML=
-   '<header class="ww-hud">'
+  var nd=distinctCount(),step=stageIndex();
+  var hud='<header class="ww-hud">'
    +'<button type="button" class="ww-exit" id="bbClose">'+ICON.exit+'<span>'+L("خروج","Exit")+'</span></button>'
-   +'<div class="ww-title">'+esc(EN()?d.tEn:d.tAr)+'</div>'
-   +'<button type="button" class="ww-step" data-bb-info>'+FLOW[step][EN()?1:0]+'</button>'
+   +'<div class="ww-title">'+esc(EN()?d.tEn:d.tAr)
+   +'<small class="bb-hud-book" dir="ltr">'+esc(meta.book)+'</small></div>'
+   +(mode==="bench"?'<button type="button" class="ww-step" data-bb-info>'+FLOW[step][EN()?1:0]+'</button>'
    +'<div class="ww-flow" aria-label="'+esc(L("مراحل التجربة","Experiment stages"))+'">'
    +FLOW.map(function(fl,i){
       return '<div class="ww-flow-step'+(i<step?" done":i===step?" now":"")+'" title="'+esc(fl[EN()?1:0])+'">'
        +'<span class="ww-flow-dot"></span><span class="ww-flow-lab">'+esc(fl[EN()?1:0])+'</span></div>';
-    }).join("")+'</div>'
+     }).join("")+'</div>'
    +'<span class="ww-prog" data-bb-prog role="button" tabindex="0" dir="ltr">'+nd+' / '+d.set.length
    +(best!==null?' · '+best+' / 100':"")+'</span>'
-   +'<button type="button" class="bb-rotate-btn" data-bb-rotate aria-label="'+esc(L("تدوير الشاشة أفقيًا","Rotate screen to landscape"))+'">⟳ '+L("أفقي","Landscape")+'</button>'
+   +(exam?'<span class="bb-exam-chip">'+L("امتحان","Exam")+'</span>':"")
    +'<button type="button" class="ww-burger'+(menuOpen?" on":"")+'" data-bb-burger aria-label="'
-   +esc(L("قائمة التجربة","Experiment menu"))+'">'+ICON.burger+'</button>'
-   +'</header>'
+   +esc(L("قائمة التجربة","Experiment menu"))+'">'+ICON.burger+'</button>':"")
+   +'</header>';
+  if(mode==="entry"){
+   overlay.innerHTML=hud+'<main class="ww-main bb-entry-main">'+entryHTML()+'</main>'
+    +'<div class="ww-toast'+(toastMsg?" show "+toastKind:"")+'" role="status">'+esc(toastMsg)+'</div>';
+   var mini=overlay.querySelector("#bbEntryScene");
+   if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase);
+   wire();return;
+  }
+  overlay.innerHTML=hud
    +'<main class="ww-main"><section class="ww-centre">'
-   +'<div class="ww-scene" id="bbScene" style="touch-action:pan-y;cursor:ew-resize" title="'
+   +'<div class="ww-scene'+(magOn?" bb-mag-on":"")+'" id="bbScene" style="touch-action:none;cursor:ew-resize" title="'
    +esc(L("اسحب الجهاز يمين وشمال لتغيير الدرجة","Drag the apparatus left or right to change the setting"))+'"></div>'
-   +'<div class="ww-ctlbar">'
-   +'<div style="width:100%;display:flex;justify-content:space-between;gap:10px;align-items:baseline">'
-   +'<b>'+esc((EN()?d.xEn:d.xAr)+unitParen(d.xu))+'</b>'
-   +'<span dir="ltr" style="font-size:1.3rem;font-weight:800;color:var(--teal-d)">'+cur+'</span></div>'
-   +'<div style="display:flex;gap:8px;width:100%">'
-   +'<button type="button" class="btn" data-bb-prev '+(ix<=0?"disabled":"")+' style="flex:1;min-height:50px">'
-   +L("الدرجة اللي قبلها","Previous setting")+'</button>'
-   +'<button type="button" class="btn" data-bb-next '+(ix>=d.set.length-1?"disabled":"")+' style="flex:1;min-height:50px">'
-   +L("الدرجة اللي بعدها","Next setting")+'</button></div>'
-   +'<div style="display:flex;flex-wrap:wrap;gap:7px;width:100%">'
-   +d.set.map(function(v){
-      var done=rows.some(function(r){return r.x===v;});
-      return '<button type="button" class="btn sm" data-bb-set="'+v+'" style="flex:1 1 62px;min-height:46px;'
-       +(v===cur?'outline:3px solid var(--ww-acc);font-weight:800':'')+'"><span dir="ltr">'+v+'</span>'
-       +(done?' ✓':"")+'</button>';
-    }).join("")+'</div>'
-   +'</div></section></main>'
+   +'<div class="bb-sig-wrap'+(sigOpen?" open":"")+'">'
+   +'<button type="button" class="bb-sig-toggle" data-bb-sig aria-expanded="'+sigOpen+'">'
+   +L("آلية الكتاب","Book mechanism")+(sigOpen?" ▾":" ▸")+'</button>'
+   +(sigOpen?'<div class="bb-sig" id="bbSig"></div>':"")
+   +'</div>'
+   +setupHTML()
+   +ctlHTML()
+   +'</section></main>'
+   +orbiBarHTML()
    +'<nav class="ww-dockbar"><div class="ww-recrow">'
-   +'<button type="button" class="btn amber" data-bb-record>'+L("سجّل قراءة العداد","Record the reading")+'</button>'
+   +'<button type="button" class="btn amber" data-bb-record '+(setupDone?"":"disabled")+'>'
+   +(setupDone?L("سجّل قراءة العداد","Record the reading"):L("جهّز البنش الأول","Set up the bench first"))+'</button>'
    +(nd>=6&&!fit?'<button type="button" class="btn primary" data-bb-extract-now>'
       +L("استخرج النتيجة","Extract the result")+'</button>':"")
    +'</div><div class="ww-tools">'
@@ -2241,15 +2787,30 @@ function open(scr,unit,lesson){
    +toolBtn("table",ICON.table,L("الجدول","Table"),nd?String(nd):"")
    +toolBtn("graph",ICON.graph,L("الرسم","Graph"),"")
    +toolBtn("result",ICON.result,L("النتيجة","Result"),best!==null?String(best):"")
-   +toolBtn("theory",ICON.theory,L("الشرح","Theory"),"")
-   +toolBtn("orbi",'<img class="ww-orbi-img" src="assets/orbi-fab.webp" alt="">',L("أوربي","Orbi"),"")
+   +(scr==="scr-arduino"?toolBtn("code",ICON.theory,L("الكود","Code"),""):"")
+   +(exam?"":toolBtn("theory",ICON.theory,L("الشرح","Theory"),""))
+   +(exam?"":toolBtn("orbi",'<img class="ww-orbi-img" src="assets/orbi-fab.webp" alt="">',L("أوربي","Orbi"),""))
    +'</div></nav>'
-   +rotateHTML()+drawerHTML()+menuHTML()+infoHTML()+sampleHTML()+orbiHTML()+keypadHTML()
+   +rotateHTML()+drawerHTML()+menuHTML()+infoHTML()+codeHTML()+sampleHTML()+orbiHTML()+keypadHTML()
    +'<div class="ww-toast'+(toastMsg?" show "+toastKind:"")+'" role="status">'+esc(toastMsg)+'</div>';
   var host=overlay.querySelector("#bbScene");
-  if(host)host.innerHTML=sceneSVG(scr,d,cur,reading(),phase);
+  if(host){
+   host.innerHTML=sceneSVG(scr,d,cur,displayed(),phase);
+   var svg=host.querySelector("svg");
+   if(svg&&zoom!==1)svg.style.transform="scale("+zoom+")";
+  }
+  var sig=overlay.querySelector("#bbSig");
+  if(sig&&sigOpen)sig.innerHTML=bbSignature(scr,d,cur,displayed(),phase,rows);
   var dock=overlay.querySelector(".ww-dockbar");
   if(dock)overlay.style.setProperty("--ww-dock-h",dock.offsetHeight+"px");
+  if(hintLevel>=2){
+   var st=orbiStep();
+   var target=st.key==="zero"||st.key==="second"||st.key==="prec"
+     ?overlay.querySelector(".bb-setup")
+     :st.key==="first"||st.key==="bins"?overlay.querySelector(".bb-rail")
+     :overlay.querySelector(".ww-dockbar");
+   if(target)target.classList.add("bb-hint-pulse");
+  }
   wire();
  }
  function toast(msg,kind){
@@ -2258,70 +2819,148 @@ function open(scr,unit,lesson){
   setTimeout(function(){if(overlay&&toastMsg===msg){toastMsg="";render();}},4200);
  }
  function setSetting(v){
-  cur=+v;menuOpen=false;render();
+  if(+v===cur){menuOpen=false;return;}
+  cur=+v;menuOpen=false;readSeed++;dispCache=null;render();
  }
- function recordValue(v){
+ function recordValue(v,str){
   rows=rows.filter(function(r){return r.x!==cur;});
-  rows.push({x:cur,y:v});rows.sort(function(a,b){return a.x-b.x;});
-  fit=null;persist();
+  rows.push({x:cur,y:v,disp:kpSnap,str:str});
+  rows.sort(function(a,b){return a.x-b.x;});
+  fit=null;finished=false;resumedDone=false;readSeed++;dispCache=null;persist();
   var nd=distinctCount();
-  if(nd>=d.set.length){drawer="result";toast(L("سجلت الدرجات كلها. استخرج نتيجتك من الرسم.","Every setting recorded. Extract your result from the graph."),"good");}
-  else if(nd>=6){toast(L("كملت ست درجات والاستخراج مفتوح. سجّل الدرجة الباقية عشان درجات التغطية كاملة.","Six settings complete and extraction is open. Record the remaining setting for full coverage marks."),"good");}
+  if(nd>=d.set.length){drawer="result";toast(L("سجلت الدرجات كلها. راجع الجدول والرسم وبعدين استخرج.","Every setting recorded. Check table and graph, then extract."),"good");}
+  else if(nd>=6){toast(L("كملت ست درجات والاستخراج قرب يفتح. كمّل الجدول والرسم.","Six settings complete. Finish the table and graph stages."),"good");}
   else toast(L("سجلت قراءتك عند الدرجة ","Recorded your reading at setting ")+cur
-    +L(". فاضل ",". Remaining ")+(6-nd)+L(" درجات."," settings."),"good");
+    +L(". فاضل ",". Remaining ")+(6-nd)+L(" درجات للحد الأدنى."," settings to the minimum."),"good");
  }
  function doExtract(){
-  if(distinctCount()<6)return;
-  fit=regression(d,rows);drawer="result";
+  if(distinctCount()<6||!setupDone)return;
+  var st=overlay.querySelector("[data-bb-slope-typed]");
+  if(st&&st.value!=="")slopeTyped=parseFloat(st.value);
+  var ft=overlay.querySelector("[data-bb-final-typed]");
+  if(ft&&ft.value!=="")finalTyped=parseFloat(ft.value);
+  var ut=overlay.querySelector("[data-bb-unit-typed]");
+  if(ut)unitTyped=ut.value;
+  fit=regression(d,rows);fitShown=true;drawer="result";
+  render();
+ }
+ function doFinish(){
+  if(!fit)return;
+  finished=true;
   var gi=gradeInfo();
   if(gi&&(best===null||gi.grade>best))best=gi.grade;
   persist();
-  if(gi){var e=state[key];if(e){e.att=(e.att||0)+1;e.last=gi.grade;
-   if(window.__ORB_SAVE_BOOK_PROGRESS)window.__ORB_SAVE_BOOK_PROGRESS();}}
-  render();
+  var e=state[key];
+  if(e){e.att=(e.att||0)+1;e.last=gi?gi.grade:e.last;e.done=true;
+   if(window.__ORB_SAVE_BOOK_PROGRESS)window.__ORB_SAVE_BOOK_PROGRESS();}
+  toast(L("درجتك اتحسبت واتحفظت مع حسابك.","Your grade was computed and saved with your account."),"good");
  }
  function wire(){
-  overlay.querySelector("#bbClose").onclick=close;
+  var closeBtn=overlay.querySelector("#bbClose");
+  if(closeBtn)closeBtn.onclick=close;
+  overlay.querySelectorAll("[data-bb-pred]").forEach(function(b){
+   b.onclick=function(){
+    prediction=b.dataset.bbPred;
+    predCorrect=prediction===predOptions().correct;
+    render();
+   };});
+  var startBtn=overlay.querySelector("[data-bb-start]");
+  if(startBtn)startBtn.onclick=function(){exam=false;mode="bench";render();};
+  var examBtn=overlay.querySelector("[data-bb-exam]");
+  if(examBtn)examBtn.onclick=function(){
+   exam=true;mode="bench";orbiOpen=false;infoOpen=false;
+   toast(L("وضع الامتحان: أوربي والشرح مقفولين، ومحاولة واحدة بتتدرج.","Exam mode: Orbi and theory are locked, one graded attempt."),"warn");
+  };
   overlay.querySelectorAll("[data-bb-rotate]").forEach(function(b){b.onclick=rotateLandscape;});
   overlay.querySelectorAll("[data-bb-rotate-stay]").forEach(function(b){
    b.onclick=function(){rotateDismissed=true;rotateMsg="";render();};});
   var burger=overlay.querySelector("[data-bb-burger]");
   if(burger)burger.onclick=function(){menuOpen=!menuOpen;drawer=null;sampleOpen=false;render();};
   overlay.querySelectorAll("[data-bb-info]").forEach(function(b){
-   b.onclick=function(){infoOpen=true;menuOpen=false;render();};});
+   b.onclick=function(){if(exam)return;infoOpen=true;menuOpen=false;render();};});
   overlay.querySelectorAll("[data-bb-info-close]").forEach(function(b){
    b.onclick=function(){infoOpen=false;render();};});
+  overlay.querySelectorAll("[data-bb-code-close]").forEach(function(b){
+   b.onclick=function(){codeOpen=false;render();};});
   var prog=overlay.querySelector("[data-bb-prog]");
   if(prog)prog.onclick=function(){drawer="table";render();};
   overlay.querySelectorAll("[data-bb-set]").forEach(function(b){
    b.onclick=function(){setSetting(b.dataset.bbSet);};});
+  overlay.querySelectorAll("[data-bb-setup]").forEach(function(b){
+   b.onclick=function(){
+    var id=b.dataset.bbSetup;
+    if(id==="zero")zeroDone=!zeroDone;
+    else if(id==="second")secondDone=!secondDone;
+    else if(id==="prec")precDone=!precDone;
+    dispCache=null;render();
+   };});
+  var setupDoneBtn=overlay.querySelector("[data-bb-setup-done]");
+  if(setupDoneBtn)setupDoneBtn.onclick=function(){
+   if(zeroDone&&secondDone&&precDone){setupDone=true;render();}
+  };
+  var magBtn=overlay.querySelector("[data-bb-mag]");
+  if(magBtn)magBtn.onclick=function(){magOn=!magOn;render();};
+  overlay.querySelectorAll("[data-bb-zoom]").forEach(function(b){
+   b.onclick=function(){
+    if(b.dataset.bbZoom==="in")zoom=Math.min(2.4,zoom*1.25);
+    else if(b.dataset.bbZoom==="out")zoom=Math.max(1,zoom/1.25);
+    else zoom=1;
+    render();
+   };});
+  var sigBtn=overlay.querySelector("[data-bb-sig]");
+  if(sigBtn)sigBtn.onclick=function(){sigOpen=!sigOpen;render();};
   if(!overlay._bbDragWired){
    overlay._bbDragWired=true;
    var drag=null;
    overlay.addEventListener("pointerdown",function(e){
+    var rail=e.target&&e.target.closest?e.target.closest("[data-bb-rail]"):null;
     var sc=e.target&&e.target.closest?e.target.closest("#bbScene"):null;
+    if(rail){
+     var r=rail.getBoundingClientRect();
+     var rtl=document.documentElement.dir==="rtl";
+     var frac=rtl?(r.right-e.clientX)/r.width:(e.clientX-r.left)/r.width;
+     var ni=Math.round(clamp(frac,0,1)*(d.set.length-1));
+     drag={rail:true};
+     if(d.set[ni]!==cur)setSetting(d.set[ni]);
+     e.preventDefault();return;
+    }
     if(!sc)return;
     drag={x:e.clientX,ix:d.set.indexOf(cur)};
    });
    overlay.addEventListener("pointermove",function(e){
     if(!drag)return;
+    if(drag.rail){
+     var rail=overlay.querySelector("[data-bb-rail]");
+     if(!rail)return;
+     var r=rail.getBoundingClientRect();
+     var rtl=document.documentElement.dir==="rtl";
+     var frac=rtl?(r.right-e.clientX)/r.width:(e.clientX-r.left)/r.width;
+     var ni=Math.round(clamp(frac,0,1)*(d.set.length-1));
+     if(d.set[ni]!==cur)setSetting(d.set[ni]);
+     return;
+    }
     var step=Math.round((e.clientX-drag.x)/55);
-    var ni=Math.max(0,Math.min(d.set.length-1,drag.ix+step));
-    if(d.set[ni]!==cur)setSetting(d.set[ni]);
+    var ni2=Math.max(0,Math.min(d.set.length-1,drag.ix+step));
+    if(d.set[ni2]!==cur)setSetting(d.set[ni2]);
    });
    overlay.addEventListener("pointerup",function(){drag=null;});
    overlay.addEventListener("pointercancel",function(){drag=null;});
+   overlay.addEventListener("keydown",function(e){
+    var rail=e.target&&e.target.closest?e.target.closest("[data-bb-rail]"):null;
+    if(!rail)return;
+    var i=d.set.indexOf(cur);
+    if(e.key==="ArrowRight"&&i<d.set.length-1)setSetting(d.set[i+1]);
+    if(e.key==="ArrowLeft"&&i>0)setSetting(d.set[i-1]);
+   });
   }
-  var prev=overlay.querySelector("[data-bb-prev]"),next=overlay.querySelector("[data-bb-next]");
-  if(prev)prev.onclick=function(){var i=d.set.indexOf(cur);if(i>0)setSetting(d.set[i-1]);};
-  if(next)next.onclick=function(){var i=d.set.indexOf(cur);if(i<d.set.length-1)setSetting(d.set[i+1]);};
   overlay.querySelectorAll("[data-bb-tool]").forEach(function(b){
    b.onclick=function(){
     var id=b.dataset.bbTool;menuOpen=false;
-    if(id==="theory"){infoOpen=!infoOpen;drawer=null;sampleOpen=false;orbiOpen=false;}
-    else if(id==="sample"){sampleOpen=!sampleOpen;drawer=null;infoOpen=false;orbiOpen=false;}
-    else if(id==="orbi"){orbiOpen=!orbiOpen;drawer=null;sampleOpen=false;infoOpen=false;}
-    else{drawer=drawer===id?null:id;sampleOpen=false;infoOpen=false;orbiOpen=false;}
+    if(id==="theory"){if(exam)return;infoOpen=!infoOpen;drawer=null;sampleOpen=false;orbiOpen=false;codeOpen=false;}
+    else if(id==="code"){codeOpen=!codeOpen;drawer=null;infoOpen=false;sampleOpen=false;orbiOpen=false;}
+    else if(id==="sample"){sampleOpen=!sampleOpen;drawer=null;infoOpen=false;orbiOpen=false;codeOpen=false;}
+    else if(id==="orbi"){if(exam)return;orbiOpen=!orbiOpen;drawer=null;sampleOpen=false;infoOpen=false;codeOpen=false;}
+    else{drawer=drawer===id?null:id;sampleOpen=false;infoOpen=false;orbiOpen=false;codeOpen=false;}
     render();
    };});
   overlay.querySelectorAll("[data-bb-tab]").forEach(function(b){
@@ -2332,21 +2971,108 @@ function open(scr,unit,lesson){
    b.onclick=function(){
     var id=b.dataset.bbMenu;menuOpen=false;
     if(id==="back"){close();return;}
-    if(id==="theory")infoOpen=true;else if(id==="orbi")orbiOpen=true;else drawer=id;
+    if(id==="rotate"){rotateLandscape();return;}
+    if(id==="theory")infoOpen=true;
+    else if(id==="orbi")orbiOpen=true;
+    else if(id==="code")codeOpen=true;
+    else drawer=id;
     render();
    };});
   overlay.querySelectorAll("[data-bb-var]").forEach(function(b){
    b.onclick=function(){
     var v=+b.dataset.bbVar;
     if(v===variant){sampleOpen=false;menuOpen=false;render();return;}
-    variant=v;rows=[];fit=null;drawer=null;sampleOpen=false;menuOpen=false;persist();
+    variant=v;rows=[];fit=null;finished=false;resumedDone=false;drawer=null;sampleOpen=false;menuOpen=false;
+    derivedVals={};derivedOk={};derivedApplied=false;axisX=null;axisY=null;axisFirstOk=null;
+    titlesOk=false;slopeEst=null;slopeTyped=null;finalTyped=null;dispCache=null;persist();
     toast(L("غيّرت العينة، فبدأ جدول جديد بقيمة مخفية مختلفة.","Sample changed, so a new table started with a different hidden value."));
    };});
   overlay.querySelectorAll("[data-bb-del]").forEach(function(b){
-   b.onclick=function(){rows.splice(+b.dataset.bbDel,1);fit=null;persist();render();};});
-
+   b.onclick=function(){
+    if(graphOpened){toast(L("الصفوف اتقفلت بعد بدء الرسم.","Rows locked once graphing began."),"warn");return;}
+    var removed=rows.splice(+b.dataset.bbDel,1)[0];
+    if(removed)deletedRows.push(removed);
+    fit=null;finished=false;persist();render();
+   };});
+  overlay.querySelectorAll("[data-bb-derived-btn]").forEach(function(b){
+   b.onclick=function(){
+    var x=+b.dataset.bbDerivedBtn;
+    var input=overlay.querySelector('[data-bb-derived="'+x+'"]');
+    var r=rows.find(function(rr){return rr.x===x;});
+    if(!input||!r)return;
+    var v=parseFloat(input.value);derivedVals[x]=input.value;
+    var dv=derivedOf(r);
+    if(isFinite(v)&&dv!=null&&Math.abs(v-dv)<=Math.max(Math.abs(dv)*0.02,leastOf(d,dv))){
+     derivedOk[x]=true;toast(L("حساب الصف صح.","Row computation correct."),"good");
+    }else{
+     delete derivedOk[x];
+     toast(L("الحساب مش مطابق. راجع القانون والوحدة وحاول تاني.","That does not match. Check the law and unit and try again."),"warn");
+    }
+   };});
+  var derivedAll=overlay.querySelector("[data-bb-derived-all]");
+  if(derivedAll)derivedAll.onclick=function(){derivedApplied=true;render();};
+  overlay.querySelectorAll("[data-bb-axis]").forEach(function(b){
+   b.onclick=function(){
+    var id=b.dataset.bbAxis;
+    if(!axisX||(axisX&&axisY)){axisX=id;axisY=null;}
+    else if(id!==axisX)axisY=id;
+    if(axisX&&axisY&&axisFirstOk===null)axisFirstOk=(axisX==="trans"&&axisY==="read");
+    render();
+   };});
+  var titlesBtn=overlay.querySelector("[data-bb-titles]");
+  if(titlesBtn)titlesBtn.onclick=function(){
+   var sel=overlay.querySelector("[data-bb-title-unit]");
+   titlesOk=!!(sel&&sel.value===d.yu&&axisX&&axisY);
+   toast(titlesOk?L("عناوين المحاور بوحداتها اتثبتت.","Axis titles with units are set.")
+                 :L("العنوان لازم يحمل وحدة المحور الرأسي الصح.","The title must carry the correct vertical unit."),
+         titlesOk?"good":"warn");
+  };
+  var slopeEstBtn=overlay.querySelector("[data-bb-slope-est-btn]");
+  if(slopeEstBtn)slopeEstBtn.onclick=function(){
+   var input=overlay.querySelector("[data-bb-slope-est]");
+   var v=input?parseFloat(input.value):NaN;
+   if(!isFinite(v)){toast(L("اكتب تقدير ميل رقمي من نقطتين.","Type a numeric slope estimate from two points."),"warn");return;}
+   slopeEst=v;
+   var tmp=regression(d,rows);
+   slopeEstOk=!!(tmp&&tmp.slope&&Math.abs(v-tmp.slope)/Math.abs(tmp.slope)<=0.15);
+   if(distinctCount()>=5)fitShown=true;
+   render();
+  };
+  overlay.querySelectorAll("[data-bb-concl]").forEach(function(b){
+   b.onclick=function(){conclChoice=b.dataset.bbConcl;render();};});
+  var conclPctBtn=overlay.querySelector("[data-bb-concl-pct-btn]");
+  if(conclPctBtn)conclPctBtn.onclick=function(){
+   var input=overlay.querySelector("[data-bb-concl-pct]");
+   var v=input?parseFloat(input.value):NaN;
+   if(isFinite(v)){conclPct=v;render();}
+  };
+  overlay.querySelectorAll("[data-bb-transfer]").forEach(function(b){
+   b.onclick=function(){transferChoice=b.dataset.bbTransfer;render();};});
+  overlay.querySelectorAll("[data-bb-prec]").forEach(function(b){
+   b.onclick=function(){
+    var id=b.dataset.bbPrec;precTick[id]=!precTick[id];render();
+   };});
+  var finishBtn=overlay.querySelector("[data-bb-finish]");
+  if(finishBtn)finishBtn.onclick=doFinish;
+  var repeatBtn=overlay.querySelector("[data-bb-repeat]");
+  if(repeatBtn)repeatBtn.onclick=function(){
+   rows=[];fit=null;finished=false;drawer=null;deletedRows=[];graphOpened=false;tableOpened=false;
+   derivedVals={};derivedOk={};derivedApplied=false;axisX=null;axisY=null;axisFirstOk=null;
+   titlesOk=false;slopeEst=null;slopeEstOk=false;fitShown=false;slopeTyped=null;finalTyped=null;
+   precTick={};conclChoice=null;conclPct=null;transferChoice=null;
+   zeroDone=false;secondDone=false;precDone=false;setupDone=false;resumedDone=false;
+   cur=d.set[0];dispCache=null;persist();render();
+  };
+  var backBook=overlay.querySelector("[data-bb-back-book]");
+  if(backBook)backBook.onclick=close;
   overlay.querySelectorAll("[data-bb-orbi-close]").forEach(function(b){
    b.onclick=function(){orbiOpen=false;render();};});
+  var whyBtn=overlay.querySelector("[data-bb-why]");
+  if(whyBtn)whyBtn.onclick=function(){toast(orbiStep().why);};
+  var hintBtn=overlay.querySelector("[data-bb-hint]");
+  if(hintBtn)hintBtn.onclick=function(){hintLevel=Math.min(3,hintLevel+1);render();};
+  var didBtn=overlay.querySelector("[data-bb-did]");
+  if(didBtn)didBtn.onclick=function(){orbiSkipped=true;render();};
   overlay.querySelectorAll("[data-bb-orbi-ask]").forEach(function(b){
    b.onclick=function(){
     var q=L("اشرح لي تجربة: ","Explain this experiment: ")+(EN()?d.tEn:d.tAr)
@@ -2370,9 +3096,13 @@ function open(scr,unit,lesson){
     }
    };});
   var rec=overlay.querySelector("[data-bb-record]");
-  if(rec)rec.onclick=function(){kpOpen=true;kpVal="";drawer=null;menuOpen=false;sampleOpen=false;render();};
+  if(rec)rec.onclick=function(){
+   if(!setupDone)return;
+   kpOpen=true;kpVal="";kpSnap=displayed();kpOverride=false;
+   drawer=null;menuOpen=false;sampleOpen=false;render();
+  };
   var exNow=overlay.querySelector("[data-bb-extract-now]");
-  if(exNow)exNow.onclick=doExtract;
+  if(exNow)exNow.onclick=function(){drawer="result";render();};
   var ex=overlay.querySelector("#bbExtract");
   if(ex)ex.onclick=doExtract;
   overlay.querySelectorAll("[data-bb-key]").forEach(function(b){
@@ -2390,14 +3120,21 @@ function open(scr,unit,lesson){
   if(enter)enter.onclick=function(){
    var v=parseFloat(kpVal);
    if(!isFinite(v)){toast(L("اكتب رقمًا صحيحًا من قراءة العداد.","Type a valid number from the instrument reading."),"warn");return;}
-    if(d.yTransform==="ln"&&v<=0){toast(L("وضوح الهدب لازم يكون أكبر من صفر عشان رسم اللوغاريتم يشتغل. راجع قراءة الكاشف.","Fringe visibility must be above zero for the log graph. Re-check the detector reading."),"warn");return;}
-   kpOpen=false;recordValue(v);
+   if(d.yTransform==="ln"&&v<=0){toast(L("وضوح الهدب لازم يكون أكبر من صفر عشان رسم اللوغاريتم يشتغل. راجع قراءة الكاشف.","Fringe visibility must be above zero for the log graph. Re-check the detector reading."),"warn");return;}
+   var disp=kpSnap!=null?kpSnap:displayed();
+   var impossible=(disp!==0&&Math.abs(v)>Math.abs(disp)*10)||(disp>0&&v<0)||(disp<0&&v>0);
+   if(impossible&&!kpOverride){
+    kpOverride=true;
+    toast(L("الرقم ده مستحيل على العداد ده. أعد قراءة المقياس، ولو متأكد اضغط تسجيل مرة تانية.","That value is impossible on this instrument. Re-read the scale; if certain, press record again to override."),"warn");
+    return;
+   }
+   kpOpen=false;recordValue(v,kpVal);
   };
  }
  overlay.addEventListener("keydown",function(e){
   if(e.key==="Escape"){
    if(kpOpen){kpOpen=false;render();}
-   else if(drawer||menuOpen||infoOpen||sampleOpen||orbiOpen){drawer=null;menuOpen=false;infoOpen=false;sampleOpen=false;orbiOpen=false;render();}
+   else if(drawer||menuOpen||infoOpen||sampleOpen||orbiOpen||codeOpen){drawer=null;menuOpen=false;infoOpen=false;sampleOpen=false;orbiOpen=false;codeOpen=false;render();}
    else close();
   }
  });
