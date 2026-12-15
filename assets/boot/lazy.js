@@ -38,7 +38,7 @@ function urlOf(it){
   /* version query matches the boot loader: no stale cached layers;
      only layers changed in this pass carry the new tag */
   var FRESH={611:1,615:1,616:1,619:1};
-  var v=FRESH[it]?"?v=20261215u":CHANGED[it]?"?v=20261215r":"?v=20261214e";
+  var v=FRESH[it]?"?v=20261215v":CHANGED[it]?"?v=20261215r":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;

@@ -18,7 +18,18 @@
    Loaded lazily on first lesson-bench or book-PDF click.
    Book-by-book recheck (2026-12-15): Serway first (40 benches),
    then Floyd, Arduino, Hecht and Cengel in that order, each with
-   Hecht round done to the Arena standard after Arduino: all 33
+   Serway Arena artistry round done after Cengel: all 40 benches
+   re-audited kind by kind (per-bench chapter identity, mechanism
+   set-up fault with its real symptom on the reading and on the
+   apparatus, ordered Orbi measurement instruction, per-bench
+   wrong precautions, fixed natural constants no longer drifting
+   with the sample, a live free-body / field / energy / wave /
+   state signature per chapter mechanism, and a mechanics-lab
+   apparatus art pass: air tracks, force tables, copper coils,
+   glass tanks, field lines, strobe ghosts and energy bars at
+   computed rates), each perfect-learner path simulated before
+   any claim. Hecht round done to the Arena standard after
+   Arduino: all 33
    benches re-audited kind by kind (per-kind optical set-up fault
    with its real symptom on the reading, live ray/wavefront
    signature per chapter mechanism, chapter identity and the
@@ -182,6 +193,22 @@ Object.keys(BOOKS).forEach(function(scr){
   if(finer[k])d.dec=finer[k];
   if(k==="quality"){d.a=0.01693;d.b=0.00104;}
   if(k==="nozzle")d.a=44.721;
+ });
+})();
+/* Serway constants that are nature, not sample properties, stay
+   fixed across samples A/B/C: g in free fall, projectile and
+   pendulum, the speed of sound in the lab air, h/e, c, and the
+   density of the water in the pressure and Venturi benches.
+   Sample benches (rod density, friction, resistance, inductance,
+   liquid density in buoyancy, ...) still vary. The photoelectric
+   slope is h/e with frequency in 10^14 Hz: 0.4136 V per unit. */
+(function(){
+ var fixed={"1-2":1,"1-3":1,"5-0":1,"5-3":1,"7-1":1,"8-0":1,
+  "8-1":1,"9-1":1};
+ (BOOKS["scr-serway"]||[]).forEach(function(d){
+  var k=d.u+"-"+d.l;
+  if(fixed[k])d.fix=1;
+  if(k==="7-1")d.a=0.4136;
  });
 })();
 function kindOf(scr,d){
@@ -2976,6 +3003,796 @@ function sceneArduino(kind,d,p,q,ph){
  }
  return s;
 }
+/* ===== Serway apparatus art (Arena round, 2026-12-15) =====
+   A mechanics and electromagnetism lab, not flat icons on a void:
+   brushed steel, wood grain, glass tanks, copper coils, water,
+   field lines, strobe ghosts, free-body vectors and energy bars.
+   Motion carries the physics: strobe spacing grows under
+   acceleration, the pendulum period comes from its length, charge
+   flow follows current, molecules follow temperature, and the
+   set-up fault is visible on the apparatus before it is fixed. */
+function swDefs(){
+ return '<defs>'
+  +'<linearGradient id="swBg" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="#0d2733"/><stop offset=".6" stop-color="#0a1c26"/>'
+  +'<stop offset="1" stop-color="#07141c"/></linearGradient>'
+  +'<radialGradient id="swGlow" cx=".5" cy=".44" r=".58">'
+  +'<stop offset="0" stop-color="#2fd4a7" stop-opacity=".17"/>'
+  +'<stop offset=".55" stop-color="#2fd4a7" stop-opacity=".05"/>'
+  +'<stop offset="1" stop-color="#2fd4a7" stop-opacity="0"/></radialGradient>'
+  +'<linearGradient id="swSteel" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="#c7d8de"/><stop offset=".35" stop-color="#7d99a3"/>'
+  +'<stop offset=".72" stop-color="#49636e"/><stop offset="1" stop-color="#2c454f"/></linearGradient>'
+  +'<linearGradient id="swSteelV" x1="0" y1="0" x2="1" y2="0">'
+  +'<stop offset="0" stop-color="#49636e"/><stop offset=".38" stop-color="#c7d8de"/>'
+  +'<stop offset=".65" stop-color="#7d99a3"/><stop offset="1" stop-color="#2c454f"/></linearGradient>'
+  +'<linearGradient id="swWood" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="#c98a4b"/><stop offset=".5" stop-color="#9a6130"/>'
+  +'<stop offset="1" stop-color="#6e421e"/></linearGradient>'
+  +'<linearGradient id="swCopper" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="#ffd9a0"/><stop offset=".45" stop-color="#e8a33d"/>'
+  +'<stop offset="1" stop-color="#9a5a1e"/></linearGradient>'
+  +'<linearGradient id="swGlass" x1="0" y1="0" x2="1" y2="0">'
+  +'<stop offset="0" stop-color="#bfe6ff" stop-opacity=".14"/>'
+  +'<stop offset=".35" stop-color="#dff4ff" stop-opacity=".42"/>'
+  +'<stop offset=".62" stop-color="#8fd3ff" stop-opacity=".22"/>'
+  +'<stop offset="1" stop-color="#bfe6ff" stop-opacity=".12"/></linearGradient>'
+  +'<linearGradient id="swWater" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="#4db8e8" stop-opacity=".72"/>'
+  +'<stop offset="1" stop-color="#14507e" stop-opacity=".88"/></linearGradient>'
+  +'<linearGradient id="swBench" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="#21444e"/><stop offset=".16" stop-color="#17323c"/>'
+  +'<stop offset="1" stop-color="#0a1c22"/></linearGradient>'
+  +'<radialGradient id="swBall" cx=".36" cy=".3" r=".75">'
+  +'<stop offset="0" stop-color="#ffe1ae"/><stop offset=".45" stop-color="#e8a33d"/>'
+  +'<stop offset="1" stop-color="#8a4b22"/></radialGradient>'
+  +'<radialGradient id="swRedBall" cx=".36" cy=".3" r=".75">'
+  +'<stop offset="0" stop-color="#ffc4b8"/><stop offset=".45" stop-color="#ff7a6b"/>'
+  +'<stop offset="1" stop-color="#8f2f26"/></radialGradient>'
+  +'<linearGradient id="swHot" x1="0" y1="0" x2="0" y2="1">'
+  +'<stop offset="0" stop-color="#ffb36b"/><stop offset="1" stop-color="#c1442e"/></linearGradient>'
+  +'</defs>';
+}
+function swBack(){
+ var s='<rect x="0" y="118" width="960" height="482" fill="url(#swBg)"/>'
+  +'<rect x="0" y="118" width="960" height="482" fill="url(#swGlow)"/>';
+ for(var i=0;i<12;i++)
+  s+='<line x1="'+(60+i*76)+'" y1="132" x2="'+(60+i*76)+'" y2="500" stroke="#ffffff" stroke-opacity=".033"/>';
+ for(var j=0;j<5;j++)
+  s+='<line x1="36" y1="'+(190+j*76)+'" x2="924" y2="'+(190+j*76)+'" stroke="#ffffff" stroke-opacity=".028"/>';
+ s+='<polygon points="36,500 924,500 960,600 0,600" fill="url(#swBench)"/>'
+  +'<line x1="36" y1="500" x2="924" y2="500" stroke="#3d6b74" stroke-width="3"/>'
+  +'<line x1="0" y1="600" x2="960" y2="600" stroke="#050e12" stroke-width="6"/>';
+ return s;
+}
+function swShadow(x,y,rx){
+ return '<ellipse cx="'+x+'" cy="'+(y||506)+'" rx="'+(rx||70)+'" ry="10" fill="#000000" opacity=".4"/>';
+}
+function swPlate(x,y,text,col){
+ var w=Math.max(92,String(text).length*10.5+34);
+ return '<g><rect x="'+(x-w/2)+'" y="'+(y-19)+'" width="'+w+'" height="38" rx="19" fill="rgba(8,22,26,.88)" stroke="'+(col||C.acc)+'" stroke-width="1.8"/>'
+  +txt(x,y+7,text,19,col||C.acc,"middle",800)+'</g>';
+}
+function swTag(x,y,text,col){
+ var w=Math.max(76,String(text).length*8.6+26);
+ return '<g><rect x="'+(x-w/2)+'" y="'+(y-15)+'" width="'+w+'" height="30" rx="15" fill="rgba(8,22,26,.82)" stroke="rgba(140,210,198,.4)"/>'
+  +txt(x,y+6,text,15,col||C.mut,"middle",700)+'</g>';
+}
+function swVec(x1,y1,x2,y2,col,w,label,lx,ly){
+ var s='<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+col+'" stroke-width="'+((w||5)+8)+'" stroke-linecap="round" opacity=".16"/>'
+  +arrow(x1,y1,x2,y2,col,w||5);
+ if(label)s+=txt(lx!=null?lx:x2+18,ly!=null?ly:y2-10,label,19,col,"middle",800);
+ return s;
+}
+function swRuler(x,y,w,label){
+ var s='<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="30" rx="6" fill="url(#swSteel)" stroke="#20363d" stroke-width="2"/>';
+ for(var i=0;i<=20;i++){
+  var tx=x+12+(w-24)*i/20;
+  s+='<line x1="'+tx+'" y1="'+y+'" x2="'+tx+'" y2="'+(y+(i%5===0?18:10))+'" stroke="#22363d" stroke-width="2"/>';
+  if(i%5===0)s+=txt(tx,y+27,String(i*5),11,"#22363d","middle",700);
+ }
+ if(label)s+=txt(x+w/2,y-10,label,15,C.mut,"middle",700);
+ return s+'</g>';
+}
+function swTrack(x,y,w,tilt){
+ var s='<g transform="rotate('+(tilt||0)+' '+(x+w/2)+' '+y+')">'
+  +swShadow(x+w/2,y+34,w/2)
+  +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="24" rx="9" fill="url(#swSteel)" stroke="#20363d" stroke-width="2.5"/>'
+  +'<rect x="'+x+'" y="'+(y+24)+'" width="'+w+'" height="10" rx="5" fill="#17323c"/>';
+ for(var i=0;i<18;i++)
+  s+='<circle cx="'+(x+24+i*(w-48)/17)+'" cy="'+(y+12)+'" r="3.2" fill="#10262c" stroke="#49636e"/>';
+ s+='<rect x="'+(x+18)+'" y="'+(y+34)+'" width="18" height="30" fill="#2c454f"/>'
+  +'<rect x="'+(x+w-36)+'" y="'+(y+34)+'" width="18" height="30" fill="#2c454f"/></g>';
+ return s;
+}
+function swGlider(x,y,label,col){
+ return '<g>'+swShadow(x+58,y+76,66)
+  +'<rect x="'+x+'" y="'+y+'" width="116" height="58" rx="14" fill="'+(col||"#147a5e")+'" stroke="#7dffc4" stroke-width="2.5"/>'
+  +'<rect x="'+(x+10)+'" y="'+(y+9)+'" width="96" height="16" rx="8" fill="#ffffff" opacity=".18"/>'
+  +'<rect x="'+(x+48)+'" y="'+(y-34)+'" width="20" height="34" rx="5" fill="url(#swSteel)" stroke="#20363d" stroke-width="2"/>'
+  +txt(x+58,y+39,label||"m",20,"#ffffff","middle",800)+'</g>';
+}
+function swBlock(x,y,w,h,label,fill){
+ return '<g>'+swShadow(x+w/2,y+h+8,w/2)
+  +'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="12" fill="'+(fill||"url(#swWood)")+'" stroke="#e8a33d" stroke-width="2.5"/>'
+  +'<rect x="'+(x+9)+'" y="'+(y+8)+'" width="'+(w-18)+'" height="13" rx="7" fill="#ffffff" opacity=".16"/>'
+  +(label?txt(x+w/2,y+h/2+7,label,19,"#fff7e8","middle",800):"")+'</g>';
+}
+function swMass(x,y,w,label){
+ return '<g><path d="M'+(x+8)+' '+(y+44)+' L'+(x+18)+' '+y+' H'+(x+w-18)+' L'+(x+w-8)+' '+(y+44)+' Z" fill="url(#swSteel)" stroke="#20363d" stroke-width="2.5"/>'
+  +'<circle cx="'+(x+w/2)+'" cy="'+(y-8)+'" r="10" fill="none" stroke="#c7d8de" stroke-width="5"/>'
+  +txt(x+w/2,y+31,label||"m",17,"#10262c","middle",800)+'</g>';
+}
+function swPulley(x,y,r){
+ var s='<g><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#17323c" stroke="url(#swSteel)" stroke-width="7"/>'
+  +'<circle cx="'+x+'" cy="'+y+'" r="'+(r*0.55)+'" fill="none" stroke="#49636e" stroke-width="3" stroke-dasharray="5 6"/>'
+  +'<circle cx="'+x+'" cy="'+y+'" r="7" fill="#c7d8de"/>';
+ for(var i=0;i<4;i++){
+  var a=i*Math.PI/2+0.5;
+  s+='<line x1="'+x+'" y1="'+y+'" x2="'+(x+(r-8)*Math.cos(a))+'" y2="'+(y+(r-8)*Math.sin(a))+'" stroke="#7d99a3" stroke-width="4"/>';
+ }
+ return s+'</g>';
+}
+function swGauge2(cx,cy,r,frac,label,col){
+ var a=Math.PI*(0.82+1.36*clamp(frac,0,1)),s='<g>'+swShadow(cx,cy+r+24,r)
+  +'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#f2f6f3" stroke="url(#swSteel)" stroke-width="7"/>';
+ for(var i=0;i<=10;i++){
+  var ta=Math.PI*(0.82+1.36*i/10),maj=i%5===0;
+  s+='<line x1="'+(cx+(r-(maj?17:11))*Math.cos(ta))+'" y1="'+(cy+(r-(maj?17:11))*Math.sin(ta))
+   +'" x2="'+(cx+(r-5)*Math.cos(ta))+'" y2="'+(cy+(r-5)*Math.sin(ta))+'" stroke="#33565e" stroke-width="'+(maj?3:2)+'"/>';
+ }
+ s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+(r-20)*Math.cos(a))+'" y2="'+(cy+(r-20)*Math.sin(a))
+  +'" stroke="'+(col||C.red)+'" stroke-width="5" stroke-linecap="round"/>'
+  +'<circle cx="'+cx+'" cy="'+cy+'" r="8" fill="#17323c"/>'
+  +txt(cx,cy+r+30,label||"",16,C.mut,"middle",700)+'</g>';
+ return s;
+}
+function swTank(x,y,w,h,level){
+ var wy=y+h*(1-level);
+ return '<g>'+swShadow(x+w/2,y+h+10,w/2)
+  +'<path d="M'+x+' '+y+' L'+(x+16)+' '+(y+h)+' H'+(x+w-16)+' L'+(x+w)+' '+y+'" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="3.5"/>'
+  +'<path d="M'+(x+7)+' '+wy+' Q'+(x+w*0.3)+' '+(wy-9)+' '+(x+w*0.52)+' '+wy+' T'+(x+w-7)+' '+wy
+  +' L'+(x+w-16)+' '+(y+h)+' H'+(x+16)+' Z" fill="url(#swWater)"/>'
+  +'<line x1="'+(x+18)+'" y1="'+(y+16)+'" x2="'+(x+30)+'" y2="'+(y+h-18)+'" stroke="#ffffff" stroke-width="7" opacity=".2" stroke-linecap="round"/></g>';
+}
+function swBubbles(x,y,w,h,ph,n,speed){
+ var s="";
+ for(var i=0;i<(n||12);i++){
+  var u=((i*0.618+ph*(speed||0.08)*(0.7+(i%3)*0.25))%1+1)%1;
+  var bx=x+((i*0.618034)%1)*w,by=y+h-u*h;
+  s+='<circle cx="'+bx+'" cy="'+by+'" r="'+(2.5+(i%3)*1.4)+'" fill="#dff4ff" opacity="'+(0.25+0.55*u)+'"/>';
+ }
+ return s;
+}
+function swMolecules(x,y,w,h,ph,speed,n,col){
+ var s="";
+ for(var i=0;i<(n||22);i++){
+  var seed=(i*0.618034)%1,seed2=(i*0.754877)%1;
+  var px=x+(((seed+ph*0.035*(0.35+speed)*(i%2?1:-0.72))%1)+1)%1*w;
+  var py=y+(((seed2+ph*0.027*(0.35+speed)*(i%3?1:-1))%1)+1)%1*h;
+  s+='<circle cx="'+px+'" cy="'+py+'" r="'+(3+(i%3))+'" fill="'+(col||"#dff4ff")+'" opacity=".88"/>';
+ }
+ return s;
+}
+function swCoil(x,y,w,h,turns,col){
+ var s="";
+ for(var i=0;i<turns;i++){
+  var cx=x+w*(i+0.5)/turns;
+  s+='<ellipse cx="'+cx+'" cy="'+y+'" rx="'+(w/turns*0.62)+'" ry="'+h+'" fill="none" stroke="'+(col||"url(#swCopper)")+'" stroke-width="7"/>'
+   +'<ellipse cx="'+cx+'" cy="'+y+'" rx="'+(w/turns*0.62)+'" ry="'+h+'" fill="none" stroke="#fff2df" stroke-width="1.6" opacity=".55"/>';
+ }
+ return s;
+}
+function swField(cx,cy,w,h,n,col){
+ var s="";
+ for(var i=1;i<=n;i++){
+  var rx=w*i/n,ry=h*Math.pow(i/n,0.72);
+  s+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="none" stroke="'+(col||C.blue)+'" stroke-width="2.4" opacity="'+(0.72-0.42*i/n)+'"/>';
+ }
+ s+=arrow(cx-w*0.72,cy-h*0.72,cx-w*0.52,cy-h*0.78,col||C.blue,3.5)
+  +arrow(cx+w*0.52,cy+h*0.78,cx+w*0.72,cy+h*0.72,col||C.blue,3.5);
+ return s;
+}
+function swBars(x,y,items){
+ var s="";
+ items.forEach(function(b,i){
+  var bx=x+i*58,frac=clamp(b[1],0,1);
+  s+='<rect x="'+bx+'" y="'+(y-104)+'" width="38" height="104" rx="9" fill="rgba(8,22,26,.72)" stroke="rgba(140,210,198,.4)"/>'
+   +'<rect x="'+(bx+4)+'" y="'+(y-4-96*frac)+'" width="30" height="'+(96*frac)+'" rx="6" fill="'+b[2]+'" opacity=".92"/>'
+   +txt(bx+19,y+24,b[0],15,C.ink,"middle",800);
+ });
+ return s;
+}
+function swWave(x,y,w,amp,cycles,ph,col,width){
+ var pts="";
+ for(var i=0;i<=90;i++){
+  var u=i/90;
+  pts+=(i?"L":"M")+(x+u*w)+" "+(y-amp*Math.sin(u*cycles*6.283+ph))+" ";
+ }
+ return '<path d="'+pts+'" fill="none" stroke="'+(col||C.acc)+'" stroke-width="'+((width||4)+7)+'" opacity=".14" stroke-linecap="round"/>'
+  +'<path d="'+pts+'" fill="none" stroke="'+(col||C.acc)+'" stroke-width="'+(width||4)+'" stroke-linecap="round"/>';
+}
+function swFault(ready){
+ if(ready)return "";
+ return '<rect x="52" y="178" width="856" height="326" rx="24" fill="none" stroke="'+C.amber+'" stroke-width="3" stroke-dasharray="12 10" opacity=".85"/>'
+  +swTag(480,532,L("خلل تجهيز باين على الجهاز","set-up fault visible on apparatus"),C.amber);
+}
+function sceneSerway(d,p,q,ph,ready){
+ var key=d.u+"-"+d.l,x=(typeof d._x==="number")?d._x:d.set[0],y=(typeof d._y==="number")?d._y:q;
+ var fault=!ready,i,s=swDefs()+swBack();
+ var accents=["#6db3f2","#2fd4a7","#e8a33d","#7dff6b","#b388ff","#4dd0e1","#ffb36b","#ff8a7a","#6db3f2","#ffd166"];
+ var acc=accents[d.u]||C.acc;
+ if(key==="0-0"){
+  var len=210+430*p;
+  s+=swShadow(360,448,300)
+   +'<rect x="110" y="356" width="'+len+'" height="42" rx="12" fill="url(#swWood)" stroke="#e8a33d" stroke-width="3"/>';
+  for(i=0;i<5;i++)s+='<path d="M118 '+(366+i*7)+' Q'+(110+len/2)+' '+(362+i*8)+' '+(102+len)+' '+(367+i*7)+'" fill="none" stroke="#5e3517" stroke-width="2" opacity=".55"/>';
+  s+=swVec(110,322,110+len,322,C.acc,4,"L",110+len/2,306)
+   +swRuler(110,414,Math.max(240,len),L("مسطرة مترية","metre ruler"))
+   +'<path d="M742 500 L792 408 L842 500 Z" fill="#17323c" stroke="#3d6b74" stroke-width="3"/>'
+   +'<line x1="682" y1="408" x2="902" y2="408" stroke="url(#swSteel)" stroke-width="9" stroke-linecap="round"/>'
+   +'<path d="M682 408 q34 42 68 0 M834 408 q34 42 68 0" fill="none" stroke="#c7d8de" stroke-width="5"/>'
+   +swGauge2(792,292,62,q,L("الميزان","balance"),C.acc)
+   +(fault?'<path d="M640 250 q34 18 68 0 M640 282 q34 18 68 0" fill="none" stroke="'+C.amber+'" stroke-width="4" stroke-linecap="round"/>'+swTag(674,222,L("تيار هوا","draught"),C.amber):"");
+ }else if(key==="0-1"){
+  var jaw=330+360*p;
+  s+=swShadow(480,478,360)
+   +'<rect x="120" y="300" width="720" height="52" rx="12" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>';
+  for(i=0;i<=28;i++)s+='<line x1="'+(148+i*24)+'" y1="300" x2="'+(148+i*24)+'" y2="'+(300+(i%5===0?30:17))+'" stroke="#22363d" stroke-width="2.6"/>';
+  s+='<path d="M190 352 h42 v118 h-42 z" fill="url(#swSteelV)" stroke="#20363d" stroke-width="3"/>'
+   +'<g transform="rotate('+(fault?7:0)+' '+(232+(jaw-232)/2)+' 414)"><rect x="232" y="392" width="'+Math.max(60,jaw-232)+'" height="44" rx="9" fill="url(#swWood)" stroke="#e8a33d" stroke-width="3"/></g>'
+   +'<rect x="'+jaw+'" y="282" width="112" height="92" rx="14" fill="#17323c" stroke="'+C.acc+'" stroke-width="3.5"/>'
+   +'<rect x="'+jaw+'" y="374" width="42" height="96" fill="url(#swSteelV)" stroke="#20363d" stroke-width="3"/>'
+   +'<circle cx="'+(jaw+76)+'" cy="406" r="22" fill="none" stroke="url(#swCopper)" stroke-width="7"/>';
+  for(i=0;i<=10;i++)s+='<line x1="'+(jaw+12+i*9)+'" y1="352" x2="'+(jaw+12+i*9)+'" y2="'+(352-(i%5===0?24:14))+'" stroke="'+C.gold+'" stroke-width="2.4"/>';
+  s+=swTag(480,238,L("القدمة ذات الورنية","vernier caliper"),C.ink)
+   +'<circle cx="792" cy="448" r="44" fill="rgba(8,22,26,.9)" stroke="'+C.gold+'" stroke-width="3"/>'
+   +'<line x1="758" y1="448" x2="826" y2="448" stroke="'+C.gold+'" stroke-width="4"/>'
+   +txt(792,506,L("خط التطابق","coincidence"),14,C.gold);
+ }else if(key==="0-2"){
+  var fx=110+330*p,fy=230,ox=250,oy=452;
+  s+='<circle cx="480" cy="356" r="168" fill="#12262a" stroke="url(#swSteel)" stroke-width="8"/>'
+   +'<circle cx="480" cy="356" r="132" fill="none" stroke="rgba(140,210,198,.35)" stroke-width="2" stroke-dasharray="5 8"/>';
+  for(i=0;i<12;i++){var a=i*Math.PI/6;s+='<line x1="'+(480+146*Math.cos(a))+'" y1="'+(356+146*Math.sin(a))+'" x2="'+(480+164*Math.cos(a))+'" y2="'+(356+164*Math.sin(a))+'" stroke="#7d99a3" stroke-width="3"/>';}
+  s+=swPulley(760,452,30)+swPulley(ox+fx,190,30)
+   +'<line x1="'+(ox+fx)+'" y1="'+oy+'" x2="760" y2="452" stroke="#c7d8de" stroke-width="3"/>'
+   +'<line x1="'+(ox+fx)+'" y1="'+(oy-fy)+'" x2="'+(ox+fx)+'" y2="190" stroke="#c7d8de" stroke-width="3"/>'
+   +swVec(ox,oy,ox+fx,oy,C.acc,7,"Fx",ox+fx/2,oy+34)
+   +swVec(ox+fx,oy,ox+fx,oy-fy,C.blue,6,"Fy",ox+fx+38,oy-fy/2)
+   +swVec(ox,oy,ox+fx,oy-fy,C.amber,6,"R",ox+fx/2-34,oy-fy/2-18)
+   +'<path d="M'+(ox+fx-34)+' '+oy+' v-34 h34" fill="none" stroke="'+(fault?C.amber:C.ink)+'" stroke-width="3.5"/>'
+   +'<circle cx="'+ox+'" cy="'+oy+'" r="13" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+   +swMass(724,486,72,"Fx")+swTag(480,196,L("طاولة قوى","force table"),C.ink);
+ }else if(key==="0-3"){
+  var ang=x*Math.PI/180,ox2=250,oy2=452,bx=ox2+390*Math.cos(ang),by=oy2-390*Math.sin(ang);
+  s+='<circle cx="480" cy="356" r="170" fill="#12262a" stroke="url(#swSteel)" stroke-width="7"/>'
+   +'<polygon points="'+ox2+','+oy2+' '+(ox2+420)+','+oy2+' '+(bx+170)+','+(by)+' '+bx+','+by+'" fill="rgba(232,163,61,.16)" stroke="rgba(232,163,61,.55)" stroke-width="2.5"/>'
+   +swVec(ox2,oy2,ox2+420,oy2,C.acc,7,"A",ox2+448,oy2+6)
+   +swVec(ox2,oy2,bx,by,C.blue,7,"B",bx+28,by-12)
+   +'<path d="M'+(ox2+132)+' '+oy2+' A132 132 0 0 '+(ang>0?0:1)+' '+(ox2+132*Math.cos(ang))+' '+(oy2-132*Math.sin(ang))+'" fill="none" stroke="'+C.amber+'" stroke-width="4.5"/>'
+   +txt(ox2+166,oy2-48,"θ",24,C.amber,"middle",800)
+   +'<line x1="'+bx+'" y1="'+by+'" x2="'+bx+'" y2="'+oy2+'" stroke="'+C.mut+'" stroke-width="3" stroke-dasharray="7 8"/>'
+   +swVec(ox2,oy2+38,bx,oy2+38,C.gold,5,L("مركبة موازية","parallel"),(ox2+bx)/2,oy2+70)
+   +txt(690,252,"|A×B| = area",19,C.amber,"middle",800)
+   +(fault?arrow(ox2,oy2,ox2+390*Math.cos(ang-0.16),oy2-390*Math.sin(ang-0.16),C.amber,4,"8 8"):"");
+ }else if(key==="1-0"||key==="1-1"||key==="2-0"){
+  var gx=key==="1-1"?150+560*q:key==="1-0"?150+560*p:230+180*p;
+  s+=swTrack(90,438,760,fault?-1.6:0);
+  if(key!=="2-0"){
+   for(i=0;i<6;i++){
+    var gu=i/5,gx2=key==="1-1"?150+560*gu*gu:150+560*gu;
+    s+='<rect x="'+gx2+'" y="392" width="104" height="48" rx="13" fill="rgba(47,212,167,'+(0.08+0.1*gu)+')" stroke="rgba(125,255,196,.45)" stroke-width="2"/>';
+   }
+  }
+  [250,480,710].forEach(function(px){
+   s+='<line x1="'+px+'" y1="438" x2="'+px+'" y2="330" stroke="url(#swSteelV)" stroke-width="8"/>'
+    +'<rect x="'+(px-24)+'" y="306" width="48" height="30" rx="9" fill="#17323c" stroke="'+C.acc+'" stroke-width="2.5"/>'
+    +'<circle cx="'+px+'" cy="321" r="7" fill="'+C.red+'"/>';
+  });
+  s+=swGlider(gx,380,key==="2-0"?"m":"m",key==="2-0"?"#147a5e":"#176b8a");
+  if(key==="1-0"){
+   s+=swVec(gx+126,404,gx+246,404,C.acc,6,"v = const",gx+190,382)
+    +swRuler(120,492,700,L("موضع x","position x"));
+  }else if(key==="1-1"){
+   s+='<line x1="'+(gx+116)+'" y1="404" x2="842" y2="404" stroke="#c7d8de" stroke-width="3.5"/>'
+    +swPulley(842,404,30)+'<line x1="842" y1="434" x2="842" y2="478" stroke="#c7d8de" stroke-width="3.5"/>'
+    +swMass(806,486,72,"M")+swVec(gx+126,356,gx+126+70+120*p,356,C.amber,6,"a",gx+190+60*p,338);
+   for(i=0;i<9;i++){var du=i/8;s+='<circle cx="'+(150+620*du*du)+'" cy="352" r="5" fill="'+C.gold+'"/>';}
+   s+=swTag(480,318,L("شريط توقيت: النقاط تتباعد","ticker tape: dots spread"),C.gold);
+  }else{
+   var fl=90+260*p;
+   s+='<line x1="'+(gx+116)+'" y1="404" x2="842" y2="404" stroke="#c7d8de" stroke-width="3.5"/>'
+    +swPulley(842,404,30)+'<line x1="842" y1="434" x2="842" y2="478" stroke="#c7d8de" stroke-width="3.5"/>'
+    +swMass(806,486,72,"M")
+    +swVec(gx+58,380,gx+58,292,C.blue,5,"N",gx+34,300)
+    +swVec(gx+58,438,gx+58,486,C.red,5,"mg",gx+92,482)
+    +swVec(gx+126,404,gx+126+fl,404,C.amber,7,"F",gx+150+fl/2,382)
+    +swVec(gx+126,356,gx+126+50+170*q,356,C.acc,5,"a",gx+170+85*q,338);
+  }
+ }else if(key==="1-2"){
+  var h=120+250*p,fall=((ph*0.42)%1+1)%1,by2=196+h*fall*fall;
+  s+='<rect x="300" y="176" width="30" height="330" fill="url(#swSteelV)" stroke="#20363d" stroke-width="3"/>';
+  for(i=0;i<=10;i++)s+='<line x1="330" y1="'+(196+i*30)+'" x2="'+(330+(i%5===0?42:24))+'" y2="'+(196+i*30)+'" stroke="#c7d8de" stroke-width="3"/>';
+  s+='<line x1="330" y1="196" x2="590" y2="196" stroke="url(#swSteel)" stroke-width="10"/>'
+   +'<rect x="442" y="178" width="56" height="34" rx="9" fill="#17323c" stroke="'+C.blue+'" stroke-width="3"/>'
+   +txt(470,162,L("مغناطيس تحرير","release magnet"),15,C.blue);
+  for(i=1;i<=4;i++){var gu2=i/5;s+='<circle cx="470" cy="'+(196+h*gu2*gu2)+'" r="24" fill="none" stroke="rgba(255,122,107,.5)" stroke-width="3" stroke-dasharray="5 7"/>';}
+  s+='<circle cx="470" cy="'+by2+'" r="27" fill="url(#swRedBall)" stroke="#fff" stroke-width="2.5"/>'
+   +'<line x1="360" y1="'+(196+h)+'" x2="590" y2="'+(196+h)+'" stroke="'+C.acc+'" stroke-width="3.5" stroke-dasharray="9 8"/>'
+   +'<rect x="410" y="'+(196+h+8)+'" width="120" height="26" rx="9" fill="#17323c" stroke="'+C.acc+'" stroke-width="2.5"/>'
+   +swVec(640,196,640,196+h,C.amber,5,"h",676,196+h/2)
+   +swGauge2(790,330,68,fall,L("ساعة الإيقاف","stopwatch"),C.acc)
+   +(fault?swTag(470,532,L("الساعة بدأت قبل التحرير","timer started before release"),C.amber):"");
+ }else if(key==="1-3"){
+  var range=190+520*Math.pow(x/18,2),apex=range*0.27,u=((ph*0.34)%1+1)%1;
+  var px3=170+range*u,py3=452-4*apex*u*(1-u);
+  s+='<line x1="90" y1="452" x2="900" y2="452" stroke="#3d6b74" stroke-width="5"/>';
+  for(i=0;i<16;i++)s+='<line x1="'+(110+i*50)+'" y1="452" x2="'+(92+i*50)+'" y2="472" stroke="#33565e" stroke-width="3"/>';
+  var pts="";
+  for(i=0;i<=50;i++){var uu=i/50;pts+=(i?"L":"M")+(170+range*uu)+" "+(452-4*apex*uu*(1-uu))+" ";}
+  s+='<path d="'+pts+'" fill="none" stroke="'+C.blue+'" stroke-width="4" stroke-dasharray="9 9"/>'
+   +'<g transform="rotate(-45 170 452)"><rect x="112" y="424" width="118" height="42" rx="15" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+   +'<rect x="214" y="432" width="34" height="26" rx="8" fill="#17323c"/></g>'
+   +'<circle cx="170" cy="452" r="17" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+   +txt(226,414,"45°",20,C.amber,"middle",800)
+   +swVec(196,426,196+72,426-72,C.amber,6,"v",292,344)
+   +swVec(196,426,268,426,C.acc,4,"vx",232,450)
+   +swVec(268,426,268,354,C.blue,4,"vy",292,392)
+   +'<circle cx="'+px3+'" cy="'+py3+'" r="20" fill="url(#swRedBall)" stroke="#fff" stroke-width="2.5"/>'
+   +'<rect x="'+(170+range-42)+'" y="438" width="84" height="18" rx="8" fill="#17323c" stroke="'+C.acc+'" stroke-width="2.5"/>'
+   +swVec(170,492,170+range,492,C.acc,4,"R",170+range/2,484)
+   +(fault?'<path d="M170 452 L'+(170+range*0.82)+' '+(452-apex*0.72)+' L'+(170+range*0.82)+' 452" fill="none" stroke="'+C.amber+'" stroke-width="3" stroke-dasharray="8 8"/>':"");
+ }else if(key==="2-1"){
+  var push=70+190*p,sep=fault?34:0;
+  s+=swTrack(80,438,800,0)
+   +swGlider(252,380,"A","#147a5e")+swGlider(592,380,"B","#176b8a")
+   +'<rect x="368" y="386" width="56" height="46" rx="10" fill="#17323c" stroke="'+C.acc+'" stroke-width="3"/>'
+   +'<rect x="536" y="'+(386+sep)+'" width="56" height="46" rx="10" fill="#17323c" stroke="'+C.blue+'" stroke-width="3"/>'
+   +'<line x1="424" y1="409" x2="536" y2="'+(409+sep)+'" stroke="'+(fault?C.amber:C.ink)+'" stroke-width="4" stroke-dasharray="'+(fault?"9 8":"2 7")+'"/>'
+   +swVec(380,330,380+push*0.72,330,C.acc,7,"F_AB",350+push/2,310)
+   +swVec(580,330,580-push*0.72,330,C.blue,7,"F_BA",610-push/2,310)
+   +swPlate(480,238,"F_AB = −F_BA",C.amber)
+   +swTag(480,486,L("حساسان متلامسان على محور واحد","two sensors in contact on one axis"),C.mut);
+ }else if(key==="2-2"){
+  var masses=1+Math.round(p*4);
+  s+='<rect x="90" y="452" width="780" height="26" rx="8" fill="'+(fault?"#5e4630":"url(#swSteel)")+'" stroke="#20363d" stroke-width="3"/>';
+  for(i=0;i<42;i++)s+='<circle cx="'+(112+i*18)+'" cy="'+(458+(i%3)*6)+'" r="2.6" fill="'+(fault?C.amber:"#33565e")+'" opacity=".8"/>';
+  s+=swBlock(300,356,190,96,"m","url(#swWood)");
+  for(i=0;i<masses;i++)s+=swMass(348,330-i*26,94,"");
+  s+='<line x1="490" y1="404" x2="700" y2="404" stroke="#c7d8de" stroke-width="4"/>'
+   +swPulley(716,404,30)+'<line x1="716" y1="434" x2="716" y2="472" stroke="#c7d8de" stroke-width="4"/>'
+   +swMass(680,480,72,"")
+   +swVec(326,356,326,280,C.blue,6,"N",298,310)
+   +swVec(395,452,395,496,C.red,5,"mg",432,492)
+   +swVec(490,404,640,404,C.acc,6,L("سحب","pull"),566,382)
+   +swVec(300,424,300-(70+170*q),424,C.red,7,"fk",300-(70+170*q)/2,402)
+   +(fault?swTag(480,238,L("سطح مترّب","dusty surface"),C.amber):swTag(480,238,L("سرعة ثابتة: السحب يساوي الاحتكاك","constant speed: pull equals friction"),C.mut));
+ }else if(key==="2-3"){
+  var imm=70+190*p;
+  s+=swTank(250,218,380,282,0.68)
+   +'<g transform="rotate('+(fault?5:0)+' 440 360)"><rect x="350" y="'+(470-imm-92)+'" width="180" height="150" rx="16" fill="url(#swWood)" stroke="#e8a33d" stroke-width="3.5"/>'
+   +'<rect x="366" y="'+(486-imm-92)+'" width="148" height="18" rx="9" fill="#ffffff" opacity=".16"/></g>'
+   +'<line x1="440" y1="'+(470-imm-92)+'" x2="440" y2="252" stroke="#c7d8de" stroke-width="4"/>'
+   +swGauge2(440,210,40,1-q,"",C.acc)
+   +swVec(570,452,570,452-(70+150*q),C.acc,7,"Fb",606,420-70*q)
+   +swVec(310,300,310,430,C.red,6,"mg",276,372)
+   +swBubbles(286,300,300,180,ph,14,0.07)
+   +'<path d="M630 300 q54 22 54 78" fill="none" stroke="'+C.blue+'" stroke-width="6"/>'
+   +'<path d="M646 404 h76 l-10 74 h-56 z" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="3"/>'
+   +'<rect x="656" y="'+(452-70*q)+'" width="56" height="'+(20+70*q)+'" fill="url(#swWater)"/>'
+   +swTag(684,506,L("ماء مزاح","displaced water"),C.blue);
+ }
+ else if(key==="3-0"){
+  var disp=180+470*p;
+  s+=swTrack(80,438,800,0)+swGlider(150,380,"m","#147a5e")
+   +'<line x1="266" y1="404" x2="'+(266+disp*0.55)+'" y2="'+(fault?330:404)+'" stroke="#c7d8de" stroke-width="4"/>'
+   +swVec(266,356,266+(90+190*p),fault?300:356,C.amber,7,"F",360+90*p,fault?292:334)
+   +swVec(150,492,150+disp,492,C.acc,5,"d",150+disp/2,484)
+   +'<rect x="612" y="238" width="190" height="118" rx="14" fill="rgba(8,22,26,.82)" stroke="rgba(140,210,198,.45)"/>'
+   +'<rect x="638" y="'+(330-58*q)+'" width="'+(40+104*p)+'" height="'+(58*q)+'" fill="rgba(232,163,61,.55)" stroke="'+C.amber+'" stroke-width="2.5"/>'
+   +txt(707,226,"W = F·d",19,C.amber,"middle",800)
+   +swBars(824,452,[["KE",q,C.acc]]);
+ }else if(key==="3-1"){
+  var topY=452-90-230*p,ballU=((ph*0.28)%1+1)%1;
+  var bx4=210+520*ballU*ballU,by4=452-(bx4-170)*(452-topY)/560;
+  s+='<polygon points="170,452 730,452 730,'+topY+'" fill="rgba(23,50,60,.88)" stroke="url(#swSteel)" stroke-width="4"/>'
+   +'<line x1="170" y1="452" x2="730" y2="'+topY+'" stroke="'+C.acc+'" stroke-width="7" stroke-linecap="round"/>'
+   +'<line x1="790" y1="452" x2="790" y2="'+topY+'" stroke="'+C.amber+'" stroke-width="4" stroke-dasharray="8 8"/>'
+   +swVec(790,452,790,topY,C.amber,4,"h",824,(452+topY)/2)
+   +'<circle cx="'+bx4+'" cy="'+(by4-28)+'" r="29" fill="url(#swBall)" stroke="#fff2df" stroke-width="2.5"/>'
+   +'<path d="M'+(bx4-20)+' '+(by4-48)+' Q'+bx4+' '+(by4-28)+' '+(bx4+20)+' '+(by4-48)+'" fill="none" stroke="#8a4b22" stroke-width="4"/>'
+   +swBars(118,452,[["U",1-ballU*ballU,C.amber],["KE",ballU*ballU,C.acc]])
+   +(fault?'<path d="M'+(bx4-34)+' '+(by4+4)+' q18 -18 36 0 q18 18 36 0" fill="none" stroke="'+C.red+'" stroke-width="4"/>'+swTag(bx4,by4+42,L("حرارة احتكاك","friction heat"),C.red):"");
+ }else if(key==="3-2"){
+  var lift=((ph*0.22)%1+1)%1;
+  s+='<rect x="150" y="300" width="210" height="150" rx="22" fill="#17323c" stroke="url(#swSteel)" stroke-width="4"/>'
+   +'<circle cx="255" cy="375" r="62" fill="#0e2024" stroke="'+C.acc+'" stroke-width="5"/>'
+   +'<g transform="rotate('+((ph*180)%360)+' 255 375)"><line x1="255" y1="375" x2="255" y2="322" stroke="'+C.acc+'" stroke-width="7" stroke-linecap="round"/><line x1="255" y1="375" x2="301" y2="401" stroke="'+C.acc+'" stroke-width="7" stroke-linecap="round"/><line x1="255" y1="375" x2="209" y2="401" stroke="'+C.acc+'" stroke-width="7" stroke-linecap="round"/></g>'
+   +txt(255,486,L("محرك","motor"),17,C.mut,"middle",700)
+   +'<path d="M360 330 L620 300 M360 420 L620 430" stroke="'+(fault?C.amber:"#c7d8de")+'" stroke-width="6" stroke-dasharray="'+(fault?"12 10":"0")+'"/>'
+   +swPulley(650,365,58)
+   +'<line x1="650" y1="365" x2="650" y2="'+(452-120*lift)+'" stroke="#c7d8de" stroke-width="4"/>'
+   +swMass(606,452-120*lift,88,"load")
+   +swVec(410,250,560,250,C.gold,7,"P",485,230)
+   +swBars(790,452,[["E",q,C.gold]])
+   +(fault?swTag(490,486,L("سير بينزلق","belt slipping"),C.amber):"");
+ }else if(key==="3-3"){
+  var cu=((ph*0.36)%1+1)%1,approach=cu<0.5?cu*2:1,rebound=cu<0.5?0:(cu-0.5)*2;
+  var ax=150+250*approach-120*rebound,bx5=690-80*approach+180*rebound;
+  s+=swTrack(70,438,820,0)
+   +swGlider(ax,380,"A","#147a5e")+swGlider(bx5,380,"B","#176b8a")
+   +swVec(ax+126,340,ax+126+70+130*p,340,C.acc,6,"p",ax+190+60*p,320)
+   +swVec(bx5,340,bx5-50-90*q,340,C.blue,5,"Δp",bx5-70-40*q,320)
+   +'<rect x="620" y="206" width="230" height="112" rx="14" fill="rgba(8,22,26,.84)" stroke="rgba(140,210,198,.45)"/>'
+   +'<path d="M646 300 Q735 '+(300-150*q)+' 824 300 L824 300 L646 300 Z" fill="rgba(232,163,61,.5)" stroke="'+C.amber+'" stroke-width="3"/>'
+   +txt(735,196,"J = ∫F dt",19,C.amber,"middle",800)
+   +(cu>0.46&&cu<0.56?'<circle cx="520" cy="409" r="'+(24+70*Math.abs(cu-0.51)*10)+'" fill="none" stroke="'+C.gold+'" stroke-width="5" opacity=".8"/>':"")
+   +(fault?swTag(480,238,L("مصدات مش محاذية","bumpers misaligned"),C.amber):"");
+ }else if(key==="4-0"){
+  var rot=ph*(0.7+1.7*q);
+  s+=swShadow(480,500,250)
+   +'<ellipse cx="480" cy="402" rx="270" ry="92" fill="#17323c" stroke="url(#swSteel)" stroke-width="8"/>'
+   +'<ellipse cx="480" cy="388" rx="270" ry="92" fill="#12262a" stroke="rgba(140,210,198,.5)" stroke-width="3"/>';
+  for(i=0;i<12;i++){var a2=rot+i*Math.PI/6;s+='<circle cx="'+(480+228*Math.cos(a2))+'" cy="'+(388+76*Math.sin(a2))+'" r="7" fill="'+(i===0?C.amber:"#49636e")+'"/>';}
+  s+='<line x1="480" y1="388" x2="'+(480+228*Math.cos(rot))+'" y2="'+(388+76*Math.sin(rot))+'" stroke="'+C.amber+'" stroke-width="6" stroke-linecap="round"/>'
+   +'<circle cx="480" cy="388" r="24" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+   +'<path d="M640 250 A190 190 0 0 1 700 410" fill="none" stroke="'+C.acc+'" stroke-width="6" stroke-linecap="round"/>'
+   +arrow(700,410,682,448,C.acc,6)+txt(724,330,"ω",26,C.acc,"middle",800)
+   +'<rect x="716" y="220" width="44" height="92" rx="10" fill="#17323c" stroke="'+C.blue+'" stroke-width="3"/>'
+   +'<circle cx="738" cy="248" r="9" fill="'+C.red+'"/>'+swTag(738,340,L("مشفر","encoder"),C.blue)
+   +swTag(480,238,L("طاولة دوارة وقوس زاوية","turntable and angle arc"),C.mut);
+ }else if(key==="4-1"||key==="4-2"||key==="4-3"){
+  var cx6=470,cy6=356,r6=key==="4-3"?118:142,spin=ph*(key==="4-3"?(0.5+2.4*q):(0.8+2.6*p));
+  s+=swShadow(cx6,512,210)
+   +'<path d="M'+cx6+' '+cy6+' L'+(cx6-120)+' 500 H'+(cx6+120)+' Z" fill="#17323c" stroke="#3d6b74" stroke-width="3"/>'
+   +'<circle cx="'+cx6+'" cy="'+cy6+'" r="'+r6+'" fill="none" stroke="url(#swSteel)" stroke-width="'+(key==="4-1"?30:18)+'"/>'
+   +'<circle cx="'+cx6+'" cy="'+cy6+'" r="'+(r6-24)+'" fill="rgba(18,38,42,.55)" stroke="rgba(140,210,198,.35)" stroke-width="2"/>';
+  for(i=0;i<6;i++){
+   var a3=spin+i*Math.PI/3;
+   s+='<line x1="'+cx6+'" y1="'+cy6+'" x2="'+(cx6+(r6-16)*Math.cos(a3))+'" y2="'+(cy6+(r6-16)*Math.sin(a3))+'" stroke="'+C.acc+'" stroke-width="7" stroke-linecap="round"/>'
+    +'<circle cx="'+(cx6+(r6-16)*Math.cos(a3))+'" cy="'+(cy6+(r6-16)*Math.sin(a3))+'" r="'+(key==="4-1"?17:13)+'" fill="'+(i%2?C.blue:C.amber)+'" stroke="#fff" stroke-width="2"/>';
+  }
+  s+='<circle cx="'+cx6+'" cy="'+cy6+'" r="24" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+   +'<path d="M'+(cx6+r6+34)+' '+(cy6-92)+' A'+(r6+42)+' '+(r6+42)+' 0 0 1 '+(cx6+r6+34)+' '+(cy6+92)+'" fill="none" stroke="'+C.amber+'" stroke-width="6" stroke-linecap="round"/>'
+   +arrow(cx6+r6+34,cy6+92,cx6+r6+12,cy6+126,C.amber,6);
+  if(key==="4-1"){
+   s+=txt(cx6+r6+72,cy6,"ω",26,C.amber,"middle",800)
+    +swBars(790,452,[["K",q,C.amber]])
+    +(fault?'<path d="M'+(cx6-34)+' 500 q18 -20 36 0 q18 20 36 0" fill="none" stroke="'+C.red+'" stroke-width="4"/>'+swTag(cx6,532,L("احتكاك محامل","bearing friction"),C.red):"");
+  }else if(key==="4-2"){
+   s+='<line x1="'+(cx6+r6)+'" y1="'+cy6+'" x2="'+(cx6+r6)+'" y2="452" stroke="#c7d8de" stroke-width="4"/>'
+    +swMass(cx6+r6-36,460,72,"M")
+    +swVec(cx6,cy6,cx6+r6,cy6,C.blue,5,"r",cx6+r6/2,cy6-18)
+    +swVec(cx6+r6,cy6-70,cx6+r6,cy6+50,C.amber,7,"F",cx6+r6+34,cy6-44)
+    +txt(cx6+r6+76,cy6+92,"τ",26,C.amber,"middle",800)
+    +(fault?arrow(cx6+r6,cy6-70,cx6+r6+64,cy6+34,C.red,5,"8 8"):"");
+  }else{
+   var mr=54+78*p;
+   s+='<line x1="'+(cx6-mr)+'" y1="'+cy6+'" x2="'+(cx6+mr)+'" y2="'+cy6+'" stroke="#c7d8de" stroke-width="6"/>'
+    +'<circle cx="'+(cx6-mr)+'" cy="'+cy6+'" r="25" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+    +'<circle cx="'+(cx6+(fault?mr*0.55:mr))+'" cy="'+cy6+'" r="25" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+    +swVec(cx6,cy6,cx6,cy6-178,C.violet||"#b388ff",7,"L",cx6+34,cy6-158)
+    +txt(cx6+r6+72,cy6,"ω",26,C.amber,"middle",800)
+    +swTag(480,532,L("كتل تنزلق: I يكبر وω تصغر","masses slide out: I rises, ω falls"),C.mut);
+  }
+ }else if(key==="5-0"){
+  var len2=118+192*p,period=6.283*Math.sqrt((0.2+1.2*p)/9.81);
+  var amp=fault?0.44:0.17,theta=amp*Math.sin(ph*6.283/period);
+  var bobx=480+len2*Math.sin(theta),boby=196+len2*Math.cos(theta);
+  s+='<rect x="250" y="178" width="460" height="24" rx="10" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+   +'<line x1="286" y1="202" x2="250" y2="500" stroke="#49636e" stroke-width="10"/>'
+   +'<line x1="674" y1="202" x2="710" y2="500" stroke="#49636e" stroke-width="10"/>'
+   +'<path d="M'+(480-len2*Math.sin(amp))+' '+(196+len2*Math.cos(amp))+' A'+len2+' '+len2+' 0 0 0 '+(480+len2*Math.sin(amp))+' '+(196+len2*Math.cos(amp))+'" fill="none" stroke="rgba(232,163,61,.55)" stroke-width="3" stroke-dasharray="7 8"/>'
+   +'<line x1="480" y1="196" x2="'+bobx+'" y2="'+boby+'" stroke="#e9f3f0" stroke-width="4"/>'
+   +'<circle cx="'+bobx+'" cy="'+boby+'" r="34" fill="url(#swBall)" stroke="#fff2df" stroke-width="3"/>'
+   +'<circle cx="'+bobx+'" cy="'+boby+'" r="5" fill="#8a4b22"/>'
+   +swVec(560,196,560,196+len2,C.acc,4,"L",592,196+len2/2)
+   +swGauge2(790,330,64,((ph/period)%1),L("الزمن الدوري","period"),C.acc)
+   +swTag(480,532,L("الطول لحد مركز الكرة","length to bob centre"),C.mut);
+ }else if(key==="5-1"||key==="5-2"){
+  var isStand=key==="5-2",nHarm=isStand?Math.round(x):1;
+  s+='<rect x="150" y="250" width="42" height="250" rx="12" fill="url(#swSteelV)" stroke="#20363d" stroke-width="3"/>'
+   +'<rect x="768" y="250" width="42" height="250" rx="12" fill="url(#swSteelV)" stroke="#20363d" stroke-width="3"/>'
+   +'<line x1="192" y1="375" x2="768" y2="375" stroke="rgba(167,194,187,.45)" stroke-width="3" stroke-dasharray="8 9"/>';
+  if(isStand){
+   var pts2="",env="";
+   for(i=0;i<=100;i++){
+    var u2=i/100,yy=375-118*Math.sin(nHarm*Math.PI*u2)*Math.cos(ph*5);
+    pts2+=(i?"L":"M")+(192+576*u2)+" "+yy+" ";
+    env+=(i?"L":"M")+(192+576*u2)+" "+(375-118*Math.abs(Math.sin(nHarm*Math.PI*u2)))+" ";
+   }
+   s+='<path d="'+env+'" fill="none" stroke="rgba(232,163,61,.5)" stroke-width="3" stroke-dasharray="7 8"/>'
+    +'<path d="'+pts2+'" fill="none" stroke="'+C.acc+'" stroke-width="6" stroke-linecap="round"/>';
+   for(i=0;i<=nHarm;i++)s+='<circle cx="'+(192+576*i/nHarm)+'" cy="375" r="9" fill="'+C.amber+'" stroke="#fff" stroke-width="2"/>';
+   s+='<rect x="92" y="330" width="58" height="90" rx="14" fill="#17323c" stroke="'+C.blue+'" stroke-width="3"/>'
+    +txt(121,382,"f",24,C.blue,"middle",800)
+    +swTag(480,238,"n = "+nHarm+" · fn = n f1",C.amber)
+    +(fault?'<rect x="760" y="238" width="58" height="18" rx="8" fill="'+C.amber+'" transform="rotate(9 789 247)"/>':"");
+  }else{
+   var pulseU=((ph*(0.22+0.5*q))%1+1)%1;
+   s+=swWave(192,375,576,54+44*q,1.35,-ph*(2+5*q),C.acc,5)
+    +'<circle cx="'+(192+576*pulseU)+'" cy="'+(375-70*Math.sin(pulseU*6.283))+'" r="13" fill="'+C.gold+'" stroke="#fff" stroke-width="2.5"/>'
+    +'<line x1="810" y1="375" x2="852" y2="375" stroke="#c7d8de" stroke-width="4"/>'
+    +swPulley(862,375,30)+'<line x1="862" y1="405" x2="862" y2="452" stroke="#c7d8de" stroke-width="4"/>'
+    +swMass(826,460,72,"M")
+    +swVec(250,300,250+90+190*p,300,C.amber,6,"T",330+90*p,280)
+    +swTag(480,238,L("نبضة مسافرة على وتر مشدود","travelling pulse on a taut string"),C.mut);
+  }
+ }else if(key==="5-3"){
+  var colH=56+148*q,waterY=470-colH;
+  s+='<path d="M390 210 h180 v260 h-180 z" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="4"/>'
+   +'<rect x="398" y="'+waterY+'" width="164" height="'+(470-waterY)+'" fill="url(#swWater)"/>'
+   +swBubbles(420,waterY+12,120,Math.max(20,450-waterY),ph,10,0.06)
+   +swWave(420,(210+waterY)/2,120,Math.min(42,Math.max(14,(waterY-210)/3)),1.2,ph*7,C.blue,4)
+   +'<line x1="610" y1="210" x2="610" y2="'+waterY+'" stroke="'+C.amber+'" stroke-width="4" stroke-dasharray="8 8"/>'
+   +swVec(646,210,646,waterY,C.amber,4,"λ/4",690,(210+waterY)/2)
+   +'<g transform="translate(250 250)"><path d="M0 0 v110 M44 0 v110 M0 110 q22 34 44 0 M22 132 v74" fill="none" stroke="url(#swSteel)" stroke-width="11" stroke-linecap="round"/></g>'
+   +'<path d="M318 250 q34 60 0 120 M348 232 q48 78 0 156" fill="none" stroke="'+C.gold+'" stroke-width="4" opacity=".8"/>'
+   +swTag(480,532,L("عمود هوا رنان فوق المية","resonant air column over water"),C.blue)
+   +(fault?swTag(480,196,L("تصحيح الطرف مهمل","end correction ignored"),C.amber):"");
+ }
+ else if(key==="6-0"||key==="6-1"){
+  s+='<rect x="110" y="300" width="150" height="130" rx="20" fill="#17323c" stroke="'+C.acc+'" stroke-width="4"/>'
+   +txt(185,352,"V",30,C.acc,"middle",800)+txt(185,390,"DC",17,C.mut,"middle",700)
+   +'<circle cx="185" cy="414" r="8" fill="'+C.red+'"/><circle cx="225" cy="414" r="8" fill="#33565e"/>';
+  if(key==="6-0"){
+   s+='<path d="M260 330 H360 l18 -34 l36 68 l36 -68 l36 68 l18 -34 H700 V430 H260" fill="none" stroke="url(#swCopper)" stroke-width="7" stroke-linejoin="round"/>'
+    +'<rect x="392" y="282" width="112" height="52" rx="24" fill="rgba(255,122,107,'+(0.08+0.34*q)+')" stroke="'+C.red+'" stroke-width="3"/>'
+    +txt(448,316,"R",24,"#fff","middle",800)
+    +charges([[260,330],[700,330],[700,430],[260,430]],ph*(0.5+1.6*q),9,C.gold)
+    +swGauge2(790,360,62,q,"A",C.acc)
+    +(fault?'<path d="M700 330 l22 -18 M700 330 l28 8 M700 330 l12 26" stroke="'+C.amber+'" stroke-width="4" stroke-linecap="round"/>'+swTag(724,282,L("تلامس سايب","loose contact"),C.amber):"");
+  }else{
+   s+='<path d="M260 322 H350 l16 -30 l32 60 l32 -60 l16 30 H560 l16 -30 l32 60 l32 -60 l16 30 H730 V438 H260" fill="none" stroke="url(#swCopper)" stroke-width="6" stroke-linejoin="round"/>'
+    +'<path d="M500 322 V410 H650" fill="none" stroke="'+C.blue+'" stroke-width="6"/>'
+    +'<path d="M540 410 l16 -28 l32 56 l32 -56 l16 28" fill="none" stroke="'+C.blue+'" stroke-width="6" stroke-linejoin="round"/>'
+    +txt(398,278,"R1",18,C.amber,"middle",800)+txt(608,278,"R2",18,C.amber,"middle",800)+txt(588,462,"R3",18,C.blue,"middle",800)
+    +'<circle cx="500" cy="322" r="11" fill="#fff" stroke="'+C.amber+'" stroke-width="4"/>'
+    +swVec(330,292,430,292,C.acc,5,"I1",380,272)
+    +swVec(500,340,500,392,C.blue,5,"I3",532,372)
+    +swVec(650,468,500,468,C.gold,5,"I",575,492)
+    +swPlate(500,224,"ΣI = 0 · ΣV = 0",C.amber)
+    +swGauge2(810,360,58,q,"A main",C.acc)
+    +(fault?'<circle cx="500" cy="366" r="34" fill="none" stroke="'+C.amber+'" stroke-width="4" stroke-dasharray="8 7"/>'+swTag(500,238,L("الأميتر في فرع","ammeter in a branch"),C.amber):"");
+  }
+ }else if(key==="6-2"||key==="6-3"){
+  var isInd=key==="6-3",magX=250+90*Math.sin(ph*2.2);
+  s+=swField(520,356,330,150,4,C.blue)
+   +'<rect x="330" y="338" width="380" height="36" rx="16" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+   +swCoil(350,356,340,104,9)
+   +swVec(390,356,650,356,C.blue,6,"B",520,322);
+  if(!isInd){
+   s+='<line x1="520" y1="356" x2="520" y2="238" stroke="#c7d8de" stroke-width="5"/>'
+    +'<rect x="486" y="206" width="68" height="38" rx="11" fill="#17323c" stroke="'+C.acc+'" stroke-width="3"/>'
+    +txt(520,231,"Hall",17,C.acc,"middle",800)
+    +charges([[350,252],[690,252],[690,460],[350,460]],ph*(0.4+1.4*p),8,C.gold);
+   for(i=0;i<5;i++){
+    var nx=250+i*130,na=0.12*Math.sin(ph*3+i);
+    s+='<g transform="rotate('+(na*57)+' '+nx+' 486)"><path d="M'+(nx-28)+' 486 L'+(nx+28)+' 486 L'+(nx+12)+' 474 L'+(nx+12)+' 498 Z" fill="'+C.red+'"/></g>';
+   }
+   if(fault)s+='<line x1="520" y1="356" x2="610" y2="238" stroke="'+C.amber+'" stroke-width="4" stroke-dasharray="8 8"/>';
+  }else{
+   s+='<g transform="translate('+(fault?magX+36:magX)+' '+(fault?318:356)+') rotate('+(fault?18:0)+')">'
+    +'<rect x="-96" y="-42" width="96" height="84" rx="12" fill="#c1442e" stroke="#ffb3a7" stroke-width="3"/>'
+    +'<rect x="0" y="-42" width="96" height="84" rx="12" fill="#2f6fb2" stroke="#bfe6ff" stroke-width="3"/>'
+    +txt(-48,10,"N",28,"#fff","middle",800)+txt(48,10,"S",28,"#fff","middle",800)+'</g>'
+    +swVec(magX-130,286,magX-40,286,C.amber,5,"",0,0)
+    +swGauge2(810,356,64,0.5+0.42*Math.cos(ph*2.2)*q,"EMF",C.amber)
+    +swWave(650,478,220,26,1.4,ph*2.2,C.amber,4);
+  }
+ }else if(key==="7-0"){
+  var gap=44+92*p,fringe=18+54*q;
+  s+='<rect x="104" y="286" width="118" height="150" rx="20" fill="#17323c" stroke="url(#swSteel)" stroke-width="4"/>'
+   +'<circle cx="163" cy="356" r="34" fill="url(#swBall)" stroke="#fff2df" stroke-width="3"/>'
+   +'<line x1="222" y1="356" x2="392" y2="356" stroke="#ff5964" stroke-width="13" opacity=".22" stroke-linecap="round"/>'
+   +arrow(222,356,392,356,"#ff5964",5)
+   +'<rect x="392" y="226" width="34" height="260" fill="url(#swSteelV)" stroke="#20363d" stroke-width="3"/>'
+   +'<rect x="398" y="'+(356-gap/2-13)+'" width="22" height="26" fill="#07141c"/>'
+   +'<rect x="398" y="'+(356+gap/2-13)+'" width="22" height="26" fill="#07141c"/>';
+  [356-gap/2,356+gap/2].forEach(function(sy){
+   for(i=0;i<4;i++)s+='<path d="M426 '+sy+' A'+(42+i*42)+' '+(42+i*42)+' 0 0 1 426 '+(sy+2)+'" fill="none" stroke="rgba(255,89,100,.45)" stroke-width="3"/>';
+   s+='<path d="M426 '+sy+' L812 '+(356-fringe*2)+' M426 '+sy+' L812 356 M426 '+sy+' L812 '+(356+fringe*2)+'" stroke="rgba(255,89,100,.5)" stroke-width="2.6"/>';
+  });
+  s+='<g transform="rotate('+(fault?7:0)+' 826 356)"><rect x="812" y="220" width="28" height="272" rx="8" fill="#e8f4ee" stroke="#7d99a3" stroke-width="3"/>';
+  for(i=-3;i<=3;i++){
+   var fy=356+i*fringe,op=Math.pow(Math.cos(i*0.72),2);
+   s+='<rect x="818" y="'+(fy-8)+'" width="16" height="16" rx="4" fill="#17323c" opacity="'+(0.18+0.82*op)+'"/>';
+  }
+  s+='</g>'+swVec(392,514,426,514,C.amber,4,"d",409,506)
+   +swTag(620,238,L("هدب مضيئة ومظلمة","bright and dark fringes"),C.red);
+ }else if(key==="7-1"){
+  var hue=["#ff5964","#ffb36b","#ffe66d","#7dff6b","#4dd0e1","#6db3f2","#b388ff"][Math.min(6,Math.floor(p*7))];
+  s+='<path d="M300 230 h360 v250 h-360 z" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="4"/>'
+   +'<rect x="348" y="268" width="42" height="174" rx="12" fill="url(#swCopper)" stroke="#9a5a1e" stroke-width="3"/>'
+   +'<rect x="570" y="268" width="42" height="174" rx="12" fill="url(#swSteelV)" stroke="#20363d" stroke-width="3"/>'
+   +txt(369,506,L("كاثود","cathode"),16,C.amber)+txt(591,506,L("أنود","anode"),16,C.mut);
+  for(i=0;i<4;i++)s+=swWave(120,292+i*44,210,17,2.2,ph*8+i,hue,4);
+  for(i=0;i<12;i++){
+   var eu=((i*0.173+ph*(0.16+0.34*q))%1+1)%1;
+   s+='<circle cx="'+(402+158*eu)+'" cy="'+(292+((i*47)%128))+'" r="7" fill="'+C.blue+'" stroke="#dff4ff" stroke-width="2"/>';
+  }
+  s+='<rect x="690" y="300" width="112" height="82" rx="16" fill="#17323c" stroke="'+C.acc+'" stroke-width="3"/>'
+   +txt(746,336,"V0",24,C.acc,"middle",800)+txt(746,366,L("جهد إيقاف","stopping"),14,C.mut)
+   +'<path d="M612 356 H690 M390 480 V530 H746 V382" fill="none" stroke="#c7d8de" stroke-width="3.5"/>'
+   +(fault?'<circle cx="210" cy="224" r="30" fill="url(#swBall)" opacity=".9"/>'+swTag(210,278,L("نور غريب","stray light"),C.amber):"");
+ }else if(key==="7-2"){
+  var nLev=Math.max(2,Math.min(8,Math.round(1/Math.sqrt(Math.max(0.0156,x)))));
+  s+='<circle cx="360" cy="356" r="34" fill="url(#swBall)" stroke="#fff2df" stroke-width="3"/>'
+   +txt(360,366,"+",28,"#8a4b22","middle",800);
+  for(i=1;i<=5;i++){
+   var rr=58+i*34;
+   s+='<ellipse cx="360" cy="356" rx="'+rr+'" ry="'+(rr*0.58)+'" fill="none" stroke="'+(i===Math.min(5,nLev-1)?C.amber:"rgba(109,179,242,.55)")+'" stroke-width="'+(i===Math.min(5,nLev-1)?4:2.6)+'"/>';
+  }
+  var ea=ph*1.8,er=58+Math.min(5,nLev-1)*34;
+  s+='<circle cx="'+(360+er*Math.cos(ea))+'" cy="'+(356+er*0.58*Math.sin(ea))+'" r="13" fill="'+C.blue+'" stroke="#dff4ff" stroke-width="2.5"/>'
+   +swWave(560,300,230,25,2.4,-ph*7,C.gold,5)
+   +txt(675,266,"hν",24,C.gold,"middle",800)
+   +'<rect x="650" y="348" width="220" height="150" rx="14" fill="rgba(8,22,26,.82)" stroke="rgba(140,210,198,.45)"/>';
+  for(i=1;i<=5;i++){
+   var ly=474-108/(i*i);
+   s+='<line x1="682" y1="'+ly+'" x2="838" y2="'+ly+'" stroke="'+(i===1||i===nLev?C.amber:C.mut)+'" stroke-width="'+(i===1||i===nLev?4:2.6)+'"/>'
+    +txt(856,ly+5,"n="+i,14,C.mut,"start",700);
+  }
+  s+=arrow(760,474-108/(nLev*nLev),760,466,C.gold,4)
+   +swTag(360,532,"n = "+nLev+" → 1",C.amber);
+ }else if(key==="7-3"){
+  var theta=2*Math.asin(clamp(x,0,1)),detA=-theta;
+  s+='<rect x="92" y="300" width="130" height="112" rx="18" fill="#17323c" stroke="url(#swSteel)" stroke-width="4"/>'
+   +txt(157,348,"α",34,C.gold,"middle",800)+txt(157,386,L("مصدر","source"),15,C.mut)
+   +'<rect x="470" y="220" width="26" height="272" fill="url(#swCopper)" stroke="#ffd9a0" stroke-width="3"/>'
+   +txt(483,206,"Au",20,C.gold,"middle",800);
+  for(i=0;i<7;i++){
+   var sy2=252+i*36,bend=(i-3)*13*(0.4+p);
+   s+='<path d="M222 '+sy2+' H470 Q650 '+(sy2+bend)+' 820 '+(sy2+bend*2.2)+'" fill="none" stroke="'+(i===3?C.red:C.acc)+'" stroke-width="'+(i===3?4.5:3)+'" opacity=".82"/>'
+    +'<circle cx="'+(250+((ph*90+i*67)%190))+'" cy="'+sy2+'" r="6" fill="'+C.gold+'"/>';
+  }
+  for(i=0;i<5;i++)for(var j2=0;j2<5;j2++)
+   s+='<circle cx="'+(483+(j2%2?7:-7))+'" cy="'+(252+i*52)+'" r="9" fill="#ffd166" stroke="#9a5a1e" stroke-width="2"/>';
+  var dx=483+238*Math.cos(detA),dy=386+238*Math.sin(detA);
+  s+='<path d="M483 386 A238 238 0 0 1 '+dx+' '+dy+'" fill="none" stroke="rgba(140,210,198,.4)" stroke-width="3" stroke-dasharray="7 8"/>'
+   +'<rect x="'+(dx-34)+'" y="'+(dy-26)+'" width="68" height="52" rx="13" fill="#17323c" stroke="'+C.blue+'" stroke-width="3"/>'
+   +txt(dx,dy+7,L("كاشف","detector"),15,C.blue,"middle",700)
+   +txt(600,250,"θ = "+Math.round(theta*180/Math.PI)+"°",20,C.amber,"middle",800)
+   +(fault?swTag(700,500,L("عد خلفية","background counts"),C.amber):"");
+ }else if(key==="8-0"){
+  var depth=46+172*p,sensY=252+depth;
+  s+=swTank(250,226,390,274,0.82)
+   +'<line x1="445" y1="252" x2="445" y2="'+sensY+'" stroke="#c7d8de" stroke-width="4"/>'
+   +'<circle cx="445" cy="'+sensY+'" r="25" fill="#17323c" stroke="'+C.acc+'" stroke-width="3.5"/>'
+   +txt(445,sensY+7,"P",20,C.acc,"middle",800)
+   +swVec(445,sensY,445,sensY-58,C.blue,4,"",0,0)
+   +swVec(445,sensY,445,sensY+58,C.blue,4,"",0,0)
+   +swVec(445,sensY,503,sensY,C.blue,4,"",0,0)
+   +swVec(445,sensY,387,sensY,C.blue,4,"",0,0)
+   +swVec(690,252,690,sensY,C.amber,5,"h",724,(252+sensY)/2)
+   +'<path d="M470 '+sensY+' q120 -30 190 34" fill="none" stroke="#c7d8de" stroke-width="4"/>'
+   +swGauge2(790,360,62,q,L("ضغط المقياس","gauge pressure"),C.blue)
+   +swBubbles(300,300,280,170,ph,12,0.05)
+   +(fault?'<circle cx="560" cy="'+(sensY-34)+'" r="17" fill="rgba(223,244,255,.35)" stroke="'+C.amber+'" stroke-width="3"/>'+swTag(560,sensY-72,L("فقاعة هوا","air bubble"),C.amber):"");
+ }else if(key==="8-1"){
+  s+='<path d="M110 300 H390 L470 338 H560 L640 300 H850 V430 H640 L560 392 H470 L390 430 H110 Z" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="4"/>';
+  for(i=0;i<5;i++){
+   var ly2=322+i*22;
+   s+='<path d="M126 '+ly2+' H386 L466 '+(352+i*7)+' H564 L644 '+ly2+' H834" fill="none" stroke="rgba(109,179,242,.65)" stroke-width="3"/>';
+  }
+  for(i=0;i<16;i++){
+   var fu=((i*0.137+ph*(0.08+0.16*p))%1+1)%1;
+   var fx2=126+708*fu,fy2=365+((i%5)-2)*(fu>0.42&&fu<0.62?9:22);
+   s+='<circle cx="'+fx2+'" cy="'+fy2+'" r="5.5" fill="#dff4ff" opacity=".9"/>';
+  }
+  s+=swVec(170,365,310,365,C.acc,6,"v",240,342)
+   +swVec(470,365,560,365,C.amber,7,"v↑",515,342)
+   +'<rect x="286" y="216" width="28" height="92" rx="9" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="3"/>'
+   +'<rect x="501" y="216" width="28" height="122" rx="9" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="3"/>'
+   +'<rect x="291" y="'+(292-58*(1-q))+'" width="18" height="'+(58*(1-q)+12)+'" fill="url(#swWater)"/>'
+   +'<rect x="506" y="'+(322-84*q)+'" width="18" height="'+(84*q+12)+'" fill="url(#swWater)"/>'
+   +txt(300,204,"P1",18,C.blue,"middle",800)+txt(515,204,"P2",18,C.amber,"middle",800)
+   +swTag(480,492,L("عنق ضيق: سرعة أكبر وضغط أصغر","throat: faster flow, lower pressure"),C.blue)
+   +(fault?'<circle cx="515" cy="292" r="16" fill="rgba(223,244,255,.35)" stroke="'+C.amber+'" stroke-width="3"/>':"");
+ }else if(key==="8-2"){
+  s+='<path d="M300 260 h360 l-28 240 h-304 z" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="4"/>'
+   +'<path d="M318 360 h324 l-18 140 h-288 z" fill="rgba(232,163,61,'+(0.3+0.42*q)+')"/>'
+   +'<rect x="282" y="236" width="396" height="34" rx="16" fill="url(#swSteel)" stroke="#20363d" stroke-width="3" transform="rotate('+(fault?-13:0)+' 300 253)"/>'
+   +swCoil(390,430,180,34,6,"#ff7a6b")
+   +'<line x1="480" y1="270" x2="480" y2="420" stroke="#c7d8de" stroke-width="6"/>'
+   +'<path d="M430 420 q50 34 100 0" fill="none" stroke="#c7d8de" stroke-width="7"/>'
+   +swMolecules(350,372,260,104,ph,0.4+1.5*q,24,"#fff2df")
+   +'<rect x="742" y="252" width="28" height="220" rx="14" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="3"/>'
+   +'<rect x="750" y="'+(452-150*q)+'" width="12" height="'+(150*q+20)+'" fill="'+C.red+'"/>'
+   +'<circle cx="756" cy="486" r="24" fill="'+C.red+'" stroke="#ffb3a7" stroke-width="3"/>'
+   +txt(756,226,"T",20,C.red,"middle",800)
+   +(fault?'<path d="M420 226 q18 -34 0 -62 M500 226 q18 -34 0 -62 M580 226 q18 -34 0 -62" fill="none" stroke="'+C.amber+'" stroke-width="4"/>'+swTag(500,150,L("حرارة هاربة","heat leaking"),C.amber):swTag(480,532,L("مسعر معزول وغطا مقفول","insulated calorimeter, lid closed"),C.mut));
+ }else if(key==="8-3"){
+  s+='<rect x="270" y="250" width="420" height="250" rx="22" fill="rgba(77,184,232,.16)" stroke="#4db8e8" stroke-width="4"/>'
+   +'<rect x="310" y="286" width="340" height="190" rx="18" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="4"/>'
+   +'<rect x="296" y="262" width="368" height="34" rx="14" fill="url(#swSteel)" stroke="#20363d" stroke-width="3"/>'
+   +swMolecules(336,312,288,138,ph,0.35+1.7*p,30,"#dff4ff")
+   +swBubbles(300,300,360,170,ph,14,0.05+0.08*p)
+   +swGauge2(790,330,62,q,"P",C.blue)
+   +'<rect x="150" y="286" width="28" height="190" rx="14" fill="url(#swGlass)" stroke="#8fd3ff" stroke-width="3"/>'
+   +'<rect x="158" y="'+(446-130*p)+'" width="12" height="'+(130*p+30)+'" fill="'+C.red+'"/>'
+   +'<circle cx="164" cy="492" r="23" fill="'+C.red+'" stroke="#ffb3a7" stroke-width="3"/>'
+   +txt(164,262,"T",20,C.red,"middle",800)
+   +swTag(480,532,L("حجم ثابت في حمام مائي","fixed volume in a water bath"),C.blue)
+   +(fault?'<path d="M650 300 q42 -18 70 8" fill="none" stroke="'+C.amber+'" stroke-width="4" stroke-dasharray="7 7"/>'+swTag(720,282,L("تسريب","leak"),C.amber):"");
+ }
+ else if(key==="9-0"){
+  s+='<rect x="96" y="292" width="170" height="140" rx="20" fill="#17323c" stroke="'+C.blue+'" stroke-width="4"/>'
+   +swWave(122,356,118,34,1.6,-ph*6,C.blue,4)
+   +txt(181,466,L("مولد إشارة","signal generator"),16,C.mut)
+   +'<path d="M266 330 H360 M620 330 H740 V430 H266" fill="none" stroke="url(#swCopper)" stroke-width="6"/>'
+   +swCoil(380,330,220,62,7)
+   +'<rect x="372" y="292" width="236" height="76" rx="18" fill="none" stroke="rgba(140,210,198,.4)" stroke-width="2.5"/>'
+   +txt(490,272,"L",24,C.amber,"middle",800)
+   +charges([[266,330],[740,330],[740,430],[266,430]],ph*(0.5+1.5*p),8,C.gold)
+   +'<rect x="620" y="206" width="250" height="104" rx="14" fill="#08161a" stroke="rgba(140,210,198,.5)" stroke-width="2.5"/>'
+   +swWave(638,252,214,30,1.7,-ph*6,C.blue,3.5)
+   +swWave(638,266,214,30,1.7,-ph*6-1.57,C.amber,3.5)
+   +txt(745,196,"V · I · φ=90°",18,C.ink,"middle",800)
+   +swBars(790,452,[["XL",q,C.amber]])
+   +(fault?'<path d="M300 330 q44 -58 92 -34" fill="none" stroke="'+C.amber+'" stroke-width="4" stroke-dasharray="8 7"/>'+swTag(346,252,L("محاثة أسلاك","lead inductance"),C.amber):"");
+ }else if(key==="9-1"){
+  var cycles=1.2+3.4*p;
+  s+='<line x1="120" y1="356" x2="860" y2="356" stroke="rgba(167,194,187,.5)" stroke-width="3" stroke-dasharray="8 9"/>'
+   +swWave(150,356,680,104,cycles,-ph*7,C.red,5)
+   +'<path d="'+(function(){var bp="";for(var bi=0;bi<=70;bi++){var bu=bi/70;bp+=(bi?"L":"M")+(150+680*bu)+" "+(356+26*Math.sin(bu*cycles*6.283-ph*7+1.57))+" ";}return bp;})()+'" fill="none" stroke="'+C.blue+'" stroke-width="4"/>'
+   +'<line x1="120" y1="250" x2="120" y2="462" stroke="url(#swSteelV)" stroke-width="10"/>'
+   +'<circle cx="120" cy="356" r="13" fill="'+C.gold+'"/>'
+   +'<line x1="860" y1="250" x2="860" y2="462" stroke="url(#swSteelV)" stroke-width="10"/>'
+   +'<circle cx="860" cy="356" r="13" fill="'+C.gold+'"/>'
+   +txt(120,226,L("مرسل","transmitter"),16,C.mut)+txt(860,226,L("مستقبل","receiver"),16,C.mut)
+   +swVec(700,238,820,238,C.acc,6,"c",760,216)
+   +txt(250,238,"E",24,C.red,"middle",800)+txt(250,486,"B",24,C.blue,"middle",800)
+   +swVec(300,500,300+680/cycles,500,C.amber,4,"λ",300+340/cycles,492)
+   +(fault?'<rect x="610" y="226" width="24" height="260" fill="url(#swSteelV)" stroke="'+C.amber+'" stroke-width="3"/>'+swTag(622,512,L("معدن قريب","nearby metal"),C.amber):"");
+ }else if(key==="9-2"){
+  s+='<rect x="80" y="196" width="800" height="70" fill="rgba(109,179,242,.16)"/>'
+   +'<rect x="80" y="266" width="800" height="86" fill="rgba(109,179,242,.09)"/>'
+   +'<rect x="80" y="352" width="800" height="96" fill="rgba(47,212,167,.06)"/>'
+   +txt(150,232,L("غلاف جوي علوي","upper atmosphere"),16,C.blue)
+   +txt(150,312,L("هواء","air"),16,C.mut)
+   +'<rect x="620" y="382" width="220" height="112" rx="18" fill="#17323c" stroke="'+C.acc+'" stroke-width="4"/>'
+   +txt(730,428,"μ",34,C.acc,"middle",800)+txt(730,464,L("كاشف ميونات","muon detector"),16,C.mut);
+  for(i=0;i<9;i++){
+   var sx=150+i*72,survive=(i/9)<q;
+   s+='<line x1="'+sx+'" y1="210" x2="'+(sx+150)+'" y2="'+(survive?430:330)+'" stroke="'+(survive?C.acc:C.mut)+'" stroke-width="'+(survive?5:3)+'" opacity="'+(survive?0.95:0.55)+'"/>'
+    +'<circle cx="'+(sx+((ph*70+i*37)%130))+'" cy="'+(210+((ph*70+i*37)%130)*(survive?1.47:0.8))+'" r="7" fill="'+C.gold+'"/>';
+   if(!survive)s+='<path d="M'+(sx+150)+' 330 l34 42 M'+(sx+150)+' 330 l-8 52" stroke="'+C.red+'" stroke-width="3.5"/>';
+  }
+  s+='<circle cx="220" cy="452" r="42" fill="#f2f6f3" stroke="url(#swSteel)" stroke-width="6"/>'
+   +'<line x1="220" y1="452" x2="'+(220+30*Math.cos(ph*2))+'" y2="'+(452+30*Math.sin(ph*2))+'" stroke="'+C.red+'" stroke-width="5" stroke-linecap="round"/>'
+   +txt(220,522,L("زمن المعمل","lab time"),15,C.mut)
+   +'<circle cx="350" cy="452" r="42" fill="#f2f6f3" stroke="url(#swSteel)" stroke-width="6"/>'
+   +'<line x1="350" y1="452" x2="'+(350+30*Math.cos(ph*0.45))+'" y2="'+(452+30*Math.sin(ph*0.45))+'" stroke="'+C.blue+'" stroke-width="5" stroke-linecap="round"/>'
+   +txt(350,522,L("الزمن الذاتي","proper time"),15,C.blue)
+   +(fault?swTag(730,238,L("مسارات خلفية","background tracks"),C.amber):"");
+ }else if(key==="9-3"){
+  s+='<path d="M250 250 h300 v244 h-300 z" fill="#26343c" stroke="url(#swSteel)" stroke-width="6"/>'
+   +'<rect x="372" y="330" width="56" height="84" rx="10" fill="#07141c" stroke="'+C.gold+'" stroke-width="3"/>'
+   +'<circle cx="400" cy="372" r="25" fill="rgba(255,209,102,.2)" stroke="'+C.gold+'" stroke-width="3"/>'
+   +txt(400,384,"☢",30,C.gold,"middle",800);
+  for(i=0;i<36;i++){
+   var nx2=374+(i%6)*10,ny2=344+Math.floor(i/6)*10;
+   var alive=((i*37)%36)/36<q;
+   s+='<circle cx="'+nx2+'" cy="'+ny2+'" r="4.4" fill="'+(alive?"#ffd166":"#33565e")+'" stroke="'+(alive?"#fff2df":"#49636e")+'" stroke-width="2" opacity="'+(alive?0.95:0.55)+'"/>';
+  }
+  s+='<path d="M550 372 H680" stroke="'+C.gold+'" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/>'
+   +'<rect x="680" y="300" width="170" height="144" rx="22" fill="#17323c" stroke="'+C.acc+'" stroke-width="4"/>'
+   +'<circle cx="765" cy="356" r="38" fill="#0e2024" stroke="'+C.acc+'" stroke-width="4"/>'
+   +'<circle cx="765" cy="356" r="'+(10+18*Math.abs(Math.sin(ph*5)))+'" fill="none" stroke="'+C.acc+'" stroke-width="3" opacity=".75"/>'
+   +txt(765,424,"Geiger",18,C.acc,"middle",800)
+   +'<rect x="620" y="196" width="230" height="82" rx="14" fill="rgba(8,22,26,.84)" stroke="rgba(140,210,198,.45)"/>'
+   +'<path d="M642 258 Q720 '+(258-58*q)+' 828 '+(258-58*q*0.35)+'" fill="none" stroke="'+C.gold+'" stroke-width="4"/>'
+   +txt(735,220,"A = A0 e^(−λt)",17,C.gold,"middle",800)
+   +swTag(400,532,L("درع رصاص وعينة مشعة","lead shield, radioactive sample"),C.mut)
+   +(fault?swTag(765,500,L("خلفية مش مطروحة","background not subtracted"),C.amber):"");
+ }else{
+  s+=swTrack(90,438,760,0)+swGlider(360,380,"m");
+ }
+ s+=swPlate(480,158,d.formula,acc)+swFault(ready);
+ return s;
+}
+
 function sceneSVG(scr,d,x,y,ph,opts){
  var set=d.set;
  var p=set.length>1?clamp((x-set[0])/((set[set.length-1]-set[0])||1),0,1):0.5;
@@ -2984,7 +3801,8 @@ function sceneSVG(scr,d,x,y,ph,opts){
  var q=y1>y0?clamp((y-y0)/(y1-y0),0,1):0.5;
  d._x=x;d._y=y;
  var kind=kindOf(scr,d),body="";
- if(d.scene==="circuit")body=sceneCircuit(kind,d,p,q,ph);
+ if(scr==="scr-serway")body=sceneSerway(d,p,q,ph,!opts||opts.ready!==false);
+ else if(d.scene==="circuit")body=sceneCircuit(kind,d,p,q,ph);
  else if(d.scene==="optics"||d.scene==="modern"&&kind==="doubleslit")body=sceneOptics(kind,d,p,q,ph);
  else if(d.scene==="modern")body=sceneModern(kind,d,p,q,ph);
  else if(d.scene==="thermo")body=scr==="scr-cengel"
@@ -2997,7 +3815,7 @@ function sceneSVG(scr,d,x,y,ph,opts){
   +scaleReadout(606,16,EN()?d.yEn:d.yAr,y,d.yu,scr+"-"+d.u+"-"+d.l+"-"+x,d.dec);
  return '<svg viewBox="0 0 960 600" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'
   +esc(EN()?d.tEn:d.tAr)+'">'
-  +(scr==="scr-cengel"?body+chrome:chrome+body)+'</svg>';
+  +(scr==="scr-cengel"||scr==="scr-serway"?body+chrome:chrome+body)+'</svg>';
 }
 function graphSVG(d,rows,fit){
  var W=720,H=380,pad=72;
@@ -3647,6 +4465,300 @@ var CENGEL_META={
 function cengelMeta(d){return CENGEL_META[kindOf("scr-cengel",d)]||CENGEL_META.freethermo;}
 
 
+/* Serway mechanism card per bench (Arena round, 2026-12-15): the
+   real set-up action for this chapter, what its absence does to
+   the reading (simulated in displayed()) and to the apparatus,
+   the ordered measurement instruction Orbi speaks, two wrong
+   precautions that must not be ticked, the signature mechanism
+   title, and the Serway chapter the bench is born from. Keyed by
+   unit-lesson because the coil kind serves two chapters (magnetic
+   field in Ch. 28 and AC reactance in Ch. 31). This is what makes
+   a Serway bench a Serway bench: a free-body, field, energy or
+   wave mechanism the student can change, not a renamed cart. */
+var SERWAY_META={
+ "0-0":{chap:"Serway & Jewett, Ch. 1",fx:"s106",
+  setup:["وسّط القضيب على كفة الميزان وبعيد عن تيار الهوا","Centre the rod on the balance pan, away from draughts"],
+  done:["القضيب موسّط والميزان هادي","Rod centred, balance settled"],
+  fault:["قضيب بره مركز الكفة أو تيار هوا بيخلي الكتلة المقاسة أكبر من الحقيقية","An off-centre rod or a draught makes the measured mass larger than the true mass"],
+  meas:["اسحب طول القضيب لدرجة متباعدة، واستنى الميزان يهدى، واقرأ الكتلة من المؤشر وسجلها بنفسك.","Drag the rod length to a spread setting, let the balance settle, read the mass from the needle, and record it yourself."],
+  sig:["كتلة ضد طول وبُعد متجانس","Mass against length"],
+  bad:[["اقرأ المسطرة من زاوية مائلة عشان تشوف الطرفين","Read the ruler at a slant to see both ends"],["اوزن القضيب وهو بيتحرك عشان توفر وقت","Weigh the rod while it is still swinging to save time"]]},
+ "0-1":{chap:"Serway & Jewett, Ch. 1",fx:"s104",
+  setup:["اقفل فكي القدمة على الجسم مربعًا من غير ميل ولا ضغط زيادة","Seat the caliper jaws squarely on the object, no tilt and no extra squeeze"],
+  done:["الفكان مربعين على الجسم","Jaws square on the object"],
+  fault:["جسم مائل بين الفكين بيقيس قطر مائل، فالطول المقاس أكبر من الحقيقي","A tilted object between the jaws measures a diagonal, so the length reads too large"],
+  meas:["اسحب طول الجسم لدرجة جديدة، واقرأ الورنية عند خط التطابق، وسجل الطول المقاس بنفسك.","Drag the object length to a new setting, read the vernier at the coincidence line, and record the measured length yourself."],
+  sig:["ورنية وأصغر تدريج","Vernier scale and least count"],
+  bad:[["اضغط الفكين جامد عشان القراءة تثبت","Squeeze the jaws hard so the reading holds"],["اقرأ من التدريج الرئيسي بس وسيب الورنية","Read the main scale only and skip the vernier"]]},
+ "0-2":{chap:"Serway & Jewett, Ch. 3",fx:"s108",
+  setup:["اضبط بكرتي طاولة القوى على زاوية قائمة بين Fx وFy","Set the force-table pulleys at a right angle between Fx and Fy"],
+  done:["المركبتان متعامدتين على الطاولة","Components perpendicular on the table"],
+  fault:["بكرة بره التعامد بتضيف حد ضرب اتجاهي، فمربع المحصلة بيطلع أكبر من Fx² + Fy²","A pulley off perpendicular adds a cross term, so resultant squared reads above Fx² + Fy²"],
+  meas:["زوّد مركبة Fx بالسحب وثبّت Fy، واقرأ مربع المحصلة من المؤشر وسجله بنفسك.","Drag component Fx up with Fy fixed, read resultant squared from the needle, and record it yourself."],
+  sig:["مركبات ومحصلة فيثاغورس","Components and resultant"],
+  bad:[["اجمع مقداري المركبتين جمعًا عدديًا للمحصلة","Add the component magnitudes as scalars for the resultant"],["حرّك Fy مع Fx في كل قراءة","Change Fy together with Fx at every reading"]]},
+ "0-3":{chap:"Serway & Jewett, Ch. 3",fx:"abs1.2",
+  setup:["صفّر المنقلة على اتجاه المتجه A قبل ما تلف B","Zero the protractor on vector A before turning B"],
+  done:["صفر المنقلة على A","Protractor zero on A"],
+  fault:["صفر منقلة مزاح بيخلي الزاوية الفعلية أصغر من المقروءة، فالضرب القياسي بيطلع أكبر","A shifted protractor zero makes the true angle smaller than the read angle, so the dot product reads too large"],
+  meas:["اسحب زاوية B لدرجة متباعدة، وشوف مركبتها الموازية ومساحة متوازي الأضلاع، واقرأ A·B وسجله.","Drag the angle of B to a spread setting, watch its parallel component and the parallelogram area, read A·B, and record it."],
+  sig:["مركبة موازية ومساحة ضرب اتجاهي","Projection and cross area"],
+  bad:[["استخدم الزاوية بالمكملات من غير ما تنتبه","Use the supplementary angle without noticing"],["توقع الضرب القياسي أكبر ما يمكن عند التعامد","Expect the dot product to peak at perpendicular"]]},
+ "1-0":{chap:"Serway & Jewett, Ch. 2",fx:"s94",
+  setup:["حاذِ البوابات الضوئية على علم العربة وصفّر المسطرة عند البداية","Align the photogates on the glider flag and zero the ruler at the start"],
+  done:["البوابات محاذية والصفر عند البداية","Gates aligned, zero at the start"],
+  fault:["بوابة بتشتغل متأخر بتسجل الموضع أصغر من الحقيقي عند نفس الزمن","A late-triggering gate records a position smaller than the true one at the same time"],
+  meas:["اسحب الزمن لدرجة متباعدة، وشوف العربة ومواضع الستروب المتساوية، واقرأ الموضع وسجله بنفسك.","Drag the time to a spread setting, watch the glider and its equally spaced strobe positions, read the position, and record it yourself."],
+  sig:["موضع ضد زمن وميل السرعة","Position against time"],
+  bad:[["ادفع العربة بإيدك أثناء القياس عشان تسرع","Push the glider by hand during the run to speed it up"],["قِس الموضع من طرف العربة مرة ومن مركزها مرة","Measure position from the glider end once and its centre once"]]},
+ "1-1":{chap:"Serway & Jewett, Ch. 2",fx:"s90",
+  setup:["سوِّ مسار الهواء وعوّض الاحتكاك قبل ما تعلق كتلة الشد","Level the air track and compensate friction before hanging the driving mass"],
+  done:["المسار مستوٍ والاحتكاك معوّض","Track level, friction compensated"],
+  fault:["مسار مائل أو احتكاك بياكل جزء من العجلة، فالإزاحة عند نفس الزمن أصغر من الحقيقية","A tilted track or friction eats part of the acceleration, so displacement at the same time reads too small"],
+  meas:["اسحب الزمن لدرجة متباعدة، ولاحظ تباعد نقاط شريط التوقيت وهو بيكبر، واقرأ الإزاحة وسجلها.","Drag the time to a spread setting, watch the ticker-tape dots spread wider, read the displacement, and record it."],
+  sig:["نقاط توقيت تتباعد تربيعيًا","Ticker dots spread out"],
+  bad:[["ابدأ العربة وهي بتتحرك أصلًا","Start the glider already moving"],["غيّر كتلة الشد بين القراءات","Change the driving mass between readings"]]},
+ "1-2":{chap:"Serway & Jewett, Ch. 2",fx:"s108",
+  setup:["زامن المغناطيس الكهربائي مع ساعة الإيقاف وحرّر من غير دفع","Synchronise the electromagnet release with the timer and release without pushing"],
+  done:["التحرير متزامن ومن غير دفع","Release synchronised, no push"],
+  fault:["ساعة بتبدأ قبل التحرير بتزود زمن السقوط، فمربع الزمن بيطلع أكبر من الحقيقي","A timer starting before release inflates the fall time, so time squared reads too large"],
+  meas:["اسحب ارتفاع السقوط لدرجة متباعدة، وحرّر الكرة من السكون، واقرأ مربع زمن السقوط وسجله بنفسك.","Drag the drop height to a spread setting, release the ball from rest, read fall time squared, and record it yourself."],
+  sig:["سقوط حر ومواضع شبح متسارعة","Free fall, ghost positions"],
+  bad:[["ادفع الكرة لتحت عشان تقلل خطأ الزمن","Push the ball down to reduce timing error"],["قِس الارتفاع من أعلى الكرة لحد الأرضية بره المصيدة","Measure height from the top of the ball to the floor outside the trap"]]},
+ "1-3":{chap:"Serway & Jewett, Ch. 4",fx:"s92",
+  setup:["اضبط القاذف على ٤٥ درجة وسوِّ مستوى السقوط مع فوهته","Set the launcher at 45 degrees and level the landing plane with its muzzle"],
+  done:["الزاوية ٤٥ والسقوط في نفس المستوى","Angle 45 degrees, landing at muzzle level"],
+  fault:["زاوية بره ٤٥ أو سقوط في مستوى مختلف بيقصّر المدى عن قيمة v²/g","An angle off 45 degrees or a landing at a different level shortens the range below v²/g"],
+  meas:["اسحب سرعة الإطلاق لدرجة متباعدة، وتتبع المسار ومركبتي السرعة، واقرأ المدى وسجله بنفسك.","Drag the launch speed to a spread setting, follow the trajectory and velocity components, read the range, and record it yourself."],
+  sig:["مسار قطع مكافئ ومركبتا سرعة","Parabola and components"],
+  bad:[["غيّر زاوية الإطلاق مع السرعة في كل مرة","Change launch angle together with speed each time"],["قِس المدى من قاعدة القاذف مش من تحت فوهته","Measure range from the launcher base, not below its muzzle"]]},
+ "2-0":{chap:"Serway & Jewett, Ch. 5",fx:"s90",
+  setup:["سوِّ مسار الهواء وخلي خيط الشد موازيًا للمسار تمامًا","Level the air track and keep the pulling string parallel to it"],
+  done:["المسار مستوٍ والشد موازٍ","Track level, pull parallel"],
+  fault:["ميل المسار أو احتكاكه بيخصم من القوة المحصلة، فالعجلة المقاسة أصغر من F/m","Track tilt or friction subtracts from the net force, so measured acceleration falls below F/m"],
+  meas:["اسحب القوة المحصلة لدرجة متباعدة، وشوف مخطط الجسم الحر، واقرأ العجلة من المؤشر وسجلها.","Drag the net force to a spread setting, check the free-body diagram, read the acceleration from the needle, and record it."],
+  sig:["مخطط جسم حر وقانون نيوتن الثاني","Free-body diagram"],
+  bad:[["زوّد كتلة العربة مع القوة في نفس الجولة","Increase glider mass together with force in one run"],["اعتبر قوة الشد هي وزن الكتلة المعلقة دايمًا","Take tension as always equal to the hanging weight"]]},
+ "2-1":{chap:"Serway & Jewett, Ch. 5",fx:"s92",
+  setup:["حاذِ محوري حساسي القوة على خط واحد قبل التلامس","Align both force-sensor axes on one line before contact"],
+  done:["الحساسان على محور واحد","Sensors on one axis"],
+  fault:["محاور مش على خط واحد بتقيس مركبة بس، فمقدار رد الفعل بيطلع أصغر من الدفع","Misaligned axes read only a component, so the reaction magnitude falls below the push"],
+  meas:["اسحب دفع A لدرجة متباعدة، وشوف سهمي الفعل ورد الفعل متساويين ومتعاكسين، واقرأ رد فعل B وسجله.","Drag the push on A to a spread setting, watch action and reaction arrows stay equal and opposite, read the reaction on B, and record it."],
+  sig:["زوج فعل ورد فعل على جسمين","Action-reaction pair"],
+  bad:[["ارسم الفعل ورد الفعل على نفس الجسم واجمعهم","Draw action and reaction on the same body and add them"],["توقع رد الفعل أصغر لأن B أتقل","Expect a smaller reaction because B is heavier"]]},
+ "2-2":{chap:"Serway & Jewett, Ch. 5",fx:"s114",
+  setup:["نضّف سطح الاحتكاك واسحب أفقيًا بسرعة ثابتة","Clean the friction surface and pull horizontally at constant speed"],
+  done:["السطح نضيف والسحب أفقي ثابت","Surface clean, pull horizontal and steady"],
+  fault:["سطح مترّب أو خشن زيادة بيرفع معامل الاحتكاك الظاهري فوق قيمة التجربة","A dusty or roughened surface raises the apparent friction coefficient above the bench value"],
+  meas:["اسحب القوة العمودية بزيادة الكتل فوق الجسم، واسحب بسرعة ثابتة، واقرأ الاحتكاك الحركي وسجله.","Drag the normal force up by adding masses on the block, pull at constant speed, read kinetic friction, and record it."],
+  sig:["احتكاك حركي ضد قوة عمودية","Friction against normal"],
+  bad:[["اسحب بزاوية لفوق عشان تقلل الاحتكاك","Pull at an upward angle to reduce friction"],["اقرأ ذروة بدء الحركة وسميها احتكاكًا حركيًا","Read the breakaway peak and call it kinetic friction"]]},
+ "2-3":{chap:"Serway & Jewett, Ch. 14",fx:"s110",
+  setup:["علّق الجسم حرًا بعيد عن جدران المخبار وقاعه واستنى سطح المية يهدى","Hang the body free of the cylinder walls and bottom and let the water surface settle"],
+  done:["الجسم حر والسطح هادي","Body free, surface settled"],
+  fault:["احتكاك الجسم بجدار المخبار بيسنده، فالطفو المستنتج بيطلع أكبر من وزن المية المزاحة","Wall friction supports the body, so inferred buoyancy reads above the displaced water weight"],
+  meas:["اسحب الحجم المغمور لدرجة متباعدة، وشوف مستوى المية والمية المزاحة، واقرأ قوة الطفو وسجلها.","Drag the immersed volume to a spread setting, watch the water level and displaced water, read the buoyant force, and record it."],
+  sig:["طفو يساوي وزن السائل المزاح","Buoyancy, displaced weight"],
+  bad:[["سيب الجسم يلمس القاع عشان يثبت","Let the body rest on the bottom to steady it"],["اقرأ الحجم من أعلى الهلال المائي","Read volume from the top of the meniscus"]]},
+ "3-0":{chap:"Serway & Jewett, Ch. 7",fx:"s92",
+  setup:["خلي قوة السحب موازية للإزاحة على طول المسار","Keep the pulling force parallel to the displacement along the track"],
+  done:["القوة موازية للإزاحة","Force parallel to displacement"],
+  fault:["قوة مائلة شغلها بمركبتها الموازية بس، فالشغل المقاس أصغر من Fd","An angled force works only through its parallel component, so measured work falls below Fd"],
+  meas:["اسحب الإزاحة لدرجة متباعدة والقوة ثابتة، وشوف مساحة مستطيل القوة في الإزاحة، واقرأ الشغل وسجله.","Drag the displacement to a spread setting at fixed force, watch the force-displacement rectangle area, read the work, and record it."],
+  sig:["شغل كمساحة وطاقة حركة بتزيد","Work as an area"],
+  bad:[["احسب الشغل من القوة الكلية مهما كانت زاويتها","Compute work from the total force whatever its angle"],["غيّر القوة والإزاحة معًا في كل قراءة","Change force and displacement together at every reading"]]},
+ "3-1":{chap:"Serway & Jewett, Ch. 8",fx:"s90",
+  setup:["نعّم مسار المنحدر وقِس الارتفاع لحد مركز الكرة","Smooth the ramp track and measure height to the ball centre"],
+  done:["المسار ناعم والارتفاع للمركز","Track smooth, height to centre"],
+  fault:["احتكاك المنحدر بيحول جزء من طاقة الوضع لحرارة، فالطاقة المسترجعة عند القاع أصغر من mgh","Ramp friction turns part of the potential energy into heat, so energy recovered at the bottom falls below mgh"],
+  meas:["اسحب ارتفاع البداية لدرجة متباعدة، وشوف شريطي طاقة الوضع والحركة بيتبدلوا، واقرأ طاقة الوضع وسجلها.","Drag the starting height to a spread setting, watch potential and kinetic bars trade places, read the potential energy, and record it."],
+  sig:["طاقة وضع تتحول لطاقة حركة","Potential to kinetic"],
+  bad:[["قِس الارتفاع لحد أعلى الكرة","Measure height to the top of the ball"],["توقع طاقة الحركة عند القاع أكبر من طاقة الوضع فوق","Expect kinetic energy at the bottom to exceed potential energy at the top"]]},
+ "3-2":{chap:"Serway & Jewett, Ch. 7",fx:"s88",
+  setup:["شد سير المحرك على البكرة عشان مفيش انزلاق","Tension the motor belt on its pulley so nothing slips"],
+  done:["السير مشدود ومن غير انزلاق","Belt tensioned, no slip"],
+  fault:["سير بينزلق بيضيع جزء من طاقة المحرك، فالطاقة المسلمة للحمل أصغر من الداخلة","A slipping belt wastes part of the motor energy, so energy delivered to the load falls below the input"],
+  meas:["اسحب زمن التشغيل لدرجة متباعدة، وشوف المحرك بيرفع الحمل وتدفق الطاقة، واقرأ الطاقة المسلمة وسجلها.","Drag the running time to a spread setting, watch the motor lift the load and the energy flow, read the delivered energy, and record it."],
+  sig:["قدرة ثابتة وتدفق طاقة للحمل","Constant power, energy flow"],
+  bad:[["زوّد سرعة المحرك أثناء نفس الجولة","Raise motor speed during the same run"],["اعتبر الطاقة المسلمة أكبر من طاقة المحرك الداخلة","Take delivered energy as larger than the motor input"]]},
+ "3-3":{chap:"Serway & Jewett, Ch. 9",fx:"s92",
+  setup:["سوِّ المسار وحاذِ مصدات العربتين على محور الحركة","Level the track and align both cart bumpers on the motion axis"],
+  done:["المسار مستوٍ والمصدات محاذية","Track level, bumpers aligned"],
+  fault:["احتكاك المسار أثناء التلامس بيدي دفعة خارجية، فتغير كمية الحركة المقاس أصغر من الدفعة","Track friction during contact adds an external impulse, so measured momentum change falls below the impulse"],
+  meas:["اسحب الدفعة لدرجة متباعدة، وشوف منحنى القوة في الزمن ومساحته، واقرأ تغير كمية الحركة وسجله.","Drag the impulse to a spread setting, watch the force-time curve and its area, read the momentum change, and record it."],
+  sig:["دفعة كمساحة وتغير كمية حركة","Impulse as area, momentum change"],
+  bad:[["اعتبر كمية حركة عربة واحدة هي المحفوظة دايمًا","Take one cart momentum as the conserved quantity"],["زوّد كتلة العربة بين القراءات","Change cart mass between readings"]]},
+ "4-0":{chap:"Serway & Jewett, Ch. 10",fx:"s94",
+  setup:["ثبّت قرص المشفر على محور الطاولة من غير انزلاق","Fix the encoder disk on the turntable axis with no slip"],
+  done:["المشفر ثابت على المحور","Encoder fixed on the axis"],
+  fault:["مشفر بينزلق بيفقد جزء من اللفات، فالزاوية المقاسة أصغر من الحقيقية","A slipping encoder loses part of the turns, so the measured angle reads too small"],
+  meas:["اسحب الزمن لدرجة متباعدة، وتتبع علامة الطاولة وقوس الزاوية، واقرأ الزاوية المقطوعة وسجلها.","Drag the time to a spread setting, follow the turntable marker and angle arc, read the angle turned, and record it."],
+  sig:["زاوية ضد زمن وسرعة زاوية","Angle against time"],
+  bad:[["قِس الزاوية بالدرجات وحطها راديان في الرسم","Measure angle in degrees and plot it as radians"],["غيّر سرعة الطاولة أثناء الجولة","Change turntable speed during the run"]]},
+ "4-1":{chap:"Serway & Jewett, Ch. 10",fx:"s90",
+  setup:["زيّت محامل الحدافة ووازن كتل الحافة قبل الدوران","Oil the flywheel bearings and balance the rim masses before spinning"],
+  done:["المحامل مزيتة والحافة متوازنة","Bearings oiled, rim balanced"],
+  fault:["احتكاك المحامل بيبدد جزء من طاقة الدوران، فطاقة الحركة المقاسة أصغر من ½Iω²","Bearing friction dissipates part of the rotational energy, so measured kinetic energy falls below ½Iω²"],
+  meas:["اسحب السرعة الزاوية لدرجة متباعدة، وشوف ضبابية الحافة وشريط طاقة الدوران، واقرأ الطاقة وسجلها.","Drag the angular speed to a spread setting, watch the rim blur and rotational energy bar, read the energy, and record it."],
+  sig:["طاقة دوران تربيعية في السرعة","Rotational energy vs speed"],
+  bad:[["زوّد كتل الحافة مع السرعة في نفس الجولة","Add rim masses together with speed in one run"],["توقع الطاقة تتناسب خطيًا مع السرعة الزاوية","Expect energy proportional to angular speed"]]},
+ "4-2":{chap:"Serway & Jewett, Ch. 10",fx:"s90",
+  setup:["لف الخيط مماسيًا على حافة القرص وخلي الشد عموديًا على نصف القطر","Wrap the string tangentially on the disk rim with tension perpendicular to the radius"],
+  done:["الشد مماسي على الحافة","Pull tangential at the rim"],
+  fault:["شد مائل عزمه بمركبته المماسية بس، فالعجلة الزاوية أصغر من τ/I","An angled pull torques only through its tangential component, so angular acceleration falls below τ/I"],
+  meas:["اسحب العزم لدرجة متباعدة، وشوف سهمي نصف القطر والقوة المماسية، واقرأ العجلة الزاوية وسجلها.","Drag the torque to a spread setting, check the radius and tangential force arrows, read angular acceleration, and record it."],
+  sig:["عزم مماسي وقانون الدوران الثاني","Tangential torque"],
+  bad:[["اسحب من مركز القرص عشان تزود العزم","Pull from the disk centre to increase torque"],["غيّر نصف قطر الحافة بين القراءات","Change the rim radius between readings"]]},
+ "4-3":{chap:"Serway & Jewett, Ch. 11",fx:"s92",
+  setup:["وزّع الكتلتين بتماثل على المنصة وقلل احتكاك المحمل","Place both masses symmetrically on the platform and minimise bearing friction"],
+  done:["الكتل متماثلة والمحمل حر","Masses symmetric, bearing free"],
+  fault:["احتكاك المحمل بياكل من كمية الحركة الزاوية، فالسرعة الزاوية أصغر من L/I","Bearing friction drains angular momentum, so angular speed falls below L/I"],
+  meas:["اسحب عزم القصور بتحريك الكتل لبره أو لجوه، وشوف سرعة المنصة بتتغير، واقرأ السرعة الزاوية وسجلها.","Drag the moment of inertia by sliding the masses out or in, watch the platform speed change, read angular speed, and record it."],
+  sig:["كمية حركة زاوية محفوظة","Angular momentum conserved"],
+  bad:[["ادفع المنصة بإيدك وانت بتحرك الكتل","Push the platform by hand while sliding the masses"],["توقع السرعة الزاوية تزيد لما الكتل تبعد","Expect angular speed to rise as masses move out"]]},
+ "5-0":{chap:"Serway & Jewett, Ch. 15",fx:"s106",
+  setup:["ابدأ بسعة صغيرة أقل من عشر درجات وقِس الطول لحد مركز الكرة","Start with amplitude under ten degrees and measure length to the bob centre"],
+  done:["السعة صغيرة والطول للمركز","Small amplitude, length to centre"],
+  fault:["سعة كبيرة بتطوّل الزمن الدوري عن صيغة الزاوية الصغيرة، فمربع الزمن بيطلع أكبر","Large amplitude lengthens the period beyond the small-angle formula, so period squared reads too large"],
+  meas:["اسحب طول البندول لدرجة متباعدة، وسيبه يتأرجح بسعة صغيرة، واقرأ مربع الزمن الدوري وسجله.","Drag the pendulum length to a spread setting, let it swing at small amplitude, read period squared, and record it."],
+  sig:["زمن دوري يعتمد على الطول وحده","Period from length alone"],
+  bad:[["زوّد كتلة الكرة عشان تسرع البندول","Add bob mass to speed the pendulum up"],["ابدأ من زاوية كبيرة عشان الإشارة أوضح","Start from a large angle for a clearer signal"]]},
+ "5-1":{chap:"Serway & Jewett, Ch. 16",fx:"s90",
+  setup:["قلل احتكاك البكرة عشان شد الوتر يساوي وزن الكتلة المعلقة","Minimise pulley friction so string tension equals the hanging weight"],
+  done:["البكرة حرة والشد معلوم","Pulley free, tension known"],
+  fault:["احتكاك البكرة بيقلل الشد الفعلي عن الوزن المعلّق، فمربع سرعة الموجة أصغر من T/μ","Pulley friction lowers true tension below the hanging weight, so wave speed squared falls below T/μ"],
+  meas:["اسحب شد الوتر لدرجة متباعدة، وتتبع نبضة الموجة وهي ماشية، واقرأ مربع سرعة الموجة وسجله.","Drag the string tension to a spread setting, follow the travelling pulse, read wave speed squared, and record it."],
+  sig:["نبضة مسافرة وسرعة من الشد","Travelling pulse"],
+  bad:[["غيّر طول الوتر مع الشد في نفس الجولة","Change string length together with tension in one run"],["قِس سرعة اهتزاز نقطة على الوتر وسميها سرعة الموجة","Measure a point vibration speed and call it wave speed"]]},
+ "5-2":{chap:"Serway & Jewett, Ch. 16",fx:"s94",
+  setup:["ثبّت عقدتي الوتر على الجسرين وخلي الطول الفعال ثابتًا","Fix both string nodes on the bridges and keep the effective length constant"],
+  done:["العقد ثابتة على الجسرين","Nodes fixed on the bridges"],
+  fault:["جسر سايب بيطوّل الطول الفعال للوتر، فتردد الرنين المقاس أصغر من n f1","A loose bridge lengthens the effective string, so resonant frequency reads below n f1"],
+  meas:["اسحب رقم التوافقية لدرجة جديدة، وعد العقد وبطون الموجة الواقفة، واقرأ تردد الرنين وسجله.","Drag the harmonic number to a new setting, count nodes and antinodes of the standing wave, read the resonant frequency, and record it."],
+  sig:["عقد وبطون وتوافقيات صحيحة","Nodes and harmonics"],
+  bad:[["حرّك الجسرين بين التوافقيات","Move the bridges between harmonics"],["توقع ترددات الرنين بنسب غير صحيحة","Expect resonant frequencies in non-integer ratios"]]},
+ "5-3":{chap:"Serway & Jewett, Ch. 17",fx:"s94",
+  setup:["طبّق تصحيح الطرف المفتوح أو قِس بين رنينين متتاليين","Apply the open-end correction or measure between successive resonances"],
+  done:["تصحيح الطرف مطبق","End correction applied"],
+  fault:["إهمال تصحيح الطرف بيخلي الطول الموجي المستنتج أصغر من الحقيقي","Ignoring the end correction makes the inferred wavelength smaller than the true one"],
+  meas:["اسحب تردد الشوكة أو السماعة لدرجة متباعدة، وحرّك مستوى المية لحد الرنين، واقرأ الطول الموجي وسجله.","Drag the fork or speaker frequency to a spread setting, move the water level to resonance, read the wavelength, and record it."],
+  sig:["عمود هوا رنان وطول موجي","Resonant air column"],
+  bad:[["اقرأ الرنين من أول همسة خفيفة","Take resonance at the first faint whisper"],["غيّر حرارة الهوا بين القراءات واعتبر السرعة ثابتة","Change air temperature between readings and treat speed as fixed"]]},
+ "6-0":{chap:"Serway & Jewett, Ch. 25",fx:"s92",
+  setup:["اربط أطراف التوصيل كويس وحط الأميتر على التوالي والفولتميتر على التوازي","Tighten the leads, ammeter in series and voltmeter in parallel"],
+  done:["الأطراف مربوطة والعدادات في مكانها","Leads tight, meters correctly placed"],
+  fault:["مقاومة تلامس في الأسلاك بتاكل جزء من الجهد، فالتيار المقاس أصغر من V/R","Contact resistance in the leads eats part of the voltage, so measured current falls below V/R"],
+  meas:["اسحب جهد المصدر لدرجة متباعدة، وشوف تدفق الشحنات وتوهج المقاومة، واقرأ التيار وسجله بنفسك.","Drag the supply voltage to a spread setting, watch charge flow and resistor glow, read the current, and record it yourself."],
+  sig:["تيار ضد جهد وميل الموصلية","Current against voltage"],
+  bad:[["حط الأميتر على التوازي مع المقاومة","Put the ammeter in parallel with the resistor"],["ارفع الجهد لحد ما المقاومة تسخن وتتغير قيمتها","Raise voltage until the resistor heats and drifts"]]},
+ "6-1":{chap:"Serway & Jewett, Ch. 26",fx:"s68",
+  setup:["حط الأميتر في الخط الرئيسي الخارج من المصدر مش في فرع","Put the ammeter in the main line leaving the source, not in a branch"],
+  done:["الأميتر في الخط الرئيسي","Ammeter in the main line"],
+  fault:["أميتر في فرع واحد بيقيس تيار الفرع بس، فالتيار الرئيسي المقاس أصغر بكتير من الحقيقي","An ammeter in one branch reads branch current only, so main current reads far below the true value"],
+  meas:["اسحب جهد المصدر لدرجة متباعدة، وتتبع تيارات الفروع عند العقدة، واقرأ التيار الرئيسي وسجله.","Drag the supply voltage to a spread setting, follow branch currents at the junction, read the main current, and record it."],
+  sig:["عقدة كيرشوف وحلقتان","Kirchhoff junction and two loops"],
+  bad:[["اجمع جهود الحلقة بإشارات عشوائية","Add loop voltages with random signs"],["اقرأ تيار فرع وسميه تيار الشبكة الكلي","Read a branch current and call it the network total"]]},
+ "6-2":{chap:"Serway & Jewett, Ch. 28",fx:"s90",
+  setup:["وسّط مجس هول على محور الملف ووجّهه مع المجال","Centre the Hall probe on the solenoid axis and align it with the field"],
+  done:["المجس على المحور وموجّه صح","Probe on axis, correctly aligned"],
+  fault:["مجس بره المحور أو مائل بيقيس مركبة بس، فالمجال المقاس أصغر من الحقيقي","An off-axis or tilted probe reads only a component, so the field reads too small"],
+  meas:["اسحب تيار الملف لدرجة متباعدة، وشوف خطوط المجال والبوصلات بتتحاذى، واقرأ المجال المغناطيسي وسجله.","Drag the coil current to a spread setting, watch field lines and compass needles align, read the magnetic field, and record it."],
+  sig:["خطوط مجال ملف لولبي","Solenoid field lines"],
+  bad:[["قِس المجال جنب الملف من بره وسميه مجال المركز","Measure beside the coil and call it the centre field"],["اعكس المجس واعتبر الإشارة السالبة خطأ جهاز","Reverse the probe and treat the negative sign as a fault"]]},
+ "6-3":{chap:"Serway & Jewett, Ch. 29",fx:"s88",
+  setup:["حرّك المغناطيس على محور الملف عشان الفيض يعدي كل اللفات","Move the magnet along the coil axis so flux threads every turn"],
+  done:["المغناطيس على محور الملف","Magnet on the coil axis"],
+  fault:["مغناطيس بره المحور بيسرب فيض بره اللفات، فالقوة الدافعة المستحثة أصغر من N dΦ/dt","An off-axis magnet leaks flux outside the turns, so induced EMF falls below N dΦ/dt"],
+  meas:["اسحب معدل تغير الفيض لدرجة متباعدة، وشوف المغناطيس بيتحرك وإبرة الجلفانومتر بتنحرف، واقرأ القوة الدافعة وسجلها.","Drag the flux change rate to a spread setting, watch the magnet move and the galvanometer deflect, read the EMF, and record it."],
+  sig:["فيض متغير وقانون فاراداي","Changing flux and Faraday's law"],
+  bad:[["سيب المغناطيس ثابت جوه الملف وتوقع قوة دافعة","Leave the magnet still inside the coil and expect an EMF"],["انسَ إشارة لينز واتجاه التيار المستحث","Ignore Lenz sign and induced current direction"]]},
+ "7-0":{chap:"Serway & Jewett, Ch. 35",fx:"s92",
+  setup:["خلي الشاشة موازية لحاجز الشقين والشقين رأسيين","Keep the screen parallel to the double-slit barrier with slits vertical"],
+  done:["الشاشة موازية والشقان رأسيان","Screen parallel, slits vertical"],
+  fault:["شاشة مائلة بتضغط نمط الهدب، فالمسافة بين الهدب بتتقاس أصغر من λL/d","A tilted screen compresses the fringe pattern, so fringe spacing reads below λL/d"],
+  meas:["اسحب الفصل بين الشقين لدرجة متباعدة، وشوف جبهات الموجة والهدب على الشاشة، واقرأ مسافة الهدب وسجلها.","Drag the slit separation to a spread setting, watch wavefronts and screen fringes, read the fringe spacing, and record it."],
+  sig:["فرق مسار وهدب تداخل","Path difference, fringes"],
+  bad:[["زوّد بعد الشاشة مع فصل الشقين في نفس الجولة","Increase screen distance together with slit separation"],["قِس من هدبة مظلمة لهدبة مضيئة وسميها مسافة هدب","Measure dark to bright fringe and call it fringe spacing"]]},
+ "7-1":{chap:"Serway & Jewett, Ch. 38",fx:"abs0.12",
+  setup:["اشتغل في ضلمة وخلي نور غريب بعيد عن الخلية الكهروضوئية","Work in dim light and keep stray light off the photoelectric cell"],
+  done:["الخلية في ضلمة مضبوطة","Cell in controlled darkness"],
+  fault:["نور غريب أو جهد تلامس بيضيف إزاحة ثابتة لجهد الإيقاف المقاس","Stray light or contact potential adds a fixed offset to the measured stopping potential"],
+  meas:["اسحب تردد الضوء لدرجة متباعدة، وشوف الفوتونات والإلكترونات المنبعثة، واقرأ جهد الإيقاف وسجله بنفسك.","Drag the light frequency to a spread setting, watch photons and emitted electrons, read the stopping potential, and record it yourself."],
+  sig:["فوتونات وإلكترونات ودالة شغل","Photons and electrons"],
+  bad:[["زوّد شدة الضوء وتوقع جهد إيقاف أكبر","Raise light intensity and expect a larger stopping potential"],["توقع انبعاث تحت تردد العتبة لو الشدة عالية","Expect emission below threshold frequency at high intensity"]]},
+ "7-2":{chap:"Serway & Jewett, Ch. 40",fx:"abs0.35",
+  setup:["عاير صفر المطياف على خط معروف قبل قياس خطوط الهيدروجين","Calibrate the spectrometer zero on a known line before hydrogen lines"],
+  done:["صفر المطياف معاير","Spectrometer zero calibrated"],
+  fault:["صفر مطياف مزاح بيضيف إزاحة ثابتة لطاقة الفوتون المستنتجة","A shifted spectrometer zero adds a fixed offset to the inferred photon energy"],
+  meas:["اسحب حد المستوى العلوي لدرجة جديدة، وشوف انتقال الإلكترون والفوتون المنبعث، واقرأ طاقة الفوتون وسجلها.","Drag the upper-level term to a new setting, watch the electron transition and emitted photon, read the photon energy, and record it."],
+  sig:["مستويات طاقة وانتقالات بور","Bohr energy levels"],
+  bad:[["اعتبر مدارات بور مسارات كلاسيكية حرفية للإلكترون","Take Bohr orbits as literal classical electron paths"],["زوّد رقم المستوى وتوقع طاقة فوتون أصغر للانتقال للأرضي","Raise the level number and expect a smaller photon energy to ground"]]},
+ "7-3":{chap:"Serway & Jewett, Ch. 42",fx:"abs12",
+  setup:["اطرح عد الخلفية ووسّط الكاشف على زاوية التشتت المطلوبة","Subtract background counts and centre the detector on the scattering angle"],
+  done:["الخلفية مطروحة والكاشف موسّط","Background subtracted, detector centred"],
+  fault:["عد خلفية مش مطروح بيزود معدل العد، وبيبان أكتر عند الزوايا الكبيرة","Unsubtracted background counts raise the count rate, most visibly at large angles"],
+  meas:["اسحب جيب نصف زاوية التشتت لدرجة متباعدة، وتتبع مسارات ألفا عند رقاقة الذهب، واقرأ معدل العد وسجله.","Drag sin of half the scattering angle to a spread setting, follow alpha tracks at the gold foil, read the count rate, and record it."],
+  sig:["تشتت رذرفورد ونواة صغيرة كثيفة","Rutherford scattering"],
+  bad:[["زوّد سمك الرقاقة واعتبر التشتت من نواة واحدة","Thicken the foil and treat scattering as single-nucleus"],["توقع معظم جسيمات ألفا ترتد للخلف","Expect most alpha particles to bounce back"]]},
+ "8-0":{chap:"Serway & Jewett, Ch. 14",fx:"s90",
+  setup:["اطرد فقاعات الهوا من خرطوم الحساس وصفّره عند سطح المية","Purge air bubbles from the sensor hose and zero it at the water surface"],
+  done:["الخرطوم نضيف والصفر عند السطح","Hose purged, zero at the surface"],
+  fault:["فقاعة هوا في الخرطوم بتنضغط، فالضغط المقاس أصغر من ρgh الحقيقي","An air bubble in the hose compresses, so measured pressure falls below true ρgh"],
+  meas:["اسحب عمق الحساس لدرجة متباعدة، وشوف أسهم الضغط متساوية في كل الاتجاهات، واقرأ ضغط المقياس وسجله.","Drag the sensor depth to a spread setting, watch pressure arrows equal in all directions, read gauge pressure, and record it."],
+  sig:["ضغط هيدروستاتيكي وباسكال","Hydrostatic pressure and Pascal"],
+  bad:[["قِس العمق من قاع الخزان","Measure depth from the tank bottom"],["اعتبر الضغط عند نفس العمق أكبر لتحت منه للجنب","Take pressure at one depth as larger downward than sideways"]]},
+ "8-1":{chap:"Serway & Jewett, Ch. 14",fx:"s90",
+  setup:["اطرد الهوا من خطوط المانومتر وخلي أنبوب فنتوري أفقيًا","Purge air from the manometer lines and keep the Venturi tube horizontal"],
+  done:["الخطوط نضيفة والأنبوب أفقي","Lines purged, tube horizontal"],
+  fault:["هوا محبوس في خط المانومتر بينضغط، ففرق الضغط المقاس أصغر من ½ρv²","Trapped air in a manometer line compresses, so measured pressure drop falls below ½ρv²"],
+  meas:["اسحب سرعة التدفق لدرجة متباعدة، وشوف خطوط الانسياب بتسرع في العنق وأعمدة المانومتر، واقرأ فرق الضغط وسجله.","Drag the flow speed to a spread setting, watch streamlines speed through the throat and manometer columns, read the pressure drop, and record it."],
+  sig:["استمرارية وبرنولي في العنق","Bernoulli at the throat"],
+  bad:[["ارفع طرف الأنبوب وانسَ حد ρgh","Raise one tube end and forget the ρgh term"],["توقع الضغط يزيد في العنق الضيق","Expect pressure to rise in the narrow throat"]]},
+ "8-2":{chap:"Serway & Jewett, Ch. 19",fx:"s112",
+  setup:["اقفل غطا المسعر العازل وقلّب المية عشان حرارتها تتوزع","Close the insulated calorimeter lid and stir so temperature is uniform"],
+  done:["الغطا مقفول والتقليب شغال","Lid closed, stirring on"],
+  fault:["غطا مفتوح بيهرب حرارة للجو، فالطاقة اللازمة لنفس ارتفاع الحرارة أكبر من mcΔT","An open lid leaks heat to the room, so energy needed for the same temperature rise exceeds mcΔT"],
+  meas:["اسحب ارتفاع الحرارة لدرجة متباعدة، وشوف ملف السخان وجزيئات المية بتسرع، واقرأ الحرارة الممتصة وسجلها.","Drag the temperature rise to a spread setting, watch the heater coil and water molecules speed up, read heat absorbed, and record it."],
+  sig:["حرارة نوعية وطاقة داخلية","Specific heat and internal energy"],
+  bad:[["اقرأ الترمومتر وهو لامس ملف السخان","Read the thermometer touching the heater coil"],["سيب الغطا مفتوح عشان البخار يطلع براحته","Leave the lid open so steam escapes freely"]]},
+ "8-3":{chap:"Serway & Jewett, Ch. 19",fx:"s92",
+  setup:["ثبّت حجم الوعاء واختبر التسريب واستنى التوازن الحراري مع الحمام","Fix the vessel volume, leak-test it, and wait for thermal equilibrium with the bath"],
+  done:["الحجم ثابت ومفيش تسريب","Volume fixed, no leak"],
+  fault:["تسريب أو حجم ميت في الوصلات بيقلل الضغط المقاس عن (nR/V)T","A leak or dead volume in the fittings lowers measured pressure below (nR/V)T"],
+  meas:["اسحب الحرارة المطلقة لدرجة متباعدة، وشوف جزيئات الغاز بتسرع في الوعاء الثابت، واقرأ الضغط وسجله بنفسك.","Drag the absolute temperature to a spread setting, watch gas molecules speed up in the fixed vessel, read the pressure, and record it yourself."],
+  sig:["ضغط ضد حرارة مطلقة وحجم ثابت","Pressure against temperature"],
+  bad:[["استخدم الحرارة بالسيلزيوس في قانون الغاز","Use Celsius temperature in the gas law"],["سيب المكبس يتحرك واعتبر الحجم ثابتًا","Let the piston move and call the volume fixed"]]},
+ "9-0":{chap:"Serway & Jewett, Ch. 31",fx:"s108",
+  setup:["قصّر أسلاك التوصيل ولفها مع بعض وخلي تيار الملف صغير بعيد عن تشبع القلب","Shorten and twist the leads and keep coil current small, away from core saturation"],
+  done:["الأسلاك قصيرة والتيار صغير","Leads short, current small"],
+  fault:["محاثة أسلاك التوصيل بتتضاف على الملف، فالمفاعلة الحثية المقاسة أكبر من 2πfL","Lead inductance adds to the coil, so measured inductive reactance exceeds 2πfL"],
+  meas:["اسحب تردد مولد الإشارة لدرجة متباعدة، وشوف موجتي الجهد والتيار على الراسم وفرق الطور، واقرأ المفاعلة وسجلها.","Drag the signal-generator frequency to a spread setting, watch voltage and current waves and their phase lag on the scope, read reactance, and record it."],
+  sig:["مفاعلة حثية وفرق طور","Inductive reactance and phase lag"],
+  bad:[["اعتبر التيار والجهد في نفس الطور في ملف مثالي","Take current and voltage in phase in an ideal inductor"],["زوّد التيار لحد تشبع القلب الحديدي","Raise current until the iron core saturates"]]},
+ "9-1":{chap:"Serway & Jewett, Ch. 32",fx:"s94",
+  setup:["ابعد المعدن عن الهوائيين وخليهم على نفس الاستقطاب","Keep metal away from both antennas and align their polarisation"],
+  done:["الهوائيان بعيد عن المعدن ومتوازيان","Antennas clear of metal, aligned"],
+  fault:["معدن قريب بيشوه نمط الموجة الواقفة، فالطول الموجي المقاس أصغر من c/f","Nearby metal distorts the standing-wave pattern, so measured wavelength falls below c/f"],
+  meas:["اسحب تردد المرسل لدرجة متباعدة، وشوف مجالي E وB المتعامدين والطول الموجي، واقرأ الطول الموجي وسجله.","Drag the transmitter frequency to a spread setting, watch perpendicular E and B fields and the wavelength, read wavelength, and record it."],
+  sig:["مجالا E وB متعامدان بسرعة c","Perpendicular E and B fields at c"],
+  bad:[["لف هوائي الاستقبال عموديًا وتوقع نفس الإشارة","Turn the receiving antenna perpendicular and expect the same signal"],["اعتبر سرعة الموجة بتتغير مع ترددها في الفراغ","Take wave speed as changing with frequency in vacuum"]]},
+ "9-2":{chap:"Serway & Jewett, Ch. 37",fx:"abs18",
+  setup:["اطرح مسارات الخلفية من الكاشف قبل عد الميونات الباقية","Subtract background tracks from the detector before counting surviving muons"],
+  done:["خلفية الكاشف مطروحة","Detector background subtracted"],
+  fault:["مسارات خلفية مش مطروحة بتزود عدد الميونات الباقية الظاهري بعدد ثابت","Unsubtracted background tracks inflate the apparent surviving muon count by a fixed number"],
+  meas:["اسحب الزمن لدرجة متباعدة، وتتبع مسارات الميونات من الغلاف الجوي للكاشف، واقرأ متوسط الباقين وسجله.","Drag the time to a spread setting, follow muon tracks from atmosphere to detector, read mean survivors, and record it."],
+  sig:["تمدد زمن وبقاء الميونات","Time dilation and muon survival"],
+  bad:[["استخدم زمن المعمل كأنه الزمن الذاتي للميون","Use lab time as the muon proper time"],["توقع كل الميونات تعيش لحد الأرض من غير اضمحلال","Expect every muon to reach ground without decay"]]},
+ "9-3":{chap:"Serway & Jewett, Ch. 42",fx:"abs15",
+  setup:["اطرح نشاط الخلفية وحط العينة في درع الرصاص بفتحة ثابتة","Subtract background activity and place the sample in the lead shield with a fixed aperture"],
+  done:["الخلفية مطروحة والدرع ثابت","Background subtracted, shield fixed"],
+  fault:["نشاط خلفية مش مطروح بيزود النشاط المقاس بقيمة ثابتة خصوصًا بعد أيام","Unsubtracted background activity adds a fixed value to measured activity, most after days"],
+  meas:["اسحب الزمن لدرجة متباعدة، وشوف أنوية العينة بتضمحل وعدّاد جايجر بيعد، واقرأ النشاط وسجله بنفسك.","Drag the time to a spread setting, watch sample nuclei decay and the Geiger counter count, read activity, and record it yourself."],
+  sig:["اضمحلال أسي وعمر نصف","Exponential decay and half-life"],
+  bad:[["قرّب العينة من العدّاد بين القراءات عشان الإشارة تقوى","Move the sample closer to the counter between readings"],["توقع النشاط ينقص خطيًا مع الزمن","Expect activity to fall linearly with time"]]}
+};
+function serwayMeta(d){return SERWAY_META[d.u+"-"+d.l]||SERWAY_META["0-0"];}
+
 function bbZero(scr,d){
  if(scr==="scr-arduino")return {ar:"راجع GND المشترك والتوصيل قبل الطاقة",en:"Check common GND and wiring before power",
   doneAr:"GND والتوصيل جاهزين",doneEn:"GND + wiring ready",
@@ -3655,6 +4767,7 @@ function bbZero(scr,d){
   doneAr:"العداد مصفر",doneEn:"Instrument zeroed",actAr:"صفّر العداد",actEn:"Zero the instrument"};
 }
 function bbSecond(scr,d){
+ if(scr==="scr-serway"){var sm=serwayMeta(d);return {ar:sm.setup[0],en:sm.setup[1],doneAr:sm.done[0],doneEn:sm.done[1]};}
  if(scr==="scr-hecht"){var hm=hechtMeta(d);return {ar:hm.setup[0],en:hm.setup[1],doneAr:hm.done[0],doneEn:hm.done[1]};}
  if(scr==="scr-cengel"){var cm=cengelMeta(d);return {ar:cm.setup[0],en:cm.setup[1],doneAr:cm.done[0],doneEn:cm.done[1]};}
  if(scr==="scr-floyd")return {ar:"وصّل أطراف القياس بالقطبية الصح",en:"Connect the leads with correct polarity",doneAr:"القطبية صح",doneEn:"Polarity correct"};
@@ -3673,6 +4786,8 @@ function bbPrec(scr,d){
 function bbDistract(scr,d){
  if(scr==="scr-arduino")return ardMeta(d).bad.map(function(b,i){
   return {id:"ardbad"+i,ar:b[0],en:b[1]};});
+ if(scr==="scr-serway")return serwayMeta(d).bad.map(function(b,i){
+   return {id:"serwaybad"+i,ar:b[0],en:b[1]};});
  if(scr==="scr-hecht")return hechtMeta(d).bad.map(function(b,i){
   return {id:"hechtbad"+i,ar:b[0],en:b[1]};});
  if(scr==="scr-cengel")return cengelMeta(d).bad.map(function(b,i){
@@ -3929,22 +5044,237 @@ function bbSignature(scr,d,x,y,ph,rows){
  var q=y1>y0?clamp((y-y0)/(y1-y0),0,1):0.5;
  d._x=x;d._y=y;
  var s="";
- if(scr==="scr-serway"){
-  var fx=30+120*p,fy=20+70*q;
-  s+='<text x="10" y="18" class="bb-sig-t">'+L("متجهات حية وطاقة","Live vectors and energy")+'</text>'
-   +arrow(45,105,45+fx*0.55,105,"#2fd4a7",4)
-   +arrow(45,105,45,105-fy*0.8,"#e8a33d",4)
-   +arrow(45,105,45+fx*0.55,105-fy*0.8,"#e9f3f0",3,"5 4")
-   +'<text x="'+(52+fx*0.55)+'" y="108" class="bb-sig-l">'+(d.u===2?"Fx":"in")+'</text>'
-   +'<text x="30" y="'+(100-fy*0.8)+'" class="bb-sig-l">'+(d.u===2?"Fy":"out")+'</text>'
-   +'<text x="'+(52+fx*0.55)+'" y="'+(100-fy*0.8)+'" class="bb-sig-l">R</text>';
-  var ke=q,pe=1-q,th=0.12+0.2*p;
-  (d.u<=5?[["KE",ke,"#2fd4a7"],["PE",pe,"#e8a33d"],["Q",th,"#ff7a6b"]]
-        :[["E in",ke,"#2fd4a7"],["E out",pe,"#e8a33d"],["loss",th,"#ff7a6b"]]).forEach(function(b,i){
-   var bx=150+i*34;
-   s+='<rect x="'+bx+'" y="'+(105-70*b[1])+'" width="22" height="'+(70*b[1])+'" rx="4" fill="'+b[2]+'" opacity=".85"/>'
-    +'<text x="'+(bx+11)+'" y="120" class="bb-sig-l" text-anchor="middle">'+b[0]+'</text>';
-  });
+  if(scr==="scr-serway"){
+   /* Serway signature: the chapter mechanism itself, live with the
+      drag. Cover the title and the free-body diagram, field lines,
+      energy bars, wave nodes, state line or decay curve still name
+      the chapter. No generic in/out arrows, no invented bars. */
+   var sk=d.u+"-"+d.l,sm2=serwayMeta(d);
+   s+='<text x="10" y="18" class="bb-sig-t">'+esc(EN()?sm2.sig[1]:sm2.sig[0])+'</text>';
+   function sigBars(items){
+    var out="";
+    items.forEach(function(b,i){
+     var bx=38+i*56,frac=clamp(b[1],0,1);
+     out+='<rect x="'+bx+'" y="34" width="36" height="70" rx="8" fill="rgba(18,38,42,.8)" stroke="rgba(140,210,198,.4)"/>'
+      +'<rect x="'+(bx+4)+'" y="'+(100-62*frac)+'" width="28" height="'+(62*frac)+'" rx="5" fill="'+b[2]+'"/>'
+      +'<text x="'+(bx+18)+'" y="120" class="bb-sig-l" text-anchor="middle">'+b[0]+'</text>';
+    });
+    return out;
+   }
+   function sigGraph(curve,col,xlab,ylab){
+    var pts="";
+    for(var gi=0;gi<=40;gi++){
+     var u=gi/40,v=clamp(curve(u),0,1);
+     pts+=(gi?"L":"M")+(44+176*u)+" "+(104-68*v)+" ";
+    }
+    return '<line x1="44" y1="104" x2="226" y2="104" stroke="rgba(167,194,187,.6)" stroke-width="2"/>'
+     +'<line x1="44" y1="104" x2="44" y2="30" stroke="rgba(167,194,187,.6)" stroke-width="2"/>'
+     +'<path d="'+pts+'" fill="none" stroke="'+col+'" stroke-width="3.4" stroke-linecap="round"/>'
+     +'<circle cx="'+(44+176*p)+'" cy="'+(104-68*clamp(curve(p),0,1))+'" r="6" fill="#ffd166" stroke="#fff" stroke-width="2"/>'
+     +'<text x="226" y="120" class="bb-sig-l" text-anchor="end">'+xlab+'</text>'
+     +'<text x="38" y="34" class="bb-sig-l" text-anchor="end">'+ylab+'</text>';
+   }
+   if(sk==="0-0"){
+    s+=sigGraph(function(u){return u;},"#6db3f2","L","m");
+   }else if(sk==="0-1"){
+    s+='<rect x="24" y="52" width="202" height="30" rx="8" fill="#7d99a3"/>';
+    for(var vi=0;vi<=20;vi++)s+='<line x1="'+(36+vi*9)+'" y1="52" x2="'+(36+vi*9)+'" y2="'+(52+(vi%5===0?20:12))+'" stroke="#22363d" stroke-width="2"/>';
+    var vjaw=70+130*p;
+    s+='<rect x="'+vjaw+'" y="40" width="58" height="54" rx="9" fill="rgba(18,38,42,.9)" stroke="#2fd4a7" stroke-width="2.6"/>';
+    for(var vj=0;vj<=10;vj++)s+='<line x1="'+(vjaw+6+vj*4.6)+'" y1="94" x2="'+(vjaw+6+vj*4.6)+'" y2="'+(94-(vj%5===0?20:12))+'" stroke="#ffd166" stroke-width="2"/>';
+    s+='<text x="125" y="122" class="bb-sig-l" text-anchor="middle">'+L("أصغر تدريج الورنية","vernier least count")+'</text>';
+   }else if(sk==="0-2"){
+    var fx2=36+118*p;
+    s+=arrow(42,104,42+fx2,104,"#2fd4a7",5)+arrow(42+fx2,104,42+fx2,40,"#6db3f2",5)
+     +arrow(42,104,42+fx2,40,"#e8a33d",5,"7 6")
+     +'<text x="'+(42+fx2/2)+'" y="122" class="bb-sig-l" text-anchor="middle">Fx</text>'
+     +'<text x="'+(58+fx2)+'" y="76" class="bb-sig-l">Fy</text>'
+     +'<text x="'+(30+fx2/2)+'" y="64" class="bb-sig-l">R</text>';
+   }else if(sk==="0-3"){
+    var ang2=x*Math.PI/180,bx2=42+92*Math.cos(ang2),by2=104-92*Math.sin(ang2);
+    s+='<polygon points="42,104 192,104 '+(bx2+150)+','+by2+' '+bx2+','+by2+'" fill="rgba(232,163,61,.16)" stroke="rgba(232,163,61,.55)"/>'
+     +arrow(42,104,192,104,"#2fd4a7",5)+arrow(42,104,bx2,by2,"#6db3f2",5)
+     +'<line x1="'+bx2+'" y1="'+by2+'" x2="'+bx2+'" y2="104" stroke="#a7c2bb" stroke-dasharray="5 6" stroke-width="2.4"/>'
+     +'<text x="196" y="108" class="bb-sig-l">A</text><text x="'+(bx2+8)+'" y="'+(by2-6)+'" class="bb-sig-l">B</text>'
+     +'<text x="150" y="44" class="bb-sig-l">|A×B|</text>';
+   }else if(sk==="1-0"){
+    s+=sigGraph(function(u){return u;},"#2fd4a7","t","x");
+   }else if(sk==="1-1"){
+    s+=sigGraph(function(u){return u*u;},"#e8a33d","t","x");
+    for(var di=0;di<6;di++){var du=di/5;s+='<circle cx="'+(44+176*du*du)+'" cy="118" r="3.6" fill="#ffd166"/>';}
+   }else if(sk==="1-2"){
+    s+=sigGraph(function(u){return u;},"#ff7a6b","h","t²");
+   }else if(sk==="1-3"){
+    s+='<path d="M34 104 Q125 '+(104-118*(0.35+0.65*p))+' 216 104" fill="none" stroke="#6db3f2" stroke-width="3.4" stroke-dasharray="7 7"/>'
+     +arrow(34,104,34+52*(0.4+p),104-52*(0.4+p),"#e8a33d",5)
+     +arrow(34,104,34+52*(0.4+p),104,"#2fd4a7",3.6)
+     +arrow(34+52*(0.4+p),104,34+52*(0.4+p),104-52*(0.4+p),"#6db3f2",3.6)
+     ;
+   }else if(sk==="2-0"){
+    s+='<rect x="88" y="58" width="74" height="42" rx="11" fill="#147a5e" stroke="#7dffc4" stroke-width="2.4"/>'
+     +'<text x="125" y="86" class="bb-sig-l" text-anchor="middle">m</text>'
+     +arrow(162,79,162+34+52*p,79,"#e8a33d",6)+arrow(88,79,88-30-34*q,79,"#ff7a6b",4)
+     +arrow(125,58,125,30,"#6db3f2",5)+arrow(125,100,125,122,"#ff7a6b",5)
+     +'<text x="'+(172+52*p)+'" y="72" class="bb-sig-l">F</text><text x="104" y="38" class="bb-sig-l">N</text>'
+     +'<text x="132" y="122" class="bb-sig-l">mg</text>';
+   }else if(sk==="2-1"){
+    var push2=34+62*p;
+    s+='<rect x="24" y="58" width="58" height="42" rx="10" fill="#147a5e"/><rect x="168" y="58" width="58" height="42" rx="10" fill="#176b8a"/>'
+     +'<text x="53" y="86" class="bb-sig-l" text-anchor="middle">A</text><text x="197" y="86" class="bb-sig-l" text-anchor="middle">B</text>'
+     +arrow(125,44,125-push2,44,"#2fd4a7",6)+arrow(125,54,125+push2,54,"#6db3f2",6)
+     ;
+   }else if(sk==="2-2"){
+    s+=sigGraph(function(u){return u;},"#ff7a6b","N","fk");
+   }else if(sk==="2-3"){
+    s+='<path d="M54 34 h142 l-12 70 h-118 z" fill="rgba(77,184,232,.28)" stroke="#8fd3ff" stroke-width="2.6"/>'
+     +'<rect x="88" y="'+(40+18*p)+'" width="74" height="46" rx="10" fill="#9a6130" stroke="#e8a33d" stroke-width="2.6"/>'
+     +arrow(176,104,176,104-34-42*q,"#2fd4a7",6)+arrow(72,44,72,96,"#ff7a6b",5)
+     +'<text x="184" y="70" class="bb-sig-l">Fb</text><text x="48" y="76" class="bb-sig-l">mg</text>';
+   }else if(sk==="3-0"){
+    s+='<rect x="52" y="'+(104-62*q)+'" width="'+(42+118*p)+'" height="'+(62*q)+'" fill="rgba(232,163,61,.5)" stroke="#e8a33d" stroke-width="2.6"/>'
+     +'<line x1="44" y1="104" x2="226" y2="104" stroke="rgba(167,194,187,.6)" stroke-width="2"/>'
+     +'<line x1="44" y1="104" x2="44" y2="30" stroke="rgba(167,194,187,.6)" stroke-width="2"/>'
+     +'<text x="226" y="120" class="bb-sig-l" text-anchor="end">d</text><text x="38" y="38" class="bb-sig-l" text-anchor="end">F</text>'
+     +'<text x="125" y="94" class="bb-sig-l" text-anchor="middle">W</text>';
+   }else if(sk==="3-1"){
+    var bu=((ph*0.28)%1+1)%1;
+    s+=sigBars([["U",1-bu*bu,"#e8a33d"],["KE",bu*bu,"#2fd4a7"],["E",1,"#6db3f2"]]);
+   }else if(sk==="3-2"){
+    s+=sigGraph(function(u){return u;},"#ffd166","t","E");
+   }else if(sk==="3-3"){
+    s+='<path d="M44 104 Q125 '+(104-104*q)+' 206 104 L206 104 L44 104 Z" fill="rgba(232,163,61,.45)" stroke="#e8a33d" stroke-width="2.8"/>'
+     +arrow(44,44,44+52+92*p,44,"#2fd4a7",6)
+     +'<text x="96" y="122" class="bb-sig-l" text-anchor="middle">J = Δp</text>';
+   }else if(sk==="4-0"){
+    var ra=ph*(0.7+1.7*q);
+    s+='<ellipse cx="125" cy="72" rx="82" ry="34" fill="rgba(18,38,42,.8)" stroke="#7d99a3" stroke-width="4"/>'
+     +'<line x1="125" y1="72" x2="'+(125+72*Math.cos(ra))+'" y2="'+(72+29*Math.sin(ra))+'" stroke="#e8a33d" stroke-width="5" stroke-linecap="round"/>'
+     +'<circle cx="125" cy="72" r="9" fill="#c7d8de"/>'
+     ;
+   }else if(sk==="4-1"){
+    s+=sigGraph(function(u){return u*u;},"#b388ff","ω","K");
+   }else if(sk==="4-2"){
+    s+='<circle cx="105" cy="72" r="42" fill="none" stroke="#7d99a3" stroke-width="9"/>'
+     +arrow(105,72,147,72,"#6db3f2",4)+arrow(147,42,147,96,"#e8a33d",6)
+     +'<path d="M164 42 A52 52 0 0 1 164 102" fill="none" stroke="#e8a33d" stroke-width="4"/>'
+     +'<text x="122" y="64" class="bb-sig-l">r</text><text x="156" y="52" class="bb-sig-l">F</text>'
+     +'<text x="176" y="86" class="bb-sig-l">τ</text>';
+   }else if(sk==="4-3"){
+    s+=sigGraph(function(u){return 0.25/(0.25+u);},"#b388ff","I","ω");
+   }else if(sk==="5-0"){
+    s+=sigGraph(function(u){return u;},"#4dd0e1","L","T²");
+   }else if(sk==="5-1"){
+    s+='<line x1="24" y1="72" x2="226" y2="72" stroke="rgba(167,194,187,.45)" stroke-dasharray="6 7"/>'
+     +'<path d="'+(function(){var pts="";for(var wi=0;wi<=60;wi++){var u=wi/60;pts+=(wi?"L":"M")+(24+202*u)+" "+(72-34*Math.sin(u*8.5-ph*(2+5*q)))+" ";}return pts;})()+'" fill="none" stroke="#4dd0e1" stroke-width="4"/>'
+     +arrow(44,40,44+52+92*p,40,"#e8a33d",5);
+   }else if(sk==="5-2"){
+    var nh=Math.round(x),pts3="";
+    for(var si=0;si<=80;si++){var su=si/80;pts3+=(si?"L":"M")+(24+202*su)+" "+(72-38*Math.sin(nh*Math.PI*su)*Math.cos(ph*5))+" ";}
+    s+='<line x1="24" y1="72" x2="226" y2="72" stroke="rgba(167,194,187,.45)" stroke-dasharray="6 7"/>'
+     +'<path d="'+pts3+'" fill="none" stroke="#4dd0e1" stroke-width="4"/>';
+    for(var ni=0;ni<=nh;ni++)s+='<circle cx="'+(24+202*ni/nh)+'" cy="72" r="5" fill="#ffd166"/>';
+    s+='<text x="92" y="122" class="bb-sig-l" text-anchor="middle">n = '+nh+'</text>';
+   }else if(sk==="5-3"){
+    var ch=34+62*q;
+    s+='<path d="M84 30 h82 v74 h-82 z" fill="rgba(143,211,255,.14)" stroke="#8fd3ff" stroke-width="2.8"/>'
+     +'<rect x="88" y="'+(104-ch)+'" width="74" height="'+ch+'" fill="rgba(77,184,232,.65)"/>'
+     +'<path d="M92 '+(62-ch/4)+' Q125 '+(30-ch/4)+' 158 '+(62-ch/4)+'" fill="none" stroke="#6db3f2" stroke-width="3.4"/>'
+     +arrow(186,30,186,104-ch,"#e8a33d",4)+'<text x="194" y="70" class="bb-sig-l">λ/4</text>';
+   }else if(sk==="6-0"){
+    s+=sigGraph(function(u){return u;},"#ffb36b","V","I");
+   }else if(sk==="6-1"){
+    s+='<circle cx="125" cy="68" r="10" fill="#fff" stroke="#e8a33d" stroke-width="3.4"/>'
+     +arrow(34,68,112,68,"#2fd4a7",6)+arrow(138,68,216,68,"#e8a33d",5)
+     +arrow(125,78,125,112,"#6db3f2",5)
+     +'<text x="58" y="54" class="bb-sig-l">I</text><text x="176" y="54" class="bb-sig-l">I2</text>'
+     +'<text x="134" y="104" class="bb-sig-l">I3</text><text x="125" y="126" class="bb-sig-l" text-anchor="middle">ΣI = 0</text>';
+   }else if(sk==="6-2"||sk==="6-3"){
+    s+='<ellipse cx="125" cy="70" rx="96" ry="40" fill="none" stroke="rgba(109,179,242,.55)" stroke-width="2.6"/>'
+     +'<ellipse cx="125" cy="70" rx="72" ry="30" fill="none" stroke="rgba(109,179,242,.75)" stroke-width="2.6"/>'
+     +'<rect x="58" y="62" width="134" height="16" rx="8" fill="#7d99a3"/>';
+    for(var ci=0;ci<7;ci++)s+='<ellipse cx="'+(72+ci*17)+'" cy="70" rx="10" ry="30" fill="none" stroke="#e8a33d" stroke-width="4"/>';
+    if(sk==="6-2")s+=arrow(66,70,184,70,"#6db3f2",5)+'<text x="125" y="122" class="bb-sig-l" text-anchor="middle">B = kI</text>';
+    else s+='<rect x="18" y="48" width="26" height="44" fill="#c1442e"/><rect x="44" y="48" width="26" height="44" fill="#2f6fb2"/>'
+     +'<text x="125" y="122" class="bb-sig-l" text-anchor="middle">ε = −N dΦ/dt</text>';
+   }else if(sk==="7-0"){
+    var gap2=22+42*p,fr2=10+24*q;
+    s+='<rect x="62" y="30" width="14" height="78" fill="#7d99a3"/>'
+     +'<rect x="65" y="'+(69-gap2/2-6)+'" width="8" height="12" fill="#07141c"/>'
+     +'<rect x="65" y="'+(69+gap2/2-6)+'" width="8" height="12" fill="#07141c"/>'
+     +'<path d="M76 '+(69-gap2/2)+' L196 '+(69-fr2*2)+' M76 '+(69-gap2/2)+' L196 69 M76 '+(69+gap2/2)+' L196 '+(69+fr2*2)+' M76 '+(69+gap2/2)+' L196 69" stroke="rgba(255,89,100,.65)" stroke-width="2.4"/>'
+     +'<rect x="196" y="28" width="12" height="82" fill="#e8f4ee"/>';
+    for(var fi=-2;fi<=2;fi++)s+='<rect x="199" y="'+(64+fi*fr2)+'" width="6" height="10" fill="#17323c" opacity="'+(0.25+0.75*Math.pow(Math.cos(fi*0.8),2))+'"/>';
+    s+='<text x="125" y="126" class="bb-sig-l" text-anchor="middle">Δy = λL/d</text>';
+   }else if(sk==="7-1"){
+    s+=sigGraph(function(u){return clamp((u-0.18)/0.82,0,1);},"#ffd166","f","V0");
+   }else if(sk==="7-2"){
+    for(var li2=1;li2<=5;li2++){
+     var ly2=104-68/(li2*li2);
+     s+='<line x1="52" y1="'+ly2+'" x2="190" y2="'+ly2+'" stroke="'+(li2===1?"#e8a33d":"#a7c2bb")+'" stroke-width="'+(li2===1?4:2.6)+'"/>'
+      +'<text x="196" y="'+(ly2+4)+'" class="bb-sig-l">n='+li2+'</text>';
+    }
+    s+=arrow(122,44,122,96,"#ffd166",4)+'<text x="132" y="66" class="bb-sig-l">hν</text>';
+   }else if(sk==="7-3"){
+    var th2=2*Math.asin(clamp(x,0,1));
+    s+='<rect x="104" y="28" width="12" height="82" fill="#e8a33d"/>'
+     +arrow(24,69,104,69,"#ffd166",5)
+     +arrow(116,69,116+86*Math.cos(th2),69-86*Math.sin(th2),"#ff7a6b",5)
+     +arrow(116,69,202,69,"#2fd4a7",3.6)
+     +'<text x="150" y="46" class="bb-sig-l">θ</text><text x="44" y="58" class="bb-sig-l">α</text>'
+     +'<text x="125" y="126" class="bb-sig-l" text-anchor="middle">N ∝ 1/sin⁴(θ/2)</text>';
+   }else if(sk==="8-0"){
+    s+='<path d="M54 30 h142 l-10 74 h-122 z" fill="rgba(77,184,232,.3)" stroke="#8fd3ff" stroke-width="2.6"/>'
+     +'<circle cx="125" cy="'+(48+44*p)+'" r="9" fill="#17323c" stroke="#2fd4a7" stroke-width="3"/>'
+     +arrow(125,48+44*p,125,24+44*p,"#6db3f2",4)+arrow(125,48+44*p,125,72+44*p,"#6db3f2",4)
+     +arrow(125,48+44*p,161,48+44*p,"#6db3f2",4)+arrow(125,48+44*p,89,48+44*p,"#6db3f2",4)
+     +arrow(216,34,216,48+44*p,"#e8a33d",4)+'<text x="222" y="70" class="bb-sig-l">h</text>';
+   }else if(sk==="8-1"){
+    s+='<path d="M24 44 H96 L122 60 H150 L176 44 H226 V96 H176 L150 80 H122 L96 96 H24 Z" fill="rgba(143,211,255,.16)" stroke="#8fd3ff" stroke-width="2.8"/>'
+     +arrow(38,70,88,70,"#2fd4a7",5)+arrow(118,70,154,70,"#e8a33d",6)+arrow(182,70,218,70,"#2fd4a7",5)
+     +'<text x="125" y="122" class="bb-sig-l" text-anchor="middle">P + ½ρv² = const</text>';
+   }else if(sk==="8-2"){
+    s+='<path d="M62 38 h126 l-12 66 h-102 z" fill="rgba(232,163,61,'+(0.22+0.45*q)+')" stroke="#8fd3ff" stroke-width="2.8"/>';
+    for(var mi=0;mi<16;mi++){
+     var mx=76+((mi*37+ph*(12+34*q))%98),my=54+((mi*23+ph*(8+22*q))%42);
+     s+='<circle cx="'+mx+'" cy="'+my+'" r="3.6" fill="#fff2df"/>';
+    }
+    s+='<rect x="204" y="34" width="12" height="66" rx="6" fill="rgba(143,211,255,.2)" stroke="#8fd3ff"/>'
+     +'<rect x="207" y="'+(94-48*q)+'" width="6" height="'+(48*q+6)+'" fill="#ff7a6b"/>'
+     +'<text x="125" y="124" class="bb-sig-l" text-anchor="middle">Q = mcΔT</text>';
+   }else if(sk==="8-3"){
+    s+=sigGraph(function(u){return u;},"#6db3f2","T","P");
+   }else if(sk==="9-0"){
+    var pts4="",pts5="";
+    for(var ai=0;ai<=60;ai++){
+     var au=ai/60;
+     pts4+=(ai?"L":"M")+(34+182*au)+" "+(70-34*Math.sin(au*12.56-ph*6))+" ";
+     pts5+=(ai?"L":"M")+(34+182*au)+" "+(70-34*Math.sin(au*12.56-ph*6-1.57))+" ";
+    }
+    s+='<line x1="34" y1="70" x2="216" y2="70" stroke="rgba(167,194,187,.4)"/>'
+     +'<path d="'+pts4+'" fill="none" stroke="#6db3f2" stroke-width="3.4"/>'
+     +'<path d="'+pts5+'" fill="none" stroke="#e8a33d" stroke-width="3.4"/>'
+     +'<text x="125" y="122" class="bb-sig-l" text-anchor="middle">V leads I by 90°</text>';
+   }else if(sk==="9-1"){
+    var cyc=1.2+3.2*p,ep="",bp="";
+    for(var ei=0;ei<=70;ei++){
+     var eu2=ei/70,ph2=eu2*cyc*6.283-ph*7;
+     ep+=(ei?"L":"M")+(28+194*eu2)+" "+(70-36*Math.sin(ph2))+" ";
+     bp+=(ei?"L":"M")+(28+194*eu2)+" "+(70+13*Math.sin(ph2+1.57))+" ";
+    }
+    s+='<line x1="28" y1="70" x2="222" y2="70" stroke="rgba(167,194,187,.45)" stroke-dasharray="6 7"/>'
+     +'<path d="'+ep+'" fill="none" stroke="#ff5964" stroke-width="3.6"/>'
+     +'<path d="'+bp+'" fill="none" stroke="#6db3f2" stroke-width="3.2"/>'
+     +'<text x="42" y="38" class="bb-sig-l">E</text><text x="42" y="104" class="bb-sig-l">B</text>'
+     +arrow(178,34,218,34,"#2fd4a7",4)+'<text x="198" y="26" class="bb-sig-l" text-anchor="middle">c</text>';
+   }else if(sk==="9-2"){
+    s+=sigGraph(function(u){return Math.exp(-u*1.55);},"#2fd4a7","t","N");
+   }else if(sk==="9-3"){
+    s+=sigGraph(function(u){return Math.exp(-u*1.55);},"#ffd166","t","A");
+   }else{
+    s+=sigBars([["in",p,"#2fd4a7"],["out",q,"#e8a33d"]]);
+   }
+   s+='<text x="10" y="128" class="bb-sig-l"><tspan dir="ltr">'+fmt(x)+' '+esc(d.xu)+'</tspan></text>'
+    +'<text x="240" y="128" class="bb-sig-l" text-anchor="end">'+esc(d.formula)+'</text>';
  }else if(scr==="scr-hecht"){
   /* Hecht signature: a live ray/wavefront through the actual
      element of this chapter, bending, splitting, polarizing or
@@ -4367,8 +5697,8 @@ function open(scr,unit,lesson){
     else if(ak==="rssi")v-=12;
     else v=0;
    }
-   else if(scr==="scr-hecht"||scr==="scr-cengel"){
-    var fx=scr==="scr-hecht"?hechtMeta(d).fx:cengelMeta(d).fx;
+   else if(scr==="scr-serway"||scr==="scr-hecht"||scr==="scr-cengel"){
+    var fx=scr==="scr-serway"?serwayMeta(d).fx:scr==="scr-hecht"?hechtMeta(d).fx:cengelMeta(d).fx;
     if(fx==="off6")v+=6*lc;
     else if(fx.indexOf("abs")===0)v+=parseFloat(fx.slice(3));
     else if(fx.charAt(0)==="s")v*=parseFloat(fx.slice(1))/100;
@@ -4462,11 +5792,13 @@ function open(scr,unit,lesson){
   if(resumedDone&&!finished)concTotal=10;
   var parts=[
    {ar:"الإعداد",en:"Set up",pts:setupPts,max:15,
-    whyAr:scr==="scr-arduino"?"أكبر خسارة في الإعداد: "+ardMeta(d).faultAr+". راجع GND والتوصيل وخطوة تجهيز التجربة قبل أول قراءة."
+    whyAr:scr==="scr-serway"?"أكبر خسارة في الإعداد: "+serwayMeta(d).fault[0]+". صفّر العداد ونفّذ خطوة تجهيز آلية التجربة قبل أول قراءة."
+      :scr==="scr-arduino"?"أكبر خسارة في الإعداد: "+ardMeta(d).faultAr+". راجع GND والتوصيل وخطوة تجهيز التجربة قبل أول قراءة."
       :scr==="scr-hecht"?"أكبر خسارة في الإعداد: "+hechtMeta(d).fault[0]+". صفّر العداد ونفّذ خطوة تجهيز البصريات قبل أول قراءة."
       :scr==="scr-cengel"?"أكبر خسارة في الإعداد: "+cengelMeta(d).fault[0]+". صفّر العداد ونفّذ خطوة تجهيز المحطة الحرارية قبل أول قراءة."
       :"أكبر خسارة في الإعداد: صفّر العداد ونفّذ احتياطات ما قبل القياس قبل أول قراءة.",
-    whyEn:scr==="scr-arduino"?"Most marks were lost in set up: "+ardMeta(d).faultEn+". Check GND, wiring and this bench's set-up step before the first reading."
+    whyEn:scr==="scr-serway"?"Most marks were lost in set up: "+serwayMeta(d).fault[1]+". Zero the instrument and do this bench mechanism set-up step before the first reading."
+      :scr==="scr-arduino"?"Most marks were lost in set up: "+ardMeta(d).faultEn+". Check GND, wiring and this bench's set-up step before the first reading."
       :scr==="scr-hecht"?"Most marks were lost in set up: "+hechtMeta(d).fault[1]+". Zero the instrument and do the optics set-up step before the first reading."
       :scr==="scr-cengel"?"Most marks were lost in set up: "+cengelMeta(d).fault[1]+". Zero the instrument and do the thermal-plant set-up step before the first reading."
       :"Most marks were lost in set up: zero the instrument and do the pre-measurement precautions first."},
@@ -4502,7 +5834,7 @@ function open(scr,unit,lesson){
  }
  overlay=document.createElement("div");
  overlay.id="bookBenchOverlay";
- overlay.className="ww-shell bb-shell"+(scr==="scr-cengel"?" bb-book-cengel":"");
+ overlay.className="ww-shell bb-shell"+(scr==="scr-cengel"?" bb-book-cengel":scr==="scr-serway"?" bb-book-serway":"");
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  overlay.setAttribute("aria-label",EN()?d.tEn:d.tAr);
  overlay.style.zIndex="2950";
@@ -4514,14 +5846,14 @@ function open(scr,unit,lesson){
   if(!lastT)lastT=t;
   var dt=Math.min(0.05,(t-lastT)/1000);lastT=t;
   if(!reduced&&!document.hidden)phase+=dt;
-  if(scr==="scr-cengel"&&window.innerWidth<900&&t-lastPaint<33){
+  if((scr==="scr-cengel"||scr==="scr-serway")&&window.innerWidth<900&&t-lastPaint<33){
    rafId=requestAnimationFrame(animate);return;
   }
   lastPaint=t;
   var host=overlay.querySelector("#bbScene");
   if(host)host.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone});
   var mini=overlay.querySelector("#bbEntryScene");
-  if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone});
+  if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:true});
   var sig=overlay.querySelector("#bbSig");
   if(sig&&sigOpen)sig.innerHTML=bbSignature(scr,d,cur,displayed(),phase,rows);
   var rot=overlay.querySelector(".ww-rotate");
@@ -4559,11 +5891,11 @@ function open(scr,unit,lesson){
    +'<div class="bb-entry-band '+meta.cls+'"><span class="bb-entry-k" dir="ltr">Orbita Book Course</span>'
    +'<strong dir="ltr">'+esc(meta.book)+'</strong><small dir="ltr">'+esc(meta.author)+'</small>'
    +'<span class="bb-entry-unit">'+esc(unitTitle)+' · '+esc(EN()?d.tEn:d.tAr)+'</span>'
-   +((scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:(BB_CHAPTER[scr]&&BB_CHAPTER[scr][unit]))
-     ?'<small dir="ltr" class="bb-entry-chap">'+esc(scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:BB_CHAPTER[scr][unit])+'</small>':"")
+   +((scr==="scr-serway"?serwayMeta(d).chap:scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:(BB_CHAPTER[scr]&&BB_CHAPTER[scr][unit]))
+     ?'<small dir="ltr" class="bb-entry-chap">'+esc(scr==="scr-serway"?serwayMeta(d).chap:scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:BB_CHAPTER[scr][unit])+'</small>':"")
    +'</div>'
    +'<div class="bb-entry-body">'
-   +'<p class="bb-entry-aim"><b>'+L("الهدف: ","Aim: ")+'</b>'+esc((scr==="scr-arduino"||scr==="scr-hecht"||scr==="scr-cengel")&&ex?ex.aim[li]:bbAim(d))+'</p>'
+   +'<p class="bb-entry-aim"><b>'+L("الهدف: ","Aim: ")+'</b>'+esc((scr==="scr-serway"||scr==="scr-arduino"||scr==="scr-hecht"||scr==="scr-cengel")&&ex?ex.aim[li]:bbAim(d))+'</p>'
    +'<div class="bb-entry-mini" id="bbEntryScene" aria-hidden="true"></div>'
    +'<div class="bb-facts">'
    +'<span><b dir="ltr">'+minutes+'</b> '+L("دقيقة تقريبًا","min approx")+'</span>'
@@ -4629,7 +5961,7 @@ function open(scr,unit,lesson){
       ?(scr==="scr-arduino"?L("راجع GND المشترك وكل وصلة قبل الطاقة: التوصيل الغلط بيبان على القراءة فورًا.","Check common GND and every wire before power: wrong wiring shows on the reading at once.")
         :L("بص على العداد: قراءته مش صفر وانت لسه ما قستش. ده خطأ صفر لازم يتصفر.","Look at the instrument: it reads non-zero before you measure. That is a zero error to clear."))
       :!secondDone?(scr==="scr-arduino"?esc(EN()?ardMeta(d).faultEn:ardMeta(d).faultAr)+"."
-        :scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
+        :scr==="scr-serway"?esc(EN()?serwayMeta(d).fault[1]:serwayMeta(d).fault[0]):scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
         :scr==="scr-cengel"?esc(EN()?cengelMeta(d).fault[1]:cengelMeta(d).fault[0])+"."
         :L("لسه خطوة تجهيز ناقصة، وأثرها باين على قراءة العداد.","One set-up step is missing, and its effect shows on the instrument reading."))
       :L("كله جاهز. ابدأ القياس.","All ready. Start measuring."))
@@ -4647,7 +5979,7 @@ function open(scr,unit,lesson){
       :L("خطأ الصفر بيزيح كل قراءة بنفس المقدار.","A zero offset shifts every reading by the same amount."),gate:true};
    if(!secondDone)return {n:2,key:"second",t:esc(EN()?bbSecond(scr,d).en:bbSecond(scr,d).ar)+".",
     why:scr==="scr-arduino"?esc(EN()?ardMeta(d).faultEn:ardMeta(d).faultAr)+"."
-      :scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
+      :scr==="scr-serway"?esc(EN()?serwayMeta(d).fault[1]:serwayMeta(d).fault[0]):scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
       :scr==="scr-cengel"?esc(EN()?cengelMeta(d).fault[1]:cengelMeta(d).fault[0])+"."
       :L("الخطوة دي بتمنع خطأ منهجي باين على العداد.","This step prevents a systematic error visible on the instrument."),gate:true};
    return {n:3,key:"prec",t:L("أكّد الاحتياطات قبل أول قراءة.","Confirm the precautions before the first reading."),
@@ -4655,7 +5987,7 @@ function open(scr,unit,lesson){
   }
   if(nd===0)return {n:4,key:"first",
    t:scr==="scr-arduino"?esc(EN()?ardMeta(d).measEn:ardMeta(d).measAr)
-     :scr==="scr-hecht"?esc(EN()?hechtMeta(d).meas[1]:hechtMeta(d).meas[0])
+     :scr==="scr-serway"?esc(EN()?serwayMeta(d).meas[1]:serwayMeta(d).meas[0]):scr==="scr-hecht"?esc(EN()?hechtMeta(d).meas[1]:hechtMeta(d).meas[0])
      :scr==="scr-cengel"?esc(EN()?cengelMeta(d).meas[1]:cengelMeta(d).meas[0])
      :L("اسحب الجهاز بإيدك لدرجة، اقرأ المقياس، وسجّل قراءتك.","Drag the apparatus to a setting, read the scale, and record your reading."),
    why:L("القراءة بتتكتب من عينك على المقياس، مش بتتنسخ.","The reading is typed from your eye on the scale, never copied."),gate:false};
@@ -4994,13 +6326,13 @@ function open(scr,unit,lesson){
        :L("من زر التجهيز، قبل أي قراءة.","From the set-up switch, before any reading."),zeroDone)
    +step(2,esc(EN()?bbSecond(scr,d).en:bbSecond(scr,d).ar),
      scr==="scr-arduino"?esc(EN()?ardMeta(d).faultEn:ardMeta(d).faultAr)+"."
-       :scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
+       :scr==="scr-serway"?esc(EN()?serwayMeta(d).fault[1]:serwayMeta(d).fault[0]):scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
        :scr==="scr-cengel"?esc(EN()?cengelMeta(d).fault[1]:cengelMeta(d).fault[0])+"."
        :L("خطوة تجهيز الكتاب، وأثر غيابها باين على العداد.","The book set-up step; its absence shows on the instrument."),secondDone)
    +step(3,L("أكّد الاحتياطات","Confirm precautions"),esc(ex?ex.prec[li]:L("قبل القياس، مش بعده.","Before measuring, not after.")),precDone)
    +step(4,L("أول قياس بإيدك","First measurement by hand"),
      scr==="scr-arduino"?esc(EN()?ardMeta(d).measEn:ardMeta(d).measAr)
-       :scr==="scr-hecht"?esc(EN()?hechtMeta(d).meas[1]:hechtMeta(d).meas[0])
+       :scr==="scr-serway"?esc(EN()?serwayMeta(d).meas[1]:serwayMeta(d).meas[0]):scr==="scr-hecht"?esc(EN()?hechtMeta(d).meas[1]:hechtMeta(d).meas[0])
        :scr==="scr-cengel"?esc(EN()?cengelMeta(d).meas[1]:cengelMeta(d).meas[0])
        :L("اسحب الجهاز على السكة، اقرأ المقياس، واكتب قراءتك. مفيش رقم جاهز يتنسخ.","Drag the apparatus along the rail, read the scale, and type your reading. No ready number to copy."),nd>0)
    +step(5,L("كمّل درجات متباعدة","Complete spread settings"),L("ست درجات مختلفة على الأقل، وكلها لدرجات تغطية كاملة.","At least six distinct settings, all of them for full coverage marks."),nd>=6)
@@ -5126,7 +6458,7 @@ function open(scr,unit,lesson){
    overlay.innerHTML=hud+'<main class="ww-main bb-entry-main">'+entryHTML()+'</main>'
     +'<div class="ww-toast'+(toastMsg?" show "+toastKind:"")+'" role="status">'+esc(toastMsg)+'</div>';
    var mini=overlay.querySelector("#bbEntryScene");
-   if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone});
+   if(mini)mini.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:true});
    wire();return;
   }
   overlay.innerHTML=hud
@@ -5562,7 +6894,7 @@ function printBook(scr,unit,title,unitTitle){
 }
 mergeCustomIntoBooks();
 window.__ORB_BOOK_BENCH={open:open,printBook:printBook,books:BOOKS,kinds:KINDS,
- kindOf:kindOf,sceneSVG:sceneSVG,signature:bbSignature,cengelMeta:cengelMeta,
+ kindOf:kindOf,sceneSVG:sceneSVG,signature:bbSignature,cengelMeta:cengelMeta,serwayMeta:serwayMeta,
  addExperiment:function(scr,def){
    if(!window.__ORB_BOOK_GATE)return Promise.reject(new Error("gate-missing"));
    return window.__ORB_BOOK_GATE.addExperiment(scr,def).then(function(res){
