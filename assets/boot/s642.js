@@ -65,7 +65,7 @@ function specOf(exp){
    the needle swings, wavefronts widen, counts fall. CSS keyframes
    below drive it; the catalogue band reuses the same drawing with
    animation paused. */
-function scene(id,uid){
+function scene(id,uid,exp,still){
  var S=SPEC[id]||SPEC.mech,c=S.c;
  var bg='<defs><linearGradient id="ax'+uid+'" x1="0" y1="0" x2="0" y2="1">'
   +'<stop offset="0" stop-color="#16222b"/><stop offset=".62" stop-color="#101a21"/><stop offset="1" stop-color="#0a1218"/></linearGradient>'
@@ -82,6 +82,7 @@ function scene(id,uid){
   +'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>';
  }
  function dots(path,n,col,r,dur){
+  if(still)return "";
   var s="";
   for(var i=0;i<n;i++)s+='<circle r="'+(r||3)+'" fill="'+col+'"><animateMotion dur="'+dur+'s" begin="'+(-dur*i/n)+'s" repeatCount="indefinite" path="'+path+'"/></circle>';
   return s;
@@ -212,6 +213,62 @@ function scene(id,uid){
    +'<text x="179" y="68" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5ef2c0" font-family="ui-monospace,monospace">mm</text></g>'
    +'<rect x="110" y="84" width="48" height="14" rx="3" fill="#b06a35" stroke="#7e4a22" stroke-width="1.8"/>';
  }
+
+ /* per-experiment motif medallion: the specialty scene says which
+    family, this glass medallion says which experiment: pendulum,
+    fringes, orbit, decay curve, truth-table bits, Geiger pulses,
+    ejected electrons, field lines, scatter, falling ball, liquid
+    column, expanding rod, circuit loop, wave train, thermometer,
+    caliper, or the fit line every bench ends with. Keyed by the
+    catalogue scene/type the bench itself declares, never invented. */
+ function motif(){
+  if(!exp)return "";
+  var k=exp.scene||exp.type||"",g="";
+  var cx=42,cy=42;
+  function ln(x1,y1,x2,y2,col,w,dash){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+col+'" stroke-width="'+(w||2.4)+'" stroke-linecap="round"'+(dash?' stroke-dasharray="'+dash+'" class="ax-flow"':"")+'/>';}
+  function pt(x,y,r,col,cls){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+col+'"'+(cls?' class="'+cls+'"':"")+'/>';}
+  if(k==="pendulum"){
+   g+='<g class="ax-swing" style="transform-origin:42px 20px">'+ln(42,20,42,52,"#cfe6da",2.2)+pt(42,56,7,c)+'</g>'+ln(30,20,54,20,"#8fa5b8",3);
+  }else if(k==="drop"){
+   g+=ln(28,20,28,64,"#8fa5b8",2,"3 5")+pt(28,26,4,"#8fa5b8")+pt(28,40,5,"#cfe6da")+pt(28,58,7,c)+ln(40,64,58,64,"#8fa5b8",2.6);
+  }else if(k==="expand"){
+   g+='<rect x="20" y="38" width="30" height="9" rx="3" fill="#8d97a3"/><g class="ax-grow"><rect x="50" y="38" width="14" height="9" rx="3" fill="'+c+'"/></g>'+pt(27,28,4,"#ff7a45","ax-pulse")+pt(42,24,3,"#ffb454","ax-pulse");
+  }else if(k==="liquid"){
+   g+='<path d="M26 20 v34 a16 16 0 0 0 32 0 V20" fill="none" stroke="#8fa5b8" stroke-width="4"/><path d="M26 40 v14 a16 16 0 0 0 32 0 V30" fill="none" stroke="'+c+'" stroke-width="3" class="ax-mano"/>';
+  }else if(k==="wave"){
+   g+='<path d="M18 42 q6 -16 12 0 q6 16 12 0 q6 -16 12 0 q6 16 12 0" fill="none" stroke="'+c+'" stroke-width="2.8" stroke-dasharray="5 4" class="ax-flow"/>';
+  }else if(k==="field"){
+   g+=pt(26,42,6,"#ff5964")+pt(58,42,6,"#6db3f2");
+   [-14,0,14].forEach(function(dy){g+='<path d="M32 42 C 40 '+(42+dy)+', 44 '+(42+dy)+', 52 42" fill="none" stroke="'+c+'" stroke-width="2" stroke-dasharray="4 4" class="ax-flow"/>';});
+  }else if(k==="scatter"){
+   g+=pt(24,42,5,"#ffd166")+ln(29,42,52,26,c,2.4)+ln(29,42,56,42,c,2.4)+ln(29,42,52,58,c,2.4)+pt(54,24,3,"#fff")+pt(58,42,3,"#fff")+pt(54,60,3,"#fff");
+  }else if(k==="orbit"){
+   g+='<ellipse cx="42" cy="42" rx="24" ry="13" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-dasharray="4 4" class="ax-flow"/><g class="ax-orbit" style="transform-origin:42px 42px">'+pt(66,42,4.5,"#fff")+'</g>'+pt(42,42,6,"#ffd166");
+  }else if(k==="circuit"){
+   g+='<rect x="22" y="24" width="40" height="36" rx="4" fill="none" stroke="#3d5a73" stroke-width="3"/><polyline points="34,24 38,16 44,32 48,16 52,24" fill="none" stroke="#ff7a45" stroke-width="2.8" stroke-linejoin="round"/>'+pt(42,60,4,c,"ax-pulse");
+  }else if(k==="digital"){
+   g+='<text x="42" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="'+c+'" font-family="ui-monospace,monospace">1 0</text><text x="42" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="#cfe6da" font-family="ui-monospace,monospace">0 1</text>';
+  }else if(k==="geiger"){
+   g+='<polyline points="18,58 26,58 30,30 34,58 42,58 46,22 50,58 58,58 61,40 64,58" fill="none" stroke="'+c+'" stroke-width="2.6" stroke-linejoin="round"/>';
+  }else if(k==="photo"){
+   g+='<rect x="54" y="20" width="7" height="44" rx="3" fill="#8d97a3"/>'+ln(20,30,54,38,"#b78cff",2.6)+ln(20,54,54,46,"#6db3f2",2.6)+pt(34,26,3.4,c)+pt(40,60,3.4,c)+'<text x="24" y="24" font-size="11" font-weight="800" fill="'+c+'">e-</text>';
+  }else if(k==="fringe"){
+   [24,34,44,54].forEach(function(x,i){g+='<rect x="'+x+'" y="20" width="'+(i===1||i===2?6:4)+'" height="44" rx="2" fill="'+c+'" opacity="'+(i===1||i===2?0.95:0.45)+'"/>';});
+  }else if(k==="decay"){
+   g+='<path d="M20 24 Q 34 24 42 40 T 64 60" fill="none" stroke="'+c+'" stroke-width="2.8" stroke-linecap="round"/>'+ln(20,64,64,64,"#8fa5b8",2)+ln(20,20,20,64,"#8fa5b8",2)+pt(28,28,3,"#fff")+pt(42,42,3,"#fff")+pt(56,55,3,"#fff");
+  }else if(k==="heat"){
+   g+='<rect x="37" y="18" width="10" height="38" rx="5" fill="#eef1f3"/><rect x="40" y="32" width="4" height="24" rx="2" fill="#d64545" class="ax-thermo" style="transform-origin:42px 56px"/>'+pt(42,60,7,"#d64545");
+  }else if(k==="units"){
+   g+='<rect x="18" y="52" width="48" height="8" rx="2" fill="#d8c49a"/><rect x="24" y="28" width="34" height="9" rx="3" fill="#8d97a3"/><g class="ax-caliper"><rect x="46" y="24" width="16" height="15" rx="3" fill="#2b3f4a" stroke="'+c+'" stroke-width="2"/></g>';
+  }else{ /* choice, marker, generic: the fit line every bench ends with */
+   g+=ln(22,20,22,62,"#8fa5b8",2)+ln(22,62,64,62,"#8fa5b8",2)
+     +'<path d="M24 56 L62 26" fill="none" stroke="'+c+'" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="46" class="ax-fit"/>'
+     +pt(30,50,3.2,"#fff")+pt(40,43,3.2,"#fff")+pt(50,35,3.2,"#fff")+pt(59,28,3.2,"#fff");
+  }
+  return '<circle cx="'+cx+'" cy="'+cy+'" r="29" fill="rgba(10,22,28,.88)" stroke="'+c+'" stroke-opacity=".55" stroke-width="1.8"/>'
+   +'<circle cx="'+cx+'" cy="'+cy+'" r="29" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width="5"/>'+g;
+ }
+ s+=motif();
  return '<svg viewBox="0 0 320 150" direction="ltr" role="img" aria-label="'+esc(L("تمثيل حي لآلية التخصص","Live representation of the specialty mechanism"))+'" preserveAspectRatio="xMidYMid slice">'+s+'</svg>';
 }
 
@@ -263,6 +320,14 @@ var css=""
 +".ax-spin{animation:axSpin 14s linear infinite}"
 +"@keyframes axCaliper{0%,100%{transform:translateX(-16px)}50%{transform:translateX(20px)}}"
 +".ax-caliper{animation:axCaliper 4.4s ease-in-out infinite}"
++"@keyframes axSwing{0%,100%{transform:rotate(-17deg)}50%{transform:rotate(17deg)}}"
++".ax-swing{animation:axSwing 2.6s ease-in-out infinite}"
++"@keyframes axOrbit{to{transform:rotate(360deg)}}"
++".ax-orbit{animation:axOrbit 5s linear infinite}"
++"@keyframes axGrow{0%,100%{transform:scaleX(.45)}50%{transform:scaleX(1)}}"
++".ax-grow{transform-origin:50px 42px;animation:axGrow 3.4s ease-in-out infinite}"
++"@keyframes axFit{0%{stroke-dashoffset:46}55%,100%{stroke-dashoffset:0}}"
++".ax-fit{animation:axFit 3.8s ease-in-out infinite}"
 +"@media (prefers-reduced-motion:reduce){.ax-card *,.expcard .ax-strip *{animation:none!important}}";
 var st=document.createElement("style");st.id="orbArenaCoreCss";st.textContent=css;
 document.head.appendChild(st);
@@ -285,7 +350,7 @@ function renderCard(exp){
  el.innerHTML='<div class="ax-band"><span class="ax-spec">'+esc(sp?L(sp.ar,sp.en):L("المختبر الافتراضي","Virtual laboratory"))
   +' · '+esc(L("تجربة ","Experiment "))+num(exp.n)+'</span>'
   +(pos?'<span class="ax-pos">'+esc(L("رقم ","No. "))+num(pos)+esc(L(" من "," of "))+num(total)+'</span>':"")
-  +'</div><div class="ax-scene">'+scene(id,"e"+exp.n)+'</div>'
+  +'</div><div class="ax-scene">'+scene(id,"e"+exp.n,exp,false)+'</div>'
   +'<p class="ax-cap">'+esc(L(SP.cap[0],SP.cap[1]))+'</p>'
   +'<div class="ax-facts">'
   +'<div class="ax-fact"><b>'+esc(lvl)+'</b><span>'+esc(L("الصعوبة","Difficulty"))+'</span></div>'
@@ -304,7 +369,8 @@ function decorate(){
   var n=+card.dataset.n,sid=card.dataset.spec||"mech";
   if(!card.querySelector(".ax-strip")){
    var band=document.createElement("div");band.className="ax-strip";band.setAttribute("aria-hidden","true");
-   band.innerHTML=scene(sid,"c"+n);
+   var cexp=(typeof CATALOG!=="undefined")?CATALOG.find(function(e){return e.n===n;}):null;
+   band.innerHTML=scene(sid,"c"+n,cexp,true);
    card.insertBefore(band,card.firstChild);
   }
   var best=(typeof S!=="undefined"&&S.best&&typeof S.best[n]==="number")?S.best[n]:null;
