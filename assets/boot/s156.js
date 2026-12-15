@@ -3683,7 +3683,7 @@ function syncPageText(){
   setTxt("orbiSubP",L("مساعدك الذكي جوه المنصة","Your smart assistant inside the platform"));
   setTxt("orbiName",L("أوربي","Orbi"));
   setTxt("orbiSub",L("مساعدك الذكي جوه المنصة","Your smart assistant inside the platform"));
-  if(input)input.placeholder=L("اسأل أوربي عن تجربة أو قانون أو أي حاجة في المنصة","Ask Orbi about an experiment, a law, or anything in the platform");
+  if(input)input.placeholder=L("اسأل أوربي أي حاجة","Ask Orbi anything");
   setTxt("orbiHoloBtn",L("افتح التجربة","Open the experiment"));
   var _alx=function(id,ar,en){var e=document.getElementById(id);if(e)e.setAttribute("aria-label",L(ar,en));};
   _alx("orbiClose","إغلاق المحادثة","Close the chat");
@@ -3693,7 +3693,7 @@ function syncPageText(){
   if(panel)panel.setAttribute("aria-label",L("أوربي: مساعدك الذكي","Orbi: your smart assistant"));
   if(rig)rig.setAttribute("aria-label",L("أوربي: المسه عشان يتفاعل معاك","Orbi: tap it to interact with you"));
   if(rigP)rigP.setAttribute("aria-label",L("أوربي: المسه عشان يتفاعل معاك","Orbi: tap it to interact with you"));
-  if(inputP)inputP.placeholder=L("اسأل أوربي عن تجربة أو قانون أو أي حاجة في المنصة","Ask Orbi about an experiment, a law, or anything in the platform");
+  if(inputP)inputP.placeholder=L("اسأل أوربي أي حاجة","Ask Orbi anything");
   setTxt("orbiHoloBtnP",L("افتح التجربة","Open the experiment"));
   if(pageSetBtn)pageSetBtn.setAttribute("aria-label",L("إعدادات أوربي","Orbi settings"));
   if(fab)fab.setAttribute("aria-label",L("أوربي: افتح المساعد","Orbi: open the assistant"));

@@ -41,7 +41,7 @@ var STATES={
  celebrating:["بيحتفل بيك","Celebrating you"]
 };
 var FACTS=[
- ["130 تجربة أساسية","130 core experiments"],
+ ["120 أساسية + 10 إضافية","120 core + 10 extra labs"],
  ["5 كورسات كتب","5 book courses"],
  ["صوت وكتابة وصورة","Voice, text and photo"]
 ];
