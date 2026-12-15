@@ -39,7 +39,8 @@ function urlOf(it){
      only layers changed in this pass carry the new tag */
   var FRESH={611:1,615:1,616:1,619:1};
   var ARENA={124:1,125:1,577:1,581:1,585:1,590:1}; /* Arena core-experiments room art, 2026-12-15 */
-  var v=ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215v":CHANGED[it]?"?v=20261215r":"?v=20261214e";
+  var RES118={582:1,621:1,"cfg118":1,"labplot":1}; /* Exp 118 Arena physics pass, 2026-12-15 */
+  var v=RES118[it]?"?v=20261215z10":ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215v":CHANGED[it]?"?v=20261215r":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;

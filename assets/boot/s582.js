@@ -171,11 +171,14 @@ window.ORB_WAVE_ENGINE=function(spec){
       var out='<h3 style="margin:14px 0 4px">'+L("الرسم والاستخراج","Graph and extraction")
         +" · "+L(sm.nameAr,sm.nameEn)+spec.graphIntro(sm)+"</h3>";
       out+=labPlot12(ex.pts,{prefix:g.prefix,
-        aria:L("رسم نقاطك المسجلة وخط أفضل مطابقة","Your recorded points and the best fit line"),
+        aria:ex.curve?L("رسم نقاطك المسجلة ومنحنى النموذج الملائم لها","Your recorded points and the fitted model curve")
+          :L("رسم نقاطك المسجلة وخط أفضل مطابقة","Your recorded points and the best fit line"),
         xTitle:(spec.enLabels||EN())?g.xEn:g.xAr,
         yTitle:(spec.enLabels||EN())?g.yEn:g.yAr,
         xMin:g.xMin,xMax:g.xMax,yMin:g.yMin,yMax:g.yMax,
-        xFmt:g.xFmt,yFmt:g.yFmt,fit:ex.fit||null,mark:ex.mark||null});
+        xFmt:g.xFmt,yFmt:g.yFmt,fit:ex.fit||null,mark:ex.mark||null,
+        curve:ex.curve||null,hline:ex.hline!=null?ex.hline:null,
+        vline:ex.vline!=null?ex.vline:null});
       if(ex.ok){
         out+='<div class="lab-extract">';
         (ex.xrows||[]).forEach(function(xr){

@@ -18,7 +18,13 @@ function labPlot12(pts,o){
   }
   let inner="";
   if(o.fit){const fs=fitClipSeg(X(xMin),Y(o.fit.inter+o.fit.slope*xMin),X(xMax),Y(o.fit.inter+o.fit.slope*xMax),ml,mt,pw,ph);inner+=`<line class="lab-fit" x1="${fs[0].toFixed(1)}" y1="${fs[1].toFixed(1)}" x2="${fs[2].toFixed(1)}" y2="${fs[3].toFixed(1)}"/>`;}
+  /* fitted model curve (resonance peak, decay, characteristic):
+     the bench passes sampled points of its own fitted model, so
+     the graph shows the curve the extraction actually fitted,
+     clipped to the plot area like every other element. */
+  if(o.curve&&o.curve.length>1)inner+=`<polyline class="lab-fit" fill="none" points="${o.curve.map(p=>X(p.x).toFixed(1)+","+Y(p.y).toFixed(1)).join(" ")}"/>`;
   if(o.hline!=null)inner+=`<line x1="${ml}" y1="${Y(o.hline).toFixed(1)}" x2="${ml+pw}" y2="${Y(o.hline).toFixed(1)}" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"/>`;
+  if(o.vline!=null)inner+=`<line x1="${X(o.vline).toFixed(1)}" y1="${mt}" x2="${X(o.vline).toFixed(1)}" y2="${mt+ph}" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="5 4"/>`;
   inner+=pts.map(p=>`<circle class="lab-pt" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="4.5"/>`).join("");
   if(o.mark)inner+=`<circle class="lab-pt-peak" cx="${X(o.mark.x).toFixed(1)}" cy="${Y(o.mark.y).toFixed(1)}" r="7"/>`;
   return `<div class="lab-graph" dir="ltr"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.aria}">

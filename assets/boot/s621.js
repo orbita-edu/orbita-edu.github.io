@@ -130,6 +130,11 @@ function makeSpec(cfg){
     initBench:function(b){b.x=cfg.settings[0];b.on=false;},
     sceneAria:function(){return L(cfg.ariaAr,cfg.ariaEn);},
     state:state,extract:extract,
+    /* animation tick passthrough: benches that declare cfg.tick
+       (101 rotating arm, 118 vibrating mass) repaint their scene
+       on the engine tick loop; without this the tick was dropped
+       here and those scenes stood frozen while powered. */
+    tick:cfg.tick,
     scene:function(b,sm,st){
       var p="x"+cfg.n,s=WK.room(p);
       s+=cfg.scene(p,b,sm,st,H);

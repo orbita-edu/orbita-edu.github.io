@@ -12,9 +12,23 @@
    is bracketed before extraction opens. Perfect-learner audit
    (20k session seeds per system, every gated subset): worst
    f0 error inside the full-marks band, grade 100 everywhere.
+   Arena physics pass 2026-12-15 (competing designs judged on
+   correctness, graph honesty, hand feel, mobile cost): the
+   winning design keeps the audited extraction and grading,
+   draws the fitted resonance curve through the learner points
+   with peak, f0 line and half-power level, cross-checks Q by
+   Q = f0/delta-f from the curve width, and makes the scene
+   carry phase lag phi = atan2(r/Q, 1-r^2), KE/PE exchange and
+   motion at a rate proportional to f in stated slow motion.
+   Rejected: bandwidth-only extraction (the 2 Hz setting steps
+   make the crossings too coarse for fair grading at Q = 12)
+   and points-only graph with a text fit (the curve the grade
+   rests on must be visible). Model card: A0 = 2 mm stated,
+   meter LC 0.1 mm, scatter 1 percent seeded per session,
+   validation A(f0) = A0.Q, phi(f0) = 90 deg, delta-f = f0/Q.
    ============================================================ */
 (function(){
-var O=window.__ORB101,L=O.L,H=O.H,disp=O.disp,psuBox=O.psuBox;
+var O=window.__ORB101,L=O.L,H=O.H,disp2=O.disp,psuBox=O.psuBox;
 var WK=window.ORB_WAVE_KIT;
 window.__ORB101_EXPS=window.__ORB101_EXPS||[];
 var EXPS=window.__ORB101_EXPS;
@@ -64,11 +78,45 @@ EXPS.push({
  keypadAr:"اقرأ سعة الاهتزاز على عداد السعة الرقمي لأقرب 0.1 mm واكتبها بنفسك؛ تتسجل كما كتبتها.",
  keypadEn:"Read the vibration amplitude on the digital amplitude meter to the nearest 0.1 mm and type it yourself; it is recorded exactly as typed.",
  scene:function(p,b,sm,st){
+   /* Arena physics pass (2026-12-15): the scene now carries the
+      three representations the theory names. (1) Motion at a
+      rate proportional to the driving frequency, shown in
+      stated slow motion (visual frequency f/12), never a fixed
+      decorative rate. (2) The phase lag of displacement behind
+      the driving force, phi = atan2(r/Q, 1-r^2) with r = f/f0:
+      near 0 below resonance, a quarter cycle (90 deg) at
+      resonance, near 180 deg above it, drawn as two needles on
+      one dial so the student watches the pushes fall out of
+      step. (3) Kinetic and spring potential energy bars
+      exchanging each cycle, KE max / PE max = r^2. The digital
+      amplitude meter is the only reading source, LC 0.1 mm. */
    var s="";
-   var A=st.on?st.read:ampRes(st.x,sm.f0,sm.Q);
-   var ampPx=Math.min(86,A*3.2);
-   var phase=st.on?Math.sin(Date.now()/90):0;
-   var my=250+phase*ampPx*0.55;
+   var A=st.on?st.read:0;
+   var r=st.x/sm.f0;
+   var phi=Math.atan2(r/sm.Q,1-r*r); if(phi<0)phi+=Math.PI;
+   var reduced=false;
+   try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){}
+   var theta=st.on&&!reduced?(2*Math.PI*(st.x/12)*(Date.now()/1000))%(2*Math.PI):0;
+   var disp=st.on?Math.cos(theta-phi):0;      /* displacement / A */
+   var force=st.on?Math.cos(theta):0;          /* driving force / F0 */
+   var ampPx=Math.min(52,A*2.1);
+   var my=250+disp*ampPx;
+   /* digital amplitude meter: the reading source */
+   s+=disp2(p,36,36,196,104,"AMPLITUDE · A",st.on?st.read.toFixed(1):"- -","mm · LC 0.1 mm");
+   /* phase dial: amber needle = driving force, teal = displacement */
+   var dcx=134,dcy=222,dr=50;
+   s+='<circle cx="'+dcx+'" cy="'+dcy+'" r="'+dr+'" fill="#0b1418" stroke="#2c3e4a" stroke-width="2"/>'
+     +'<circle cx="'+dcx+'" cy="'+dcy+'" r="'+(dr-9)+'" fill="none" stroke="#1d2c36" stroke-width="1.4"/>';
+   function needle(ang,col,w){
+     return '<line x1="'+dcx+'" y1="'+dcy+'" x2="'+(dcx+Math.sin(ang)*(dr-7)).toFixed(1)
+       +'" y2="'+(dcy-Math.cos(ang)*(dr-7)).toFixed(1)+'" stroke="'+col
+       +'" stroke-width="'+w+'" stroke-linecap="round"/>';
+   }
+   if(st.on){s+=needle(theta,"#f0b93e",4);s+=needle(theta-phi,"#5ef2c0",4);}
+   s+='<circle cx="'+dcx+'" cy="'+dcy+'" r="5" fill="#d7dee6"/>'
+     +txt(dcx,dcy-dr-10,L("الطور: القوة والإزاحة","Phase: force and displacement"),"#c9d4de",11.5)
+     +txt(dcx-34,dcy+dr+20,"F","#f0b93e",14)+txt(dcx+34,dcy+dr+20,"x","#5ef2c0",14)
+     +txt(dcx,dcy+dr+20,st.on?("φ = "+Math.round(phi*180/Math.PI)+"°"):"φ = -","#e8eef4",14);
    /* support + spring zigzag to mass */
    s+='<rect x="240" y="70" width="220" height="16" rx="5" fill="url(#'+p+'-wood)" stroke="#0b0e11"/>';
    var zig="M350 86 ";
@@ -79,17 +127,44 @@ EXPS.push({
    }
    zig+="L350 "+bot.toFixed(1);
    s+='<path d="'+zig+'" fill="none" stroke="#9fb0bd" stroke-width="4"/>';
-   s+='<g><rect x="290" y="'+(my-34)+'" width="120" height="68" rx="10" fill="url(#'+p+'-anod)" stroke="#0b0e11" stroke-width="1.6"/>'
-     +'<text x="350" y="'+(my+6)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#e8eef4">'+L(sm.nameAr,sm.nameEn)+'</text></g>';
+   /* equilibrium and amplitude envelope */
+   s+='<line x1="252" y1="250" x2="466" y2="250" stroke="#5b7a94" stroke-width="1.4" stroke-dasharray="3 5"/>';
+   if(st.on&&ampPx>3){
+     s+='<line x1="252" y1="'+(250-ampPx).toFixed(1)+'" x2="466" y2="'+(250-ampPx).toFixed(1)+'" stroke="#5ef2c0" stroke-width="1.6" stroke-dasharray="7 5" opacity="0.75"/>'
+       +'<line x1="252" y1="'+(250+ampPx).toFixed(1)+'" x2="466" y2="'+(250+ampPx).toFixed(1)+'" stroke="#5ef2c0" stroke-width="1.6" stroke-dasharray="7 5" opacity="0.75"/>';
+   }
+   s+='<g><rect x="290" y="'+(my-34).toFixed(1)+'" width="120" height="68" rx="10" fill="url(#'+p+'-anod)" stroke="#0b0e11" stroke-width="1.6"/>'
+     +'<text x="350" y="'+(my+6).toFixed(1)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#e8eef4">'+L(sm.nameAr,sm.nameEn)+'</text></g>';
+   /* driving force arrow beside the mass, signed with the drive */
+   if(st.on&&Math.abs(force)>0.08){
+     var fy2=my+force*40;
+     s+='<line x1="268" y1="'+my.toFixed(1)+'" x2="268" y2="'+fy2.toFixed(1)+'" stroke="#f0b93e" stroke-width="4" stroke-linecap="round"/>'
+       +'<path d="M260 '+fy2.toFixed(1)+' L276 '+fy2.toFixed(1)+' L268 '+(fy2+(force>0?11:-11)).toFixed(1)+' Z" fill="#f0b93e"/>';
+   }
+   s+=txt(268,196,"F","#f0b93e",14);
    /* amplitude ruler */
    s+=WK.rulerV({p:p,x:470,y:120,pxCm:3.2,cmMax:28});
-   s+='<line x1="410" y1="'+my+'" x2="470" y2="'+my+'" stroke="#f0b93e" stroke-width="2" stroke-dasharray="5 4"/>';
-   /* motor */
-   s+=H.box(p,60,300,170,90,"DRIVE MOTOR","f = "+st.x+" Hz");
-   s+='<circle cx="145" cy="345" r="24" fill="none" stroke="#5ef2c0" stroke-width="4" opacity="'+(st.on?0.95:0.35)+'"/>'
-     +'<path d="M145 321 L145 369 M121 345 L169 345" stroke="#5ef2c0" stroke-width="4" opacity="'+(st.on?0.95:0.35)+'"/>';
-   s+=H.wire(230,345,300,345);
-   s+=txt(350,428,st.on?("A = "+A.toFixed(1)+" mm"):L("المحرك صامت","motor silent"),"#5ef2c0",15);
+   s+='<line x1="410" y1="'+my.toFixed(1)+'" x2="470" y2="'+my.toFixed(1)+'" stroke="#f0b93e" stroke-width="2" stroke-dasharray="5 4"/>';
+   /* energy bars: KE and spring PE exchanging, maxima ratio r^2 */
+   var pe=st.on?disp*disp:0, ke=st.on?r*r*(1-disp*disp):0;
+   var emax=Math.max(1,r*r);
+   function ebar(y,label,frac,col){
+     return txt(516,y+13,label,"#c9d4de",12,"start")
+       +'<rect x="556" y="'+y+'" width="132" height="15" rx="4" fill="#0b1418" stroke="#2c3e4a"/>'
+       +'<rect x="556" y="'+y+'" width="'+(132*Math.min(1,frac/emax)).toFixed(1)+'" height="15" rx="4" fill="'+col+'"/>';
+   }
+   s+=txt(602,182,L("تبادل الطاقة","Energy exchange"),"#c9d4de",12)
+     +ebar(192,"KE",ke,"#5ef2c0")+ebar(216,"PE",pe,"#f0b93e")
+     +txt(602,256,st.on?L("حركة بطيئة ×1/12 من التردد الحقيقي","Slow motion ×1/12 of the real frequency")
+       :L("المحرك صامت","motor silent"),"#8fb6d9",11.5);
+   /* motor, rotor turning with the drive phase */
+   s+=H.box(p,60,318,170,84,"DRIVE MOTOR","f = "+st.x+" Hz");
+   var rx=Math.sin(theta)*21,ry=Math.cos(theta)*21;
+   s+='<circle cx="145" cy="358" r="24" fill="none" stroke="#5ef2c0" stroke-width="4" opacity="'+(st.on?0.95:0.35)+'"/>'
+     +'<path d="M'+(145-rx).toFixed(1)+' '+(358+ry).toFixed(1)+' L'+(145+rx).toFixed(1)+' '+(358-ry).toFixed(1)
+     +' M'+(145-ry).toFixed(1)+' '+(358-rx).toFixed(1)+' L'+(145+ry).toFixed(1)+' '+(358+rx).toFixed(1)
+     +'" stroke="#5ef2c0" stroke-width="4" opacity="'+(st.on?0.95:0.35)+'"/>';
+   s+=H.wire(230,358,300,358);
    s+=psuBox(p,st.on);
    return s;
  },
@@ -127,12 +202,33 @@ EXPS.push({
      }
    }
    var err=Math.abs(best.f0-sm.f0)/sm.f0*100;
+   /* The fitted curve itself is drawn through the learner points
+      (graph curve, peak mark, f0 line, half-power level), and
+      the half-power bandwidth of that same curve cross-checks Q
+      by the independent relation Q = f0 / delta-f. The grade
+      still comes from the fitted f0 alone, unchanged. */
+   var curve=[];
+   for(var cf=2;cf<=26.001;cf+=0.2)curve.push({x:cf,y:ampRes(cf,best.f0,best.Q)});
+   var aPeak=ampRes(best.f0,best.f0,best.Q),aHalf=aPeak/Math.SQRT2;
+   function cross(lo,hi){
+     for(var k=0;k<60;k++){var mid=(lo+hi)/2;
+       if((ampRes(lo,best.f0,best.Q)-aHalf)*(ampRes(mid,best.f0,best.Q)-aHalf)<=0)hi=mid;else lo=mid;}
+     return (lo+hi)/2;
+   }
+   var fLo=cross(Math.max(0.5,best.f0-4),best.f0),fHi=cross(best.f0,best.f0+4);
+   var bw=fHi-fLo,qCheck=best.f0/bw;
+   var rms=Math.sqrt(best.sse/counted.length);
    var xrows=[
      ["ملاءمة منحنى الرنين لسعاتك المقاسة عند كل الترددات","Fitting the resonance curve to your measured amplitudes at all frequencies","f0/Q grid search, SSE = "+best.sse.toFixed(2)+" mm²"],
      ["معامل الجودة من حدة القمة في الملاءمة","Quality factor from the peak sharpness in the fit","Q = "+best.Q.toFixed(1)],
+     ["سعة القمة من المنحنى الملائم عند f0","Peak amplitude of the fitted curve at f0","A(f0) = "+aPeak.toFixed(1)+" mm = A0·Q"],
+     ["عرض نصف القدرة من تقاطع المنحنى مع A/√2","Half-power width where the curve crosses A/√2","Δf = "+fHi.toFixed(2)+" − "+fLo.toFixed(2)+" = "+bw.toFixed(2)+" Hz"],
+     ["تحقق مستقل من معامل الجودة من العرض","Independent quality-factor check from the width","Q = f0/Δf = "+qCheck.toFixed(1)],
+     ["جذر متوسط مربع بواقي نقاطك عن المنحنى","Root-mean-square residual of your points from the curve","RMS = "+rms.toFixed(2)+" mm"],
      ["التعويض: تردد الرنين الطبيعي المستخرج","Substituting: extracted natural resonant frequency","f0 = "+best.f0.toFixed(2)+" Hz"],
      ["القيمة المقبولة ونسبة خطأ مستخرجك","The accepted value and your percentage error","f0 true = "+sm.f0+" Hz (error "+err.toFixed(2)+"%)"]];
    return{ok:true,pts:pts,excluded:excluded,gates:gates,fit:null,
+     curve:curve,mark:{x:best.f0,y:aPeak},vline:best.f0,hline:aHalf,
      result:{sym:"f0",value:best.f0,unit:"Hz",accepted:sm.f0,errPct:err},
      xrows:xrows,
      explainAr:"هززت "+sm.nameAr+" عند سبعة ترددات قيادة مختلفة على الأقل تحصر القمة من جانبيها وقرأت سعة الاهتزاز على العداد الرقمي وكتبتها بنفسك، فصعدت السعة إلى قمة حادة ثم هبطت. ملاءمة منحنى الرنين لنقاطك أعطت ترددًا طبيعيًا f0 = "+best.f0.toFixed(2)+" Hz ضد المقبول "+sm.f0+" Hz بنسبة خطأ "+err.toFixed(2)+" بالمئة، ومعامل جودة Q = "+best.Q.toFixed(1)+". الدرس: عند الرنين تتراكم دفعات المحرك الصغيرة دورة بعد دورة حتى تحدّها الخسائر، وحدة القمة تقيس قلة الخسائر.",
@@ -150,14 +246,14 @@ EXPS.push({
   movesEn:"Everything is by hand: power from its switch in the scene or the menu, driving frequency from the + and − pads, by dragging the scene, or from the side menu, and recording opens the keypad to type the amplitude as read.",
   stepsAr:["بدّل النظام من قائمة العينات في الدوك، وصفوف كل نظام محفوظة كما تركتها، وإكمال أي نظام واحد يكفي.",
    "شغّل الطاقة بلمس مفتاحها في المشهد حتى يهتز النظام ويعرض عداد السعة الرقمي قراءته.",
-   "اضبط تردد القيادة من الوسادات أو القائمة، ولاحظ السعة تصعد بشدة قرب الرنين ثم تهبط بعده.",
+   "اضبط تردد القيادة من الوسادات أو القائمة، ولاحظ السعة تصعد بشدة قرب الرنين ثم تهبط بعده، وراقب قرص الطور: الإزاحة مع القوة تقريبًا تحت الرنين، وتتأخر ربع دورة عنده، وتعاكسها فوقه.",
    "اقرأ السعة على العداد الرقمي واكتبها بالكيباد، وكرر عند سبعة ترددات مختلفة على الأقل موزعة من 4 إلى 24 هرتز بحيث يقع ترددان على الأقل على كل جانب من أعلى قراءة، فلا يفتح الاستخراج قبل انحصار القمة؛ فالتردد المكرر مستبعد وسببه مسمّى، والتسجيل والطاقة مطفأة مرفوض وسببه مسمّى.",
-   "افتح لوحة الرسم والاستخراج: السعة ضد التردد وقمة الرنين، وملاءمة المنحنى تعطي التردد الطبيعي ومعامل الجودة، ثم اضغط زر الإنهاء."],
+   "افتح لوحة الرسم والاستخراج: نقاطك ومنحنى الرنين الملائم لها وقمته وعرض نصف قدرته، والملاءمة تعطي التردد الطبيعي ومعامل الجودة بتحقق مستقل من العرض، ثم اضغط زر الإنهاء."],
   stepsEn:["Switch the system from the dock sample popover; every system keeps its own preserved rows, and completing any one system is enough.",
    "Switch the power on by tapping its switch in the scene until the system vibrates and the digital amplitude meter shows its reading.",
-   "Set the driving frequency from the pads or the menu, watching amplitude climb sharply near resonance then fall beyond it.",
+   "Set the driving frequency from the pads or the menu, watching amplitude climb sharply near resonance then fall beyond it, and watch the phase dial: displacement nearly in step with the force below resonance, a quarter cycle behind at resonance, opposite above it.",
    "Read the amplitude on the digital meter and type it on the keypad, repeating at seven different frequencies at least spread from 4 to 24 Hz with at least two on each side of your highest reading, since extraction does not open before the peak is bracketed; a repeated frequency is excluded with its cause named, and recording with the power off is refused with its cause named.",
-   "Open the graph and extraction panel: amplitude against frequency and the resonance peak, curve fitting giving natural frequency and quality factor, then press the finish button."],
+   "Open the graph and extraction panel: your points with the fitted resonance curve, its peak and half-power width, the fit giving natural frequency and quality factor with an independent width check, then press the finish button."],
   extractAr:"من أرقامك أنت: المنصة تلائم منحنى رنين المهتز القسري لسعاتك عند قيم متدرجة للتردد الطبيعي ومعامل الجودة ثم تدقّق الشبكة حول الأفضل وتختار أقل مربعات فروق، بشرط انحصار القمة بترددين محسوبين على كل جانب من أعلى قراءة. يقارن التردد بالمقبول لهذا النظام ونسبة الخطأ والتصحيح من 100.",
   extractEn:"From your own numbers: the bench fits the forced-oscillator resonance curve to your amplitudes at stepped natural frequency and quality factor values, then refines the grid around the best, choosing least squared differences, provided the peak is bracketed by two counted frequencies on each side of your highest reading. Frequency is compared with the accepted value for this system, with percentage error and grading out of 100.",
   watchAr:"أخطاء شائعة: قياس ترددات على جانب واحد من القمة فلا ينحصر موضعها. والظن أن سعة الرنين لا نهائية، والخسائر تحدّها دائمًا ومعامل الجودة يقيس حدّها. والخلط بين تردد القيادة والتردد الطبيعي، فالأول اختيارك والثاني خاصية النظام. ونسيان أن الرنين نفسه يهدم الجسور ويضبط أجهزة الاستقبال، فهو خطر وأداة معًا.",
@@ -204,13 +300,13 @@ EXPS.push({
   ["قمة رنين أضيق وأعلى تعني؟",["خسائر أقل ومعامل جودة أكبر","خسائر أكبر","ترددًا طبيعيًا أكبر حتمًا"],0,"حدة القمة مقياس قلة الخسائر، وهي معامل الجودة نفسه."],
   ["ليه سعة المهتز بعيدًا عن الرنين صغيرة رغم قوة الدفع نفسها؟",["لأن الدفعات تقاوم الحركة جزءًا من كل دورة فلا تتراكم","لأن المحرك يضعف","لأن الكتلة تثقل"],0,"بعيدًا عن الرنين الطور غير مواتٍ فتتصارع الدفعات مع الحركة ولا يتراكم أثرها."],
   ["قمة منحنى السعة ضد التردد تقع عند؟", ["التردد الطبيعي", "ضعف التردد الطبيعي", "تردد صفر"], 0, "الرنين عند f = f0 حيث أقصى سعة."],
-  ["عامل جودة Q أكبر يعني قمة؟", ["أحدّ وأضيق", "أعرض وأخفض", "منزاحة كثيرًا"], 0, "Q العالي تخميد أقل وقمة أحدّ."]],
+  ["عند الرنين تمامًا تتأخر الإزاحة عن قوة القيادة بمقدار؟", ["ربع دورة (90°)", "لا تأخر أصلًا", "نصف دورة (180°)"], 0, "عند f = f0 يكون فرق الطور 90 درجة، فيبذل المحرك أقصى شغل ممكن في كل دورة."]],
  quizEn:[
   ["A system of f0 14 Hz, Q 10 and base amplitude 2 mm. Its amplitude at resonance about?",["20 mm","2 mm","14 mm"],0,"At resonance amplitude is base times Q, 2×10 = 20 millimetres."],
   ["A narrower, higher resonance peak means?",["Smaller losses and larger Q","Larger losses","Necessarily larger natural frequency"],0,"Peak sharpness measures smallness of losses, which is Q itself."],
   ["Why is oscillator amplitude far from resonance small despite the same push force?",["Pushes oppose the motion for part of each cycle so they do not accumulate","The motor weakens","The mass grows heavier"],0,"Far from resonance phase is unfavourable, pushes fight the motion and their effect does not accumulate."],
   ["The peak of amplitude against frequency stands at?", ["The natural frequency", "Twice the natural frequency", "Zero frequency"], 0, "Resonance at f = f0 gives maximum amplitude."],
-  ["A larger quality factor Q means a peak that is?", ["Sharper and narrower", "Broader and lower", "Strongly shifted"], 0, "High Q means less damping and a sharper peak."]],
+  ["Exactly at resonance, displacement lags the driving force by?", ["A quarter cycle (90°)", "No lag at all", "Half a cycle (180°)"], 0, "At f = f0 the phase difference is 90 degrees, so the motor does the most work possible each cycle."]],
  choice:{q:"مهتز قسري عند تردد قيادة يساوي تردده الطبيعي. سعته؟",opts:["أعظم ما تكون وتحدّها الخسائر","صفر","مساوية لسعة الدفع دائمًا"],ans:0,
   ex:"عند الرنين تتراكم الدفعات مع الحركة فتعظم السعة حتى توازنها الخسائر بمعامل الجودة."},
  choiceEn:{q:"A forced oscillator driven at its natural frequency. Its amplitude?",opts:["Greatest, limited by losses","Zero","Always equal to push amplitude"],ans:0,
