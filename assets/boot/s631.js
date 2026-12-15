@@ -4759,6 +4759,52 @@ var SERWAY_META={
 };
 function serwayMeta(d){return SERWAY_META[d.u+"-"+d.l]||SERWAY_META["0-0"];}
 
+/* Floyd mechanism card per bench (2026-12-15 Arena pass): the real
+   circuit set-up action, what its absence does to the reading, the
+   ordered measurement instruction, the chapter traceability and the
+   two wrong precautions. This is what makes a Floyd bench a Floyd
+   bench: a live schematic with node values and a scope trace that
+   answer the component, not a renamed generic scene. */
+var FLOYD_META={
+"0-0":["Floyd, Electronic Devices, Ch. 1: Ohm's law","وصّل الأميتر على التوالي والفولتميتر على التوازي","Ammeter in series, voltmeter in parallel","العدادات موصولة صح","Meters wired right","أميتر على التوازي بيقصر المصدر والقراءة بتنعكس","An ammeter in parallel shorts the source and the reading reverses","غيّر جهد المصدر بالسحب، اقرأ التيار من المقياس وسجله.","Drag the supply voltage, read the current on the scale, and record it.","قِس التيار والفولتميتر على التوالي","Measure current with the voltmeter in series","زود الجهد فوق قدرة المقاومة","Raise the voltage beyond the resistor rating"],
+"0-1":["Floyd, Electronic Devices, Ch. 1: power","راجع قدرة المقاومة وحد التيار قبل الطاقة","Check resistor power rating and current limit","القدرة والحد جاهزين","Rating and limit ready","من غير حد تيار المقاومة بتسخن والقراءة بتكذب","Without a current limit the resistor heats and the reading lies","غيّر الجهد بالسحب، اقرأ القدرة من المقياس وسجلها.","Drag the voltage, read the power on the scale, and record it.","احسب القدرة من الجهد بس من غير تيار","Compute power from voltage alone, no current","سيب المقاومة تسخن لحد ما لونها يتغير","Let the resistor heat until its colour changes"],
+"0-2":["Floyd, Electronic Devices, Ch. 1: series-parallel","حدد فروع التوالي والتوازي قبل توصيل المصدر","Mark the series and parallel branches before power","الفروع محددة","Branches marked","فرع مقصور بيخلي التيار الكلي ينعكس على العداد","A shorted branch reverses the total current on the meter","غيّر جهد المصدر بالسحب، اقرأ التيار الكلي وسجله.","Drag the supply voltage, read the total current, and record it.","اجمع مقاومات التوازي جمع عادي","Add parallel resistances as a plain sum","قِس تيار فرع من غير ما تفصل الباقي","Measure one branch without isolating the rest"],
+"0-3":["Floyd, Electronic Devices, Ch. 1: Kirchhoff","علّم اتجاهات التيار وعقد الشبكة قبل القياس","Mark current directions and network nodes first","العقد والاتجاهات جاهزة","Nodes and directions ready","اتجاه تيار معكوس بيقلب إشارة القراءة","A reversed current direction flips the reading sign","غيّر جهد المصدر الأول بالسحب، اقرأ التيار الرئيسي وسجله.","Drag source E1, read the main current, and record it.","طبق قانون الجهد على عقدة واحدة","Apply the voltage law around a single node","تجاهل المصدر التاني في الشبكة","Ignore the second source in the network"],
+"1-0":["Floyd, Electronic Devices, Ch. 1: voltage divider","وصّل الحمل على R2 وقِس عند عقدة الخرج","Connect the load across R2, measure at the output node","الحمل على عقدة الخرج","Load on the output node","قياس من عقدة غلط بيعكس نسبة المقسم","Measuring at the wrong node inverts the divider ratio","غيّر جهد الدخل بالسحب، اقرأ جهد الخرج عند العقدة وسجله.","Drag the input voltage, read the output node voltage, and record it.","خد الخرج من على R1 وسميه خرج المقسم","Take the output across R1 and call it the divider output","وصّل حمل تقيل وتجاهل تحميله للمقسم","Attach a heavy load and ignore its loading"],
+"1-1":["Floyd, Electronic Devices, Ch. 1: sensors","ثبّت مسافة الحساس عن مصدر الضوء","Fix the sensor distance from the light source","المسافة ثابتة","Distance fixed","مسافة متغيرة بتخلط أثر الضوء بأثر البعد","A moving distance mixes light level with distance effect","غيّر مستوى الضوء بالسحب، اقرأ جهد الحساس وسجله.","Drag the light level, read the sensor voltage, and record it.","قرّب الحساس كل ما تزود الضوء","Move the sensor closer as you raise the light","غطي الحساس وانت بتقيس حساسيته","Cover the sensor while measuring its sensitivity"],
+"1-2":["Floyd, Electronic Devices, Ch. 1: Wheatstone bridge","صفّر الجلفانومتر ووصّله بين عقدتي الجسر","Zero the galvanometer across the bridge nodes","الجلفانومتر بين العقدتين","Galvanometer across the nodes","جلفانومتر معكوس بيقلب اتجاه الانحراف","A reversed galvanometer flips the deflection direction","غيّر المقاومة المجهولة بالسحب، اقرأ انحراف الجلفانومتر وسجله.","Drag the unknown resistance, read the galvanometer deflection, and record it.","وازن الجسر بتيار مصدر أعلى بس","Balance the bridge only by raising source current","اقرأ التوازن من غير ما تصفر الجلفانومتر","Read balance without zeroing the galvanometer"],
+"1-3":["Floyd, Electronic Devices, Ch. 1: meter loading","اعرف مقاومة دخل الفولتميتر قبل القياس","Know the voltmeter input resistance first","مقاومة الدخل معروفة","Input resistance known","فولتميتر بيحمل المصدر وبيقلل الجهد المقاس","The voltmeter loads the source and lowers the measured voltage","غيّر مقاومة المصدر بالسحب، اقرأ الجهد المقاس وسجله.","Drag the source resistance, read the measured voltage, and record it.","اعتبر الفولتميتر مثالي في أي دائرة","Treat the voltmeter as ideal in every circuit","قِس بمقياس مقاومته أصغر من المصدر","Measure with a meter lower in resistance than the source"],
+"2-0":["Floyd, Electronic Devices, Ch. 2: RC time constant","فرّغ المكثف تمامًا قبل بدء الشحن","Fully discharge the capacitor before charging","المكثف مفرغ","Capacitor discharged","شحنة باقية بتزيح منحنى الشحن كله","Residual charge shifts the whole charging curve","غيّر زمن الشحن بالسحب، اقرأ جهد المكثف وسجله.","Drag the charging time, read the capacitor voltage, and record it.","ابدأ الشحن والمكثف فيه شحنة قديمة","Start charging with old charge still on the capacitor","قِس الثابت الزمني من جهد المصدر بس","Get the time constant from supply voltage alone"],
+"2-1":["Floyd, Electronic Devices, Ch. 2: inductive reactance","راجع مقاومة الملف الأومية قبل القياس","Check the coil winding resistance first","مقاومة الملف معروفة","Winding resistance known","مقاومة اللف بتتخلط مع المفاعلة الحثية","Winding resistance mixes into the inductive reactance","غيّر التردد بالسحب، اقرأ المفاعلة الحثية وسجلها.","Drag the frequency, read the inductive reactance, and record it.","قِس الحث بتيار مستمر ثابت","Measure inductance with steady direct current","تجاهل مقاومة اللف عند الترددات الواطية","Ignore winding resistance at low frequency"],
+"2-2":["Floyd, Electronic Devices, Ch. 2: diode characteristic","حد التيار بمقاومة على التوالي مع الدايود","Limit current with a series resistor","مقاومة التحديد موصولة","Limiting resistor wired","من غير تحديد التيار الدايود بيتحرق بعد الركبة","Without current limiting the diode burns past the knee","غيّر جهد الدايود بالسحب، اقرأ تياره وسجله.","Drag the diode voltage, read its current, and record it.","ارفع الجهد بعد الركبة من غير حد تيار","Raise voltage past the knee with no current limit","اعكس الدايود وقِس تيار أمامي","Reverse the diode and measure forward current"],
+"2-3":["Floyd, Electronic Devices, Ch. 2: rectification","راجع قطبية مكثف التنعيم قبل الطاقة","Check smoothing capacitor polarity before power","قطبية المكثف صح","Capacitor polarity right","مكثف معكوس بيسخن والتموج بيزيد","A reversed capacitor heats and ripple grows","غيّر تيار الحمل بالسحب، اقرأ جهد التموج وسجله.","Drag the load current, read the ripple voltage, and record it.","كبر المكثف من غير ما تراجع جهد تحمله","Enlarge the capacitor without checking its voltage rating","قِس التموج على وضع DC في العداد","Measure ripple on the meter DC range"],
+"3-0":["Floyd, Electronic Devices, Ch. 4: transistor switch","وصّل مقاومة قاعدة وحدد تيارها","Wire a base resistor and limit base current","مقاومة القاعدة موصولة","Base resistor wired","من غير مقاومة قاعدة الترانزستور بيتحرق","Without a base resistor the transistor burns","غيّر تيار القاعدة بالسحب، اقرأ تيار المجمع وسجله.","Drag the base current, read the collector current, and record it.","وصّل القاعدة بالمصدر مباشرة","Wire the base straight to the supply","قِس بيتا في منطقة التشبع","Measure beta deep in saturation"],
+"3-1":["Floyd, Electronic Devices, Ch. 5: BJT amplifier","اضبط نقطة التشغيل في المنطقة النشطة","Bias the operating point in the active region","نقطة التشغيل نشطة","Bias point active","انحياز غلط بيقص الموجة والكسب بيكذب","Wrong bias clips the wave and the gain lies","غيّر سعة الدخل بالسحب، اقرأ سعة الخرج وسجلها.","Drag the input amplitude, read the output amplitude, and record it.","زود الدخل لحد ما الخرج يتقص","Raise the input until the output clips","قِس الكسب والترانزستور في القطع","Measure gain with the transistor in cutoff"],
+"3-2":["Floyd, Electronic Devices, Ch. 3: zener regulator","وصّل مقاومة سلسلة قبل الزينر","Wire a series resistor before the zener","مقاومة السلسلة موصولة","Series resistor wired","من غير مقاومة سلسلة تيار الزينر بيعدي حده","Without a series resistor zener current exceeds its limit","غيّر جهد الدخل بالسحب، اقرأ جهد خرج الزينر وسجله.","Drag the input voltage, read the zener output voltage, and record it.","وصّل الزينر بالمصدر من غير مقاومة","Wire the zener to the supply with no resistor","قِس التنظيم تحت جهد الركبة","Measure regulation below the knee voltage"],
+"3-3":["Floyd, Electronic Devices, Ch. 4: load line","ارسم خط الحمل وحدد نقطتي التشبع والقطع","Draw the load line, mark saturation and cutoff","خط الحمل مرسوم","Load line drawn","نقطة تشغيل بره المنطقة النشطة بتقص الإشارة","A bias point outside the active region clips the signal","غيّر انحياز القاعدة بالسحب، اقرأ جهد المجمع وسجله.","Drag the base bias, read the collector voltage, and record it.","حرك نقطة التشغيل للتشبع وقِس كسب","Move the bias into saturation and measure gain","تجاهل مقاومة المجمع في خط الحمل","Ignore collector resistance in the load line"],
+"4-0":["Rashid, Power Electronics: protection","راجع تيار الفيوز المقنن قبل الاختبار","Check the fuse rated current before testing","تيار الفيوز معروف","Fuse rating known","فيوز أكبر من اللازم ما بيحميش الدائرة","An oversized fuse does not protect the circuit","غيّر تيار العطل بالسحب، اقرأ قدرة تسخين الفيوز وسجلها.","Drag the fault current, read the fuse heating power, and record it.","بدل الفيوز بسلك نحاس","Replace the fuse with a copper wire","اختبر القصر من غير حد تيار","Test the short with no current limit"],
+"4-1":["Rashid, Power Electronics: PWM control","وصّل المحرك بسائق مش بطرف إشارة","Drive the motor through a driver, not a signal pin","السائق موصول","Driver wired","محرك على طرف إشارة بيحرق الطرف","A motor on a signal pin burns the pin","غيّر نسبة PWM بالسحب، اقرأ سرعة المحرك وسجلها.","Drag the PWM duty, read the motor speed, and record it.","شغل المحرك من طرف تحكم مباشرة","Run the motor straight from a control pin","قِس السرعة والجهد المتوسط صفر","Measure speed at zero average voltage"],
+"4-2":["Floyd, Electronic Devices, Ch. 2: transformers","راجع عزل الملفات وعدد اللفات قبل الطاقة","Check winding isolation and turns before power","العزل واللفات جاهزين","Isolation and turns ready","قصر بين اللفات بيسخن المحول وبيغير النسبة","Shorted turns heat the transformer and change the ratio","غيّر جهد الابتدائي بالسحب، اقرأ جهد الثانوي وسجله.","Drag the primary voltage, read the secondary voltage, and record it.","غذّي المحول بتيار مستمر ثابت","Feed the transformer steady direct current","اقصر الثانوي وقِس نسبة اللفات","Short the secondary and measure turns ratio"],
+"4-3":["Rashid, Power Electronics: efficiency","قِس قدرة الدخل والخرج في نفس اللحظة","Measure input and output power at the same time","القياس متزامن","Simultaneous measurement","قياس غير متزامن بيخلط تغير الحمل بالكفاءة","Non-simultaneous readings mix load change with efficiency","غيّر قدرة الدخل بالسحب، اقرأ قدرة الخرج وسجلها.","Drag the input power, read the output power, and record it.","احسب الكفاءة من قدرة الخرج بس","Compute efficiency from output power alone","قِس الدخل والخرج عند أحمال مختلفة","Measure input and output at different loads"],
+"5-0":["Floyd, Digital Fundamentals: logic gates","ثبّت الطرف التاني للبوابة على مستوى عالي","Hold the other gate input at a high level","الطرف التاني عالي","Other input high","طرف عائم بيخلي خرج البوابة غير معرف","A floating input leaves the gate output undefined","غيّر جهد الدخل الأول بالسحب، اقرأ خرج البوابة وسجله.","Drag input A voltage, read the gate output, and record it.","سيب طرف بوابة عائم وقِس الخرج","Leave a gate input floating and measure the output","غذّي البوابة فوق جهدها المقنن","Power the gate above its rated voltage"],
+"5-1":["Floyd, Digital Fundamentals: truth tables","علّم ترتيب متجه الاختبار قبل القياس","Mark the test vector order before measuring","ترتيب المتجه جاهز","Vector order ready","ترتيب غلط بيبدل صفوف جدول الحقيقة","Wrong order swaps truth table rows","غيّر كود متجه الاختبار بالسحب، اقرأ خرج XOR وسجله.","Drag the test vector code, read the XOR output, and record it.","اقرأ جدول الحقيقة من غير ترتيب مداخل","Read the truth table with no input order","سيب مدخل عائم في أي صف","Leave an input floating in any row"],
+"5-2":["Floyd, Electronic Devices, Ch. 7: MOSFET switching","راجع جهد عتبة البوابة وحد جهدها","Check gate threshold and gate voltage limit","عتبة البوابة معروفة","Gate threshold known","جهد بوابة زايد بيخرق عزل البوابة","Excess gate voltage punctures the gate oxide","غيّر جهد البوابة بالسحب، اقرأ تيار المصرف وسجله.","Drag the gate voltage, read the drain current, and record it.","ارفع جهد البوابة فوق حدها المقنن","Raise gate voltage above its rated limit","قِس التيار والبوابة عائمة","Measure current with the gate floating"],
+"5-3":["Floyd, Digital Fundamentals: DAC","راجع جهد مرجع المحول قبل القياس","Check the converter reference voltage first","جهد المرجع معروف","Reference voltage known","مرجع غلط بيزيح كل خطوة خرج","A wrong reference shifts every output step","غيّر كود الدخل بالسحب، اقرأ جهد خرج المحول وسجله.","Drag the input code, read the DAC output voltage, and record it.","غيّر المرجع وانت بتقيس الخطوة","Change the reference while measuring the step","اقرأ الخرج قبل ما يستقر المحول","Read the output before the converter settles"],
+"6-0":["Floyd, Electronic Devices, Ch. 5: collector resistance","ثبّت انحياز القاعدة وانت بتغير مقاومة المجمع","Hold base bias fixed while changing collector resistance","الانحياز ثابت","Bias fixed","انحياز متغير بيخلط أثر المقاومة بأثر نقطة التشغيل","Moving bias mixes resistance effect with operating point","غيّر مقاومة المجمع بالسحب، اقرأ كسب الجهد وسجله.","Drag the collector resistance, read the voltage gain, and record it.","غيّر الانحياز والمقاومة مع بعض","Change bias and resistance together","كبر المقاومة لحد التشبع وقِس كسب","Raise resistance into saturation and measure gain"],
+"6-1":["Floyd, Electronic Devices, Ch. 7: FET transfer","ثبّت جهد المصرف وانت بتغير جهد البوابة","Hold drain voltage fixed while sweeping gate voltage","جهد المصرف ثابت","Drain voltage fixed","جهد مصرف متغير بيبوظ منحنى النقل","Moving drain voltage corrupts the transfer curve","غيّر جهد البوابة والمصدر بالسحب، اقرأ تيار المصرف وسجله.","Drag gate-source voltage, read the drain current, and record it.","غيّر جهدي البوابة والمصرف مع بعض","Change gate and drain voltages together","قِس تحت العتبة وسميه تيار نقل","Measure below threshold and call it transfer current"],
+"6-2":["Floyd, Electronic Devices, Ch. 12: op-amp","راجع التغذية الموجبة والسالبة قبل القياس","Check both supply rails before measuring","التغذيتين جاهزين","Both rails ready","تغذية ناقصة بتقص خرج المكبر عند حدها","A missing rail clips the amplifier output at its limit","غيّر جهد الدخل بالسحب، اقرأ جهد الخرج وسجله.","Drag the input voltage, read the output voltage, and record it.","زود الدخل لحد ما الخرج يتشبع","Raise the input until the output saturates","وصّل التغذية العكسية للطرف غير العاكس","Wire feedback to the non-inverting input"],
+"6-3":["Floyd, Electronic Devices, Ch. 15: active filters","ثبّت سعة المكثف وانت بتغير المقاومة","Hold capacitance fixed while changing resistance","السعة ثابتة","Capacitance fixed","سعة متغيرة بتخلط أثرها بأثر المقاومة على القطع","Moving capacitance mixes its effect with resistance on cutoff","غيّر المقاومة بالسحب، اقرأ تردد القطع وسجله.","Drag the resistance, read the cutoff frequency, and record it.","غيّر المقاومة والسعة مع بعض","Change resistance and capacitance together","قِس القطع عند سعة خرج قصوى","Measure cutoff at maximum output amplitude"],
+"7-0":["Floyd, Electronic Devices, Ch. 16: Wien oscillator","راجع توازن شبكة وين قبل بدء التذبذب","Check Wien network balance before oscillation","شبكة وين متوازنة","Wien network balanced","شبكة غير متوازنة بتوقف التذبذب أو تشوهه","An unbalanced network stops or distorts oscillation","غيّر سعة الشبكة بالسحب، اقرأ تردد التذبذب وسجله.","Drag the network capacitance, read the oscillation frequency, and record it.","غيّر مقاومة وسعة الشبكة مع بعض","Change network resistance and capacitance together","قِس التردد والموجة مشوهة بالتشبع","Measure frequency with the wave clipped by saturation"],
+"7-1":["Floyd, Electronic Devices, Ch. 16: 555 timer","راجع توصيل طرفي العتبة والتفريغ","Check threshold and discharge pin wiring","أطراف 555 موصولة","555 pins wired","توصيل غلط بيوقف التذبذب أو يغير الزمن","Wrong wiring stops oscillation or changes the period","غيّر سعة التوقيت بالسحب، اقرأ زمن الدورة وسجله.","Drag the timing capacitance, read the period, and record it.","سيب طرف التحكم عائم من غير مكثف","Leave the control pin floating with no capacitor","غيّر المقاومات والسعة مع بعض","Change resistors and capacitance together"],
+"7-2":["Rashid, Power Electronics: SCR phase control","راجع نبضة بوابة الثايرستور وحد تيارها","Check SCR gate pulse and its current limit","نبضة البوابة جاهزة","Gate pulse ready","نبضة ضعيفة بتخلي الثايرستور ما يقدحش","A weak pulse fails to fire the SCR","غيّر زاوية القدح بالسحب، اقرأ متوسط جهد الحمل وسجله.","Drag the firing angle, read the average load voltage, and record it.","اقدح البوابة بتيار فوق حدها","Fire the gate above its current limit","قِس المتوسط بمقياس قيمة قصوى","Measure the average with a peak-reading meter"],
+"7-3":["Floyd, Electronic Devices, Ch. 3: regulator under load","راجع حد تيار الحمل قبل القياس","Check the load current limit before measuring","حد الحمل معروف","Load limit known","حمل فوق الحد بيوقع جهد الخرج","Overload pulls the output voltage down","غيّر تيار الحمل بالسحب، اقرأ جهد الخرج وسجله.","Drag the load current, read the output voltage, and record it.","زود الحمل فوق حد المنظم","Raise the load beyond the regulator limit","قِس التنظيم من غير حمل خالص","Measure regulation with no load at all"],
+"9-0":["Floyd, Electronic Devices: free world","افحص كل وصلة وقطبية قبل الطاقة","Check every wire and polarity before power","الوصلات مفحوصة","Wiring checked","وصلة غلط بتقصر المصدر وبتعكس القراءة","Wrong wiring shorts the supply and reverses the reading","غيّر جهد المصدر بالسحب، اقرأ تيار الحمل وسجله.","Drag the supply voltage, read the load current, and record it.","شغل الطاقة قبل فحص الوصلات","Apply power before checking wiring","قصر المصدر عشان تختبر الحماية","Short the supply to test protection"]};
+function floydMeta(d){
+ var m=FLOYD_META[d.u+"-"+d.l]||FLOYD_META["0-0"];
+ return {chap:m[0],setup:[m[1],m[2]],done:[m[3],m[4]],fault:[m[5],m[6]],
+  meas:[m[7],m[8]],bad:[[m[9],m[10]],[m[11],m[12]]]};
+}
+
 function bbZero(scr,d){
  if(scr==="scr-arduino")return {ar:"راجع GND المشترك والتوصيل قبل الطاقة",en:"Check common GND and wiring before power",
   doneAr:"GND والتوصيل جاهزين",doneEn:"GND + wiring ready",
@@ -4770,7 +4816,7 @@ function bbSecond(scr,d){
  if(scr==="scr-serway"){var sm=serwayMeta(d);return {ar:sm.setup[0],en:sm.setup[1],doneAr:sm.done[0],doneEn:sm.done[1]};}
  if(scr==="scr-hecht"){var hm=hechtMeta(d);return {ar:hm.setup[0],en:hm.setup[1],doneAr:hm.done[0],doneEn:hm.done[1]};}
  if(scr==="scr-cengel"){var cm=cengelMeta(d);return {ar:cm.setup[0],en:cm.setup[1],doneAr:cm.done[0],doneEn:cm.done[1]};}
- if(scr==="scr-floyd")return {ar:"وصّل أطراف القياس بالقطبية الصح",en:"Connect the leads with correct polarity",doneAr:"القطبية صح",doneEn:"Polarity correct"};
+ if(scr==="scr-floyd"){var fm=floydMeta(d);return {ar:fm.setup[0],en:fm.setup[1],doneAr:fm.done[0],doneEn:fm.done[1]};}
  if(scr==="scr-arduino"){var m=ardMeta(d);return {ar:m.setupAr,en:m.setupEn,doneAr:m.doneAr,doneEn:m.doneEn};}
  return {ar:"حاذِ الجهاز على علامات المركز",en:"Align the apparatus on the centre marks",doneAr:"الجهاز محاذى",doneEn:"Apparatus aligned"};
 }
@@ -4792,9 +4838,8 @@ function bbDistract(scr,d){
   return {id:"hechtbad"+i,ar:b[0],en:b[1]};});
  if(scr==="scr-cengel")return cengelMeta(d).bad.map(function(b,i){
   return {id:"cengelbad"+i,ar:b[0],en:b[1]};});
- if(scr==="scr-floyd")return [
-  {id:"gloves",ar:"البس جوانتي قطني طول القياس",en:"Wear cotton gloves throughout"},
-  {id:"earth",ar:"وصّل كل نقطة في الدائرة بالأرضي",en:"Connect every node in the circuit to earth"}];
+ if(scr==="scr-floyd")return floydMeta(d).bad.map(function(b,i){
+  return {id:"floydbad"+i,ar:b[0],en:b[1]};});
  return [
   {id:"gloves",ar:"البس جوانتي قطني طول القياس",en:"Wear cotton gloves throughout"},
   {id:"level",ar:"سوِّ الترابيزة بميزان مياه قبل كل قراءة",en:"Level the table with a spirit level before every reading"}];
@@ -5529,18 +5574,25 @@ function bbSignature(scr,d,x,y,ph,rows){
     default:return 0.5+(0.1+0.34*q)*Math.sin(u*18.8+ph*4);
    }
   }
+  /* node values on the schematic itself: A is the setting the
+     student dragged, B is the live instrument reading, and the
+     branch arrow carries the branch current where the measured
+     quantity is a current. A polarity fault flips B negative on
+     the schematic, so the signature cannot fake the mechanism. */
+  var nodeA=fmt(x)+(d.xu?" "+d.xu:""),nodeB=fmt(y)+(d.yu?" "+d.yu:"");
+  var branch=(d.yu==="A"||d.yu==="mA")?("I = "+nodeB):("B = "+nodeB);
   s+='<text x="10" y="18" class="bb-sig-t">'+L("مخطط حي وراسم","Live schematic and scope")+'</text>'
+   +'<text x="70" y="30" class="bb-sig-l" text-anchor="middle"><tspan dir="ltr">A = '+esc(nodeA)+'</tspan></text>'
    +'<path d="M28 96 V44 H112 V96 H28" fill="none" stroke="#e8a33d" stroke-width="2.6"/>'
    +'<circle cx="28" cy="70" r="11" fill="#12262a" stroke="#2fd4a7" stroke-width="2.4"/>'
    +'<text x="28" y="75" class="bb-sig-l" text-anchor="middle">V</text>'
    +'<path d="M52 44 l6 -8 l9 16 l9 -16 l6 8" fill="none" stroke="#e8a33d" stroke-width="2.6"/>'
    +'<rect x="88" y="58" width="24" height="24" rx="5" fill="#12262a" stroke="#2fd4a7" stroke-width="2.2"/>'
    +'<circle cx="46" cy="44" r="3.6" fill="#e9f3f0"/><circle cx="100" cy="44" r="3.6" fill="#e9f3f0"/>'
-   +'<text x="46" y="36" class="bb-sig-l" text-anchor="middle">A</text>'
-   +'<text x="100" y="36" class="bb-sig-l" text-anchor="middle">B</text>'
+
    +arrow(56,58,86,58,"#2fd4a7",2+4*q)
    +arrow(86,88,56,88,"#6db3f2",2+4*q)
-   +'<text x="70" y="80" class="bb-sig-l" text-anchor="middle">I</text>'
+   +'<text x="70" y="80" class="bb-sig-l" text-anchor="middle"><tspan dir="ltr">'+esc(branch)+'</tspan></text>'
    +'<text x="70" y="112" class="bb-sig-l" text-anchor="middle">'+esc(compLab)+'</text>'
    +'<rect x="128" y="30" width="112" height="72" rx="9" fill="#08161a" stroke="rgba(140,210,198,.4)"/>'
    +'<line x1="128" y1="66" x2="240" y2="66" stroke="rgba(140,210,198,.18)"/>'
@@ -5796,11 +5848,13 @@ function open(scr,unit,lesson){
       :scr==="scr-arduino"?"أكبر خسارة في الإعداد: "+ardMeta(d).faultAr+". راجع GND والتوصيل وخطوة تجهيز التجربة قبل أول قراءة."
       :scr==="scr-hecht"?"أكبر خسارة في الإعداد: "+hechtMeta(d).fault[0]+". صفّر العداد ونفّذ خطوة تجهيز البصريات قبل أول قراءة."
       :scr==="scr-cengel"?"أكبر خسارة في الإعداد: "+cengelMeta(d).fault[0]+". صفّر العداد ونفّذ خطوة تجهيز المحطة الحرارية قبل أول قراءة."
+      :scr==="scr-floyd"?"أكبر خسارة في الإعداد: "+floydMeta(d).fault[0]+". صفّر العداد ونفّذ خطوة تجهيز الدائرة قبل أول قراءة."
       :"أكبر خسارة في الإعداد: صفّر العداد ونفّذ احتياطات ما قبل القياس قبل أول قراءة.",
     whyEn:scr==="scr-serway"?"Most marks were lost in set up: "+serwayMeta(d).fault[1]+". Zero the instrument and do this bench mechanism set-up step before the first reading."
       :scr==="scr-arduino"?"Most marks were lost in set up: "+ardMeta(d).faultEn+". Check GND, wiring and this bench's set-up step before the first reading."
       :scr==="scr-hecht"?"Most marks were lost in set up: "+hechtMeta(d).fault[1]+". Zero the instrument and do the optics set-up step before the first reading."
       :scr==="scr-cengel"?"Most marks were lost in set up: "+cengelMeta(d).fault[1]+". Zero the instrument and do the thermal-plant set-up step before the first reading."
+      :scr==="scr-floyd"?"Most marks were lost in set up: "+floydMeta(d).fault[1]+". Zero the instrument and do this circuit set-up step before the first reading."
       :"Most marks were lost in set up: zero the instrument and do the pre-measurement precautions first."},
    {ar:"تقنية القياس",en:"Measurement technique",pts:measPts,max:20,
     whyAr:fabFlag?"قراءاتك المكتوبة لاحقت المنحنى النظري الأملس بينما العداد كان بيتناثر، فاتسقفت درجات التقنية. اكتب اللي العداد يعرضه فعلًا."
@@ -5834,7 +5888,7 @@ function open(scr,unit,lesson){
  }
  overlay=document.createElement("div");
  overlay.id="bookBenchOverlay";
- overlay.className="ww-shell bb-shell"+(scr==="scr-cengel"?" bb-book-cengel":scr==="scr-serway"?" bb-book-serway":"");
+ overlay.className="ww-shell bb-shell"+(scr==="scr-cengel"?" bb-book-cengel":scr==="scr-serway"?" bb-book-serway":scr==="scr-floyd"?" bb-book-floyd":"");
  overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  overlay.setAttribute("aria-label",EN()?d.tEn:d.tAr);
  overlay.style.zIndex="2950";
@@ -5891,11 +5945,11 @@ function open(scr,unit,lesson){
    +'<div class="bb-entry-band '+meta.cls+'"><span class="bb-entry-k" dir="ltr">Orbita Book Course</span>'
    +'<strong dir="ltr">'+esc(meta.book)+'</strong><small dir="ltr">'+esc(meta.author)+'</small>'
    +'<span class="bb-entry-unit">'+esc(unitTitle)+' · '+esc(EN()?d.tEn:d.tAr)+'</span>'
-   +((scr==="scr-serway"?serwayMeta(d).chap:scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:(BB_CHAPTER[scr]&&BB_CHAPTER[scr][unit]))
-     ?'<small dir="ltr" class="bb-entry-chap">'+esc(scr==="scr-serway"?serwayMeta(d).chap:scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:BB_CHAPTER[scr][unit])+'</small>':"")
+   +((scr==="scr-serway"?serwayMeta(d).chap:scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:scr==="scr-floyd"?floydMeta(d).chap:(BB_CHAPTER[scr]&&BB_CHAPTER[scr][unit]))
+     ?'<small dir="ltr" class="bb-entry-chap">'+esc(scr==="scr-serway"?serwayMeta(d).chap:scr==="scr-hecht"?hechtMeta(d).chap:scr==="scr-cengel"?cengelMeta(d).chap:scr==="scr-floyd"?floydMeta(d).chap:BB_CHAPTER[scr][unit])+'</small>':"")
    +'</div>'
    +'<div class="bb-entry-body">'
-   +'<p class="bb-entry-aim"><b>'+L("الهدف: ","Aim: ")+'</b>'+esc((scr==="scr-serway"||scr==="scr-arduino"||scr==="scr-hecht"||scr==="scr-cengel")&&ex?ex.aim[li]:bbAim(d))+'</p>'
+   +'<p class="bb-entry-aim"><b>'+L("الهدف: ","Aim: ")+'</b>'+esc((scr==="scr-serway"||scr==="scr-arduino"||scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-floyd")&&ex?ex.aim[li]:bbAim(d))+'</p>'
    +'<div class="bb-entry-mini" id="bbEntryScene" aria-hidden="true"></div>'
    +'<div class="bb-facts">'
    +'<span><b dir="ltr">'+minutes+'</b> '+L("دقيقة تقريبًا","min approx")+'</span>'
@@ -5916,6 +5970,10 @@ function open(scr,unit,lesson){
        ?'<li>'+L("افحص كل صمام ووصلة بين الخزان الساخن والمكبس والتوربين والمكثف قبل الطاقة.","Check every valve and connection between hot reservoir, piston, turbine and condenser before power.")+'</li>'
         +'<li>'+L("سجّل عند طرفي مدى حرارة الخزان الساخن، وميّز كفاءة المحطة عن سقف كارنو.","Record at both hot-reservoir ends, and tell plant efficiency from the Carnot ceiling.")+'</li>'
         +'<li>'+L("استخرج حرارة الخزان البارد وكفاءة 600 K بدرجة ٧٥ أو أعلى.","Extract cold-reservoir temperature and efficiency at 600 K with a grade of 75 or more.")+'</li>'
+       :scr==="scr-floyd"
+       ?'<li>'+L("بدّل الحمل والمقاومة والزينر على البنش وشوف كل عنصر بيشتغل إزاي لوحده.","Swap load, resistor and zener on the bench and see what each element does alone.")+'</li>'
+        +'<li>'+L("افحص كل وصلة وقطبية قبل الطاقة، وسجّل عند طرفي مدى جهد المصدر.","Check every wire and polarity before power, and record at both supply ends.")+'</li>'
+        +'<li>'+L("استخرج المقاومة الكلية بدرجة ٧٥ أو أعلى.","Extract the total resistance with a grade of 75 or more.")+'</li>'
        :'<li>'+L("سجّل عند طرفي المدى الاتنين.","Record at both ends of the range.")+'</li>'
         +'<li>'+L("استخرج الثابت بدرجة ٧٥ أو أعلى.","Extract the constant with a grade of 75 or more.")+'</li>'
         +'<li>'+L("غيّر العينة وكرر الاستخراج.","Change the sample and extract again.")+'</li>')
@@ -5963,6 +6021,7 @@ function open(scr,unit,lesson){
       :!secondDone?(scr==="scr-arduino"?esc(EN()?ardMeta(d).faultEn:ardMeta(d).faultAr)+"."
         :scr==="scr-serway"?esc(EN()?serwayMeta(d).fault[1]:serwayMeta(d).fault[0]):scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
         :scr==="scr-cengel"?esc(EN()?cengelMeta(d).fault[1]:cengelMeta(d).fault[0])+"."
+        :scr==="scr-floyd"?esc(EN()?floydMeta(d).fault[1]:floydMeta(d).fault[0])+"."
         :L("لسه خطوة تجهيز ناقصة، وأثرها باين على قراءة العداد.","One set-up step is missing, and its effect shows on the instrument reading."))
       :L("كله جاهز. ابدأ القياس.","All ready. Start measuring."))
    +'</p>'
@@ -5981,6 +6040,7 @@ function open(scr,unit,lesson){
     why:scr==="scr-arduino"?esc(EN()?ardMeta(d).faultEn:ardMeta(d).faultAr)+"."
       :scr==="scr-serway"?esc(EN()?serwayMeta(d).fault[1]:serwayMeta(d).fault[0]):scr==="scr-hecht"?esc(EN()?hechtMeta(d).fault[1]:hechtMeta(d).fault[0])+"."
       :scr==="scr-cengel"?esc(EN()?cengelMeta(d).fault[1]:cengelMeta(d).fault[0])+"."
+      :scr==="scr-floyd"?esc(EN()?floydMeta(d).fault[1]:floydMeta(d).fault[0])+"."
       :L("الخطوة دي بتمنع خطأ منهجي باين على العداد.","This step prevents a systematic error visible on the instrument."),gate:true};
    return {n:3,key:"prec",t:L("أكّد الاحتياطات قبل أول قراءة.","Confirm the precautions before the first reading."),
     why:L("الاحتياطات بعد القياس ما بتصلحش قراءات اتاخدت خلاص.","Precautions after measuring cannot fix readings already taken."),gate:true};
@@ -5989,6 +6049,7 @@ function open(scr,unit,lesson){
    t:scr==="scr-arduino"?esc(EN()?ardMeta(d).measEn:ardMeta(d).measAr)
      :scr==="scr-serway"?esc(EN()?serwayMeta(d).meas[1]:serwayMeta(d).meas[0]):scr==="scr-hecht"?esc(EN()?hechtMeta(d).meas[1]:hechtMeta(d).meas[0])
      :scr==="scr-cengel"?esc(EN()?cengelMeta(d).meas[1]:cengelMeta(d).meas[0])
+     :scr==="scr-floyd"?esc(EN()?floydMeta(d).meas[1]:floydMeta(d).meas[0])
      :L("اسحب الجهاز بإيدك لدرجة، اقرأ المقياس، وسجّل قراءتك.","Drag the apparatus to a setting, read the scale, and record your reading."),
    why:L("القراءة بتتكتب من عينك على المقياس، مش بتتنسخ.","The reading is typed from your eye on the scale, never copied."),gate:false};
   if(nd<6){
@@ -6894,7 +6955,7 @@ function printBook(scr,unit,title,unitTitle){
 }
 mergeCustomIntoBooks();
 window.__ORB_BOOK_BENCH={open:open,printBook:printBook,books:BOOKS,kinds:KINDS,
- kindOf:kindOf,sceneSVG:sceneSVG,signature:bbSignature,cengelMeta:cengelMeta,serwayMeta:serwayMeta,
+ kindOf:kindOf,sceneSVG:sceneSVG,signature:bbSignature,cengelMeta:cengelMeta,serwayMeta:serwayMeta,floydMeta:floydMeta,
  addExperiment:function(scr,def){
    if(!window.__ORB_BOOK_GATE)return Promise.reject(new Error("gate-missing"));
    return window.__ORB_BOOK_GATE.addExperiment(scr,def).then(function(res){
