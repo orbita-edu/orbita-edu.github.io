@@ -1,6 +1,6 @@
 "use strict";
 /* ============================================================
-   LAZY LOADER (2026-12-12) — radical performance split.
+   LAZY LOADER (2026-12-12): radical performance split.
    Boot used to download and execute 631 scripts (18.2 MB)
    before the platform was whole: every experiment's theory,
    prep, workspace, Orbi guide, free play, sound, descriptor
@@ -37,7 +37,7 @@ var CHANGED={612:1,641:1,611:1,613:1,614:1,616:1,618:1,619:1,632:1,117:1,118:1,1
 function urlOf(it){
   /* version query matches the boot loader: no stale cached layers;
      only layers changed in this pass carry the new tag */
-  var v=CHANGED[it]?"?v=20261215p":"?v=20261214e";
+  var v=CHANGED[it]?"?v=20261215q":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;
@@ -376,7 +376,7 @@ if(typeof showScreen==="function"){
     "scr-courses":MANIFEST.courses,"scr-course":MANIFEST.courses,
     "scr-teacher":MANIFEST.courses};
   /* Images (reworked 2026-12-14, Mohamed: "الصور محتاجة وقت تتحمل"):
-     the files were never the problem — every photo/pose is already a
+     the files were never the problem: every photo/pose is already a
      tight WebP (5-44 KB). They FELT slow because of scheduling:
      (1) the home greeting + nav icon waited for this whole boot chain
          before their src was even set (now real src + low-priority
@@ -461,7 +461,7 @@ if(typeof showScreen==="function"){
     }catch(e){}
   }
   /* catalogue intent (below) warms that experiment's theory photo
-     immediately — one small file, ahead of the tap */
+     immediately: one small file, ahead of the tap */
   window.__orbWarmTheory=function(n){queueTheory(n);pumpWarm();};
   function hydrateImgs(id){
     var scr=id?document.getElementById(id):document.querySelector(".screen.on");
@@ -485,7 +485,7 @@ if(typeof showScreen==="function"){
     }).observe(document.body,{attributes:true,attributeFilter:["data-state"],subtree:true});
   }catch(e){}
   /* restored session: Home may already be on screen before this
-     wrapper existed — hydrate what is visible right now */
+     wrapper existed: hydrate what is visible right now */
   try{
     var cur=document.querySelector(".screen.on");
     if(cur&&cur.id!=="scr-login")hydrateImgs(cur.id);

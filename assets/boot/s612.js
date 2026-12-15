@@ -2,9 +2,9 @@
 "use strict";
 (function(){
 var W2=window.__ORB_W2,L=W2.L;
-/* ============ WORLD 1: Serway — Physics Fundamentals ============ */
+/* ============ WORLD 1: Serway, Physics Fundamentals ============ */
 var SERWAY=[
-{t:L("القياس والمتجهات","Measurement and vectors"),ch:"Serway & Jewett — Ch. 1–3",
+{t:L("القياس والمتجهات","Measurement and vectors"),ch:"Serway & Jewett, Ch. 1–3",
  read:L("الفيزياء تبدأ من قياس صادق: كل كمية لها وحدة وبُعد وعدم يقين، والمتجه له مقدار واتجاه. في هذه الوحدة تتعلم قراءة الأدوات الحقيقية وحساب أصغر تدريج، ثم جمع المتجهات وتحليلها إلى مركبات.",
         "Physics begins with honest measurement: every quantity has a unit, a dimension and an uncertainty, and a vector has magnitude and direction."),
  lessons:[L("الوحدات والأبعاد والتحليل البُعدي","Units, dimensions and dimensional analysis"),
@@ -17,7 +17,7 @@ var SERWAY=[
    why:L("عدم يقين القراءة الواحدة في حدود أصغر تدريج للأداة نفسها.","Single-reading uncertainty is of the order of the least count itself.")},
   {q:L("متجهان متعامدان مقدارهما 3 و4، مقدار محصلتهما؟","Two perpendicular vectors of magnitudes 3 and 4 have a resultant of?"),
    o:["7","5","1","12"],a:1,why:L("بفيثاغورس: جذر(9+16)=5.","By Pythagoras: sqrt(9+16)=5.")}]},
-{t:L("الحركة في بُعد وبُعدين","Motion in one and two dimensions"),ch:"Serway & Jewett — Ch. 2–4",
+{t:L("الحركة في بُعد وبُعدين","Motion in one and two dimensions"),ch:"Serway & Jewett, Ch. 2–4",
  read:L("السرعة والتسارع مشتقات الموضع بالنسبة للزمن، والسقوط الحر حالة خاصة بتسارع ثابت. ستقرأ الرسوم البيانية للحركة وتستخرج g من قياساتك أنت.",
         "Velocity and acceleration are derivatives of position; free fall is the constant-acceleration special case."),
  lessons:[L("الموضع والإزاحة والسرعة المتوسطة واللحظية","Position, displacement, average and instantaneous velocity"),
@@ -30,8 +30,8 @@ var SERWAY=[
    why:"v = g·t = 9.8×2 = 19.6 m/s."},
   {q:L("ميل منحنى الموضع-الزمن يمثل؟","The slope of a position–time graph is?"),
    o:[L("التسارع","Acceleration"),L("السرعة","Velocity"),L("القوة","Force"),L("الطاقة","Energy")],a:1,
-   why:L("السرعة هي معدل تغير الموضع، أي ميل المنحنى.","Velocity is the rate of change of position — the slope.")}]},
-{t:L("قوانين نيوتن والاحتكاك","Newton's laws and friction"),ch:"Serway & Jewett — Ch. 5–6",
+   why:L("السرعة هي معدل تغير الموضع، أي ميل المنحنى.","Velocity is the rate of change of position, the slope.")}]},
+{t:L("قوانين نيوتن والاحتكاك","Newton's laws and friction"),ch:"Serway & Jewett, Ch. 5–6",
  read:L("القوة المحصلة تساوي الكتلة في التسارع، والاحتكاك قوة حقيقية بمعاملين ساكن وحركي. ستقيس معامل الاحتكاك بنفسك وتفهم قوة الطفو كتطبيق لقوانين نيوتن في السوائل.",
         "Net force equals mass times acceleration; friction is a real force with static and kinetic coefficients."),
  lessons:[L("القانونان الأول والثاني ومخطط الجسم الحر","First and second laws, free-body diagrams"),
@@ -44,7 +44,7 @@ var SERWAY=[
   {q:L("جسم يطفو ساكنًا، قوة الطفو تساوي؟","A floating body at rest: buoyant force equals?"),
    o:[L("صفر","Zero"),L("وزنه","Its weight"),L("ضعف وزنه","Twice its weight"),L("كتلته","Its mass")],a:1,
    why:L("في الاتزان تتساوى القوتان المتعاكستان: الطفو والوزن.","In equilibrium the opposing forces balance: buoyancy and weight.")}]},
-{t:L("الشغل والطاقة والزخم","Work, energy and momentum"),ch:"Serway & Jewett — Ch. 7–9",
+{t:L("الشغل والطاقة والزخم","Work, energy and momentum"),ch:"Serway & Jewett, Ch. 7–9",
  read:L("نظرية الشغل والطاقة تربط القوة بالحركة عبر المسافة، وحفظ الطاقة الميكانيكية يختصر مسائل كاملة. الزخم محفوظ في التصادمات حتى حين لا تُحفظ الطاقة الحركية.",
         "The work–energy theorem links force to motion over distance; momentum is conserved in collisions even when kinetic energy is not."),
  lessons:[L("الشغل والطاقة الحركية ونظرية الشغل-الطاقة","Work, kinetic energy, work–energy theorem"),
@@ -57,7 +57,7 @@ var SERWAY=[
   {q:L("في تصادم غير مرن تمامًا، المحفوظ دائمًا هو؟","In a perfectly inelastic collision, what is always conserved?"),
    o:[L("الطاقة الحركية","Kinetic energy"),L("الزخم","Momentum"),L("السرعة","Velocity"),L("لا شيء","Nothing")],a:1,
    why:L("الزخم محفوظ لغياب دفع خارجي، أما الطاقة الحركية فتتحول جزئيًا لحرارة وتشوه.","Momentum is conserved without external impulse; kinetic energy partly becomes heat and deformation.")}]},
-{t:L("الحركة الدورانية","Rotational motion"),ch:"Serway & Jewett — Ch. 10–11",
+{t:L("الحركة الدورانية","Rotational motion"),ch:"Serway & Jewett, Ch. 10–11",
  read:L("الدوران له نظائره الكاملة للحركة الخطية: عزم القصور يقابل الكتلة، والعزم يقابل القوة، والزخم الزاوي محفوظ. ستقيس عزم القصور بعجلة طيارة وبندول مركب.",
         "Rotation mirrors linear motion: moment of inertia for mass, torque for force, conserved angular momentum."),
  lessons:[L("السرعة والتسارع الزاويان","Angular velocity and acceleration"),
@@ -71,7 +71,7 @@ var SERWAY=[
    o:[L("حفظ الطاقة","Energy conservation"),L("حفظ الزخم الزاوي","Angular momentum conservation"),
       L("الاحتكاك","Friction"),L("الجاذبية","Gravity")],a:1,
    why:L("يقل عزم القصور فيزداد ω حتى يبقى L=Iω ثابتًا.","I decreases so ω rises to keep L=Iω constant.")}]},
-{t:L("الاهتزازات والموجات والصوت","Oscillations, waves and sound"),ch:"Serway & Jewett — Ch. 15–17",
+{t:L("الاهتزازات والموجات والصوت","Oscillations, waves and sound"),ch:"Serway & Jewett, Ch. 15–17",
  read:L("الحركة التوافقية البسيطة هي لغة الطبيعة في الاهتزاز، والموجة تنقل طاقة دون نقل مادة. الموجات الواقفة في وتر وأنبوبة كوندت تجعلان الطول الموجي شيئًا تقيسه بمسطرة.",
         "Simple harmonic motion is nature's language of vibration; waves carry energy without carrying matter."),
  lessons:[L("الحركة التوافقية والبندول البسيط","Harmonic motion and the simple pendulum"),
@@ -84,7 +84,7 @@ var SERWAY=[
   {q:L("في وتر مشدود، سرعة الموجة تزداد بزيادة؟","Wave speed on a stretched string increases with?"),
    o:[L("طول الوتر","String length"),L("قوة الشد","Tension"),L("الكثافة الخطية","Linear density"),L("السعة","Amplitude")],a:1,
    why:"v=√(T/μ): تزداد مع الشد وتقل مع الكثافة الخطية."}]},
-{t:L("الكهرباء والمغناطيسية","Electricity and magnetism"),ch:"Serway & Jewett — Ch. 23–32",
+{t:L("الكهرباء والمغناطيسية","Electricity and magnetism"),ch:"Serway & Jewett, Ch. 23–32",
  read:L("من قانون أوم وكيرشوف إلى المجال المغناطيسي والحث: هذه الوحدة هي جسرك من فيزياء الأساسيات إلى عالم الدوائر والإلكترونيات عند فلويد.",
         "From Ohm's and Kirchhoff's laws to magnetic fields and induction: your bridge to Floyd's circuit world."),
  lessons:[L("التيار والمقاومة وقانون أوم","Current, resistance and Ohm's law"),
@@ -98,7 +98,7 @@ var SERWAY=[
    o:[L("المجال نفسه","The field itself"),L("معدل تغير الفيض المغناطيسي","Rate of change of magnetic flux"),
       L("المقاومة","Resistance"),L("الكتلة","Mass")],a:1,
    why:L("ε = −dΦ/dt: المعدل لا القيمة.","ε = −dΦ/dt: the rate, not the value.")}]},
-{t:L("الضوء والفيزياء الحديثة","Light and modern physics"),ch:"Serway & Jewett — Ch. 35–42",
+{t:L("الضوء والفيزياء الحديثة","Light and modern physics"),ch:"Serway & Jewett, Ch. 35–42",
  read:L("حيود الشق المزدوج يثبت الطبيعة الموجية، والتأثير الكهروضوئي يثبت الطبيعة الجسيمية، وبينهما وُلدت ميكانيكا الكم. تجارب هذه الوحدة هي نفس تجارب تاريخ الفيزياء الحديثة.",
         "Double-slit diffraction proves the wave nature, the photoelectric effect the particle nature; quantum mechanics was born between them."),
  lessons:[L("التداخل والحيود","Interference and diffraction"),
@@ -113,7 +113,7 @@ var SERWAY=[
   {q:L("طاقة فوتون طوله الموجي 500 نانومتر تقريبًا؟","Energy of a 500 nm photon is about?"),
    o:["2.48 eV","0.5 eV","5 eV","1240 eV"],a:0,why:"E=hc/λ=1240/500≈2.48 eV."}]}
 ,
-{t:L("السوائل والديناميكا الحرارية","Fluids and thermodynamics"),ch:"Serway & Jewett — Ch. 14, 19–22",
+{t:L("السوائل والديناميكا الحرارية","Fluids and thermodynamics"),ch:"Serway & Jewett, Ch. 14, 19–22",
  read:L("من ضغط العمق وباسكال إلى برنولي، ثم الحرارة والغاز المثالي والمحركات: فصول الكتاب التي تربط الميكانيكا بالحرارة وتفسر الطفو والطيران وكفاءة المحرك.",
         "From depth pressure and Pascal to Bernoulli, then heat, the ideal gas and engines: the chapters linking mechanics to heat, explaining buoyancy, flight and engine efficiency."),
  lessons:[L("ضغط السائل والعمق ومبدأ باسكال","Fluid pressure, depth and Pascal's principle"),
@@ -127,7 +127,7 @@ var SERWAY=[
   {q:L("غاز مثالي عند حجم ثابت ارتفعت حرارته من 300 K إلى 600 K، ضغطه؟","Ideal gas at fixed volume heated from 300 K to 600 K: pressure?"),
    o:[L("يتضاعف","Doubles"),L("يبقى ثابتًا","Stays"),L("ينقص للنصف","Halves"),L("يزيد أربع مرات","Quadruples")],a:0,
    why:L("الضغط يتناسب مع الحرارة المطلقة عند ثبات الحجم.","Pressure is proportional to absolute temperature at fixed volume.")}]},
-{t:L("التيار المتردد والموجات الكهرومغناطيسية والنسبية والنواة","AC, electromagnetic waves, relativity and the nucleus"),ch:"Serway & Jewett — Ch. 33, 34, 39, 44",
+{t:L("التيار المتردد والموجات الكهرومغناطيسية والنسبية والنواة","AC, electromagnetic waves, relativity and the nucleus"),ch:"Serway & Jewett, Ch. 33, 34, 39, 44",
  read:L("ختام الكتاب: رنين دوائر AC، وموجات ماكسويل بسرعة الضوء، وتمدد زمن النسبية كما تشهد الميونات، واضمحلال الأنوية ونصف العمر.",
         "The book's finale: AC resonance, Maxwell waves at light speed, relativistic time dilation witnessed by muons, and nuclear decay with half-life."),
  lessons:[L("دوائر التيار المتردد والرنين","AC circuits and resonance"),
@@ -138,15 +138,15 @@ var SERWAY=[
  quiz:[{q:L("في رنين دائرة RLC توالي، التيار يكون؟","At series RLC resonance, current is?"),
    o:[L("أقصى ما يمكن","Maximum"),L("صفرًا","Zero"),L("نصف الأقصى دائمًا","Always half maximum"),L("لا يتأثر بالتردد","Unaffected by frequency")],a:0,
    why:L("عند XL=XC تلغي المفاعلتان بعضهما وتبقى المقاومة وحدها.","At XL=XC the reactances cancel and only resistance remains.")},
-  {q:L("عينة نشاطها 800 Bq ونصف عمرها يومان، نشاطها بعد 4 أيام؟","Sample activity 800 Bq, half-life 2 days; after 4 days?"),
-   o:[L("200 Bq","200 Bq"),L("400 Bq","400 Bq"),L("100 Bq","100 Bq"),L("صفر","Zero")],a:0,
-   why:L("عمران نصفيان: 800 ثم 400 ثم 200.","Two half-lives: 800 then 400 then 200.")}]}
+  {q:L("عينة نشاطها 640 Bq ونصف عمرها يومان، نشاطها بعد 4 أيام؟","Sample activity 640 Bq, half-life 2 days; after 4 days?"),
+   o:[L("160 Bq","160 Bq"),L("320 Bq","320 Bq"),L("80 Bq","80 Bq"),L("صفر","Zero")],a:0,
+   why:L("عمران نصفيان: 640 ثم 320 ثم 160.","Two half-lives: 640 then 320 then 160.")}]}
 ];
 function serwaySim(){
  return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
   L("مختبر الوحدة التفاعلي: البندول والمقذوف","Interactive lab: pendulum and projectile")+'</h3>'+
-  '<p>'+L("غيّر طول البندول وزاوية إطلاقه وسرعة المقذوف وزاويته، ولاحظ أن زمن البندول يعتمد على الطول لا على الكتلة، وأن مدى المقذوف أقصى عند ٤٥ درجة.",
-          "Change pendulum length and launch speed/angle: period depends on length, not mass; projectile range peaks at 45°.")+'</p>'+
+  '<p>'+L("غيّر طول البندول وزاوية إطلاق المقذوف (سرعته ثابتة)، ولاحظ أن زمن البندول يعتمد على الطول لا على الكتلة، وأن مدى المقذوف أقصى عند ٤٥ درجة.",
+          "Change the pendulum length and the projectile launch angle (its speed is fixed): period depends on length, not mass; projectile range peaks at 45°.")+'</p>'+
   '<canvas id="swCanvas" width="920" height="320" style="width:100%;height:auto;background:#071114;border-radius:14px"></canvas>'+
   '<div class="ms-two" style="margin-top:12px"><div><label>'+L("طول البندول (م)","Pendulum length (m)")+
   ' <b id="swLv">1.00</b></label><input type="range" id="swL" min="0.3" max="2" step="0.05" value="1"></div>'+
@@ -160,7 +160,7 @@ W2.buildSerway=function(){
   sub:L("كتاب Serway & Jewett كاملًا داخل كورس واحد: كل عنوان درس له تجربة قياس خاصة، وامتحان وحدة يفتح اللي بعدها، ودرجة كورس تتجمع من شغلك.",
         "The whole Serway & Jewett book in one course: every lesson title has its own measurement bench, a unit exam opens the next unit, and your course grade aggregates from your work."),
   cls:"bk-serway",kicker:"Orbita Book World 1",book:"Physics for Scientists and Engineers",
-  bookSub:L("أساسيات الفيزياء — ميكانيكا وكهرباء وضوء وفيزياء حديثة","Physics fundamentals — mechanics, electricity, light and modern physics"),
+  bookSub:L("أساسيات الفيزياء: ميكانيكا وكهرباء وضوء وفيزياء حديثة","Physics fundamentals: mechanics, electricity, light and modern physics"),
   author:"Raymond A. Serway · John W. Jewett",
   about:L("هذا هو كتاب الأساسيات الذي تبني عليه بقية العوالم: كل عالم لاحق يتعمق في فرع بدأته هنا. اقرأ الوحدة، طبّق في تجاربها، وامتحن نفسك، وستجد أن تجارب المنصة المائة والعشرين ليست قائمة عشوائية بل فصول كتاب حي.",
           "The foundation book for every later world: each following world deepens a branch you start here."),
@@ -187,7 +187,7 @@ W2.buildSerway=function(){
       ctx.strokeStyle="#2fd4a7";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(bx,by);ctx.stroke();
       ctx.fillStyle="#f5c542";ctx.beginPath();ctx.arc(bx,by,17,0,7);ctx.fill();
       ctx.fillStyle="#9fc4ba";ctx.font="700 15px sans-serif";ctx.textAlign="center";
-      ctx.fillText("Pendulum  T="+T.toFixed(2)+" s",180,300);
+      ctx.fillText(L("البندول  T=","Pendulum  T=")+T.toFixed(2)+" s",180,300);
       /* projectile */
       var ox=420,oy=280,scale=Math.min(7,440/Math.max(R,1));
       ctx.strokeStyle="#7d99a3";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(900,oy);ctx.stroke();
@@ -199,7 +199,7 @@ W2.buildSerway=function(){
       var tf=(t%(2*v0*Math.sin(th)/9.8+0.6));
       var cx=ox+v0*Math.cos(th)*tf*scale,cy=oy-Math.max(0,(v0*Math.sin(th)*tf-4.9*tf*tf))*scale;
       ctx.fillStyle="#f0ad4e";ctx.beginPath();ctx.arc(Math.min(cx,900),cy,9,0,7);ctx.fill();
-      ctx.fillStyle="#9fc4ba";ctx.fillText("Projectile  "+ang+"°",660,300);
+      ctx.fillStyle="#9fc4ba";ctx.fillText(L("المقذوف  ","Projectile  ")+ang+"°",660,300);
       if(scr.classList.contains("on"))requestAnimationFrame(draw);
       else setTimeout(function(){requestAnimationFrame(draw);},600);
     }

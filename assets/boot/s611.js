@@ -35,14 +35,10 @@ try{if(typeof S!=="undefined"){
  if(!S.bookUnlocks||typeof S.bookUnlocks!=="object")S.bookUnlocks={};
  if(!S.bookCustom||typeof S.bookCustom!=="object")S.bookCustom={};
  if(!S.bookQuiz||typeof S.bookQuiz!=="object")S.bookQuiz={};window.__ORB_BOOK_QUIZ=S.bookQuiz;
- /* free-world bench moved from unit 6 to unit 9 so the completion
-    units could take their natural numbers; carry saved free-world
-    progress across instead of orphaning it */
- ["scr-hecht","scr-cengel","scr-floyd","scr-arduino"].forEach(function(scr){
-   if(S.bookBench[scr+":6:0"]&&!S.bookBench[scr+":9:0"])
-     S.bookBench[scr+":9:0"]=S.bookBench[scr+":6:0"];
-   delete S.bookBench[scr+":6:0"];
- });
+ /* The free-world bench moved from unit 6 to unit 9 on 2026-12-15
+    and unit 6 lesson 1 is a real lesson bench in Hecht, Cengel and
+    Floyd, so no saved entry is migrated or deleted here: deleting
+    scr+":6:0" on load would wipe that lesson's saved grade. */
 }}catch(e){}
 window.__ORB_BOOK_PASS=window.__ORB_BOOK_PASS||{};
 window.__ORB_BOOK_QUIZ=window.__ORB_BOOK_QUIZ||{};
@@ -115,7 +111,7 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=css.then(function(){return new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261215p";
+    sc.src="assets/boot/s631.js?v=20261215q";
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
     sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
     document.head.appendChild(sc);
@@ -671,9 +667,9 @@ function wireQuiz(root,units,prefix){
       }catch(e){}
       el.textContent=L("نتيجتك: ","Your score: ")+score+" / "+totalQ+
         (passed
-          ?L(" — نجحت، والوحدة التالية مفتوحة الآن. المهارة المكتسبة: "," — passed, and the next unit is now open. Skill learned: ")+unit.t
-          :L(" — تحتاج "+need+" على الأقل لفتح الوحدة التالية. راجع الشرح تحت كل سؤال ثم أعد المحاولة",
-              " — you need at least "+need+" to open the next unit. Read the explanation under each question, then retry"));
+          ?L(": نجحت، والوحدة التالية مفتوحة الآن. المهارة المكتسبة: ",": passed, and the next unit is now open. Skill learned: ")+unit.t
+          :L(": تحتاج "+need+" على الأقل لفتح الوحدة التالية. راجع الشرح تحت كل سؤال ثم أعد المحاولة",
+              ": you need at least "+need+" to open the next unit. Read the explanation under each question, then retry"));
       if(passed){
         window.__ORB_BOOK_PASS[uid]=true;
         /* persist with the account: progress snapshot + server metadata,
@@ -722,7 +718,7 @@ function bookWorld(screenId,cfg){
        L("PDF نظريات دروس الوحدة","Unit lesson-theories PDF")+'</button>'+
        quizHTML(cfg.prefix+i,u.quiz)+'</div>';
    }).join("")+'</div>'+
-   (cfg.simHTML?('<div class="w2-sec book-free-sec"><h3>'+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+'</h3>'+
+   (cfg.simHTML?('<div class="w2-sec book-free-sec"><h3>'+(m.free?L("العالم الحر في نهاية الكتاب","The free world at the end of the book"):L("مختبر تفاعلي في نهاية الكتاب","Interactive lab at the end of the book"))+'</h3>'+
      cfg.simHTML+'</div>'):"")+
    '</div>';
   W2.wireBack(scr);wireExps(scr);wireQuiz(scr,cfg.units,cfg.prefix);

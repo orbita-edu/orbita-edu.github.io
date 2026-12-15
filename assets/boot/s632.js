@@ -1,7 +1,7 @@
 
 "use strict";
 /* Book worlds lesson-by-lesson development (2026-12-13): every one of
-   the 116 book lessons gains a real lesson layer inside its detail —
+   the 154 book lessons gains a real lesson layer inside its detail:
    goal, law, a deeper idea and a common mistake written for that
    exact lesson, a computed example from the law's shape, a predict-
    before-you-measure check saved with book progress, and the four
@@ -60,12 +60,19 @@ function f(model,x){
   default:return x;
  }
 }
-function catOf(model){
- if(model==="lin")return "A";
- if(["sq","t4","mosfet","diode","cop300"].indexOf(model)>=0)return "B";
- if(["inv","inv2","inv4","pow04","carnot600","cos","cos2","cos2deg","expdecay","load"].indexOf(model)>=0)return "C";
- if(["log","expris","sqrt"].indexOf(model)>=0)return "D";
- return "E";
+function catOf(d){
+ var model=d.model,base;
+ if(model==="lin")base="A";
+ else if(["sq","t4","mosfet","diode","cop300"].indexOf(model)>=0)base="B";
+ else if(["inv","inv2","inv4","pow04","carnot600","cos","cos2","cos2deg","expdecay","load"].indexOf(model)>=0)base="C";
+ else if(["log","expris","sqrt"].indexOf(model)>=0)base="D";
+ else base="E";
+ /* a negative coefficient reverses the direction the law shape
+    moves: Bohr energy falls as 1/n² grows, visibility falls with
+    path difference, an inverting amplifier output falls, and a
+    Carnot efficiency rises toward its limit */
+ if(d.a<0)return base==="C"?"D":base==="E"?"E":"C";
+ return base;
 }
 function optText(c){
  switch(c){
@@ -93,7 +100,7 @@ function fillLesson(detail){
   var cur=DATA[key]||["","","",""];
   var x1=d.set[1],x2=d.set[4],v1=f(d.model,x1),v2=f(d.model,x2);
   var ratio=(v1!==0&&isFinite(v2/v1))?(" (×"+num(v2/v1)+")"):"";
-  var correct=catOf(d.model);
+  var correct=catOf(d);
   var cats=["A","B","C","D","E"].filter(function(c){return c!==correct;});
   var h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
   var opts=[correct,cats[h%4],cats[(h+1)%4],cats[(h+2)%4]];
@@ -102,7 +109,7 @@ function fillLesson(detail){
   var done=!!checks()[key];
   panel.innerHTML=
    "<div class=\"lsn-steps\"><span>"+L("١ توقّع","1 Predict")+"</span><span>"+
-   L("٢ قِس ست درجات","2 Measure six settings")+"</span><span>"+
+   L("٢ قِس الدرجات كلها","2 Measure every setting")+"</span><span>"+
    L("٣ ارسم واستخرج","3 Plot and extract")+"</span><span>"+
    L("٤ قارن وفسّر","4 Compare and interpret")+"</span></div>"+
    "<h5>"+L("هدف الدرس","Lesson goal")+"</h5><p>"+
@@ -135,8 +142,8 @@ function fillLesson(detail){
     if(b.dataset.lsnOpt===correct){
      b.classList.add("lsn-ok");b.classList.remove("lsn-no");
      checks()[key]=1;save();
-     feed.textContent=L("صح. توقعك مطابق لشكل القانون — افتح التجربة وقِس بنفسك لتثبته بالأرقام.",
-      "Correct. Your prediction matches the law's shape — open the experiment and prove it with numbers.");
+     feed.textContent=L("صح. توقعك مطابق لشكل القانون: افتح التجربة وقِس بنفسك لتثبته بالأرقام.",
+      "Correct. Your prediction matches the law's shape: open the experiment and prove it with numbers.");
     }else{
      b.classList.add("lsn-no");
      feed.textContent=L("مش دي. راجع شكل القانون فوق وفكّر: العلاقة دي طردية ولا عكسية ولا أسرع من التناسب؟ وحاول تاني.",
@@ -215,7 +222,7 @@ function refreshWorld(scrId){
   cbtn.textContent=L("كمّل من الدرس التالي","Continue with the next lesson");}
  else{box.dataset.target="";cbtn.style.display="none";
   if(done>=total)box.querySelector("[data-lsn-text]").textContent+=
-   L(" — أكملت كل دروس العالم."," — You completed every lesson in this world.");}
+   L(": أكملت كل دروس العالم.",": you completed every lesson in this world.");}
  /* per-unit progress chips */
  scr.querySelectorAll("[data-unit-card]").forEach(function(card){
   var lessons=card.querySelectorAll("[data-book-lesson]");
@@ -266,12 +273,15 @@ function benchFoot(){
    :"<p class=\"small\"><b>"+L("الدرس التالي في وحدة جديدة مقفلة: اجتز امتحان هذه الوحدة أولًا لتفتحها.",
      "The next lesson is in a locked new unit: pass this unit's exam first to open it.")+"</b></p>";
  }else{
-  nextHTML="<p class=\"small\"><b>"+L("ده آخر درس في الكتاب. ارجع لقائمة الدروس وراجع درجاتك أو جرّب العالم الحر في نهاية الكتاب.",
-   "This is the book's last lesson. Return to the lesson list, review your grades, or try the free world at the end of the book.")+"</b></p>";
+  nextHTML="<p class=\"small\"><b>"+(scrId==="scr-serway"
+   ?L("ده آخر درس في الكتاب. ارجع لقائمة الدروس وراجع درجاتك أو حسّن أي درجة.",
+     "This is the book's last lesson. Return to the lesson list, review your grades, or improve any of them.")
+   :L("ده آخر درس في الكتاب. ارجع لقائمة الدروس وراجع درجاتك أو جرّب العالم الحر في نهاية الكتاب.",
+     "This is the book's last lesson. Return to the lesson list, review your grades, or try the free world at the end of the book."))+"</b></p>";
  }
  foot.innerHTML="<h4 style=\"margin:0 0 8px\">"+L("فسّر نتيجتك قبل ما تمشي","Interpret your result before you leave")+"</h4>"+
-  "<p style=\"margin:0 0 8px\">"+L("قارن القيمة المستخرجة بالمقبولة للعينة. لو الخطأ كبير، راجع أولًا: هل كتبت قراءة العداد كما ظهرت؟ هل الوحدة صح؟ هل درجاتك الست متباعدة كفاية؟ بعدها أعد القياس عند الدرجة المشكوك فيها فقط.",
-   "Compare the extracted value with the sample's accepted value. If the error is large, first check: did you type the instrument reading as shown? Is the unit right? Are your six settings spread enough? Then re-measure only the doubtful setting.")+"</p>"+
+  "<p style=\"margin:0 0 8px\">"+L("قارن القيمة المستخرجة بالمقبولة للعينة. لو الخطأ كبير، راجع أولًا: هل كتبت قراءة العداد كما ظهرت؟ هل الوحدة صح؟ هل سجلت الدرجات كلها ومتباعدة كفاية؟ بعدها أعد القياس عند الدرجة المشكوك فيها فقط.",
+   "Compare the extracted value with the sample's accepted value. If the error is large, first check: did you type the instrument reading as shown? Is the unit right? Did you record every setting, well spread? Then re-measure only the doubtful setting.")+"</p>"+
   (cur[2]?"<p style=\"margin:0 0 12px\"><b>"+L("انتبه: ","Watch out: ")+"</b>"+esc(EN()?cur[3]:cur[2])+"</p>":"")+
   "<div style=\"display:flex;gap:8px;flex-wrap:wrap\">"+nextHTML+
   "<button type=\"button\" class=\"btn\" data-lsn-back style=\"min-height:52px\">"+

@@ -3,7 +3,7 @@
 /* Launch gate at the app entry funnel: only the owner and Everest test
    accounts enter until the official launch; everyone else (including
    existing ordinary accounts and guests) sees the professional notice.
-   The server stays fully operational — this gates entry, not data. */
+   The server stays fully operational: this gates entry, not data. */
 (function(){
   if(typeof enterApp!=="function"||window.__orbLaunchGate)return;
   window.__orbLaunchGate=true;
@@ -27,8 +27,8 @@
     var msg=document.getElementById("siMsg");
     if(msg){
       msg.textContent=(typeof LANG!=="undefined"&&LANG==="en")
-        ?"Entry is suspended until the official launch. Your account and progress are safe on the server — see you at launch."
-        :"الدخول معلّق حتى الإطلاق الرسمي. حسابك وتقدمك محفوظان بأمان على السيرفر — نراك في الإطلاق.";
+        ?"Entry is suspended until the official launch. Your account and progress are safe on the server: see you at launch."
+        :"الدخول معلّق حتى الإطلاق الرسمي. حسابك وتقدمك محفوظان بأمان على السيرفر: نراك في الإطلاق.";
       msg.classList.add("show");
     }
     var note=document.getElementById("launchNote");
@@ -38,7 +38,7 @@
 })();
 /* Launch-gate UI on the sign-in screen itself (2026-12-13 final
    pre-launch check): the banner + disabled register/guest controls
-   used to live only in s618, which lazy-loads with the Courses pack —
+   used to live only in s618, which lazy-loads with the Courses pack:
    so a first-time visitor saw registration and guest entry looking
    open, with no launch notice, and a guest tap answered with the
    suspended message inside the sign-in error box. Same wording and
@@ -69,8 +69,8 @@
        the launch gate pauses it (same screen, one state) */
     var down=document.getElementById("sbDownNote");
     if(down)down.textContent=en()
-      ?"Connection unavailable right now — please try again shortly."
-      :"الاتصال غير متاح الآن — حاول مرة أخرى بعد قليل.";
+      ?"Connection unavailable right now: please try again shortly."
+      :"الاتصال غير متاح الآن: حاول مرة أخرى بعد قليل.";
   }
   function reapply(){
     var note=document.getElementById("launchNote");
