@@ -57,6 +57,7 @@ const ORB_HEAT_KIT=(()=>{
   }
   /* The room: wall, light pool, bench surface. 720 x 500 scene,
      bench top at benchY (default 404). */
+ /* Arena room art (2026-12-15): light cone from above, bench front shading, contact shadow band, vignette. Geometry unchanged. */
   function room(o){
     o=o||{};const p=o.p||"hk",by=o.benchY||404;
     return `<rect x="0" y="0" width="720" height="500" fill="url(#${p}-wall)"/>
@@ -64,7 +65,14 @@ const ORB_HEAT_KIT=(()=>{
    <line x1="180" y1="0" x2="180" y2="${by}" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
    <line x1="540" y1="0" x2="540" y2="${by}" stroke="#ffffff" stroke-opacity=".035" stroke-width="2"/>
    <rect x="0" y="${by}" width="720" height="${500-by}" fill="url(#${p}-bench)"/>
-   <rect x="0" y="${by}" width="720" height="3" fill="#59636e" opacity=".7"/>`;
+   <rect x="0" y="${by}" width="720" height="3" fill="#59636e" opacity=".7"/>
+   <defs><radialGradient id="${p}-vig" cx=".5" cy=".42" r=".78"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient><linearGradient id="${p}-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8" stop-opacity=".13"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient><linearGradient id="${p}-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient></defs>
+   <polygon points="190,0 530,0 660,${by} 60,${by}" fill="url(#${p}-cone)"/>
+   <rect x="0" y="0" width="720" height="6" fill="#5ef2c0" opacity=".14"/>
+   <rect x="0" y="${by}" width="720" height="${500-by}" fill="url(#${p}-front)"/>
+   <ellipse cx="360" cy="${by+16}" rx="330" ry="13" fill="#000" opacity=".30"/>
+   <rect x="0" y="${by+3}" width="720" height="2" fill="#d7e6f2" opacity=".28"/>
+   <rect width="720" height="500" fill="url(#${p}-vig)"/>`;
   }
   function plate(o){
     const w=o.w||84,h=o.h||18;

@@ -38,7 +38,8 @@ function urlOf(it){
   /* version query matches the boot loader: no stale cached layers;
      only layers changed in this pass carry the new tag */
   var FRESH={611:1,615:1,616:1,619:1};
-  var v=FRESH[it]?"?v=20261215v":CHANGED[it]?"?v=20261215r":"?v=20261214e";
+  var ARENA={124:1,125:1,577:1,581:1,585:1,590:1}; /* Arena core-experiments room art, 2026-12-15 */
+  var v=ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215v":CHANGED[it]?"?v=20261215r":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;
@@ -158,7 +159,7 @@ function ensureLabCss(){
   if(labCssP)return labCssP;
   labCssP=new Promise(function(resolve){
     var lk=document.createElement("link");
-    lk.rel="stylesheet";lk.href="assets/boot/lab.css?v=20261214e";
+    lk.rel="stylesheet";lk.href="assets/boot/lab.css?v=20261215w";
     lk.onload=function(){resolve(true);};
     lk.onerror=function(){labCssP=null;resolve(false);};
     document.head.appendChild(lk);

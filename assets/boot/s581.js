@@ -89,6 +89,7 @@ window.ORB_WAVE_KIT=(function(){
     +'<linearGradient id="'+p+'-screen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2b22"/><stop offset="1" stop-color="#071a14"/></linearGradient>'
     +'</defs>';
   }
+ /* Arena room art (2026-12-15): light cone from above, bench front shading, contact shadow band, vignette. Geometry unchanged. */
   function room(p){
     var holes="";
     for(var x=40;x<720;x+=40)for(var y=36;y<272;y+=40)
@@ -104,7 +105,8 @@ window.ORB_WAVE_KIT=(function(){
     +'<rect x="0" y="392" width="720" height="3" fill="#6b7682" opacity="0.8"/>'
     +'<rect x="0" y="395" width="720" height="10" fill="#ffffff" opacity="0.045"/>'
     +'<rect x="0" y="462" width="720" height="38" fill="#12171c"/>'
-    +'<rect x="0" y="462" width="720" height="2" fill="#0a0d10"/>';
+    +'<rect x="0" y="462" width="720" height="2" fill="#0a0d10"/>'
+    +'<defs><radialGradient id="'+p+'-vig" cx=".5" cy=".42" r=".78"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient><linearGradient id="'+p+'-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8" stop-opacity=".13"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient><linearGradient id="'+p+'-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient></defs>'+'<polygon points="190,0 530,0 660,392 60,392" fill="url(#'+p+'-cone)"/>'+'<rect x="0" y="0" width="720" height="6" fill="#5ef2c0" opacity=".14"/>'+'<rect x="0" y="392" width="720" height="108" fill="url(#'+p+'-front)"/>'+'<ellipse cx="360" cy="408" rx="330" ry="13" fill="#000" opacity=".30"/>'+'<rect x="0" y="395" width="720" height="2" fill="#d7e6f2" opacity=".28"/>'+'<rect width="720" height="500" fill="url(#'+p+'-vig)"/>';
   }
   function plate(o){
     return '<g><rect x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="20" rx="4" fill="url(#'+o.p+'-anod)" stroke="#0e1114"/>'
