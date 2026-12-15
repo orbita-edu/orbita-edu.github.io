@@ -15,7 +15,7 @@ function L(ar,en){return EN()?en:ar;}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){
  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 var META={
- "scr-serway":{prefix:"sw",units:10,per:4,lessons:40,free:false},
+ "scr-serway":{prefix:"sw",units:10,per:4,lessons:40,free:true,freeKey:"10:0"},
  "scr-hecht":{prefix:"hc",units:8,per:4,lessons:32,free:true},
  "scr-cengel":{prefix:"cg",units:8,per:4,lessons:32,free:true},
  "scr-floyd":{prefix:"fl",units:8,per:4,lessons:32,free:true},
@@ -51,7 +51,7 @@ function compute(scr){
  var examSum=0;unitStats.forEach(function(x){examSum+=x.examPct||0;});
  var benchAvgAll=sum/m.lessons,examAvgAll=examSum/m.units;
  var courseGrade=Math.round(benchAvgAll*0.7+examAvgAll*0.3);
- var fe=m.free?st[scr+":9:0"]:null;
+ var fe=m.free?st[scr+":"+(m.freeKey||"9:0")]:null;
  return {m:m,done:done,started:started,total:m.lessons,
   pct:Math.round(done/m.lessons*100),
   avg:done?Math.round(sum/done):null,

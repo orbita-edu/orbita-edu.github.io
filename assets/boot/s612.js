@@ -144,6 +144,13 @@ var SERWAY=[
 ];
 function serwaySim(){
  return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
+  L("منضدة ميكانيكا مفتوحة: ابنِ وقِس بنفسك","Open mechanics bench: build and measure yourself")+'</h3>'+
+  '<p>'+L("ركّب دفعًا وحملًا وحساسًا من خانات المنضدة داخل النطاق المعلن، وقِس العجلة ضد قوة الدفع واستخرج الكتلة المتحركة الكلية. البناء غير المتوافق بيترفض بصوت واضح ومش بيتلعب بيه.",
+          "Build a drive, load and sensor from the bench slots inside the published domain, measure acceleration against drive force, and extract total moving mass. Incompatible builds are refused visibly, never faked.")+'</p>'+
+  '<button type="button" class="btn primary" id="swFreeBench" style="min-height:52px">'+
+  L("افتح العالم الحر: منضدة الميكانيكا","Open the free world: mechanics bench")+'</button>'+
+  '<p class="small" id="swFreeMsg" role="status"></p></div>'+
+  '<div class="ms-card" style="margin-bottom:20px"><h3>'+
   L("مختبر الوحدة التفاعلي: البندول والمقذوف","Interactive lab: pendulum and projectile")+'</h3>'+
   '<p>'+L("غيّر طول البندول وزاوية إطلاق المقذوف (سرعته ثابتة)، ولاحظ أن زمن البندول يعتمد على الطول لا على الكتلة، وأن مدى المقذوف أقصى عند ٤٥ درجة.",
           "Change the pendulum length and the projectile launch angle (its speed is fixed): period depends on length, not mass; projectile range peaks at 45°.")+'</p>'+
@@ -164,10 +171,26 @@ W2.buildSerway=function(){
   author:"Raymond A. Serway · John W. Jewett",
   about:L("هذا هو كتاب الأساسيات الذي تبني عليه بقية العوالم: كل عالم لاحق يتعمق في فرع بدأته هنا. اقرأ الوحدة، طبّق في تجاربها، وامتحن نفسك، وستجد أن تجارب المنصة المائة والعشرين ليست قائمة عشوائية بل فصول كتاب حي.",
           "The foundation book for every later world: each following world deepens a branch you start here."),
-  note:L("الكتاب كاملًا في ١٠ وحدات · ٤٠ عنوان درس · ٤٠ تجربة قياس داخل الكتاب · امتحان لكل وحدة · من القياس إلى النسبية والنواة.",
-         "The whole book in 10 units · 40 lesson titles · 40 book-internal measurement benches · exam per unit · from measurement to relativity and the nucleus."),
+  note:L("الكتاب كاملًا في ١٠ وحدات · ٤٠ عنوان درس · ٤١ تجربة قياس داخل الكتاب منها العالم الحر الختامي · امتحان لكل وحدة · من القياس إلى النسبية والنواة.",
+         "The whole book in 10 units · 40 lesson titles · 41 book-internal measurement benches including the final free world · exam per unit · from measurement to relativity and the nucleus."),
   prefix:"sw",units:SERWAY,simHTML:serwaySim(),
   onBuild:function(scr){
+    var freeBtn=scr.querySelector("#swFreeBench"),freeMsg=scr.querySelector("#swFreeMsg");
+    if(freeBtn)freeBtn.onclick=function(){
+      if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-serway")){
+        window.__ORB_BOOK_GATE.openGate("scr-serway","");return;}
+      freeBtn.disabled=true;
+      if(freeMsg)freeMsg.textContent=L("جارٍ فتح ورشة العالم الحر…","Opening the free-world workspace…");
+      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
+        freeBtn.disabled=false;
+        if(ok&&window.__ORB_BOOK_BENCH){
+          if(freeMsg)freeMsg.textContent="";
+          window.__ORB_BOOK_BENCH.open("scr-serway",10,0);
+        }else if(freeMsg){
+          freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني، وباقي الكتاب شغال زي ما هو.","The workspace could not load just now. Check the connection and retry; the rest of the book still works.");
+        }
+      });
+    };
     var cv=scr.querySelector("#swCanvas"),ctx=cv.getContext("2d");
     var sL=scr.querySelector("#swL"),sA=scr.querySelector("#swA");
     var t0=performance.now();

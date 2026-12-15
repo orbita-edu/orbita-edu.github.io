@@ -17,7 +17,7 @@ var W2=window.__ORB_W2,L=W2.L;
    channel as the home announcement. */
 var BOOK_PRICE=500;
 var BOOKS_META={
- "scr-serway":{key:"serway",cls:"bk-serway",units:10,lessons:40,benches:40,free:false,book:"Physics for Scientists and Engineers",author:"Serway & Jewett",tAr:"أساسيات الفيزياء",tEn:"Physics Fundamentals"},
+ "scr-serway":{key:"serway",cls:"bk-serway",units:10,lessons:40,benches:41,free:true,book:"Physics for Scientists and Engineers",author:"Serway & Jewett",tAr:"أساسيات الفيزياء",tEn:"Physics Fundamentals"},
  "scr-floyd":{key:"floyd",cls:"bk-floyd",units:8,lessons:32,benches:33,free:true,book:"Electronic Devices",author:"Thomas L. Floyd",tAr:"الدوائر والإلكترونيات",tEn:"Circuits and Electronics"},
  "scr-arduino":{key:"arduino",cls:"bk-arduino",units:6,lessons:18,benches:19,free:true,book:"Programming Arduino",author:"Simon Monk",tAr:"أردوينو والروبوتات",tEn:"Arduino and Robotics"},
  "scr-hecht":{key:"hecht",cls:"bk-measure",units:8,lessons:32,benches:33,free:true,book:"Optics",author:"Eugene Hecht",tAr:"البصريات",tEn:"Optics"},
@@ -111,7 +111,7 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=css.then(function(){return new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261215z16";
+    sc.src="assets/boot/s631.js?v=20261215z17";
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
     sc.onerror=function(){window.__orbBookBenchP=null;resolve(false);};
     document.head.appendChild(sc);
