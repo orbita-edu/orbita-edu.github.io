@@ -320,7 +320,7 @@ function czTeacherLabels(){
   set("tcHowH",T("إزاي مساحة المعلم بتشتغل؟","How the Teacher Space works"));
   const hl=document.getElementById("tcHowList");
   if(hl)hl.innerHTML=[
-    T("بتعمل كورس خاص: عنوان + تجارب من الـ١٢٠ بالترتيب اللي يعجبك، ولو حابب تحط له كلمة سر.","You build a private course: a title + experiments from the 120 in your order, plus a password if you want one."),
+    T("بتعمل كورس خاص: عنوان + تجارب من المختبر بالترتيب اللي يعجبك، ولو حابب تحط له كلمة سر.","You build a private course: a title + laboratory experiments in your order, plus a password if you want one."),
     T("الكورس بيظهر في قسم «الكورسات»، وبيتولّد له كود انضمام خاص بيه.","The course appears in the Courses section, with its own generated join code."),
     T("بتبعت الكود (وكلمة السر لو حطيتها) لطلابك بأي طريقة، واتساب، في الفصل، أي وسيلة.","You send the code (and the password, if set) to your students by any channel, WhatsApp, in class, anything."),
     T("كل طالب بيكتب الكود في نفس القسم، فينضم للكورس ويمشي فيه بالترتيب خطوة بخطوة، وتقدّمه بيتحفظ في حسابه.","Each student enters the code in that same section, joins the course, and follows it in order, step by step, with progress saved to his account.")
@@ -364,7 +364,7 @@ renderTcMine=function(){
     }
     return;
   }
-  m.innerHTML=cs.length?safeMap(cs,c=>`<div class="owrow"><span class="grow"><b>${escHTML(c.title||"")}</b> <span class="small">${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</span> ${c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""} ${czHasPassword(c)?`<span class="chip l1">${T("بكلمة سر","Password")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`} ${(typeof econChip==="function")?econChip(c):""}</span><button class="btn sm" data-tcopen="${c.id}">${T("فتح","Open")}</button><button class="btn sm" data-tcman="${c.id}">${T("إدارة","Manage")}</button><button class="btn sm" data-tcdel="${c.id}">${T("حذف","Delete")}</button></div>`).join("")
+  m.innerHTML=cs.length?safeMap(cs,c=>`<div class="owrow"><span class="grow"><b>${escHTML(c.title||"")}</b> <span class="small">${c.type==="custom"?T("كورس متكامل","Integrated course"):AR((c.exps||[]).length)+" "+T("تجربة","experiments")}</span> ${c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""} ${czHasPassword(c)?`<span class="chip l1">${T("بكلمة سر","Password")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`} ${(typeof econChip==="function")?econChip(c):""}</span><button class="btn sm" data-tcopen="${c.id}">${T("فتح","Open")}</button><button class="btn sm" data-tcman="${c.id}">${T("إدارة","Manage")}</button><button class="btn sm" data-tcdel="${c.id}">${T("حذف","Delete")}</button></div>`).join("")
     :("<p class=\"small\">"+T("لسه ما أنشأتش أي كورس.","You have not created any course yet.")+"</p>");
   m.querySelectorAll("[data-tcopen]").forEach(b=>{b.onclick=()=>openCourse(+b.dataset.tcopen);});
   m.querySelectorAll("[data-tcman]").forEach(b=>{b.onclick=()=>czOpenManage(+b.dataset.tcman);});

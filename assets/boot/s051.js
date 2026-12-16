@@ -463,6 +463,12 @@ function lsRenderCertView(){
 /* certificate PDF: the same stage + html2canvas + jsPDF mechanism as the theory PDFs */
 async function certDownloadPdf(){
   const el=document.getElementById("certCardEl");if(!el)return;
+  /* the global toast() lives in a lazy bench pack and may not exist on
+     this screen: fall back to the boot XP toast so the preparing and
+     failure states are never silent */
+  const say=(m,sticky)=>{try{if(typeof toast==="function"){toast(m,sticky);return;}}catch(e){}
+    try{if(typeof showXpToast==="function")showXpToast(m);}catch(e){}};
+  say(T("جارٍ تجهيز ملف PDF…","Preparing your PDF…"),true);
   try{
     if(!(window.html2canvas&&window.jspdf&&window.jspdf.jsPDF)){
       await new Promise(res=>{
@@ -473,10 +479,10 @@ async function certDownloadPdf(){
       });
     }
     if(!(window.html2canvas&&window.jspdf&&window.jspdf.jsPDF)){
-      if(typeof toast==="function")toast(T("تعذّر تجهيز مكوّنات إنشاء ملف PDF، أعد تحميل الصفحة وحاول مرة أخرى.","The PDF components could not be prepared, reload the page and try again."));
+      say(T("تعذّر تجهيز مكوّنات إنشاء ملف PDF دلوقتي، راجع اتصالك وحاول مرة أخرى.","The PDF components could not be prepared right now, check your connection and try again."));
       return;
     }
-    if(typeof toast==="function")toast(T("جارٍ تجهيز ملف PDF…","Preparing your PDF…"),true);
+    say(T("جارٍ تجهيز ملف PDF…","Preparing your PDF…"),true);
     let st=document.getElementById("pdfStage");
     if(!st){st=document.createElement("div");st.id="pdfStage";document.body.appendChild(st);}
     st.setAttribute("dir",LANG==="en"?"ltr":"rtl");
@@ -509,9 +515,9 @@ async function certDownloadPdf(){
     doc.addImage(canvas.toDataURL("image/jpeg",0.96),"JPEG",(297-w)/2,(210-h)/2,w,h);
     doc.save((typeof CERT_VIEW!=="undefined"&&CERT_VIEW&&CERT_VIEW.cert&&CERT_VIEW.cert.code)?("orbita-certificate-"+CERT_VIEW.cert.code+".pdf"):"orbita-certificate.pdf");
     st.innerHTML="";
-    if(typeof toast==="function")toast(T("تم تنزيل الشهادة PDF ✓","Your certificate PDF has been downloaded ✓"));
+    say(T("تم تنزيل الشهادة PDF ✓","Your certificate PDF has been downloaded ✓"));
   }catch(e){
-    if(typeof toast==="function")toast(T("حدثت مشكلة أثناء توليد ملف PDF، حاول مرة أخرى.","Something went wrong while generating the PDF, please try again."));
+    say(T("حدثت مشكلة أثناء توليد ملف PDF، حاول مرة أخرى.","Something went wrong while generating the PDF, please try again."));
   }
 }
 /* «شهاداتي» in the courses home area */

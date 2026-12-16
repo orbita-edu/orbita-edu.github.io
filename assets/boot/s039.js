@@ -50,7 +50,7 @@ function renderTeacherSpace(openId){
   set("tcBack",T("→ الرئيسية","← Home"));
   set("tcNewH",T("إنشاء كورس جديد","Create a new course"));
   set("tcTitleLbl",T("عنوان الكورس","Course title"));
-  set("tcPickLbl",T("اختر تجارب الكورس من الـ120، اضغط «إضافة» لكل تجربة، والترتيب اللي تختار بيه هو ترتيب الكورس:","Choose the course's experiments from the 120, tap Add for each one; the order you pick them in is the course order:"));
+  set("tcPickLbl",T("اختر تجارب الكورس من تجارب المختبر، اضغط «إضافة» لكل تجربة، والترتيب اللي تختار بيه هو ترتيب الكورس:","Choose the course's experiments from the laboratory, tap Add for each one; the order you pick them in is the course order:"));
   set("tcCreate",T("إنشاء الكورس","Create the course"));
   set("tcMineH",T("كورساتي","My courses"));
   set("trH",T("طلب تجربة جديدة","Request a new experiment"));

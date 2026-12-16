@@ -446,14 +446,23 @@
        preload below its definition); a failure here is a local
        preparation failure, never the student's connection: say so
        honestly and do not blame the network */
-    const libsOk=await ensureLibs();
-    if(!libsOk){
-      toast(T("تعذّر تجهيز مكوّنات إنشاء ملف PDF في هذه الجلسة، أعد تحميل الصفحة ثم حاول مرة أخرى.","The PDF components could not be prepared in this session, reload the page and try again."));
-      return;
-    }
+    /* honest loading state from the first tap: the preparing toast and
+       the disabled buttons cover the library wait too, not only the
+       capture, so a slow or blocked CDN never reads as a dead button */
     busy=true;
     const btns=Array.from(document.querySelectorAll("[data-print],#printAllBtn,#expTheoryBtn"));
     btns.forEach(b=>{b.disabled=true;b.style.opacity=.55;});
+    toast(T("جارٍ تجهيز ملف PDF…","Preparing your PDF…"),true);
+    const libsOk=await ensureLibs();
+    if(!libsOk){
+      busy=false;
+      btns.forEach(b=>{b.disabled=false;b.style.opacity=1;});
+      /* a failed load must not poison the session: clear the cached
+         promise so the next tap retries the fetch (connection back) */
+      libsReady=null;
+      toast(T("تعذّر تجهيز مكوّنات إنشاء ملف PDF دلوقتي، راجع اتصالك وحاول مرة أخرى.","The PDF components could not be prepared right now, check your connection and try again."));
+      return;
+    }
     try{
       toast(T("جارٍ تجهيز ملف PDF…","Preparing your PDF…"),true);
       const st=stageEl();

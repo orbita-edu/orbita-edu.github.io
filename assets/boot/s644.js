@@ -56,7 +56,8 @@ var CAPS={
  "scr-certs":["شهادات كورساتك برقم تحقق","Your course certificates, each verifiable"],
  "scr-friends":["أصحابك وتقدمهم جنب تقدمك","Your friends and their progress beside yours"],
  "scr-invites":["ادعُ أصحابك واكسب معاهم","Invite friends and earn together"],
- "scr-teacher":["قيّم تجربتك وقول رأيك","Rate your experience and tell us"],
+ "scr-teacher":["كورساتك ومحاضراتك وطلابك","Your courses, lectures and students"],
+ "scr-feedback":["قيّم تجربتك وقول رأيك","Rate your experience and tell us"],
  "scr-appearance":["فاتح أو داكن، عربي أو English","Light or dark, Arabic or English"],
  "scr-install":["ثبّت أوربيتا على جهازك","Install Orbita on your device"],
  "scr-owner":["أدوات المالك وإدارة المنصة","Owner tools and platform management"]

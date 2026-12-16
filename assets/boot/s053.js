@@ -41,10 +41,10 @@ crown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
    exactly the server's: level easy/medium/advanced, all60/all, tier
    gold/platinum/diamond/legendary */
 const PC_DEFS=[
-{kind:"level",ref:"easy",icon:"target",color:"#2e7d33",lo:1,hi:25,total:25,tAr:"شهادة المستوى السهل",tEn:"Easy Level Certificate",rAr:"جرّب كل تجارب المستوى السهل (١-٢٥)",rEn:"Attempt every Easy-level experiment (1–25)"},
-{kind:"level",ref:"medium",icon:"flask",color:"#b45309",lo:26,hi:50,total:25,tAr:"شهادة المستوى المتوسط",tEn:"Medium Level Certificate",rAr:"جرّب كل تجارب المستوى المتوسط (٢٦-٥٠)",rEn:"Attempt every Medium-level experiment (26–50)"},
-{kind:"level",ref:"advanced",icon:"atom",color:"#b3352c",lo:51,hi:60,total:10,tAr:"شهادة المستوى المتقدم",tEn:"Advanced Level Certificate",rAr:"جرّب كل تجارب المستوى المتقدم (٥١-٦٠)",rEn:"Attempt every Advanced-level experiment (51–60)"},
-{kind:"all60",ref:"all",icon:"grid",color:"#0b766e",lo:1,hi:60,total:60,tAr:"شهادة الستين تجربة",tEn:"All 60 Experiments Certificate",rAr:"جرّب كل تجارب المختبر الستين",rEn:"Attempt all 60 lab experiments"},
+{kind:"level",ref:"easy",icon:"target",color:"#2e7d33",lo:1,hi:25,total:25,tAr:"شهادة المستوى السهل",tEn:"Easy Level Certificate",rAr:"جرّب التجارب من ١ إلى ٢٥",rEn:"Attempt experiments 1 to 25"},
+{kind:"level",ref:"medium",icon:"flask",color:"#b45309",lo:26,hi:50,total:25,tAr:"شهادة المستوى المتوسط",tEn:"Medium Level Certificate",rAr:"جرّب التجارب من ٢٦ إلى ٥٠",rEn:"Attempt experiments 26 to 50"},
+{kind:"level",ref:"advanced",icon:"atom",color:"#b3352c",lo:51,hi:60,total:10,tAr:"شهادة المستوى المتقدم",tEn:"Advanced Level Certificate",rAr:"جرّب التجارب من ٥١ إلى ٦٠",rEn:"Attempt experiments 51 to 60"},
+{kind:"all60",ref:"all",icon:"grid",color:"#0b766e",lo:1,hi:60,total:60,tAr:"شهادة الستين تجربة الأولى",tEn:"First 60 Experiments Certificate",rAr:"جرّب التجارب من ١ إلى ٦٠",rEn:"Attempt experiments 1 to 60"},
 {kind:"tier",ref:"gold",icon:"medal",color:"#b8860b",xp:5000,tAr:"الشهادة الذهبية",tEn:"Gold Certificate"},
 {kind:"tier",ref:"platinum",icon:"star",color:"#64748b",xp:15000,tAr:"الشهادة البلاتينية",tEn:"Platinum Certificate"},
 {kind:"tier",ref:"diamond",icon:"diamond",color:"#0e7c9c",xp:40000,tAr:"الشهادة الماسية",tEn:"Diamond Certificate"},
@@ -142,7 +142,7 @@ async function pcIssue(key,btn){
     PCERT.justIssued=key;
     renderPcGrid();
     setTimeout(()=>{PCERT.justIssued=null;},700);
-    if(typeof toast==="function")toast(T("مبروك! استلمت شهادتك 🎉","Congratulations! Your certificate is yours 🎉"));
+    if(typeof toast==="function")toast(T("مبروك! استلمت شهادتك 🎉","Congratulations! Your certificate is yours 🎉"));else if(typeof showXpToast==="function")showXpToast(T("مبروك! استلمت شهادتك 🎉","Congratulations! Your certificate is yours 🎉"));
   }catch(e){
     const m=String((e&&e.message)||e||"");
     if(/not_eligible/i.test(m))say(T("السيرفر لسه شايف الشرط ما اكتملش، كمّل المطلوب وارجع استلمها.","The server still sees the requirement as incomplete, finish what is required and come back to claim it."));

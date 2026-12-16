@@ -96,7 +96,7 @@ function orgLabels(){
   const sph=(id,txt)=>{const el=document.getElementById(id);if(el)el.placeholder=txt;};
   set("tcChooseLbl",T("اختر نوع الكورس اللي عايز تبنيه:","Choose the kind of course you want to build:"));
   set("tcModePlatformT",T("🧪 كورس من تجارب المنصة","🧪 A course from the platform's experiments"));
-  set("tcModePlatformD",T("رتّب تجارب من تجارب المختبر الافتراضي الـ١٢٠ في كورس لطلابك، زي ما هو دلوقتي بالظبط.","Arrange experiments from the virtual laboratory's 120 in a course for your students, exactly as it works today."));
+  set("tcModePlatformD",T("رتّب تجارب من تجارب المختبر الافتراضي في كورس لطلابك، زي ما هو دلوقتي بالظبط.","Arrange experiments from the virtual laboratory in a course for your students, exactly as it works today."));
   set("tcModeCustomT",T("🎓 كورس متكامل جديد","🎓 A new integrated course"));
   set("tcModeCustomD",T("كورس باسم منظمتك، بتبنيه محاضرة محاضرة: فيديوهات شرح ونظريات مكتوبة واختبار نهاية الكورس وشهادة من المنصة.","A course under your organization's name, built lecture by lecture: video lessons, written theory, an end-of-course exam and a platform certificate."));
   set("tcOrgLbl",T("اسم المنظمة","Organization name"));

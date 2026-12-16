@@ -909,7 +909,7 @@ lsFillCustomCourse=async function(c){
 let ORG_PENDING_LOGO="";
 (function orgLogoField(){
   const org=$id("tcOrg");if(!org||$id("tcOrgLogo"))return;
-  const html="<label class=\"fldlbl\" for=\"tcOrgLogo\" id=\"tcOrgLogoLbl\">"+T("رابط شعار المنظمة (اختياري): بيظهر على شهادات طلابك","Organization logo link (optional): it appears on your students' certificates")+"</label>"
+  const html="<label class=\"fldlbl\" for=\"tcOrgLogo\" id=\"tcOrgLogoLbl\">"+T("رابط شعار المنظمة (اختياري): بيظهر على صفحة الكورس، وشعار الشهادة نفسه من قسم شهادة الكورس تحت","Organization logo link (optional): shown on the course page; the certificate logo itself is set in the Course certificate section below")+"</label>"
     +"<input class=\"fld\" id=\"tcOrgLogo\" type=\"url\" dir=\"ltr\" maxlength=\"500\" placeholder=\"https://…/logo.png\">";
   org.insertAdjacentHTML("afterend",html);
   const cc=$id("tcCCreate");
