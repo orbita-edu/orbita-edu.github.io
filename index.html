@@ -92,9 +92,7 @@ img,svg,canvas,video{max-width:100%}
 p,li,h1,h2,h3{overflow-wrap:break-word}
 </style><link rel="preload" as="image" type="image/webp" href="assets/orb-logo-l.webp" media="(prefers-color-scheme: light)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="assets/orb-logo-d.webp" media="(prefers-color-scheme: dark)" fetchpriority="high">
-<link rel="preload" as="image" type="image/webp" href="assets/orbi-pose-greeting.webp" fetchpriority="low">
-<link rel="preload" as="image" type="image/webp" href="assets/orbi-fab.webp" fetchpriority="low">
-<link rel="preload" as="style" href="assets/boot/app.css?v=20261216r" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="assets/boot/app.css?v=20261216r"></noscript>
+<link rel="preload" as="style" href="assets/boot/app.css?v=20261216r" fetchpriority="high" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="assets/boot/app.css?v=20261216r"></noscript>
 <script>
 /* Device shells (2026-12-15, Mohamed: separate mobile and computer
    versions so developing one never breaks the other, same server).
@@ -131,7 +129,30 @@ p,li,h1,h2,h3{overflow-wrap:break-word}
 <title>أوربيتا</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Rubik:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'"><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
+<script>
+/* Web fonts (2026-12-16 slow-connection pass): the Arabic + Rubik
+   subsets are ~200 KB of woff2 and used to compete with the boot
+   scripts on a slow link, delaying the sign-in screen by seconds
+   for a typeface swap. On a fast or unknown connection they load
+   exactly as before; on a slow one (2G/3G, save-data, or under
+   4 Mbps) they wait for the core boot to finish, so first paint
+   and sign-in come first and the typeface swaps in behind them. */
+(function(){
+  var done=false;
+  function loadFonts(){
+    if(done)return;done=true;
+    var lk=document.createElement("link");
+    lk.rel="stylesheet";
+    lk.href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Rubik:wght@500;600;700&display=swap";
+    document.head.appendChild(lk);
+  }
+  var c=navigator.connection||{};
+  var slow=!!c.saveData||/2g|3g/.test(c.effectiveType||"")||(c.downlink&&c.downlink<4);
+  if(!slow){loadFonts();return;}
+  window.addEventListener("orb-core-ready",loadFonts);
+  setTimeout(loadFonts,12000);
+})();
+</script><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet"></noscript>
 
 
 
@@ -307,7 +328,7 @@ __orbLogoEarly(document.getElementById("bootSplash"));</script>
       <div class="home-brand" aria-hidden="true"><img class="lg-l" data-logo="l" alt="" width="320" height="308" loading="lazy" decoding="async"><img class="lg-d" data-logo="d" alt="" width="320" height="307" loading="lazy" decoding="async"><span data-i18n="auth_name">أوربيتا</span></div>
     </header>
     <div class="card orbi-welcome" id="orbiWelcome">
-      <img class="orbi-pose pose-greeting orbi-welcome-img" src="assets/orbi-pose-greeting.webp" alt="" fetchpriority="low" decoding="async" width="400" height="560">
+      <img class="orbi-pose pose-greeting orbi-welcome-img" src="assets/orbi-pose-greeting.webp" alt="" loading="lazy" fetchpriority="low" decoding="async" width="400" height="560">
       <div class="grow" style="min-width:0">
         <b id="orbiWelcomeGreet">أوربي</b>
         <p class="small" id="orbiWelcomeSub" style="margin:3px 0 0">اسأل أوربي عن أي تجربة.</p>
@@ -2350,26 +2371,27 @@ __orbLogoEarly(document.getElementById("bootSplash"));</script>
 
 
 <script>
-/* BOOT LOADER (2026-12-12): the 631 app layers used to be inline in a
-   19.8 MB index.html; the official audit could not load that document.
-   They now live as ordered files under assets/boot/ (manifest.json maps
-   each file to its first line) and load here in their exact original
-   order: async=false gives parallel download, ordered execution:
-   without blocking DOMContentLoaded. The boot splash (critical CSS
-   inline in head) covers the page until the app itself hides it. */
+/* BOOT LOADER, TWO PHASES (2026-12-16 slow-connection pass).
+   Measured before this pass on a 400 kbps link: the sign-in screen
+   appeared after 18.8 s, because the boot decision (s040) sat
+   behind ~570 KB gz of theory, quiz and feature layers that first
+   paint never needs. Now phase A loads only what the first screen
+   needs (splash, sign-in, home, catalogue, rank, accounts, the
+   online layer and the launch gate: ~145 KB gz of local JS), and
+   phase B loads everything else immediately behind it, in the
+   exact original boot order, so every wrapper chain behaves as
+   before once it lands. Mixed layers were split at their natural
+   seams (s013c/s013, s014/s014b, s021/s021b, s033/s033b,
+   s036/s036b, s040/s040b): the critical part in phase A, the
+   deferred part in phase B at its original position. Navigation
+   to a phase-B screen during the window is queued behind a
+   loading card and honoured the moment phase B lands; the
+   phase-A screens stay fully usable throughout. */
 (function(){
-  var SEQ=[{"src": "assets/boot/s000.js"}, {"src": "assets/boot/s001.js"}, {"src": "assets/boot/s003.js"}, {"src": "assets/boot/s004.js"}, {"src": "assets/boot/s005.js"}, {"src": "assets/boot/s006.js"}, {"src": "assets/boot/s007.js"}, {"src": "assets/boot/s008.js"}, {"src": "assets/boot/s009.js"}, {"src": "assets/boot/s010.js"}, {"src": "assets/boot/s011.js"}, {"src": "assets/boot/s012.js"}, {"src": "assets/boot/s013.js"}, {"src": "assets/boot/s014.js"}, {"src": "assets/boot/s015.js"}, {"src": "assets/boot/s016.js"}, {"src": "assets/boot/s017.js"}, {"src": "assets/boot/s018.js"}, {"src": "assets/boot/s019.js"}, {"src": "assets/boot/s020.js"}, {"src": "assets/boot/s021.js"}, {"src": "assets/boot/s022.js"}, {"src": "assets/boot/s023.js"}, {"src": "assets/boot/s024.js"}, {"src": "assets/boot/s025.js"}, {"src": "assets/boot/s026.js"}, {"src": "assets/boot/s027.js"}, {"src": "assets/boot/s028.js"}, {"src": "assets/boot/s029.js"}, {"src": "assets/boot/s030.js"}, {"src": "assets/exp/thplus.js"}, {"src": "assets/boot/s032.js"}, {"src": "assets/boot/s033.js"}, {"src": "assets/boot/s034.js"}, {"src": "assets/boot/s035.js"}, {"src": "assets/boot/s036.js"}, {"src": "assets/boot/s037.js"}, {"src": "assets/boot/s038.js"}, {"src": "assets/boot/s039.js"}, {"src": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js", "integrity": "sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u", "crossorigin": "anonymous"}, {"src": "assets/boot/s040.js"}, {"src": "assets/boot/s041.js"}, {"src": "assets/boot/s042.js"}, {"src": "assets/boot/s043.js"}, {"src": "assets/boot/s044.js"}, {"src": "assets/boot/s045.js"}, {"src": "assets/boot/s046.js"}, {"src": "assets/boot/s047.js"}, {"src": "assets/boot/s048.js"}, {"src": "assets/boot/s049.js"}, {"src": "assets/boot/s050.js"}, {"src": "assets/boot/s051.js"}, {"src": "assets/boot/s052.js"}, {"src": "assets/boot/s053.js"}, {"src": "assets/boot/s153.js"}, {"src": "assets/boot/s154.js"}, {"src": "assets/boot/s155.js"}, {"src": "assets/boot/s157.js"}, {"src": "assets/boot/s158.js"}, {"src": "assets/boot/s159.js"}, {"src": "assets/boot/s160.js"}, {"src": "assets/boot/s162.js"}, {"src": "assets/boot/s163.js"}, {"src": "assets/boot/s180.js"}, {"src": "assets/boot/s181.js"}, {"src": "assets/boot/s187.js"}, {"src": "assets/boot/s620.js"}, {"src": "assets/boot/s630.js"}, {"src": "assets/boot/s640.js"}, {"src": "assets/boot/lazy.js"}, {"src": "assets/boot/s642.js"}, {"src": "assets/boot/s643.js"}, {"src": "assets/boot/s644.js"}, {"src": "assets/boot/s645.js"}, {"src": "assets/boot/s646.js"}, {"src": "assets/boot/s647.js"}, {"src": "assets/boot/s648.js"}, {"src": "assets/boot/s649.js"}, {"src": "assets/boot/s650.js"}, {"src": "assets/boot/s651.js"}];
+  var SEQ_A=[{"src": "assets/boot/s000.js"}, {"src": "assets/boot/s001.js"}, {"src": "assets/boot/s003.js"}, {"src": "assets/boot/s004.js"}, {"src": "assets/boot/s005.js"}, {"src": "assets/boot/s006.js"}, {"src": "assets/boot/s007.js"}, {"src": "assets/boot/s008.js"}, {"src": "assets/boot/s013c.js"}, {"src": "assets/boot/s014.js"}, {"src": "assets/boot/s021.js"}, {"src": "assets/boot/s024.js"}, {"src": "assets/boot/s032.js"}, {"src": "assets/boot/s033.js"}, {"src": "assets/boot/s036.js"}, {"src": "assets/boot/s038.js"}, {"src": "assets/boot/s039.js"}, {"src": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js", "integrity": "sha384-7i/4BYWz4Mn+lJfg2HWfEPfZQ7tmFKF3CTSKlXBpxWjNlLjcg+T6smpHG4gLmU1u", "crossorigin": "anonymous"}, {"src": "assets/boot/s040.js"}, {"src": "assets/boot/s043.js"}, {"src": "assets/boot/s155.js"}, {"src": "assets/boot/s620.js"}];
+  var SEQ_B=[{"src": "assets/boot/s009.js"}, {"src": "assets/boot/s010.js"}, {"src": "assets/boot/s011.js"}, {"src": "assets/boot/s012.js"}, {"src": "assets/boot/s013.js"}, {"src": "assets/boot/s014b.js"}, {"src": "assets/boot/s015.js"}, {"src": "assets/boot/s016.js"}, {"src": "assets/boot/s017.js"}, {"src": "assets/boot/s018.js"}, {"src": "assets/boot/s019.js"}, {"src": "assets/boot/s020.js"}, {"src": "assets/boot/s021b.js"}, {"src": "assets/boot/s022.js"}, {"src": "assets/boot/s023.js"}, {"src": "assets/boot/s025.js"}, {"src": "assets/boot/s026.js"}, {"src": "assets/boot/s027.js"}, {"src": "assets/boot/s028.js"}, {"src": "assets/boot/s029.js"}, {"src": "assets/boot/s030.js"}, {"src": "assets/exp/thplus.js"}, {"src": "assets/boot/s033b.js"}, {"src": "assets/boot/s034.js"}, {"src": "assets/boot/s035.js"}, {"src": "assets/boot/s036b.js"}, {"src": "assets/boot/s037.js"}, {"src": "assets/boot/s040b.js"}, {"src": "assets/boot/s041.js"}, {"src": "assets/boot/s042.js"}, {"src": "assets/boot/s044.js"}, {"src": "assets/boot/s045.js"}, {"src": "assets/boot/s046.js"}, {"src": "assets/boot/s047.js"}, {"src": "assets/boot/s048.js"}, {"src": "assets/boot/s049.js"}, {"src": "assets/boot/s050.js"}, {"src": "assets/boot/s051.js"}, {"src": "assets/boot/s052.js"}, {"src": "assets/boot/s053.js"}, {"src": "assets/boot/s153.js"}, {"src": "assets/boot/s154.js"}, {"src": "assets/boot/s157.js"}, {"src": "assets/boot/s158.js"}, {"src": "assets/boot/s159.js"}, {"src": "assets/boot/s160.js"}, {"src": "assets/boot/s162.js"}, {"src": "assets/boot/s163.js"}, {"src": "assets/boot/s180.js"}, {"src": "assets/boot/s181.js"}, {"src": "assets/boot/s187.js"}, {"src": "assets/boot/s630.js"}, {"src": "assets/boot/s640.js"}, {"src": "assets/boot/lazy.js"}, {"src": "assets/boot/s642.js"}, {"src": "assets/boot/s643.js"}, {"src": "assets/boot/s644.js"}, {"src": "assets/boot/s645.js"}, {"src": "assets/boot/s646.js"}, {"src": "assets/boot/s647.js"}, {"src": "assets/boot/s648.js"}, {"src": "assets/boot/s649.js"}, {"src": "assets/boot/s650.js"}, {"src": "assets/boot/s651.js"}];
   window.__orbBootLoaded=false;
-  /* Batched insertion: inserting all scripts at once floods the
-     host with parallel requests (the audit capture answered 500 for
-     some). Sixteen at a time (73 boot scripts since the lazy split,
-     measured faster on throttled 4G/3G than eight) keeps downloads
-     ahead of the ordered execution queue without the flood. */
-  var ix=0,BATCH=16;
-  /* Per-layer cache version (2026-12-14): only layers changed in this
-     pass carry the new tag; every unchanged layer keeps its cached
-     copy on the student's phone instead of re-downloading the whole
-     boot chain after each publish. */
+  window.__orbCoreReady=false;
   var CHANGED={"assets/boot/s008.js":1,"assets/boot/s020.js":1,"assets/boot/s032.js":1,
     "assets/boot/s037.js":1,"assets/boot/s044.js":1,"assets/boot/s049.js":1,"assets/boot/s158.js":1,
     "assets/boot/lazy.js":1,"assets/boot/s620.js":2};
@@ -2377,49 +2399,121 @@ var EMDASH={"assets/boot/s000.js":1,"assets/boot/s001.js":1,"assets/boot/s006.js
   var TONIGHT={"assets/boot/s039.js":1,"assets/boot/s041.js":1,"assets/boot/s044.js":1,"assets/boot/s046.js":1,"assets/boot/s050.js":1,"assets/boot/s051.js":1,"assets/boot/s053.js":1,"assets/boot/s158.js":1,"assets/boot/s643.js":1,"assets/boot/s644.js":1}; /* 2026-12-16 continue: About counts, progress denominator */
   var FRAME2={"assets/boot/s052.js":1,"assets/boot/lazy.js":1,"assets/boot/s040.js":1}; /* 2026-12-16 book-bench tour 2: sign-out flushes book progress */
   var AUDIT1216={"assets/boot/s033.js":1,"assets/boot/s181.js":1}; /* 2026-12-16 non-home pages audit: promo card i18n, tasks fallback */
+  var PERF1216={"assets/boot/s008.js":1,"assets/boot/s013.js":1,"assets/boot/s013c.js":1,"assets/boot/s014.js":1,"assets/boot/s014b.js":1,"assets/boot/s021.js":1,"assets/boot/s021b.js":1,"assets/boot/s033.js":1,"assets/boot/s033b.js":1,"assets/boot/s036.js":1,"assets/boot/s036b.js":1,"assets/boot/s040.js":1,"assets/boot/s040b.js":1}; /* 2026-12-16 two-phase boot split */
   function verOf(src){return AUDIT1216[src]?"?v=20261216q":FRAME2[src]?"?v=20261216p":TONIGHT[src]?"?v=20261216g":EMDASH[src]?"?v=20261216e":src==="assets/boot/s620.js"?"?v=20261215z13":src==="assets/boot/s651.js"?"?v=20261215z12":src==="assets/boot/s650.js"?"?v=20261215z9":src==="assets/boot/s649.js"?"?v=20261215z10":src==="assets/boot/s648.js"?"?v=20261215z7":src==="assets/boot/s647.js"?"?v=20261215z6":src==="assets/boot/s646.js"?"?v=20261215z5":src==="assets/boot/s645.js"?"?v=20261216a":src==="assets/boot/s644.js"?"?v=20261215y":src==="assets/boot/s643.js"?"?v=20261215x":src==="assets/boot/s642.js"?"?v=20261215w":src==="assets/boot/lazy.js"?"?v=20261216r":CHANGED[src]?"?v=20261215r":"?v=20261214e";}
-  function fin(){
-    if(ix>=SEQ.length){
-      window.__orbBootLoaded=true;
-      try{if(typeof typesetMath==="function")typesetMath(document);}catch(e){}
-      return;
+  function ver(src){return PERF1216[src]?"?v=20261216s":verOf(src);}
+  function loadSeq(seq,batch,priority,done){
+    var ix=0;
+    function fin(){
+      if(ix>=seq.length){done();return;}
+      var end=Math.min(ix+batch,seq.length),left=end-ix;
+      for(var k=ix;k<end;k++){
+        (function(it){
+          var sc=document.createElement("script");
+          sc.src=it.src+(it.src.indexOf("assets/")===0?ver(it.src):"");sc.async=false;
+          if(priority)sc.fetchPriority=priority;
+          if(it.integrity){sc.integrity=it.integrity;sc.crossOrigin=it.crossorigin||"anonymous";}
+          sc.onload=sc.onerror=function(){if(--left===0){ix=end;fin();}};
+          document.head.appendChild(sc);
+        })(seq[k]);
+      }
+      /* rolling preload of the next batch at low priority, as before */
+      try{
+        for(var p=end;p<Math.min(end+batch,seq.length);p++){
+          var it2=seq[p],lk=document.createElement("link");
+          lk.rel="preload";lk.as="script";
+          lk.href=it2.src+(it2.src.indexOf("assets/")===0?ver(it2.src):"");
+          if(it2.integrity){lk.integrity=it2.integrity;lk.crossOrigin=it2.crossorigin||"anonymous";}
+          else lk.fetchPriority="low";
+          document.head.appendChild(lk);
+        }
+      }catch(e){}
     }
-    var end=Math.min(ix+BATCH,SEQ.length),left=end-ix;
-    for(var k=ix;k<end;k++){
-      (function(it){
-        var sc=document.createElement("script");
-        /* version query: a phone holding a stale cached build must
-           fetch this build's layers, never mix old JS with new HTML */
-        sc.src=it.src+(it.src.indexOf("assets/")===0?verOf(it.src):"");sc.async=false;
-        if(it.integrity){sc.integrity=it.integrity;sc.crossOrigin=it.crossorigin||"anonymous";}
-        sc.onload=sc.onerror=function(){if(--left===0){ix=end;fin();}};
-        document.head.appendChild(sc);
-      })(SEQ[k]);
-    }
+    fin();
   }
-  /* Rolling preload (2026-12-13 slow-network pass): while a batch
-     downloads/executes, the NEXT batch preloads at low priority so the
-     pipeline never idles between batches; Supabase preloads at normal
-     priority from the start (session restore needs it) without blocking
-     core execution the way its old third-in-queue slot did. Preloading
-     everything at once was measured worse: it crowded the first batches
-     on a throttled link. */
-  function preloadRange(a,b){
+  /* ---- phase-B navigation gate ---- */
+  var CORE_SCREENS={"scr-login":1,"scr-home":1,"scr-exps":1,"scr-rank":1,"scr-appearance":1,"scr-install":1};
+  var queuedScreen=null,queuedExp=null,navigated=false,langToggled=false,gateCard=null;
+  function gateMsg(){
+    var en=document.documentElement.lang==="en";
+    return en?"One moment: the rest of the platform is still arriving on this connection."
+             :"لحظة واحدة: بقية المنصة لسه بتوصل على الاتصال ده.";
+  }
+  function showGate(){
+    if(!gateCard){
+      gateCard=document.createElement("div");
+      gateCard.id="orbBootGate";gateCard.setAttribute("role","status");
+      gateCard.style.cssText="position:fixed;inset:0;z-index:2900;display:flex;align-items:center;justify-content:center;background:rgba(10,18,24,.45);backdrop-filter:blur(3px)";
+      gateCard.innerHTML='<div style="background:var(--card,#fff);color:var(--ink,#14202b);border-radius:18px;padding:26px 30px;max-width:min(420px,88vw);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)">'
+        +'<div style="width:44px;height:44px;margin:0 auto 14px;border-radius:50%;border:4px solid rgba(23,118,46,.25);border-top-color:#17762e;animation:orbBootSpin .8s linear infinite"></div>'
+        +'<p id="orbBootGateMsg" style="margin:0;font-weight:700;font-size:1.02rem"></p>'
+        +'<style>@keyframes orbBootSpin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#orbBootGate div div{animation:none}}</style></div>';
+      document.body.appendChild(gateCard);
+    }
+    gateCard.querySelector("#orbBootGateMsg").textContent=gateMsg();
+    gateCard.style.display="flex";
+  }
+  function hideGate(){if(gateCard)gateCard.style.display="none";}
+  /* openExp stub: catalogue/home taps and the session-restore path
+     can reach openExp before phase B defines it; queue the tap and
+     honour it the moment the real openExp chain lands. Phase B's
+     own openExp declaration replaces this stub. */
+  window.openExp=function(n){queuedExp=n;queuedScreen=null;showGate();};
+  function installGate(){
     try{
-      for(var p=a;p<b&&p<SEQ.length;p++){
-        var it2=SEQ[p],lk=document.createElement("link");
-        lk.rel="preload";lk.as="script";
-        lk.href=it2.src+(it2.src.indexOf("assets/")===0?verOf(it2.src):"");
-        if(it2.integrity){lk.integrity=it2.integrity;lk.crossOrigin=it2.crossorigin||"anonymous";}
-        else lk.fetchPriority="low";
-        document.head.appendChild(lk);
+      var prevShow=window.showScreen;
+      if(typeof prevShow==="function"){
+        window.showScreen=function(id){
+          if(!window.__orbBootLoaded&&!CORE_SCREENS[id]){
+            queuedScreen=id;queuedExp=null;showGate();return;
+          }
+          navigated=true;
+          return prevShow(id);
+        };
+      }
+      var prevLang=window.applyLang;
+      if(typeof prevLang==="function"){
+        window.applyLang=function(l){langToggled=true;return prevLang(l);};
       }
     }catch(e){}
   }
-  for(var q=0;q<SEQ.length;q++)if(SEQ[q].integrity)preloadRange(q,q+1);
-  var fin0=fin;
-  fin=function(){fin0();preloadRange(ix+BATCH,ix+BATCH*2);};
-  fin();
+  function finishBoot(){
+    window.__orbBootLoaded=true;
+    hideGate();
+    try{if(typeof typesetMath==="function")typesetMath(document);}catch(e){}
+    try{
+      if(langToggled&&typeof applyLang==="function"&&typeof LANG!=="undefined")applyLang(LANG);
+      if(queuedExp!=null){var n=queuedExp;queuedExp=null;openExp(n);return;}
+      if(queuedScreen){var s=queuedScreen;queuedScreen=null;showScreen(s);return;}
+      var cur=document.querySelector(".screen.on");
+      var curId=cur?cur.id:null;
+      if(curId&&curId!=="scr-exp"&&(navigated||curId!=="scr-login")){
+        if(typeof renderAll==="function")renderAll();
+        showScreen(curId);
+      }
+    }catch(e){}
+  }
+  /* Supabase preloads at normal priority from the start (session
+     restore needs it) without blocking core execution. */
+  try{
+    for(var q=0;q<SEQ_A.length;q++)if(SEQ_A[q].integrity){
+      var lk=document.createElement("link");
+      lk.rel="preload";lk.as="script";lk.href=SEQ_A[q].src;
+      lk.integrity=SEQ_A[q].integrity;lk.crossOrigin=SEQ_A[q].crossorigin||"anonymous";
+      document.head.appendChild(lk);
+    }
+  }catch(e){}
+  loadSeq(SEQ_A,SEQ_A.length,"high",function(){
+    window.__orbCoreReady=true;
+    try{window.dispatchEvent(new Event("orb-core-ready"));}catch(e){}
+    installGate();
+    /* complete the first-paint translation with every phase-A i18n
+       key present (auth keys land in s032, after s024's early
+       applyLang): without this the sign-in form would sit in the
+       static Arabic until phase B re-applies the language. */
+    try{if(typeof applyLang==="function"&&typeof LANG!=="undefined")applyLang(LANG);}catch(e){}
+    loadSeq(SEQ_B,16,"low",finishBoot);
+  });
 })();
 </script>
 </body>

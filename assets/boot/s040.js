@@ -1013,26 +1013,6 @@ async function sbSyncAllProgress(){
   if(!ns.size)return;
   for(const n of Array.from(ns))await sbWriteProgressRow(n);
 }
-const _ceSb=completeExp;
-completeExp=function(exp,score,explain){
-  _ceSb(exp,score,explain);
-  if(sbServerSession()){
-    /* redemption runs AFTER this completion's progress row has synced, the server function only answers 'ok' once a completed experiment
-       exists server-side: and is retried on every completion until the
-       inviter has been credited (sbRedeemInvite guards the rest) */
-    sbFlushXP().then(()=>sbSyncProgress(exp.n)).then(()=>sbRedeemInvite()).catch(()=>{});
-  }
-};
-const _bumpSb=(typeof bumpExpXp==="function")?bumpExpXp:null;
-if(_bumpSb){
-  const sbProgTimers={};
-  bumpExpXp=function(n,amt){
-    _bumpSb(n,amt);
-    if(!sbServerSession()||!n)return;
-    if(sbProgTimers[n])clearTimeout(sbProgTimers[n]);
-    sbProgTimers[n]=setTimeout(()=>{sbFlushXP().then(()=>sbSyncProgress(n)).catch(()=>{});},600);
-  };
-}
 /* ---------- invite redemption, paid by the server function ----------
    Crediting the inviter means writing into ANOTHER user's gems ledger,
    which row-level security forbids from the client, so redemption goes
