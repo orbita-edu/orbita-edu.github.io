@@ -89,9 +89,14 @@ function ensureStyle(){
   ".orb3d-wrap{position:absolute;inset:0;z-index:6;border-radius:inherit;overflow:hidden;background:linear-gradient(180deg,#12333b,#0b2129)}",
   ".orb3d-wrap canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}",
   ".orb3d-wrap canvas:active{cursor:grabbing}",
-  ".orb3d-hud{position:absolute;top:8px;inset-inline-start:8px;display:flex;gap:6px;flex-wrap:wrap;max-width:62%;pointer-events:none;z-index:2}",
-  ".orb3d-hud span{background:rgba(8,24,28,.85);color:#e9f3f0;border:1px solid rgba(47,212,167,.45);border-radius:10px;padding:5px 10px;font-size:.84rem;font-weight:700;line-height:1.5}",
-  ".orb3d-toggle{position:absolute;top:8px;inset-inline-end:8px;z-index:3;min-height:40px;width:auto!important;max-width:48vw;padding:6px 11px;font-size:.86rem;border-radius:12px;border:1px solid rgba(47,212,167,.55);background:rgba(8,24,28,.88);color:#e9f3f0;font:inherit;font-weight:700;cursor:pointer}",
+  /* Mirror repair (2026-12-16): the HUD chips reserve the toggle's
+     corner instead of running under it. On the Serway entry the
+     setting chip ("Angle between vectors: 0") was clipped by the
+     2D button; chips now wrap inside the space left of the button
+     in both directions and languages. */
+  ".orb3d-hud{position:absolute;top:8px;inset-inline-start:8px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 164px);pointer-events:none;z-index:2}",
+  ".orb3d-hud span{background:rgba(8,24,28,.85);color:#e9f3f0;border:1px solid rgba(47,212,167,.45);border-radius:10px;padding:5px 10px;font-size:.84rem;font-weight:700;line-height:1.5;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}",
+  ".orb3d-toggle{position:absolute;top:8px;inset-inline-end:8px;z-index:3;min-height:40px;width:auto!important;max-width:min(48vw,148px);padding:6px 11px;font-size:.86rem;border-radius:12px;border:1px solid rgba(47,212,167,.55);background:rgba(8,24,28,.88);color:#e9f3f0;font:inherit;font-weight:700;cursor:pointer;white-space:normal;line-height:1.35}",
   ".orb3d-err{position:absolute;inset:auto 10px 10px 10px;z-index:3;background:rgba(8,24,28,.92);color:#e9f3f0;border:1px solid rgba(240,180,80,.6);border-radius:12px;padding:10px 12px;line-height:1.7;font-size:.9rem}",
   ".orb3d-err button{min-height:44px;margin-inline-start:8px;padding:6px 14px;border-radius:10px;border:0;background:var(--teal,#0e7c6b);color:#fff;font:inherit;font-weight:700;cursor:pointer}",
   ".orb3d-host{position:relative!important}"
@@ -224,24 +229,44 @@ pendulum:function(T,M){
   g.add(box(T,M.dark,3.4,.14,.14,-.75,2.72,0));
   g.add(box(T,M.dark,1.1,.16,1.1,-2.4,-1.45,0));
   var pivot=new T.Group();pivot.position.set(.7,2.65,0);g.add(pivot);
-  var rod=cyl(T,M.white,.016,.016,3.1,0,-1.55,0);pivot.add(rod);
-  var bob=sph(T,M.brass,.34,0,-3.1,0);pivot.add(bob);
+  /* Mirror repair (2026-12-16): the string itself lengthens and
+     shortens with the bench setting, on the same linear scale as
+     the ruler beside it (rod = 0.37 + 1.67 x L metres, so the bob
+     centre sits level with its ruler mark). Before, the whole
+     pivot was scaled 0.72 to 1.15, the bob grew and shrank with
+     it, and the length argument never arrived at all (see the
+     update signature below). */
+  var rod=cyl(T,M.white,.016,.016,1,0,-1,0);pivot.add(rod);
+  var bob=sph(T,M.brass,.34,0,-2,0);pivot.add(bob);
+  pivot.add(sph(T,M.dark,.09,0,0,0));
   var prot=new T.Mesh(new T.TorusGeometry(.85,.03,10,40,Math.PI),M.steel);
   prot.position.set(.7,2.65,-.12);prot.rotation.z=Math.PI;g.add(prot);
-  [0,.5,1,1.5,2].forEach(function(v,i){
-    var y=2.65-i*.78;
+  [0,.5,1,1.5,2].forEach(function(v){
+    var y=2.65-(0.37+1.67*v);
     g.add(box(T,M.white,.3,.035,.04,-2.18,y,.3));
     var sp=labelSprite(T,v.toFixed(1),.27);sp.position.set(-1.78,y,.35);g.add(sp);
   });
-  rulerNumbers(T,g,[["m",-1.78,3.05,.28]]);
+  rulerNumbers(T,g,[["m",-1.78,2.62,.28]]);
   var gate=new T.Group();
   gate.add(box(T,M.dark,.09,1,.09,.36,-1.05,.3));gate.add(box(T,M.dark,.09,1,.09,1.04,-1.05,.3));
   gate.add(box(T,M.dark,.76,.09,.09,.7,-.58,.3));g.add(gate);
-  return {group:g,update:function(t,frac,setting){
-    var len=(setting&&setting>0.1&&setting<2.2)?setting:(0.35+frac*1.05);
+  var phase=0,lastT=null;
+  /* Every builder is called update(t, frac, yFrac, setting, aux).
+     This one used to declare (t, frac, setting), so it received
+     yFrac in place of the length and the 3D pendulum ignored
+     every length adjustment on the bench and in the books. */
+  return {group:g,update:function(t,frac,yFrac,setting,aux){
+    var len=(setting!=null&&setting>0.1&&setting<2.2)?setting:(0.35+clamp(frac,0,1)*1.05);
+    var rodLen=0.37+1.67*len;
+    rod.scale.y=rodLen;rod.position.y=-rodLen/2;
+    bob.position.y=-rodLen;
     var period=2*Math.PI*Math.sqrt(len/9.81);
-    pivot.rotation.z=.42*Math.cos(2*Math.PI*t/Math.max(period,.2));
-    var s=clamp(len/1.1,.72,1.15);pivot.scale.set(s,s,s);
+    if(aux&&aux.held){phase=0;lastT=t;}
+    else{
+      var dt=lastT==null?0:clamp(t-lastT,0,.05);lastT=t;
+      phase+=dt*2*Math.PI/Math.max(period,.2);
+    }
+    pivot.rotation.z=.21*Math.cos(phase);
   }};
 },
 freefall:function(T,M){
@@ -931,12 +956,14 @@ helmholtz:function(T,M){
     ring.position.set(-.35,.15,z);g.add(ring);
     g.add(box(T,M.dark,.16,1.5,.16,-.35,-1.05,z));
   });
-  var tube=sph(T,M.glass,.92,-.35,.15,0);g.add(tube);
-  var beam=new T.Mesh(new T.TorusGeometry(.62,.035,10,64),
-    new T.MeshBasicMaterial({color:0x5ef2c0,transparent:true,opacity:.95}));
-  beam.position.set(-.35,.32,.2);g.add(beam);
-  var glow=new T.Mesh(new T.TorusGeometry(.62,.09,10,64),
-    new T.MeshBasicMaterial({color:0x5ef2c0,transparent:true,opacity:.2}));
+  var tubeMat=M.glass.clone();tubeMat.opacity=.2;tubeMat.depthWrite=false;
+  var tube=sph(T,tubeMat,.92,-.35,.15,0);tube.renderOrder=3;g.add(tube);
+  var beam=new T.Mesh(new T.TorusGeometry(.62,.052,10,64),
+    new T.MeshBasicMaterial({color:0x5ef2c0,transparent:true,opacity:1}));
+  beam.position.set(-.35,.32,.45);beam.renderOrder=2;g.add(beam);
+  var glow=new T.Mesh(new T.TorusGeometry(.62,.11,10,64),
+    new T.MeshBasicMaterial({color:0x5ef2c0,transparent:true,opacity:.34}));
+  glow.renderOrder=2;
   glow.position.copy(beam.position);g.add(glow);
   g.add(box(T,M.white,2.5,.3,.06,-.35,-1.28,.75));
   [0,70,140].forEach(function(v,i){
@@ -948,11 +975,24 @@ helmholtz:function(T,M){
   g.add(box(T,M.dark,1.3,1.5,.55,2.55,-.72,-.3));
   var gg=gauge(T,M,g,2.55,-.42,0,.42,["0","150","300"]);
   rulerNumbers(T,g,[["V",2.55,-1.2,.3]]);
-  return {group:g,update:function(t,frac,yFrac){
-    var drive=clamp(yFrac==null?frac:yFrac,0,1);
-    var r=.38+drive*.5;
+  /* Mirror repair (2026-12-16): the accelerating voltage is the
+     setting this bench is adjusted by, and the mirror never read
+     it: the gauge and beam followed a generic fraction, the beam
+     glowed with the gun off, and its radius grew linearly with
+     voltage. Now the displayed voltmeter needle drives the gauge
+     exactly, the beam exists only with the gun on, and its radius
+     grows with the square root of voltage, as r = sqrt(2V/(e/m))/B
+     on the bench itself. The numeric voltage stays on the
+     voltmeter for the student to read; no chip prints it. */
+  return {group:g,update:function(t,frac,yFrac,setting,aux){
+    var drive=(setting!=null&&setting>=0&&setting<=300)
+      ?clamp(setting/300,0,1)
+      :clamp(yFrac==null?frac:yFrac,0,1);
+    var on=!aux||aux.on!==false;
+    var r=.30+.58*Math.sqrt(drive);
     beam.scale.set(r/.62,r/.62,1);glow.scale.copy(beam.scale);
     beam.position.y=.95-r;glow.position.y=beam.position.y;
+    beam.visible=glow.visible=on&&drive>0.01;
     gg.set(drive);
   }};
 },
@@ -997,28 +1037,61 @@ sonometer:function(T,M){
     var sp=labelSprite(T,String(v),.26,"#22303a");sp.position.set(x,-1.3,.7);g.add(sp);
   });
   rulerNumbers(T,g,[["cm",2.75,-1.12,.28]]);
-  [-2.35,.55].forEach(function(x){g.add(box(T,M.dark,.22,.5,1.0,x,-1.0,0));});
+  /* Mirror repair (2026-12-16): the movable bridge now travels
+     the ruler with the bench adjustment, and everything tied to
+     the vibrating length follows it: the standing wave spans
+     fixed bridge to movable bridge, the paper rider and tuning
+     fork sit at its midpoint, the tail wire runs from the bridge
+     to the pulley, and the hanging stack shows the load discs.
+     Before, both bridges, the wave, the rider and the fork were
+     frozen at one length whatever the student set. The bridge
+     sits on the ruler's own scale (0 cm at x=-2.7, 30 cm per
+     1.73 units); its numeric position stays on the ruler for
+     the student to read, never in a chip. */
+  g.add(box(T,M.dark,.22,.5,1.0,-2.7,-1.0,0));
+  var bridgeM=new T.Group();g.add(bridgeM);
+  bridgeM.add(box(T,M.amber,.22,.5,1.0,0,-1.0,0));
+  bridgeM.add(box(T,M.dark,.08,.22,.3,0,-.68,0));
   var pulley=new T.Group();pulley.position.set(3.05,-.95,0);g.add(pulley);
   var pd=cyl(T,M.brass,.3,.3,.1,0,0,0);pd.rotation.x=Math.PI/2;pulley.add(pd);
   g.add(box(T,M.dark,.1,.65,.1,3.05,-1.35,.24));
-  var mass=cyl(T,M.steel,.24,.24,.6,3.35,-1.95,0);g.add(mass);
-  g.add(wire(T,M.white,[[.55,-.78,0],[2.85,-.72,0],[3.32,-1.62,0]],.014));
+  var discs=[];
+  for(var di=0;di<5;di++){
+    var disc=cyl(T,M.steel,.24,.24,.16,3.35,-1.78-di*.17,0);
+    g.add(disc);discs.push(disc);
+  }
+  var tail=cyl(T,M.white,.014,.014,1,1,-.75,0);tail.rotation.z=Math.PI/2;g.add(tail);
+  g.add(wire(T,M.white,[[2.85,-.72,0],[3.32,-1.62,0]],.014));
   var fork=new T.Group();fork.position.set(-.9,-.15,-.55);g.add(fork);
   fork.add(cyl(T,M.steel,.05,.05,.6,0,-.35,0));
   fork.add(box(T,M.steel,.09,.95,.09,-.17,.45,0));
   fork.add(box(T,M.steel,.09,.95,.09,.17,.45,0));
   var beads=[];
   for(var j=0;j<=36;j++){
-    var b=sph(T,M.teal,.055,-2.35+j*(2.9/36),-.78,0);g.add(b);beads.push(b);
+    var b=sph(T,M.teal,.055,-2.7+j*(2.9/36),-.78,0);g.add(b);beads.push(b);
   }
   var rider=box(T,M.white,.2,.26,.04,-.9,-.55,.1);g.add(rider);
-  return {group:g,update:function(t,frac,yFrac){
-    var amp=.05+clamp(yFrac==null?frac:yFrac,0,1)*.4;
+  return {group:g,update:function(t,frac,yFrac,setting,aux){
+    var Lcm=(aux&&aux.bridgeCm!=null)?aux.bridgeCm
+      :(setting!=null&&setting>=12&&setting<=90)?setting
+      :18+clamp(frac,0,1)*64;
+    Lcm=clamp(Lcm,12,90);
+    var movX=-2.7+Lcm*(1.73/30),midX=(-2.7+movX)/2;
+    bridgeM.position.x=movX;
+    var tailLen=Math.max(.1,2.85-movX);
+    tail.scale.y=tailLen;tail.position.x=movX+tailLen/2;
+    var load=(aux&&aux.load!=null)?clamp(Math.round(aux.load),1,5):3;
+    discs.forEach(function(d,i){d.visible=i<load;});
+    var ampFrac=clamp(yFrac==null?frac:yFrac,0,1);
+    var amp=yFrac==null?.05+ampFrac*.4:ampFrac*.45;
     beads.forEach(function(b,j){
       var u=j/36;
+      b.position.x=-2.7+u*(movX+2.7);
       b.position.y=-.78+Math.sin(Math.PI*u)*Math.cos(t*9)*amp;
     });
+    rider.position.x=midX;
     rider.position.y=-.55+Math.abs(Math.cos(t*9))*amp*.8;
+    fork.position.x=midX;
     fork.rotation.z=Math.sin(t*26)*.014*(.3+amp);
   }};
 },
@@ -1558,7 +1631,7 @@ function makeStage(){
   wrap.appendChild(toggle);
   stage={wrap:wrap,hud:hud,toggle:toggle,renderer:null,scene:null,camera:null,built:null,
     kind:null,raf:0,theta:.55,phi:1.08,dist:8.4,frac:.4,yFrac:null,setting:null,
-    host:null,lastW:0,lastH:0,glFailed:false,t0:performance.now()};
+    aux:null,sig:"",host:null,lastW:0,lastH:0,glFailed:false,t0:performance.now()};
   toggle.addEventListener("click",function(ev){
     ev.stopPropagation();
     mode3d=!mode3d;
@@ -1647,7 +1720,7 @@ function frame(){
       stage.camera.aspect=w/h;stage.camera.updateProjectionMatrix();
     }
     var t=reduced?1.25:(performance.now()-stage.t0)/1000;
-    if(stage.built)stage.built.update(t,stage.frac,stage.yFrac,stage.setting);
+    if(stage.built)stage.built.update(t,stage.frac,stage.yFrac,stage.setting,stage.aux);
     var sp=Math.sin(stage.phi),cp=Math.cos(stage.phi);
     stage.camera.position.set(
       stage.dist*sp*Math.sin(stage.theta),
@@ -1667,7 +1740,7 @@ function setHud(chips){
   if(stage.hud.innerHTML!==html)stage.hud.innerHTML=html;
 }
 
-function mount(host,kind,frac,yFrac,setting,chips){
+function mount(host,kind,frac,yFrac,setting,chips,aux){
   if(!stage)makeStage();
   if(stage.host&&stage.host!==host)restoreHost(stage.host);
   stage.host=host;
@@ -1685,7 +1758,7 @@ function mount(host,kind,frac,yFrac,setting,chips){
   }
   if(stage.toggle.parentNode!==stage.wrap)stage.wrap.appendChild(stage.toggle);
   if(stage.wrap.parentNode!==host)host.appendChild(stage.wrap);
-  stage.frac=frac;stage.yFrac=yFrac;stage.setting=setting;
+  stage.frac=frac;stage.yFrac=yFrac;stage.setting=setting;stage.aux=aux||null;
   setHud(chips);
   if(!window.THREE){
     /* Non-home audit repair (2026-12-16): in the 2D fallback the
@@ -1765,11 +1838,21 @@ function bookState(){
   }catch(e){}
   if(!d)return {host:host,kind:"mech",frac:.4,yFrac:null,chips:[]};
   var idx=0;
+  /* Mirror repair (2026-12-16): read the knob's own declared
+     value first, and match the nearest declared setting instead
+     of demanding exact float equality with the printed value,
+     so a formatted or rounded print can never leave the 3D
+     apparatus stuck on the first setting. */
+  var rail=overlay.querySelector(".bb-rail[aria-valuenow]");
   var valEl=overlay.querySelector(".bb-ctl-val");
-  var curVal=valEl?parseFloat(valEl.textContent):NaN;
-  if(isFinite(curVal)){
-    var found=d.set.indexOf(curVal);
-    if(found>=0)idx=found;
+  var curVal=rail?parseFloat(rail.getAttribute("aria-valuenow"))
+    :valEl?parseFloat(valEl.textContent):NaN;
+  if(isFinite(curVal)&&d.set.length){
+    var bestD=Infinity;
+    d.set.forEach(function(v,i){
+      var dd=Math.abs(v-curVal);
+      if(dd<bestD){bestD=dd;idx=i;}
+    });
   }else{
     var detents=overlay.querySelectorAll(".bb-knob-detent");
     detents.forEach(function(el,i){if(el.classList.contains("now"))idx=i;});
@@ -1796,7 +1879,7 @@ function coreState(){
   });
   if(!host)return null;
   var shell=host.closest?host.closest(".ww-shell"):null;
-  var setting=null,chipTxt=null,frac=.45,yFrac=null;
+  var setting=null,chipTxt=null,frac=.45,yFrac=null,aux=null;
   if(shell){
     var act=shell.querySelectorAll(".ww-ctlbar .on,.ww-ctlbar [aria-pressed='true'],.ww-chips-block .on");
     act.forEach(function(el){
@@ -1833,8 +1916,66 @@ function coreState(){
     else if((mm=readTxt.match(/N\s*=\s*(\d+)/))){setting=+mm[1];frac=yFrac=clamp(setting/600,0,1);}
     if(/OFF|مطفأ|مغلق/.test(readTxt)&&yFrac==null)yFrac=0;
     if(readTxt)chipTxt=readTxt.length>64?readTxt.slice(0,64):readTxt;
+    /* Displayed-geometry mirrors (2026-12-16): three benches are
+       adjusted by hand on the apparatus itself and deliberately
+       print no numeric setting, because the student reads it off
+       the scale and types it. The mirror therefore reads the
+       same displayed geometry the student sees, the drawn string,
+       bridge and voltmeter needle in the 2D scene, and moves the
+       3D apparatus to match. No numeric length, bridge position
+       or voltage is ever printed in a chip. */
+    if(n===21){
+      var str=host.querySelector("#pdString");
+      if(str){
+        var dx=parseFloat(str.getAttribute("x2"))-parseFloat(str.getAttribute("x1"));
+        var dy=parseFloat(str.getAttribute("y2"))-parseFloat(str.getAttribute("y1"));
+        var lenM=Math.hypot(dx,dy)/118; /* scene ruler: 118 units per metre */
+        if(isFinite(lenM)&&lenM>=0.15&&lenM<=2.05){
+          setting=lenM;frac=clamp((lenM-0.2)/1.8,0,1);
+        }
+      }
+      aux={held:/ممسك|clamp grips/i.test(stateTxt)};
+      chipTxt=null;
+    }else if(n===63){
+      var lines=host.querySelectorAll("line");
+      for(var li=0;li<lines.length;li++){
+        var lx1=parseFloat(lines[li].getAttribute("x1")),
+            lx2=parseFloat(lines[li].getAttribute("x2")),
+            ly1=parseFloat(lines[li].getAttribute("y1")),
+            ly2=parseFloat(lines[li].getAttribute("y2"));
+        /* the vibrating string runs from the fixed bridge at
+           scene x=92 along y=196 to the movable bridge;
+           the ruler under it is 5.6 units per centimetre */
+        if(ly1===196&&ly2===196&&lx1===92&&lx2>92){
+          var bridgeCm=(lx2-92)/5.6;
+          if(bridgeCm>=10&&bridgeCm<=92){
+            setting=bridgeCm;frac=clamp((bridgeCm-12)/78,0,1);
+            aux={bridgeCm:bridgeCm};
+          }
+          break;
+        }
+      }
+      var loadM=readTxt.match(/m\s*=\s*(\d+)\s*kg/);
+      if(loadM){aux=aux||{};aux.load=+loadM[1];}
+    }else if(n===34){
+      var needles=host.querySelectorAll("line");
+      for(var ni=0;ni<needles.length;ni++){
+        if(needles[ni].getAttribute("stroke")!=="#c0392b")continue;
+        var nx1=parseFloat(needles[ni].getAttribute("x1")),
+            ny1=parseFloat(needles[ni].getAttribute("y1")),
+            nx2=parseFloat(needles[ni].getAttribute("x2")),
+            ny2=parseFloat(needles[ni].getAttribute("y2"));
+        /* voltmeter face: needle sweeps -160 to -20 degrees
+           over its printed 0 to 300 V scale */
+        var ang=Math.atan2(ny2-ny1,nx2-nx1)*180/Math.PI;
+        var voltFrac=clamp((ang+160)/140,0,1);
+        setting=voltFrac*300;frac=yFrac=voltFrac;
+        break;
+      }
+      aux={on:/GUN ON/.test(readTxt)};
+    }
   }
-  return {host:host,kind:CORE_PILOT[n],frac:frac,yFrac:yFrac,setting:setting,
+  return {host:host,kind:CORE_PILOT[n],frac:frac,yFrac:yFrac,setting:setting,aux:aux,
     chips:[chipTxt,L("للمس والقراءة اضغط زر ثنائي الأبعاد، واسحب للتدوير","Drag to orbit; touch and reading: 2D")]};
 }
 
@@ -1848,26 +1989,49 @@ function scan(){
   }
   lastScan=now;scanning=true;
   try{
-    var bs=bookState();
-    if(bs){mount(bs.host,bs.kind,bs.frac,bs.yFrac,bs.setting,bs.chips);return;}
-    var cs=coreState();
-    if(cs){mount(cs.host,cs.kind,cs.frac,cs.yFrac,cs.setting,cs.chips);return;}
-    if(stage&&stage.host){restoreHost(stage.host);stage.host=null;}
+    var bs=bookState(),cs=bs?null:coreState(),st=bs||cs;
+    if(st){
+      /* Skip a remount when nothing the mirror shows has changed:
+         the observer below now also watches readout text and
+         button classes, and this signature keeps that from
+         turning into a remount loop. A new host element, a
+         removed wrap or any changed setting still mounts. */
+      var sig=[mode3d?1:0,st.kind,st.frac,st.yFrac,st.setting,
+        (st.chips||[]).join("|"),JSON.stringify(st.aux||null)].join("~");
+      /* Never settle before the 3D scene exists: the first mount
+         often happens while three.js is still loading, and the
+         scan after it arrives must mount again to build the
+         apparatus (a settled skip there left a blank stage). */
+      var settled=stage&&stage.host===st.host&&stage.sig===sig&&
+        (mode3d?(stage.wrap.isConnected&&(stage.built||stage.glFailed))
+               :stage.toggle.isConnected);
+      if(!settled){
+        mount(st.host,st.kind,st.frac,st.yFrac,st.setting,st.chips,st.aux);
+        if(stage)stage.sig=sig;
+      }
+      return;
+    }
+    if(stage&&stage.host){restoreHost(stage.host);stage.host=null;stage.sig="";}
   }catch(e){if(window.console)console.error("orb3d",e);}
   finally{scanning=false;}
 }
 
+/* Mirror repair (2026-12-16): adjustments that only change the
+   readout text or a button's pressed class used to wait for the
+   700 ms interval, so the 3D apparatus lagged the bench. Watch
+   those too; the signature above absorbs the noise. */
 var observer=new MutationObserver(function(){scan();});
 function init(){
   ensureStyle();
-  observer.observe(document.body,{childList:true,subtree:true});
+  observer.observe(document.body,{childList:true,subtree:true,
+    characterData:true,attributes:true,attributeFilter:["class"]});
   setInterval(scan,700);
   scan();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
 
-window.__ORB_3D_BENCH={scan:scan,version:"2026-12-16-core-tour",
+window.__ORB_3D_BENCH={scan:scan,version:"2026-12-16-mirror-repair",
   corePilot:Object.keys(CORE_PILOT).map(Number),builders:Object.keys(BUILDERS),
   kindForBook:kindForBook,
   setMode:function(on){mode3d=!!on;scan();}};

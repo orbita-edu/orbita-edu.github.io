@@ -195,7 +195,12 @@ function ensureStyle(){
   ".vw-diagline{line-height:1.8;margin:8px 0 0}",
   ".vw-rec input{width:150px;height:52px;border-radius:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:center;font-size:1.05rem}",
   ".vw-table{width:100%;border-collapse:collapse;margin-top:10px}",
-  ".vw-table th,.vw-table td{border-bottom:1px solid var(--line);padding:8px;text-align:center}",
+  /* Workshop repair (2026-12-16): reading rows were about 80px
+     tall, driven by the delete button's default height, so three
+     rows filled the mission panel. Compact rows, same tap area
+     width, more readings visible together. */
+  ".vw-table th,.vw-table td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:center;line-height:1.35}",
+  ".vw-table td button{min-height:38px;min-width:44px;padding:2px 10px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;cursor:pointer}",
   ".vw-graph{width:100%;height:auto;background:#0b1c20;border-radius:14px;margin-top:10px}",
   ".vw-gate{margin:18px 0;background:var(--surface);border:1.5px solid var(--teal);border-radius:20px;padding:20px;box-shadow:var(--shadow)}",
   ".vw-gate h3{margin:0 0 8px;font-size:1.25rem}.vw-gate p{color:var(--muted);line-height:1.85;margin:0 0 14px}",
@@ -428,8 +433,11 @@ function buildDomain(dom){
   var fit=plotRows.length>=2?fitLine(plotRows):null;
   var editComp=(selComp&&cfg.defs[selComp.type].unit)?selComp:(mis.target||null);
   var setRow=editComp?(function(){var d=cfg.defs[editComp.type];
-    return '<div class="vw-setrow"><span>'+L("ضبط الإعداد: ","Set the setting: ")
-      +'<b>'+esc(L(d.ar,d.en))+'</b> '+esc(d.vlab)+'</span>'
+    /* Workshop repair (2026-12-16): the setting row printed the
+       component name and its value label together and clipped
+       with an ellipsis in Arabic; the value label alone names
+       what the stepper sets. */
+    return '<div class="vw-setrow"><span><b>'+esc(d.vlab||L(d.ar,d.en))+'</b></span>'
       +'<span class="vw-stepper"><button type="button" data-vw-mstep="-1" data-comp-id="'+editComp.id+'" aria-label="-">−</button>'
       +'<input data-vw-mval data-comp-id="'+editComp.id+'" type="number" inputmode="decimal" dir="ltr" value="'+editComp.v+'" min="'+d.min+'" max="'+d.max+'" step="'+d.step+'" aria-label="'+esc(d.vlab)+'">'
       +'<button type="button" data-vw-mstep="1" data-comp-id="'+editComp.id+'" aria-label="+">+</button></span>'

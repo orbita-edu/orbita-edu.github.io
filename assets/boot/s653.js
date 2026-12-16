@@ -623,8 +623,12 @@ function mount(dom,scr){
   }
   if(!M){
     var bar=document.createElement("div");bar.className="vw3d-bar";
+    /* Workshop repair (2026-12-16): short full labels on the bar
+       itself, the long meaning in aria-label and the hint line.
+       The long Arabic labels were clipped with an ellipsis on a
+       360px phone ("عرض ثنائي الأبعاد للسح..."). */
     bar.innerHTML='<button type="button" data-vw3d-toggle aria-pressed="true"></button>'
-      +'<button type="button" data-vw3d-cam>'+L("زاوية الكاميرا","Reset camera")+'</button>'
+      +'<button type="button" data-vw3d-cam aria-label="'+L("إعادة زاوية الكاميرا","Reset camera")+'">'+L("الكاميرا","Camera")+'</button>'
       +'<button type="button" data-vw3d-pause aria-pressed="false"></button>'
       +'<span class="vw3d-hint" role="status"></span>';
     var boxEl=document.createElement("div");boxEl.className="vw3d-box";
@@ -665,11 +669,16 @@ function syncMount(M){
   M.bar.classList.toggle("vw3d-failed",!!(st.failed&&!st.ready));
   toggle.setAttribute("aria-pressed",st.on?"true":"false");
   toggle.textContent=st.failed&&!st.ready
-    ?L("جرّب ثلاثي الأبعاد تاني","Try the 3D bench again")
-    :showBox?L("عرض ثنائي الأبعاد للسحب والترتيب","2D view for dragging and ordering")
-    :st.on?L("خليك على المنضدة ثنائية الأبعاد","Stay on the 2D bench")
-    :L("المنضدة ثلاثية الأبعاد","3D apparatus bench");
-  pauseBtn.textContent=st.paused?L("تشغيل الحركة","Run motion"):L("إيقاف الحركة","Pause motion");
+    ?L("جرّب 3D تاني","Retry 3D")
+    :showBox?L("عرض ثنائي الأبعاد","2D view")
+    :st.on?L("ثنائي الأبعاد","2D bench")
+    :L("جهاز ثلاثي الأبعاد","3D apparatus");
+  toggle.setAttribute("aria-label",showBox
+    ?L("عرض ثنائي الأبعاد للسحب والترتيب","2D view for dragging and ordering")
+    :L("المنضدة ثلاثية الأبعاد","3D apparatus bench"));
+  pauseBtn.textContent=st.paused?L("تشغيل","Run"):L("إيقاف","Pause");
+  pauseBtn.setAttribute("aria-label",st.paused
+    ?L("تشغيل الحركة","Run motion"):L("إيقاف الحركة","Pause motion"));
   pauseBtn.setAttribute("aria-pressed",st.paused?"true":"false");
   pauseBtn.disabled=!showBox;
   M.bar.querySelector("[data-vw3d-cam]").disabled=!showBox;
