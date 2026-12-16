@@ -91,17 +91,60 @@ function customSnapshot(){
 }
 /* One save path for ALL book progress (unit exams + lesson benches +
    local unlocks + locally added experiments): account snapshot on
-   this device + auth metadata on the server. */
+   this device + auth metadata on the server.
+   Server writes are serialized and coalesced: every recorded row used
+   to fire its own updateUser, so a slower earlier write could land
+   after a later one and regress the saved table, and a student who
+   finished a bench and signed out at once lost the grade entirely
+   because sign-out revoked the session while the write was still in
+   flight (verified 2026-12-16, book-bench tour 2). The payload is
+   snapshotted at save time, never read back from live state at send
+   time, because sign-out wipes live state before the queue drains.
+   __ORB_FLUSH_BOOK_PROGRESS resolves once the latest snapshot is on
+   the server; the sign-out path in s040 awaits it before signing the
+   server session out. */
+var bookSaveBusy=false,bookSavePending=null,bookSaveWaiters=[],bookSaveTries=0;
+function bookSaveSettle(ok){
+  var w=bookSaveWaiters;bookSaveWaiters=[];
+  w.forEach(function(r){r(ok);});
+}
+function bookSavePump(){
+  if(bookSaveBusy||!bookSavePending)return;
+  var payload=bookSavePending;bookSavePending=null;bookSaveBusy=true;
+  var p;
+  try{p=SB.auth.updateUser({data:payload});}catch(e){p=Promise.reject(e);}
+  Promise.resolve(p).then(function(r){
+    if(r&&r.error)throw r.error;
+    bookSaveBusy=false;bookSaveTries=0;
+    if(bookSavePending)bookSavePump();
+    else bookSaveSettle(true);
+  },function(){
+    bookSaveBusy=false;
+    /* a newer snapshot supersedes the failed one; otherwise keep the
+       failed snapshot and retry it a few times before giving up, so a
+       transient failure at sign-out does not drop the grade */
+    if(!bookSavePending)bookSavePending=payload;
+    if(++bookSaveTries<3){setTimeout(bookSavePump,600);}
+    else{bookSaveTries=0;bookSaveSettle(false);}
+  });
+}
+window.__ORB_FLUSH_BOOK_PROGRESS=function(){
+  if(!bookSaveBusy&&!bookSavePending)return Promise.resolve(true);
+  return new Promise(function(res){bookSaveWaiters.push(res);bookSavePump();});
+};
 window.__ORB_SAVE_BOOK_PROGRESS=function(){
   try{if(typeof S!=="undefined"){S.bookPass=window.__ORB_BOOK_PASS;S.bookBench=window.__ORB_BOOK_BENCH_STATE;
     S.bookQuiz=window.__ORB_BOOK_QUIZ||{};
     if(!S.bookUnlocks||typeof S.bookUnlocks!=="object")S.bookUnlocks={};
     S.bookCustom=customSnapshot();}}catch(e){}
   try{if(typeof saveCurrentAccount==="function")saveCurrentAccount();}catch(e){}
-  try{if(serverSession())
-    SB.auth.updateUser({data:{book_pass:window.__ORB_BOOK_PASS,book_bench:window.__ORB_BOOK_BENCH_STATE,
+  try{if(serverSession()){
+    bookSavePending=JSON.parse(JSON.stringify({book_pass:window.__ORB_BOOK_PASS||{},
+      book_bench:window.__ORB_BOOK_BENCH_STATE||{},
       book_quiz:window.__ORB_BOOK_QUIZ||{},
-      book_unlocks:(typeof S!=="undefined"?S.bookUnlocks:{}),book_custom:customSnapshot()}}).catch(function(){});}catch(e){}
+      book_unlocks:(typeof S!=="undefined"?S.bookUnlocks:{}),book_custom:customSnapshot()}));
+    bookSavePump();
+  }}catch(e){}
   try{if(window.__ORB_BOOK_GATE_REFRESH)window.__ORB_BOOK_GATE_REFRESH();}catch(e){}
   try{decorateBooks();}catch(e){}
 };

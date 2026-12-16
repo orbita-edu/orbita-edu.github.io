@@ -901,8 +901,8 @@ async function sbFlushXP(){
 /* never strand queued XP in memory: when the tab is hidden or the page is
    being closed, push the queue and the progress rows out immediately, gains made seconds before a close or a sign-out must still land */
 try{
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){try{sbFlushXP();}catch(e){}}});
-  window.addEventListener("pagehide",()=>{try{sbFlushXP();sbSyncAllProgress();}catch(e){}});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){try{sbFlushXP();if(window.__ORB_FLUSH_BOOK_PROGRESS)window.__ORB_FLUSH_BOOK_PROGRESS();}catch(e){}}});
+  window.addEventListener("pagehide",()=>{try{sbFlushXP();sbSyncAllProgress();if(window.__ORB_FLUSH_BOOK_PROGRESS)window.__ORB_FLUSH_BOOK_PROGRESS();}catch(e){}});
 }catch(e){}
 /* ---------- gems: server-derived event claims ----------
    The only client-originated gem gains are the day-7 streak prize and
@@ -1367,7 +1367,12 @@ showScreen=function(id){
        token was revoked and be refused, losing the session's last gains.
        The guard keeps a fast re-login from being signed out by this
        delayed call. */
-    const _flushOut=Promise.allSettled([sbFlushXP(),sbSyncAllProgress()]);
+    /* book progress rides the same flush: its metadata write used to
+       race this sign-out, so finishing a book bench and leaving at
+       once lost the grade (book-bench tour 2, 2026-12-16) */
+    const _flushBook=(typeof window.__ORB_FLUSH_BOOK_PROGRESS==="function")
+      ?window.__ORB_FLUSH_BOOK_PROGRESS():Promise.resolve(true);
+    const _flushOut=Promise.allSettled([sbFlushXP(),sbSyncAllProgress(),_flushBook]);
     SESSION={mode:"none",email:null,guestLeft:0,guestTimer:null,expired:false};
     window.__sbEnterLock=null;
     _flushOut.then(()=>{if(!SESSION||!SESSION.server){try{SB.auth.signOut();}catch(e){}}});
