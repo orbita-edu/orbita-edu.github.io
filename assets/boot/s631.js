@@ -6297,10 +6297,22 @@ function open(scr,unit,lesson){
    rafId=requestAnimationFrame(animate);return;
   }
   lastPaint=t;
-  var host=overlay.querySelector("#bbScene");
-  if(host)host.innerHTML=sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone});
-  var mini=overlay.querySelector("#bbEntryScene");
-  if(mini)mini.innerHTML=sceneSVG(scr,d,cur,trueY(d,cur,variant),phase,{ready:true});
+  /* Repaint only the 2D svg, never host.innerHTML: the 3D apparatus
+     layer (s654) mounts its canvas wrap and 2D/3D toggle as children
+     of these hosts, and wiping innerHTML every frame made the 3D
+     apparatus flicker away within a frame, leaving the letterboxed
+     2D scene (and, for Floyd/Arduino, hiding the only scale) most
+     of the time. Tour 2026-12-16: 3D present in 1-3 of 10 samples. */
+  function paintScene(el,svg){
+   if(!el)return;
+   var curSvg=el.querySelector(":scope > svg");
+   if(curSvg)curSvg.outerHTML=svg;
+   else el.insertAdjacentHTML("afterbegin",svg);
+  }
+  paintScene(overlay.querySelector("#bbScene"),
+   sceneSVG(scr,d,cur,displayed(),phase,{ready:secondDone}));
+  paintScene(overlay.querySelector("#bbEntryScene"),
+   sceneSVG(scr,d,cur,trueY(d,cur,variant),phase,{ready:true}));
   var sig=overlay.querySelector("#bbSig");
   if(sig&&sigOpen)sig.innerHTML=bbSignature(scr,d,cur,displayed(),phase,rows);
   if(codeOpen&&scr==="scr-arduino"){
@@ -7122,8 +7134,8 @@ function open(scr,unit,lesson){
    +' = <span dir="ltr">'+cur+' '+esc(d.xu)+'</span><br>'
    +L("اقرأ موضع المؤشر على المقياس المدرج، أصغر تدريج ","Read the needle position on the graduated scale; least count ")
    +'<span dir="ltr">'+lc.toFixed(decimalsOf(d,kpSnap!=null?kpSnap:displayed()))+' '+esc(d.yu)+'</span></p>'
-   +((scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-serway")?'<div class="bb-scale-strip bb-kp-scale" dir="ltr"><svg viewBox="0 0 720 112" role="img">'
-     +scaleReadout(15,0,EN()?d.yEn:d.yAr,kpSnap!=null?kpSnap:displayed(),d.yu,"kp",d.dec,690)+'</svg></div>':"")
+   +'<div class="bb-scale-strip bb-kp-scale" dir="ltr"><svg viewBox="0 0 720 112" role="img">'
+     +scaleReadout(15,0,EN()?d.yEn:d.yAr,kpSnap!=null?kpSnap:displayed(),d.yu,"kp",d.dec,690)+'</svg></div>'
    +'<div class="ww-kp-disp"><span dir="ltr">'+(kpVal||"-")+'</span><span class="ww-kp-unit">'+esc(d.yu)+'</span></div>'
    +'<div class="ww-kp-grid">'
    +keys.map(function(k){return '<button type="button" data-bb-key="'+k+'">'+k+'</button>';}).join("")
@@ -7232,10 +7244,14 @@ function open(scr,unit,lesson){
    +rotateHTML()
    +'<div class="ww-scene'+(magOn?" bb-mag-on":"")+'" id="bbScene" style="touch-action:none;cursor:ew-resize" title="'
    +esc(L("اسحب الجهاز يمين وشمال لتغيير الدرجة","Drag the apparatus left or right to change the setting"))+'"></div>'
-   +((scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-serway")?'<div class="bb-scale-strip" dir="ltr"><svg viewBox="0 0 720 112" role="img" aria-label="'
+   /* Scale strip for EVERY book, Floyd and Arduino included: when
+      the 3D apparatus covers the scene, this strip is the student's
+      instrument; without it their reading vanished under the 3D
+      layer and recording was impossible (tour 2026-12-16). */
+   +'<div class="bb-scale-strip" dir="ltr"><svg viewBox="0 0 720 112" role="img" aria-label="'
      +esc(L("مقياس العداد","Instrument scale"))+'">'
      +scaleReadout(15,0,EN()?d.yEn:d.yAr,displayed(),d.yu,scr+"-"+d.u+"-"+d.l+"-"+cur,d.dec,690)
-     +'</svg></div>':"")
+     +'</svg></div>'
    +'<div class="bb-sig-wrap'+(sigOpen?" open":"")+'">'
    +'<button type="button" class="bb-sig-toggle" data-bb-sig aria-expanded="'+sigOpen+'">'
    +L("آلية الكتاب","Book mechanism")+(sigOpen?" ▾":" ▸")+'</button>'

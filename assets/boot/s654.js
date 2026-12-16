@@ -1415,7 +1415,11 @@ function restoreHost(host){
 function bookState(){
   var overlay=document.getElementById("bookBenchOverlay");
   if(!overlay)return null;
-  var host=overlay.querySelector("#bbScene");
+  /* Entry miniature too: the apparatus the student first sees is
+     the same 3D bench, filling its stage, not a letterboxed 2D
+     drawing in an empty box (tour 2026-12-16). */
+  var host=overlay.querySelector("#bbScene")||
+    overlay.querySelector("#bbEntryScene");
   if(!host)return null;
   var key=window.__orbCurLesson||"";
   var parts=key.split(":"),scr=parts[0],unit=+parts[1],lesson=+parts[2];

@@ -111,12 +111,12 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
   if(window.__orbBookBenchP)return window.__orbBookBenchP;
   window.__orbBookBenchP=css.then(function(){return new Promise(function(resolve){
     var sc=document.createElement("script");
-    sc.src="assets/boot/s631.js?v=20261216e";
+    sc.src="assets/boot/s631.js?v=20261216n";
     /* 2026-12-16 Arena: 3D apparatus layer rides with the book
        benches; its guard makes a second load a no-op. */
     if(!window.__ORB_3D_BENCH){
       var sc3=document.createElement("script");
-      sc3.src="assets/boot/s654.js?v=20261216k";
+      sc3.src="assets/boot/s654.js?v=20261216n";
       document.head.appendChild(sc3);
     }
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
