@@ -1363,6 +1363,12 @@ function mount(host,kind,frac,yFrac,setting,chips){
   stage.frac=frac;stage.yFrac=yFrac;stage.setting=setting;
   setHud(chips);
   if(!window.THREE){
+    /* Non-home audit repair (2026-12-16): in the 2D fallback the
+       HUD chips sat over the bench scale panels and hid their
+       labels. The setting is already written on the 2D scene
+       itself, so the chips hide until the 3D stage is live. */
+    stage.hud.style.display="none";
+    stage.toggle.style.top="auto";stage.toggle.style.bottom="10px";
     if(svg&&svg.style.visibility)svg.style.visibility="";
     if(stage.wrap.style.background!=="transparent")stage.wrap.style.background="transparent";
     if(stage.wrap.style.pointerEvents!=="none")stage.wrap.style.pointerEvents="none";
@@ -1391,6 +1397,8 @@ function mount(host,kind,frac,yFrac,setting,chips){
     try{buildScene(kind);stage.glFailed=false;}
     catch(e){
       stage.glFailed=true;disposeScene();
+      stage.hud.style.display="none"; /* 2D fallback: chips off the scale, as above */
+      stage.toggle.style.top="auto";stage.toggle.style.bottom="10px";
       if(svg&&svg.style.visibility)svg.style.visibility="";
       stage.wrap.style.background="transparent";
       stage.wrap.style.pointerEvents="none";
@@ -1400,6 +1408,8 @@ function mount(host,kind,frac,yFrac,setting,chips){
     }
   }
   if(svg&&svg.style.visibility!=="hidden")svg.style.visibility="hidden";
+  if(stage.hud.style.display)stage.hud.style.display="";
+  if(stage.toggle.style.bottom){stage.toggle.style.bottom="";stage.toggle.style.top="";}
   kick();
 }
 

@@ -292,7 +292,27 @@ function dtRender(){
   var card=document.getElementById("dtCard");
   var show=DT.on&&dtRegistered();
   if(card)card.style.display=show?"":"none";
-  if(!show)return;
+  if(!show){
+    /* Non-home audit repair (2026-12-16): with the daily-tasks
+       system off (no server session yet, or the RPC missing) the
+       tasks screen rendered completely blank. It now says why,
+       with its back button and title in place. */
+    var bt0=document.getElementById("dtBack");
+    if(bt0)bt0.textContent=T("→ رجوع","← Back");
+    var st0=document.getElementById("dtScrT");
+    if(st0)st0.textContent=T("مهام اليوم","Today's tasks");
+    var ss0=document.getElementById("dtScrSub");
+    if(ss0)ss0.textContent=T("مهام اليوم بتظهر بعد تسجيل الدخول بحسابك الأونلاين، لأن تقدمها ومكافآتها بيتحسبوا من السيرفر. سجّل دخولك وارجع هنا وهتلاقي مهام النهاردة جاهزة.",
+      "Today's tasks appear after you sign in with your online account, because their progress and rewards are counted on the server. Sign in and come back here and today's tasks will be ready.");
+    var fl0=document.getElementById("dtFullList");
+    if(fl0){fl0.innerHTML="";var c0=fl0.closest(".card");if(c0)c0.style.display="none";}
+    var fb0=document.getElementById("dtFullBonus");
+    if(fb0)fb0.innerHTML="";
+    var ht0=document.getElementById("dtHistT");
+    if(ht0){var c1=ht0.closest(".card");if(c1)c1.style.display="none";}
+    return;
+  }
+  document.querySelectorAll("#scr-tasks .card").forEach(function(c){c.style.display="";});
   dtFoldSession();
   var set=dtSetFor(localDayNum());
   var claimedN=set.filter(function(k){return !!DT.claims[k];}).length;

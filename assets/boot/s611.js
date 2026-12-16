@@ -159,7 +159,7 @@ window.__ORB_LOAD_BOOK_BENCH=function(){
        benches; its guard makes a second load a no-op. */
     if(!window.__ORB_3D_BENCH){
       var sc3=document.createElement("script");
-      sc3.src="assets/boot/s654.js?v=20261216n";
+      sc3.src="assets/boot/s654.js?v=20261216q";
       document.head.appendChild(sc3);
     }
     sc.onload=function(){resolve(!!window.__ORB_BOOK_BENCH);};
