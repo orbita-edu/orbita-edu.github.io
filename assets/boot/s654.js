@@ -65,9 +65,13 @@ var CORE_PILOT={2:"thermo",3:"thermo",5:"thermo",21:"pendulum",22:"freefall",
  117:"mech",119:"string",120:"circuit",123:"circuit",124:"circuit",
  127:"thermo",128:"circuit",129:"arduino",130:"arduino",
  /* Tranche 3: field bench, Geiger counter and cantilever builders
-    added for the benches that need them. Left for bespoke builders,
-    never dressed in the wrong apparatus: 1 (Mohamed verifies it
-    himself), 43, 56, 57, 58, 59, 60, 89, 91. */
+    added for the benches that need them.
+    Tranche 4 (2026-12-16): the last eight bespoke benches, each
+    with its own apparatus below. Exp 1 stays untouched until
+    Mohamed verifies it himself; Exp 9 keeps its dedicated
+    tester-only pilot chunk and is never auto-loaded here. */
+ 43:"massspec",56:"cryostat",57:"stm",58:"dls",59:"rigidity",
+ 60:"bell",89:"microwave",91:"candle",
  7:"liquid",18:"field",30:"arduino",31:"optics",32:"optics",35:"modern",
  36:"modern",37:"modern",38:"circuit",39:"circuit",40:"optics",
  41:"geiger",42:"geiger",44:"geiger",49:"field",50:"circuit",51:"optics",
@@ -771,7 +775,419 @@ bending:function(T,M){
     beam.rotation.z=-bend;
     gg.set(frac);
   }};
+},
+/* Tranche 4 bespoke builders (2026-12-16): the last eight core
+   benches, each with its own real apparatus, never a dressed-up
+   generic scene. Same integrity rule as every tranche: the
+   animation mirrors only the setting the bench itself shows
+   (frac from its own control chip), smoothly and without
+   numbers, so no hidden constant, transition point or expected
+   reading can be read off the 3D layer. Typed readings, table,
+   graph, extraction, grading and saving are untouched. */
+massspec:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  /* ion source and accelerating plates, left */
+  g.add(box(T,M.dark,1.05,1.25,.95,-2.95,-.8,0));
+  g.add(cyl(T,M.copper,.3,.3,.5,-2.95,-.05,0,24));
+  var srcGlow=sph(T,new T.MeshBasicMaterial({color:0xffd23e}),.13,-2.38,-.55,0);g.add(srcGlow);
+  [-2.18,-1.92].forEach(function(x,i){
+    var plate=cyl(T,i?M.steel:M.brass,.42,.42,.07,x,-.55,0,28);
+    plate.rotation.z=Math.PI/2;g.add(plate);
+  });
+  /* C-magnet: two pole blocks above and below the flight tube */
+  g.add(box(T,M.dark,2.5,.55,1.5,.15,.95,-.45));
+  g.add(box(T,M.dark,2.5,.55,1.5,.15,-1.05,-.45));
+  g.add(box(T,M.steel,.5,2.5,1.5,-1.15,-.05,-.55));
+  for(var i=0;i<5;i++){
+    var coil=cyl(T,M.copper,.34,.34,.16,-1.15,-.75+i*.36,.62,24);g.add(coil);
+  }
+  /* curved vacuum flight tube through the field */
+  var tube=new T.Mesh(new T.TorusGeometry(1.55,.17,14,56,Math.PI*.92),M.glass);
+  tube.position.set(.15,-.55,.32);tube.rotation.z=Math.PI*.04;g.add(tube);
+  var ions=[];
+  for(var j=0;j<10;j++){
+    var ion=sph(T,new T.MeshBasicMaterial({color:0x9ff5e2,transparent:true,opacity:.9}),.06,0,0,0);
+    g.add(ion);ions.push(ion);
+  }
+  /* detector plate with slit and current gauge, right */
+  g.add(box(T,M.dark,.18,1.7,1.15,2.35,-.55,0));
+  g.add(box(T,M.white,.05,.9,.12,2.24,-.55,0));
+  g.add(box(T,M.dark,1.15,1.05,.7,3.0,-.95,-.75));
+  var gg=gauge(T,M,g,3.0,-.72,-.37,.36);
+  g.add(wire(T,M.dark,[[2.4,-1.25,-.3],[2.75,-1.35,-.55]],.03));
+  g.add(wire(T,M.dark,[[-2.95,-1.4,.3],[-1.6,-1.5,.55],[-1.15,-1.2,.6]],.03));
+  return {group:g,update:function(t,frac){
+    var r=1.15+frac*.75;
+    ions.forEach(function(ion,j){
+      var u=((t*.35)+j/10)%1;
+      var a=Math.PI*(1.02-u*.92);
+      ion.position.set(.15+Math.cos(a)*r,-.55+Math.sin(a)*r*.62,.32);
+      ion.material.opacity=.25+.7*u;
+    });
+    srcGlow.scale.setScalar(1+Math.sin(t*7)*.18);
+    gg.set(.35+frac*.55);
+  }};
+},
+cryostat:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  /* glass dewar with pale coolant, sample puck inside */
+  var dewar=cyl(T,M.glass,1.05,1.18,2.15,-.7,-.42,0,36);g.add(dewar);
+  var coolant=cyl(T,new T.MeshStandardMaterial({color:0xbfe9f5,transparent:true,opacity:.55,roughness:.2}),
+    .95,1.05,1.15,-.7,-.9,0,36);g.add(coolant);
+  g.add(cyl(T,M.dark,1.22,1.3,.22,-.7,-1.42,0,36));
+  g.add(cyl(T,M.steel,.62,.62,.16,-.7,-.28,0,32)); /* sample puck */
+  g.add(cyl(T,M.dark,.5,.5,.07,-.7,-.17,0,32));
+  /* small magnet hovering over the puck, Meissner levitation.
+     Height follows the shown setting smoothly, no threshold. */
+  var magnet=new T.Group();magnet.position.set(-.7,.35,0);g.add(magnet);
+  magnet.add(box(T,M.red,.62,.2,.42,-.31,0,0));
+  magnet.add(box(T,M.white,.62,.2,.42,.31,0,0));
+  var vapour=[];
+  for(var i=0;i<9;i++){
+    var puff=sph(T,new T.MeshStandardMaterial({color:0xe8f6fa,transparent:true,opacity:.35,roughness:1}),
+      .16+((i*37)%10)/60,-.7,0,0);
+    g.add(puff);vapour.push(puff);
+  }
+  /* controller box with gauge, knob and leads */
+  g.add(box(T,M.dark,1.7,1.5,.85,2.25,-.78,-.35));
+  var gg=gauge(T,M,g,2.25,-.42,.1,.44);
+  var knob=cyl(T,M.teal,.24,.24,.18,2.25,-1.18,.12,24);knob.rotation.x=Math.PI/2;g.add(knob);
+  g.add(wire(T,M.copper,[[1.45,-1.25,-.2],[.4,-1.45,.25],[-.35,-1.1,.55]],.032));
+  g.add(wire(T,M.dark,[[1.45,-1.0,-.45],[.2,-1.3,-.7],[-.5,-.7,-.75]],.032));
+  g.add(cyl(T,M.steel,.07,.07,1.5,.55,-.75,-.75));
+  return {group:g,update:function(t,frac){
+    var lift=.12+(1-frac)*.85;
+    magnet.position.y=-.05+lift+Math.sin(t*2.1)*.035;
+    magnet.rotation.y=Math.sin(t*.8)*.35;
+    magnet.rotation.z=Math.sin(t*1.7)*.05;
+    vapour.forEach(function(puff,i){
+      var u=((t*.16)+i/9)%1;
+      puff.position.set(-.7+Math.sin(i*2.7+t*.7)*(.35+u*.55),
+        -.15+u*1.7,Math.cos(i*3.1)*(.3+u*.4));
+      puff.material.opacity=.38*(1-u)*(.35+.65*(1-frac));
+      var s=.7+u*1.15;puff.scale.set(s,s*.72,s);
+    });
+    coolant.position.y=-.98+frac*.14;
+    knob.rotation.z=-2.2+frac*4.4;
+    gg.set(1-frac);
+  }};
+},
+stm:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  /* vibration isolation table and sample stage */
+  g.add(box(T,M.dark,3.4,.24,2.2,-.5,-1.38,0));
+  [[-1.9,.85],[-1.9,-.85],[.9,.85],[.9,-.85]].forEach(function(p){
+    g.add(cyl(T,M.steel,.17,.2,.42,p[0],-1.18,p[1],20));
+  });
+  g.add(cyl(T,M.steel,1.05,1.15,.3,-.5,-1.05,0,36));
+  /* atomic surface: ordered bumps on the sample disc */
+  var atomM=new T.MeshStandardMaterial({color:0xf0a832,metalness:.55,roughness:.35});
+  for(var ix=-3;ix<=3;ix++)for(var iz=-2;iz<=2;iz++){
+    var ax=-.5+ix*.27+(iz%2?.13:0),az=iz*.27;
+    if(Math.hypot(ax+.5,az)>.88)continue;
+    g.add(sph(T,atomM,.115,ax,-.84,az));
+  }
+  /* scanner head on posts, piezo tube and sharp tip */
+  [-1.75,.75].forEach(function(x){g.add(box(T,M.dark,.16,2.5,.16,x,-.15,-.85));});
+  g.add(box(T,M.dark,2.9,.42,1.15,-.5,1.12,-.35));
+  var head=new T.Group();head.position.set(-.5,.9,0);g.add(head);
+  head.add(cyl(T,M.brass,.3,.3,.55,0,0,0,28));
+  head.add(cyl(T,M.copper,.17,.17,.5,0,-.5,0,24));
+  var tip=new T.Mesh(new T.ConeGeometry(.13,.85,24),M.steel);
+  tip.rotation.x=Math.PI;tip.position.y=-1.12;tip.castShadow=true;head.add(tip);
+  var glow=sph(T,new T.MeshBasicMaterial({color:0x9ff5e2,transparent:true,opacity:.8}),.09,-.5,-.72,0);
+  g.add(glow);
+  var tunnel=[];
+  for(var j=0;j<7;j++){
+    var dot=sph(T,new T.MeshBasicMaterial({color:0x63e6c8,transparent:true,opacity:.85}),.04,0,0,0);
+    g.add(dot);tunnel.push(dot);
+  }
+  /* controller with current gauge */
+  g.add(box(T,M.dark,1.55,1.45,.8,2.55,-.8,-.4));
+  var gg=gauge(T,M,g,2.55,-.45,.03,.42);
+  g.add(wire(T,M.dark,[[1.8,-1.3,-.3],[.9,-1.45,-.7],[.75,-.6,-.85]],.032));
+  return {group:g,update:function(t,frac){
+    var gap=.14+frac*.75;
+    head.position.y=.28+gap+Math.sin(t*1.4)*.012;
+    head.position.x=-.5+Math.sin(t*.55)*.34;
+    var tipY=head.position.y-1.55;
+    glow.position.set(head.position.x,tipY-.06,0);
+    glow.material.opacity=.9-frac*.68;
+    glow.scale.setScalar(1.25-frac*.6+Math.sin(t*9)*.1);
+    tunnel.forEach(function(dot,j){
+      var u=((t*(1.5-frac))+j/7)%1;
+      dot.position.set(head.position.x,tipY-u*(tipY+.78),0);
+      dot.material.opacity=(1-u)*(.95-frac*.75);
+    });
+    gg.set(1-frac);
+  }};
+},
+dls:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  /* laser box, left, beam into the cuvette */
+  g.add(box(T,M.dark,1.35,.8,.8,-2.75,-.72,0));
+  g.add(box(T,M.dark,.5,.55,.5,-2.75,-1.25,0));
+  var nozzle=cyl(T,M.steel,.11,.15,.3,-1.95,-.72,0,20);nozzle.rotation.z=Math.PI/2;g.add(nozzle);
+  var beamMat=new T.MeshBasicMaterial({color:0x63e6c8,transparent:true,opacity:.75});
+  var beam=cyl(T,beamMat,.028,.028,1.65,-1.05,-.72,0,10);beam.rotation.z=Math.PI/2;g.add(beam);
+  /* glass cuvette with suspension particles */
+  g.add(box(T,M.dark,1.15,.18,1.15,-.1,-1.42,0));
+  var cuvette=box(T,M.glass,.92,1.55,.92,-.1,-.55,0);g.add(cuvette);
+  var susp=box(T,new T.MeshStandardMaterial({color:0x1f9d8a,transparent:true,opacity:.4,roughness:.2}),
+    .8,1.3,.8,-.1,-.62,0);g.add(susp);
+  var parts=[];
+  for(var i=0;i<26;i++){
+    var p=sph(T,new T.MeshBasicMaterial({color:0xd9fff4,transparent:true,opacity:.85}),.035,0,0,0);
+    p.userData={x:-.1+(((i*53)%70)-35)/100,y:-.62+(((i*71)%110)-55)/100,
+      z:(((i*37)%70)-35)/100,ph:i*1.37};
+    g.add(p);parts.push(p);
+  }
+  /* detector arm sweeping around the cuvette */
+  g.add(cyl(T,M.dark,.55,.65,.22,-.1,-1.42,0,32));
+  var arm=new T.Group();arm.position.set(-.1,-.72,0);g.add(arm);
+  arm.add(box(T,M.steel,2.15,.09,.16,1.05,-.62,0));
+  var det=cyl(T,M.dark,.24,.3,.85,2.15,0,0,24);det.rotation.z=Math.PI/2;arm.add(det);
+  var detEye=cyl(T,M.teal,.17,.17,.08,1.7,0,0,24);detEye.rotation.z=Math.PI/2;arm.add(detEye);
+  arm.add(box(T,M.dark,.14,.62,.14,2.15,-.38,0));
+  var scat=[];
+  for(var j=0;j<8;j++){
+    var s=sph(T,new T.MeshBasicMaterial({color:0x9ff5e2,transparent:true,opacity:.8}),.045,0,0,0);
+    g.add(s);scat.push(s);
+  }
+  /* correlator box */
+  g.add(box(T,M.dark,1.45,1.15,.75,2.75,-.95,-1.05));
+  var gg=gauge(T,M,g,2.75,-.68,-.65,.38);
+  return {group:g,update:function(t,frac){
+    var ang=(-.95+frac*1.9);
+    arm.rotation.y=-ang;
+    var dx=-.1+Math.cos(ang)*1.72,dz=Math.sin(ang)*1.72;
+    scat.forEach(function(s,j){
+      var u=((t*.9)+j/8)%1;
+      s.position.set(-.1+(dx+.1)*u,-.72+Math.sin(j*2.3)*.05,dz*u);
+      s.material.opacity=.85*(1-u);
+    });
+    parts.forEach(function(p){
+      var d=p.userData;
+      p.position.set(d.x+Math.sin(t*2.6+d.ph)*.05,
+        d.y+Math.cos(t*3.1+d.ph*1.7)*.05,
+        d.z+Math.sin(t*2.2+d.ph*2.3)*.05);
+    });
+    beamMat.opacity=.55+Math.sin(t*11)*.16;
+    gg.set(.3+frac*.6);
+  }};
+},
+rigidity:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  /* Helmholtz pair: two copper coils facing each other */
+  [-1.05,1.05].forEach(function(z){
+    var coil=new T.Mesh(new T.TorusGeometry(1.42,.17,14,64),M.copper);
+    coil.position.set(-.35,-.15,z);coil.castShadow=true;g.add(coil);
+    var coil2=new T.Mesh(new T.TorusGeometry(1.42,.09,12,64),M.brass);
+    coil2.position.set(-.35,-.15,z+(z<0?-.24:.24));g.add(coil2);
+    g.add(box(T,M.dark,.18,1.15,.18,-1.55,-1.0,z));
+    g.add(box(T,M.dark,.18,1.15,.18,.85,-1.0,z));
+  });
+  /* glass bulb with electron gun and glowing circular path */
+  var bulb=sph(T,M.glass,1.18,-.35,-.15,0);g.add(bulb);
+  g.add(cyl(T,M.dark,.3,.42,.55,-.35,-1.42,0,24));
+  var gun=box(T,M.dark,.55,.34,.34,-1.05,-.15,0);g.add(gun);
+  var filament=sph(T,new T.MeshBasicMaterial({color:0xffd23e}),.09,-.72,-.15,0);g.add(filament);
+  var pathMat=new T.MeshBasicMaterial({color:0x63e6c8,transparent:true,opacity:.9});
+  var path=new T.Mesh(new T.TorusGeometry(.78,.032,10,72),pathMat);
+  path.position.set(-.35,-.15,0);g.add(path);
+  var electrons=[];
+  for(var i=0;i<9;i++){
+    var e=sph(T,new T.MeshBasicMaterial({color:0xd9fff4,transparent:true,opacity:.95}),.055,0,0,0);
+    g.add(e);electrons.push(e);
+  }
+  /* scale ruler behind the bulb */
+  g.add(box(T,M.white,2.7,.3,.05,-.35,-1.28,-1.32));
+  for(var k=0;k<13;k++)g.add(box(T,M.dark,.035,.2,.06,-1.55+k*.2,-1.28,-1.28));
+  /* power supply with field gauge */
+  g.add(box(T,M.dark,1.5,1.35,.8,2.6,-.85,-.55));
+  var gg=gauge(T,M,g,2.6,-.52,-.12,.4);
+  g.add(wire(T,M.copper,[[1.9,-1.35,-.4],[.9,-1.48,-.9],[.85,-1.1,-1.05]],.032));
+  g.add(wire(T,M.dark,[[1.9,-1.1,-.65],[.4,-1.45,-1.2],[-.35,-1.25,-.4]],.032));
+  return {group:g,update:function(t,frac){
+    var r=1.02-frac*.58; /* stronger shown field, tighter circle */
+    path.scale.set(r/.78,r/.78,1);
+    path.position.x=-.72+r;
+    electrons.forEach(function(e,i){
+      var a=t*2.4+i*(Math.PI*2/9);
+      e.position.set(path.position.x+Math.cos(a)*r,-.15+Math.sin(a)*r,0);
+    });
+    filament.scale.setScalar(1+Math.sin(t*13)*.16);
+    gg.set(frac);
+  }};
+},
+bell:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  /* entangled pair source at the centre */
+  g.add(box(T,M.dark,.95,.8,.8,0,-.95,0));
+  g.add(cyl(T,M.dark,.34,.44,.3,0,-1.38,0,24));
+  var crystal=new T.Mesh(new T.OctahedronGeometry(.34),
+    new T.MeshStandardMaterial({color:0x9ff5e2,metalness:.2,roughness:.15,transparent:true,opacity:.92}));
+  crystal.position.set(0,-.32,0);crystal.castShadow=true;g.add(crystal);
+  var pump=cyl(T,new T.MeshBasicMaterial({color:0xb78cff,transparent:true,opacity:.65}),
+    .03,.03,1.0,0,.35,0,10);g.add(pump);
+  g.add(box(T,M.dark,.62,.5,.55,0,1.05,0));
+  /* two analyser stations: polariser disc plus detector */
+  var stations=[];
+  [-1,1].forEach(function(side){
+    g.add(box(T,M.steel,2.6,.12,.4,side*1.85,-1.32,0));
+    var pol=new T.Group();pol.position.set(side*1.55,-.32,0);g.add(pol);
+    var ring=new T.Mesh(new T.TorusGeometry(.52,.07,12,48),M.brass);
+    ring.rotation.y=Math.PI/2;pol.add(ring);
+    var disc=cyl(T,new T.MeshStandardMaterial({color:0x7fd8e8,transparent:true,opacity:.42,roughness:.15}),
+      .48,.48,.05,0,0,0,36);
+    disc.rotation.z=Math.PI/2;pol.add(disc);
+    var axis=box(T,M.white,.06,.92,.05,0,0,0);pol.add(axis);
+    g.add(box(T,M.dark,.14,.75,.14,side*1.55,-1.05,0));
+    var det=box(T,M.dark,.75,.85,.75,side*2.85,-.55,0);g.add(det);
+    var eye=cyl(T,M.teal,.2,.2,.1,side*2.44,-.32,0,24);eye.rotation.z=Math.PI/2;g.add(eye);
+    g.add(box(T,M.dark,.5,.5,.5,side*2.85,-1.22,0));
+    stations.push(pol);
+  });
+  var photons=[];
+  for(var i=0;i<8;i++){
+    var ph=sph(T,new T.MeshBasicMaterial({color:0xffd23e,transparent:true,opacity:.95}),.06,0,0,0);
+    g.add(ph);photons.push(ph);
+  }
+  /* coincidence counter with lamp and gauge */
+  g.add(box(T,M.dark,1.6,.95,.7,0,-1.05,1.05));
+  var lamp=sph(T,new T.MeshBasicMaterial({color:0x2fd4a7,transparent:true,opacity:.9}),.13,-.45,-.72,1.42);
+  g.add(lamp);
+  var gg=gauge(T,M,g,.42,-.98,1.42,.3);
+  g.add(wire(T,M.dark,[[-2.85,-1.35,.3],[-1.2,-1.5,.85],[-.6,-1.35,1.0]],.03));
+  g.add(wire(T,M.dark,[[2.85,-1.35,.3],[1.2,-1.5,.85],[.6,-1.35,1.0]],.03));
+  return {group:g,update:function(t,frac){
+    crystal.rotation.y=t*.9;
+    stations[0].rotation.x=frac*Math.PI*.9;
+    stations[1].rotation.x=Math.PI/8+frac*Math.PI*.9;
+    photons.forEach(function(ph,i){
+      var side=i%2?1:-1;
+      var u=((t*.55)+Math.floor(i/2)/4)%1;
+      ph.position.set(side*(.25+u*2.15),-.32,0);
+      ph.material.opacity=.95*(1-u*.55);
+    });
+    var flash=Math.pow(Math.max(0,Math.sin(t*3.45)),8);
+    lamp.material.opacity=.3+.7*flash;
+    lamp.scale.setScalar(1+flash*.45);
+    gg.set(.35+frac*.5);
+  }};
+},
+microwave:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  /* transmitter with horn, left */
+  g.add(box(T,M.dark,1.15,.95,.85,-2.85,-.85,0));
+  g.add(box(T,M.dark,.16,.6,.16,-2.85,-1.25,0));
+  var horn=new T.Mesh(new T.ConeGeometry(.55,.95,4),M.copper);
+  horn.rotation.z=Math.PI/2;horn.rotation.y=Math.PI/4;
+  horn.position.set(-1.85,-.45,0);horn.castShadow=true;g.add(horn);
+  /* double slit barrier plate, centre: boxes leave two gaps */
+  var bx=-.35;
+  g.add(box(T,M.steel,.14,2.5,.62,bx,-.25,-1.24));
+  g.add(box(T,M.steel,.14,2.5,.62,bx,-.25,1.24));
+  g.add(box(T,M.steel,.14,2.5,.5,bx,-.25,0));
+  g.add(box(T,M.steel,.14,.55,3.1,bx,1.12,0));
+  g.add(box(T,M.steel,.14,.4,3.1,bx,-1.32,0));
+  g.add(box(T,M.dark,.5,.18,1.4,bx,-1.42,-1.1));
+  g.add(box(T,M.dark,.5,.18,1.4,bx,-1.42,1.1));
+  /* expanding wave arcs from each slit */
+  var arcs=[];
+  [-.68,.68].forEach(function(z){
+    for(var i=0;i<4;i++){
+      var arc=new T.Mesh(new T.TorusGeometry(.5,.02,8,48,Math.PI*.85),
+        new T.MeshBasicMaterial({color:0x63e6c8,transparent:true,opacity:.6}));
+      arc.position.set(bx,-.45,z);
+      arc.rotation.y=Math.PI/2;arc.rotation.z=-Math.PI*.42;
+      g.add(arc);arcs.push({mesh:arc,ph:i/4,z:z});
+    }
+  });
+  /* receiver horn sliding on its track, right */
+  g.add(box(T,M.steel,.45,.14,3.3,2.35,-1.32,0));
+  for(var k=0;k<13;k++)g.add(box(T,M.dark,.48,.05,.04,2.35,-1.23,-1.5+k*.25));
+  var recv=new T.Group();recv.position.set(2.35,-.45,0);g.add(recv);
+  var rhorn=new T.Mesh(new T.ConeGeometry(.5,.9,4),M.brass);
+  rhorn.rotation.z=-Math.PI/2;rhorn.rotation.y=Math.PI/4;rhorn.castShadow=true;recv.add(rhorn);
+  recv.add(box(T,M.dark,.14,.85,.14,.45,-.55,0));
+  recv.add(box(T,M.dark,.75,.7,.65,.85,-.35,0));
+  var gg=gauge(T,M,recv,.85,-.18,.36,.3);
+  return {group:g,update:function(t,frac){
+    var z=-1.35+frac*2.7;
+    recv.position.z=z;
+    /* needle follows the same fringe pattern the bench shows */
+    var fringe=Math.pow(Math.cos(z*2.35),2);
+    gg.set(.08+fringe*.85);
+    arcs.forEach(function(a){
+      var u=((t*.5)+a.ph)%1;
+      var r=.35+u*2.3;
+      a.mesh.scale.set(r/.5,r/.5,1);
+      a.mesh.material.opacity=.55*(1-u);
+    });
+  }};
+},
+candle:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  /* bench ruler */
+  g.add(box(T,M.white,6.2,.07,.55,.15,-1.47,.85));
+  for(var i=0;i<16;i++)g.add(box(T,M.dark,.04,.05,i%5?.3:.48,-2.75+i*.39,-1.42,.85));
+  /* candle on its holder, left */
+  g.add(cyl(T,M.brass,.62,.72,.14,-2.35,-1.42,0,32));
+  g.add(cyl(T,M.dark,.16,.22,.35,-2.35,-1.2,0,20));
+  var wax=cyl(T,new T.MeshStandardMaterial({color:0xf6ead2,roughness:.6}),.34,.38,1.55,-2.35,-.28,0,28);
+  g.add(wax);
+  g.add(cyl(T,M.white,.36,.34,.12,-2.35,.53,0,28));
+  g.add(cyl(T,M.dark,.025,.025,.22,-2.35,.66,0,8));
+  var flameMat=new T.MeshBasicMaterial({color:0xffb03a,transparent:true,opacity:.92});
+  var flame=sph(T,flameMat,.21,-2.35,.98,0);flame.scale.set(.78,1.75,.78);g.add(flame);
+  var core=sph(T,new T.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.95}),.11,-2.35,.88,0);
+  core.scale.set(.75,1.6,.75);g.add(core);
+  var halo=sph(T,new T.MeshBasicMaterial({color:0xffcf7a,transparent:true,opacity:.16}),.55,-2.35,.95,0);
+  g.add(halo);
+  /* blackened absorber disc on a stand, slides with distance */
+  var abs=new T.Group();abs.position.set(.6,-.15,0);g.add(abs);
+  var disc=cyl(T,new T.MeshStandardMaterial({color:0x171d20,metalness:.35,roughness:.55}),
+    .72,.72,.1,0,.55,0,36);
+  disc.rotation.z=Math.PI/2;abs.add(disc);
+  var rim=new T.Mesh(new T.TorusGeometry(.72,.045,10,48),M.copper);
+  rim.rotation.y=Math.PI/2;rim.position.y=.55;abs.add(rim);
+  abs.add(box(T,M.dark,.14,1.15,.14,.25,-.55,0));
+  abs.add(box(T,M.dark,.85,.15,.85,.25,-1.28,0));
+  /* thermometer behind the absorber, column rises as it warms */
+  var thermo=new T.Group();thermo.position.set(.55,.55,-.55);abs.add(thermo);
+  thermo.add(cyl(T,M.glass,.09,.09,1.5,0,0,0,16));
+  var column=cyl(T,M.red,.05,.05,1,0,-.25,0,12);thermo.add(column);
+  thermo.add(sph(T,M.red,.13,0,-.8,0));
+  /* radiant heat dots travelling flame to absorber */
+  var rays=[];
+  for(var j=0;j<9;j++){
+    var ray=sph(T,new T.MeshBasicMaterial({color:0xffcf7a,transparent:true,opacity:.85}),.045,0,0,0);
+    g.add(ray);rays.push(ray);
+  }
+  /* stopwatch on the bench */
+  g.add(cyl(T,M.steel,.34,.34,.1,2.85,-1.42,.75,28));
+  g.add(box(T,M.dark,.05,.3,.04,2.85,-1.35,.75));
+  return {group:g,update:function(t,frac){
+    var flick=1+Math.sin(t*11)*.07+Math.sin(t*23+1.3)*.05;
+    flame.scale.set(.78*flick,1.75*(2-flick)*.96,.78*flick);
+    flame.position.x=-2.35+Math.sin(t*7.3)*.035;
+    core.position.x=flame.position.x;
+    halo.material.opacity=.13+Math.sin(t*9)*.035;
+    var ax=-.55+frac*3.1;
+    abs.position.x=ax;
+    var warm=1-frac*.72;
+    column.scale.y=.35+warm*.75+Math.sin(t*.8)*.02;
+    column.position.y=-.75+column.scale.y*.5;
+    rays.forEach(function(ray,j){
+      var u=((t*.75)+j/9)%1;
+      ray.position.set(-2.1+(ax+2.1)*u,.95-u*.55+Math.sin(j*2.9)*.16*(1-u),
+        Math.cos(j*2.1)*.2*(1-u));
+      ray.material.opacity=.85*(1-u)*(.35+.65*warm);
+    });
+  }};
 }
+
 };
 BUILDERS.mech2=BUILDERS.mech;
 
@@ -1089,7 +1505,7 @@ function init(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
 
-window.__ORB_3D_BENCH={scan:scan,version:"2026-12-16-tranche3",
+window.__ORB_3D_BENCH={scan:scan,version:"2026-12-16-tranche4",
   corePilot:Object.keys(CORE_PILOT).map(Number),builders:Object.keys(BUILDERS),
   kindForBook:kindForBook,
   setMode:function(on){mode3d=!!on;scan();}};
