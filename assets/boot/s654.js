@@ -51,7 +51,7 @@ var CORE_PILOT={2:"thermo",3:"thermo",5:"thermo",21:"pendulum",22:"freefall",
     projectile launcher; the rest reuse the tranche 1 builders where
     the apparatus genuinely is that bench (circuit board, optical
     rail, heated vessel with piston and gauge, air track, spring). */
- 4:"thermo",6:"liquid",8:"liquid",9:"liquid",10:"thermo",
+ 4:"thermo",6:"liquid",8:"liquid",10:"thermo", /* 9 removed 2026-12-16: dedicated tester-only pilot chunk, never auto-loaded */
  11:"circuit",12:"circuit",13:"coil",14:"coil",15:"coil",16:"circuit",
  17:"circuit",19:"circuit",20:"motor",23:"mech",24:"liquid",25:"wave",
  26:"circuit",27:"circuit",28:"coil",29:"circuit",33:"modern",34:"modern",
@@ -930,15 +930,16 @@ function mount(host,kind,frac,yFrac,setting,chips){
   if(!stage)makeStage();
   if(stage.host&&stage.host!==host)restoreHost(stage.host);
   stage.host=host;
-  stage.toggle.textContent=mode3d?L("عرض ثنائي الأبعاد","2D view"):L("جهاز ثلاثي الأبعاد","3D apparatus");
+  var tglTxt=mode3d?L("عرض ثنائي الأبعاد","2D view"):L("جهاز ثلاثي الأبعاد","3D apparatus");
+  if(stage.toggle.textContent!==tglTxt)stage.toggle.textContent=tglTxt;
   host.classList.add("orb3d-host");
   var svg=host.querySelector(":scope > svg");
   if(!mode3d){
-    if(svg)svg.style.visibility="";
+    if(svg&&svg.style.visibility)svg.style.visibility="";
     if(stage.wrap.parentNode===host)host.removeChild(stage.wrap);
     /* keep the toggle reachable in 2D too */
     if(stage.toggle.parentNode!==host)host.appendChild(stage.toggle);
-    stage.toggle.style.position="absolute";
+    if(stage.toggle.style.position!=="absolute")stage.toggle.style.position="absolute";
     return;
   }
   if(stage.toggle.parentNode!==stage.wrap)stage.wrap.appendChild(stage.toggle);
@@ -946,10 +947,10 @@ function mount(host,kind,frac,yFrac,setting,chips){
   stage.frac=frac;stage.yFrac=yFrac;stage.setting=setting;
   setHud(chips);
   if(!window.THREE){
-    if(svg)svg.style.visibility="";
-    stage.wrap.style.background="transparent";
-    stage.wrap.style.pointerEvents="none";
-    stage.toggle.style.pointerEvents="auto";
+    if(svg&&svg.style.visibility)svg.style.visibility="";
+    if(stage.wrap.style.background!=="transparent")stage.wrap.style.background="transparent";
+    if(stage.wrap.style.pointerEvents!=="none")stage.wrap.style.pointerEvents="none";
+    if(stage.toggle.style.pointerEvents!=="auto")stage.toggle.style.pointerEvents="auto";
     if(threeFailed&&!failChipShown){
       failChipShown=true;
       var err=document.createElement("div");err.className="orb3d-err";
@@ -962,15 +963,19 @@ function mount(host,kind,frac,yFrac,setting,chips){
       });
       err.appendChild(rb);stage.wrap.appendChild(err);
     }
-    loadThree().then(function(ok){if(ok){stage.wrap.style.background="";stage.wrap.style.pointerEvents="";scan();}});
+    if(!stage.threeWait){stage.threeWait=true;
+      loadThree().then(function(ok){stage.threeWait=false;
+        if(ok){if(stage.wrap.style.background)stage.wrap.style.background="";
+          if(stage.wrap.style.pointerEvents)stage.wrap.style.pointerEvents="";scan();}});}
     return;
   }
-  stage.wrap.style.background="";stage.wrap.style.pointerEvents="";
+  if(stage.wrap.style.background)stage.wrap.style.background="";
+  if(stage.wrap.style.pointerEvents)stage.wrap.style.pointerEvents="";
   if(stage.kind!==kind||!stage.scene){
     try{buildScene(kind);stage.glFailed=false;}
     catch(e){
       stage.glFailed=true;disposeScene();
-      if(svg)svg.style.visibility="";
+      if(svg&&svg.style.visibility)svg.style.visibility="";
       stage.wrap.style.background="transparent";
       stage.wrap.style.pointerEvents="none";
       stage.toggle.style.pointerEvents="auto";
@@ -978,14 +983,14 @@ function mount(host,kind,frac,yFrac,setting,chips){
       return;
     }
   }
-  if(svg)svg.style.visibility="hidden";
+  if(svg&&svg.style.visibility!=="hidden")svg.style.visibility="hidden";
   kick();
 }
 
 function restoreHost(host){
   if(!host)return;
   var svg=host.querySelector(":scope > svg");
-  if(svg)svg.style.visibility="";
+  if(svg&&svg.style.visibility)svg.style.visibility="";
   if(stage&&stage.wrap.parentNode===host)host.removeChild(stage.wrap);
   if(stage&&stage.toggle.parentNode===host)host.removeChild(stage.toggle);
 }
@@ -1055,9 +1060,15 @@ function coreState(){
     chips:[chipTxt,L("اسحب للتدوير","Drag to orbit")]};
 }
 
-var scanning=false;
+var scanning=false,lastScan=0,scanTimer=0;
 function scan(){
-  if(scanning)return;scanning=true;
+  if(scanning)return;
+  var now=Date.now();
+  if(now-lastScan<150){
+    if(!scanTimer)scanTimer=setTimeout(function(){scanTimer=0;scan();},160);
+    return;
+  }
+  lastScan=now;scanning=true;
   try{
     var bs=bookState();
     if(bs){mount(bs.host,bs.kind,bs.frac,bs.yFrac,bs.setting,bs.chips);return;}
