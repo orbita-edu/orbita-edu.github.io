@@ -4723,3 +4723,495 @@ body:has([id^="scr-vworld-"].on) #orbiFab{display:none!important}
 @media(max-width:1023px){
  [id^="scr-vworld-"].on main>.vw-panel:has([data-vw-record]){max-height:20dvh}
 }
+
+/* ===== Bench-first frame v2 (2026-12-16, Mohamed: meticulous, no
+   errors; fix the bench frame geometry at 360px so the apparatus
+   is at least 55% of the screen height with scale, input and
+   Record visible together in Serway and the virtual world, and
+   complete the frame family by family: Hecht, Cengel, Floyd,
+   Arduino. Exp 1 untouched).
+   One frame for all five book families, presentation only:
+   grading, typed readings, table, graph, extraction, XP, gems,
+   prices, saved keys, auth and the core benches are not touched;
+   every selector is scoped to #bookBenchOverlay or a virtual
+   world screen. Portrait phone geometry, measured at 360x740:
+   HUD 44 + apparatus >= 55dvh + scale strip + compact setting
+   input + one-line Orbi strip + Record dock, all in flow, no
+   overlap, no page scroll. The rotate suggestion becomes a slim
+   overlay chip row on the apparatus corner instead of a card in
+   flow; the mechanism signature toggle docks on the apparatus
+   corner and its panel opens over the scene only when tapped. */
+body:has(#bookBenchOverlay) .bnav,
+body:has(#bookBenchOverlay) #orbiFab{display:none!important}
+
+@media (max-width:767px) and (orientation:portrait){
+ /* --- frame skeleton: HUD, apparatus column, Orbi strip, dock --- */
+ #bookBenchOverlay.bb-shell{padding:0!important;height:100dvh}
+ #bookBenchOverlay.bb-shell .ww-hud{flex:0 0 auto;min-height:44px;
+  padding:2px 8px;align-items:center;gap:6px}
+ #bookBenchOverlay.bb-shell .ww-exit{min-height:38px;padding:4px 10px}
+ #bookBenchOverlay.bb-shell .ww-burger{width:40px;height:40px;min-height:40px}
+ #bookBenchOverlay.bb-shell .ww-title{font-size:.92rem;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ #bookBenchOverlay.bb-shell .ww-prog{flex:0 0 auto}
+ #bookBenchOverlay.bb-shell .ww-main{flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column}
+ #bookBenchOverlay.bb-shell .ww-centre{flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;gap:6px;overflow:hidden!important;
+  padding:6px 6px 0!important}
+ #bookBenchOverlay.bb-shell .ww-scene{flex:1 1 auto!important;
+  min-height:55dvh!important;margin:0!important;width:100%}
+ #bookBenchOverlay.bb-shell .ww-scene svg{width:100%!important;
+  height:100%!important;max-height:100%!important}
+ /* 3D chips stay on one slim row over the apparatus corner */
+ #bookBenchOverlay.bb-shell .orb3d-hud{flex-wrap:nowrap;gap:4px;
+  max-width:100%;overflow:hidden}
+ #bookBenchOverlay.bb-shell .orb3d-hud>*{min-height:32px!important;
+  padding:3px 8px!important;font-size:.78rem!important;white-space:nowrap}
+ /* rotate suggestion: slim overlay, never flow height */
+ #bookBenchOverlay.bb-shell .ww-rotate{position:absolute;z-index:12;
+  top:50px;inset-inline:8px;width:auto;padding:6px 8px;
+  transform:translateY(-8px)}
+ #bookBenchOverlay.bb-shell .ww-rotate.open{transform:none}
+ #bookBenchOverlay.bb-shell .ww-rotate h3{display:none}
+ #bookBenchOverlay.bb-shell .ww-rotate p{display:none}
+ #bookBenchOverlay.bb-shell .ww-rotate .ww-rotate-btns{flex-wrap:nowrap}
+ #bookBenchOverlay.bb-shell .ww-rotate button{flex:1 1 0;min-height:38px;
+  padding:4px 8px;font-size:.85rem}
+ /* scale strip: full width, slim, always under the apparatus */
+ #bookBenchOverlay.bb-shell .bb-scale-strip{flex:0 0 auto;margin:0}
+ #bookBenchOverlay.bb-shell .bb-scale-strip svg{display:block;width:100%;
+  height:52px;max-height:52px}
+ /* mechanism signature: corner toggle, panel only when opened */
+ #bookBenchOverlay.bb-shell .bb-sig-wrap{position:absolute!important;
+  z-index:7;top:52px!important;inset-inline-end:8px!important;
+  inset-inline-start:auto!important;width:auto!important;margin:0!important;
+  max-height:none;overflow:visible}
+ #bookBenchOverlay.bb-shell .bb-sig-wrap.open{width:min(210px,62vw)!important;
+  max-height:44dvh;overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-sig-toggle{min-height:34px;padding:4px 10px;
+  font-size:.8rem;white-space:nowrap}
+ #bookBenchOverlay.bb-shell .bb-sig svg{max-height:150px}
+ /* setting input: one compact card, label row + hand control */
+ #bookBenchOverlay.bb-shell .bb-ctlbar{position:relative!important;
+  flex:0 0 auto;width:auto!important;max-width:none!important;
+  margin:0!important;padding:6px 10px;bottom:auto!important;
+  inset-inline:auto!important;max-height:none;overflow:visible}
+ #bookBenchOverlay.bb-shell .bb-ctl-head{gap:6px;flex-wrap:nowrap;
+  align-items:center;min-height:24px}
+ #bookBenchOverlay.bb-shell .bb-ctl-val{font-size:1.1rem}
+ #bookBenchOverlay.bb-shell .bb-ctl-drag-hint{display:none}
+ #bookBenchOverlay.bb-shell .bb-rail{height:44px}
+ #bookBenchOverlay.bb-shell .bb-knob{width:52px;height:52px}
+ #bookBenchOverlay.bb-shell .bb-ctl-tools{flex-wrap:nowrap;overflow-x:auto;
+  scrollbar-width:none}
+ #bookBenchOverlay.bb-shell .bb-ctl-tools button{min-height:38px;
+  flex:0 0 auto;padding:4px 10px}
+ /* set-up sheet: in flow under the apparatus, scrolls internally,
+    its primary action sticks to the sheet bottom */
+ #bookBenchOverlay.bb-shell .bb-setup{position:relative!important;
+  flex:1 1 auto;min-height:0;top:auto!important;
+  inset-inline-start:auto!important;transform:none!important;
+  width:auto!important;margin:0!important;padding:10px 12px;
+  max-height:none;overflow-y:auto;overscroll-behavior:contain}
+ #bookBenchOverlay.bb-shell .bb-setup .btn{position:sticky;bottom:0;
+  min-height:48px}
+ #bookBenchOverlay.bb-shell .bb-setup-act{min-height:46px;padding:6px 12px}
+ #bookBenchOverlay.bb-shell .bb-build-tray{display:grid;
+  grid-template-columns:1fr 1fr;gap:6px}
+ #bookBenchOverlay.bb-shell .bb-build-tray button{min-height:44px}
+ /* Orbi strip: step + two lines max, Why/Hint stay tappable */
+ #bookBenchOverlay.bb-shell .bb-orbi-bar{flex:0 1 auto;min-height:0;
+  margin:6px 6px 0!important;padding:5px 8px;gap:6px;align-items:center}
+ #bookBenchOverlay.bb-shell .bb-orbi-bar img{width:30px;height:30px}
+ #bookBenchOverlay.bb-shell .bb-orbi-txt b{font-size:.8rem;line-height:1.35}
+ #bookBenchOverlay.bb-shell .bb-orbi-txt span{font-size:.86rem;
+  line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-orbi-btns{gap:4px;flex-wrap:nowrap}
+ #bookBenchOverlay.bb-shell .bb-orbi-btns button{min-height:38px;
+  padding:4px 9px;font-size:.85rem;white-space:nowrap}
+ /* dock in flow: Record row + tools row, safe-area aware */
+ #bookBenchOverlay.bb-shell .ww-dockbar{position:relative!important;
+  flex:0 0 auto;inset:auto!important;width:auto!important;height:auto!important;
+  max-height:none!important;margin:6px 6px 0;
+  padding:0 0 calc(6px + max(env(safe-area-inset-bottom,0px),
+  var(--bottom-padding,0px)))}
+ #bookBenchOverlay.bb-shell .ww-recrow .btn{min-height:48px}
+ #bookBenchOverlay.bb-shell .ww-tools{margin-top:5px}
+ #bookBenchOverlay.bb-shell .ww-tool{min-height:48px;padding:3px 2px}
+ /* --- entry: band one line, aim two lines, apparatus >= 55dvh,
+    prediction compact, Start dock always on screen --- */
+ #bookBenchOverlay.bb-shell .bb-entry-main{flex:1 1 auto;min-height:0;
+  overflow:hidden;display:flex}
+ #bookBenchOverlay.bb-shell .bb-entry-wrap{flex:1 1 auto;min-height:0;
+  width:100%;max-width:860px;margin:0 auto;display:flex;
+  padding:6px 6px calc(6px + max(env(safe-area-inset-bottom,0px),
+  var(--bottom-padding,0px)))}
+ #bookBenchOverlay.bb-shell .bb-entry{flex:1 1 auto;min-height:0;
+  height:auto;max-height:none;display:flex;flex-direction:column;
+  overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-entry-band{flex:0 0 auto;
+  padding:6px 12px;gap:0}
+ #bookBenchOverlay.bb-shell .bb-entry-band .bb-entry-k,
+ #bookBenchOverlay.bb-shell .bb-entry-band small,
+ #bookBenchOverlay.bb-shell .bb-entry-unit,
+ #bookBenchOverlay.bb-shell .bb-entry-chap{display:none!important}
+ #bookBenchOverlay.bb-shell .bb-entry-band strong{font-size:.98rem;
+  line-height:1.35;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+ #bookBenchOverlay.bb-shell .bb-entry-body{flex:1 1 auto;min-height:0;
+  padding:8px 10px 10px;gap:6px}
+ #bookBenchOverlay.bb-shell .bb-entry-aim{flex:0 0 auto;margin:0;
+  font-size:.9rem;line-height:1.45;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-entry-mini{flex:1 1 auto;
+  min-height:55dvh;display:flex;align-items:center;
+  justify-content:center}
+ #bookBenchOverlay.bb-shell .bb-entry-mini svg{width:100%;height:100%;
+  max-height:100%}
+ #bookBenchOverlay.bb-shell .bb-facts,
+ #bookBenchOverlay.bb-shell .bb-challenges,
+ #bookBenchOverlay.bb-shell .bb-fold{display:none!important}
+ #bookBenchOverlay.bb-shell .bb-predict{flex:0 0 auto;padding:7px 9px}
+ #bookBenchOverlay.bb-shell .bb-predict p{margin:0 0 5px;
+  font-size:.88rem;line-height:1.4;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-pred-opts{grid-template-columns:1fr 1fr;
+  gap:6px}
+ #bookBenchOverlay.bb-shell .bb-pred-opts button{min-height:42px;
+  padding:4px 8px;font-size:.84rem;line-height:1.35}
+ #bookBenchOverlay.bb-shell .bb-entry-btns{flex:0 0 auto;
+  grid-template-columns:1.4fr 1fr;gap:8px}
+ #bookBenchOverlay.bb-shell .bb-entry-btns .btn{min-height:50px;
+  font-size:.95rem;padding:6px 8px}
+ /* short phones: keep the 55dvh apparatus, shrink the chrome */
+ @media (max-height:700px){
+  #bookBenchOverlay.bb-shell .bb-orbi-txt span{-webkit-line-clamp:1}
+  #bookBenchOverlay.bb-shell .bb-scale-strip svg{height:44px;max-height:44px}
+  #bookBenchOverlay.bb-shell .bb-pred-opts button{min-height:38px}
+  #bookBenchOverlay.bb-shell .ww-tool{min-height:44px}
+  #bookBenchOverlay.bb-shell .ww-recrow .btn{min-height:44px}
+ }
+}
+
+/* Desktop inspector for every family (was Serway only): apparatus
+   dominant, scale/signature/set-up/input stacked at inline-end,
+   Orbi strip under the apparatus, dock clear of the column. */
+@media (min-width:1024px){
+ #bookBenchOverlay.bb-shell{padding-bottom:0}
+ #bookBenchOverlay.bb-shell .ww-centre{display:grid!important;
+  grid-template-columns:minmax(0,1fr) 360px;
+  grid-template-rows:auto auto auto auto;column-gap:14px;
+  padding:56px 14px 84px!important;overflow:hidden!important}
+ #bookBenchOverlay.bb-shell .ww-scene{grid-column:1;grid-row:1/5;
+  min-height:0!important;height:100%!important}
+ #bookBenchOverlay.bb-shell .bb-scale-strip{grid-column:2;grid-row:1;
+  margin:0}
+ #bookBenchOverlay.bb-shell .bb-scale-strip svg{display:block;width:100%;
+  height:60px}
+ #bookBenchOverlay.bb-shell .bb-sig-wrap{position:relative!important;
+  grid-column:2;grid-row:2;top:auto!important;bottom:auto!important;
+  inset-inline:auto!important;width:auto!important;margin:6px 0 0;
+  max-height:220px;overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-sig svg{max-height:150px}
+ #bookBenchOverlay.bb-shell .bb-setup{position:relative!important;
+  grid-column:2;grid-row:3;top:auto!important;
+  inset-inline-start:auto!important;transform:none!important;
+  width:auto!important;margin:6px 0 0;max-height:34dvh;overflow-y:auto}
+ #bookBenchOverlay.bb-shell .bb-ctlbar{grid-column:2;grid-row:4;
+  position:relative!important;bottom:auto!important;
+  inset-inline-start:auto!important;width:auto!important;
+  max-width:none!important;margin:6px 0 0;align-self:start}
+ #bookBenchOverlay.bb-shell .bb-orbi-bar{position:absolute;bottom:84px;
+  inset-inline-start:14px;inset-inline-end:388px;margin:0;z-index:6}
+ #bookBenchOverlay.bb-shell .bb-entry-main{overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-entry-wrap{height:100%;max-width:860px;
+  padding:8px 10px calc(8px + max(env(safe-area-inset-bottom,0px),
+  var(--bottom-padding,0px)))}
+ #bookBenchOverlay.bb-shell .bb-entry{height:100%;max-height:none;
+  display:flex;flex-direction:column;overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-entry-body{flex:1 1 auto;min-height:0;
+  gap:8px}
+ #bookBenchOverlay.bb-shell .bb-entry-aim{display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-entry-mini{flex:1 1 auto;min-height:55dvh;
+  display:flex;align-items:center;justify-content:center}
+ #bookBenchOverlay.bb-shell .bb-entry-mini svg{width:100%;height:100%;
+  max-height:100%}
+ #bookBenchOverlay.bb-shell .bb-facts,
+ #bookBenchOverlay.bb-shell .bb-challenges,
+ #bookBenchOverlay.bb-shell .bb-fold{display:none!important}
+}
+
+/* --- Virtual world portrait: stage >= 55dvh, typed input and
+   Record docked under it, palette a slim tray that never covers
+   the record panel. --- */
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on{height:100dvh;overflow:hidden}
+ [id^="scr-vworld-"].on .vw-wrap{height:100%;display:flex;
+  flex-direction:column;padding:8px 8px calc(8px +
+  max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ [id^="scr-vworld-"].on .vw-head{flex:0 0 auto;padding:0}
+ [id^="scr-vworld-"].on .vw-sub{display:none}
+ [id^="scr-vworld-"].on .vw-layout{flex:1 1 auto;min-height:0;
+  display:flex;flex-direction:column;gap:6px}
+ [id^="scr-vworld-"].on .vw-layout>main{order:1;flex:1 1 auto;
+  min-height:0;display:flex;flex-direction:column;gap:6px;
+  overflow:hidden}
+ [id^="scr-vworld-"].on main>.vw3d-bar{flex:0 0 auto;max-height:44px;
+  overflow:hidden}
+ [id^="scr-vworld-"].on main>.vw-stage,
+ [id^="scr-vworld-"].on main>.vw3d-box{flex:1 1 auto!important;
+  min-height:55dvh!important;height:auto!important}
+ [id^="scr-vworld-"].on .vw-stage svg{width:100%;height:100%;
+  max-height:100%}
+ [id^="scr-vworld-"].on main>.vw3d-legend{display:none}
+ [id^="scr-vworld-"].on .vw-tools{flex:0 0 auto;margin:0}
+ [id^="scr-vworld-"].on .vw-tools button{min-height:40px;
+  padding:4px 8px}
+ [id^="scr-vworld-"].on main>.vw-panel{display:none}
+ [id^="scr-vworld-"].on main>.vw-panel:has([data-vw-record]){
+  display:flex;flex-direction:column;flex:0 0 auto;order:2;
+  max-height:none;overflow:visible;margin:0;padding:8px 10px}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record])>*{
+  flex:0 1 auto;min-height:0;overflow:hidden}
+ [id^="scr-vworld-"].on .vw-rec{display:flex;gap:8px;flex-wrap:nowrap;
+  align-items:center;order:2;margin-top:6px}
+ [id^="scr-vworld-"].on .vw-rec input{flex:1 1 110px;min-height:48px;
+  min-width:0}
+ [id^="scr-vworld-"].on .vw-rec button{flex:1 1 150px;min-height:48px}
+ [id^="scr-vworld-"].on .vw-pal{order:2;flex:0 0 auto;
+  max-height:92px;overflow-y:auto;overscroll-behavior:contain;
+  margin:0}
+}
+@media (prefers-reduced-motion:reduce){
+ #bookBenchOverlay.bb-shell .bb-entry-mini svg{transition:none}
+}
+
+/* Bench-first frame v2.1 squeezes (360x740 measured): rotate
+   banner out of portrait measuring (portrait is the designed
+   frame now; the HUD rotate button remains), compact ctl card,
+   slim scale/dock/Orbi so 55dvh apparatus + scale + input +
+   Record truly fit one screen with no overlap. */
+@media (max-width:767px) and (orientation:portrait){
+ #bookBenchOverlay.bb-shell .ww-rotate{display:none!important}
+ #bookBenchOverlay.bb-shell .ww-title{flex:1 1 auto;font-size:.88rem}
+ #bookBenchOverlay.bb-shell .bb-sig-wrap{top:52px!important;
+  inset-inline-end:8px!important;inset-inline-start:auto!important}
+ #bookBenchOverlay.bb-shell .bb-sig-wrap.open{width:min(210px,62vw)!important}
+ #bookBenchOverlay.bb-shell .bb-scale-strip{padding:0;line-height:0}
+ #bookBenchOverlay.bb-shell .bb-scale-strip svg{height:48px;max-height:48px}
+ #bookBenchOverlay.bb-shell .bb-ctlbar{display:grid;
+  grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  column-gap:10px;padding:5px 10px}
+ #bookBenchOverlay.bb-shell .bb-ctl-head{grid-column:1}
+ #bookBenchOverlay.bb-shell .bb-knob-row{grid-column:2;grid-row:1;
+  display:flex;align-items:center;gap:8px}
+ #bookBenchOverlay.bb-shell .bb-rail{grid-column:1/3}
+ #bookBenchOverlay.bb-shell .bb-ctl-tools{grid-column:1/3}
+ #bookBenchOverlay.bb-shell .bb-knob{width:48px;height:48px}
+ #bookBenchOverlay.bb-shell .bb-orbi-txt span{-webkit-line-clamp:1}
+ #bookBenchOverlay.bb-shell .ww-dockbar{margin-top:4px;
+  padding-bottom:calc(4px + max(env(safe-area-inset-bottom,0px),
+  var(--bottom-padding,0px)))}
+ #bookBenchOverlay.bb-shell .ww-tools{margin-top:4px}
+ #bookBenchOverlay.bb-shell .ww-tool{min-height:46px;font-size:.72rem}
+ #bookBenchOverlay.bb-shell .bb-entry-band{padding:4px 12px}
+ #bookBenchOverlay.bb-shell .bb-entry-aim{font-size:.88rem;line-height:1.4}
+ #bookBenchOverlay.bb-shell .bb-predict>b{display:none}
+ #bookBenchOverlay.bb-shell .bb-predict p{font-size:.85rem;margin-bottom:4px}
+ #bookBenchOverlay.bb-shell .bb-pred-opts button{min-height:40px;
+  font-size:.8rem;line-height:1.3;padding:3px 7px}
+ #bookBenchOverlay.bb-shell .bb-pred-feed{font-size:.82rem;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;
+  overflow:hidden}
+ #bookBenchOverlay.bb-shell .bb-entry-btns .btn{min-height:48px;
+  font-size:.9rem;line-height:1.3;padding:4px 6px}
+ #bookBenchOverlay.bb-shell .bb-entry-body{padding:6px 8px 8px;gap:5px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ #bookBenchOverlay.bb-shell:has(.ww-rotate.open) .ww-centre{
+  padding-top:6px!important}
+ #bookBenchOverlay.bb-shell .bb-ctl-tools,
+ #bookBenchOverlay.bb-shell .bb-zoom{display:none!important}
+ #bookBenchOverlay.bb-shell .bb-knob-side{font-size:.78rem;line-height:1.25}
+ #bookBenchOverlay.bb-shell .ww-tool{gap:1px;line-height:1.2;padding:2px}
+ #bookBenchOverlay.bb-shell .ww-tool svg,
+ #bookBenchOverlay.bb-shell .ww-tool img{width:20px;height:20px}
+ #bookBenchOverlay.bb-shell .bb-entry-wrap{padding-bottom:calc(4px +
+  max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #bookBenchOverlay.bb-shell .bb-entry-body{padding-bottom:6px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ #bookBenchOverlay.bb-shell .bb-orbi-bar{padding:4px 8px}
+ #bookBenchOverlay.bb-shell .bb-orbi-txt{flex-direction:row;
+  align-items:baseline;gap:6px}
+ #bookBenchOverlay.bb-shell .bb-orbi-txt b{flex:0 0 auto}
+ #bookBenchOverlay.bb-shell .bb-orbi-txt span{flex:1 1 auto;min-width:0}
+ #bookBenchOverlay.bb-shell .bb-orbi-bar img{display:none}
+ #bookBenchOverlay.bb-shell .bb-pred-opts button{min-height:38px;
+  font-size:.78rem;line-height:1.25}
+ #bookBenchOverlay.bb-shell .bb-predict{padding:6px 8px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ #bookBenchOverlay.bb-shell .bb-knob{width:44px;height:44px}
+ #bookBenchOverlay.bb-shell .bb-ctlbar{padding:4px 10px}
+ #bookBenchOverlay.bb-shell .bb-orbi-btns button{min-height:34px;
+  font-size:.8rem;padding:3px 8px}
+ #bookBenchOverlay.bb-shell .bb-scale-strip svg{height:44px;max-height:44px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ #bookBenchOverlay.bb-shell .bb-scale-strip svg{height:54px;max-height:54px}
+ #bookBenchOverlay.bb-shell .bb-kp-scale svg{height:auto;max-height:84px}
+ #bookBenchOverlay.bb-shell .ww-centre{gap:5px;padding-top:4px!important}
+ #bookBenchOverlay.bb-shell .ww-recrow .btn{min-height:46px}
+ #bookBenchOverlay.bb-shell .ww-tool{min-height:44px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ #bookBenchOverlay.bb-shell .bb-knob-side{font-size:.72rem;line-height:1.2}
+ #bookBenchOverlay.bb-shell .bb-orbi-bar{margin-top:4px!important}
+}
+
+/* Virtual world portrait v2.1: library as a one-row tray, tools
+   one row, mission record panel compact so typed input + Record
+   sit under the 55dvh stage on one screen. */
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on .vw-tools{display:flex;flex-wrap:nowrap;
+  overflow-x:auto;scrollbar-width:none;gap:6px}
+ [id^="scr-vworld-"].on .vw-tools button{flex:0 0 auto;min-height:40px}
+ [id^="scr-vworld-"].on main>.vw3d-bar{max-height:40px}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]){padding:6px 10px}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) p,
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) h3{
+  margin:0 0 4px;font-size:.88rem;line-height:1.4;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ [id^="scr-vworld-"].on .vw-rec{margin-top:4px}
+ [id^="scr-vworld-"].on .vw-rec input,
+ [id^="scr-vworld-"].on .vw-rec button{min-height:46px}
+ [id^="scr-vworld-"].on .vw-pal{max-height:52px;display:flex;
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;align-items:center;gap:6px;padding:6px 8px}
+ [id^="scr-vworld-"].on .vw-pal>*{flex:0 0 auto}
+ [id^="scr-vworld-"].on .vw-pal button{min-height:40px;white-space:nowrap}
+ /* set-up sheet sticky action: solid, never text over text */
+ #bookBenchOverlay.bb-shell .bb-setup .btn{z-index:2;
+  box-shadow:0 -8px 18px rgba(6,15,18,.55)}
+ #bookBenchOverlay.bb-shell .bb-setup h3{font-size:1rem;margin:0 0 4px}
+ #bookBenchOverlay.bb-shell .bb-setup p{font-size:.88rem;line-height:1.45;
+  margin:0 0 8px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on .vw-head{min-height:38px}
+ [id^="scr-vworld-"].on .vw-head button{min-height:34px}
+ [id^="scr-vworld-"].on main>.vw3d-bar{max-height:36px}
+ [id^="scr-vworld-"].on .vw-tools button{min-height:38px}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) h3{
+  -webkit-line-clamp:1;font-size:.92rem}
+ [id^="scr-vworld-"].on .vw-rec{display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:6px;
+  align-items:center}
+ [id^="scr-vworld-"].on .vw-rec>span{grid-column:1/3;font-size:.85rem;
+  line-height:1.35;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+ [id^="scr-vworld-"].on .vw-rec input{width:auto;min-width:0}
+ [id^="scr-vworld-"].on .vw-rec button{white-space:normal;line-height:1.3;
+  padding:4px 8px}
+ [id^="scr-vworld-"].on .vw-pal{max-height:48px}
+ [id^="scr-vworld-"].on .vw-wrap{padding-top:6px}
+ [id^="scr-vworld-"].on .vw-layout{gap:5px}
+ [id^="scr-vworld-"].on .vw-layout>main{gap:5px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) p{
+  -webkit-line-clamp:1}
+ [id^="scr-vworld-"].on .vw-rec input{height:46px;min-height:46px}
+ [id^="scr-vworld-"].on .vw-rec button{min-height:46px}
+ [id^="scr-vworld-"].on .vw-pal{max-height:46px;padding:4px 8px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]){padding:4px 10px}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) h3,
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) p{margin:0 0 2px}
+ [id^="scr-vworld-"].on .vw-rec{gap:4px;margin-top:2px}
+ [id^="scr-vworld-"].on .vw-rec button{font-size:.9rem;line-height:1.25;
+  padding:2px 8px}
+ [id^="scr-vworld-"].on .vw-head{min-height:34px}
+ [id^="scr-vworld-"].on .vw-wrap{padding-top:4px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]){gap:2px}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record])>*{margin:0}
+}
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]){padding:3px 10px}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) h3{font-size:.9rem;
+  line-height:1.3}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) p{font-size:.82rem;
+  line-height:1.3}
+ [id^="scr-vworld-"].on .vw-rec button{min-height:48px}
+ [id^="scr-vworld-"].on .vw-tools button{min-height:36px}
+ [id^="scr-vworld-"].on main>.vw3d-bar{max-height:34px}
+ [id^="scr-vworld-"].on .vw-head{min-height:32px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on main>.vw-panel:has([data-vw-record]){
+  padding:3px 10px!important}
+ [id^="scr-vworld-"].on .vw-rec{gap:3px}
+ [id^="scr-vworld-"].on .vw-rec button{height:48px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on main>.vw-panel:has([data-vw-record]) h3,
+ [id^="scr-vworld-"].on main>.vw-panel:has([data-vw-record]) p{
+  margin:0!important}
+ [id^="scr-vworld-"].on .vw-layout{gap:4px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ [id^="scr-vworld-"].on main>.vw3d-bar{display:flex;align-items:center;
+  font-size:.85rem;line-height:1.2}
+ [id^="scr-vworld-"].on .vw-pal .small{display:none}
+}
+
+/* Exp 9 portrait declutter (2026-12-16): one card at a time.
+   The landscape suggestion becomes a slim button row above the
+   dock, the depth strip compacts, and the live data card folds
+   to its head so the tank and manometer stay clearly visible.
+   Physics, prediction gate and grading untouched. */
+@media (max-width:767px) and (orientation:portrait){
+ .fs9-shell .ww-rotate{padding:6px 8px;bottom:calc(var(--ww-dock-h,145px) + 8px)}
+ .fs9-shell .ww-rotate h3,.fs9-shell .ww-rotate p{display:none}
+ .fs9-shell .ww-rotate .ww-rotate-btns{flex-wrap:nowrap}
+ .fs9-shell .ww-rotate button{flex:1 1 0;min-height:40px}
+ .fs9-shell .ww-ctlbar{padding:6px 10px;margin:6px 8px 0}
+ .fs9-shell .ww-pdata{flex:0 0 auto;min-height:0;margin:6px 8px}
+ .fs9-shell .ww-pdata-body{display:none}
+ .fs9-shell .ww-centre .ww-scene{flex:1 1 auto!important}
+ .fs9-shell .ww-centre .ww-scene svg{max-height:none!important;
+  height:100%!important}
+}
+@media (max-width:767px) and (orientation:portrait){
+ .fs9-shell .ww-rotate{display:none!important}
+ .fs9-shell .ww-centre{justify-content:flex-start!important}
+ .fs9-shell .ww-pdata-body{display:block}
+ .fs9-shell .ww-pdata{flex:1 1 auto;min-height:120px}
+}
+
+/* Virtual world circuits/Arduino workshops, portrait: the bench
+   opens dominant. Intro folds away, tools become one scrollable
+   row, the board stage keeps its full height at the top. */
+@media (max-width:767px) and (orientation:portrait){
+ #scr-vworld-floyd .w2-sub,#scr-vworld-arduino .w2-sub{display:none}
+ #scr-vworld-floyd .w2-head,#scr-vworld-arduino .w2-head{
+  display:flex;align-items:center;gap:10px;margin:0 0 8px}
+ #scr-vworld-floyd .w2-head h2,#scr-vworld-arduino .w2-head h2{
+  font-size:1.05rem;line-height:1.3;margin:0;flex:1 1 auto;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #scr-vworld-floyd .b-tools,#scr-vworld-arduino .b-tools{
+  display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;
+  scrollbar-width:none;padding-bottom:2px}
+ #scr-vworld-floyd .b-tools::-webkit-scrollbar,
+ #scr-vworld-arduino .b-tools::-webkit-scrollbar{display:none}
+ #scr-vworld-floyd .b-tools button,#scr-vworld-arduino .b-tools button{
+  flex:0 0 auto;min-height:42px;white-space:nowrap}
+ #scr-vworld-floyd .bench,#scr-vworld-arduino .bench{padding:10px}
+}

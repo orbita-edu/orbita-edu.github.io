@@ -219,8 +219,23 @@ function streakPopupClose(){
   if(window.__streakPopupResolve){const r=window.__streakPopupResolve;window.__streakPopupResolve=null;r();}
 }
 function showStreakPopup(adv){
+  /* Bench-first frame v2 (2026-12-16): the streak popup never
+     covers an open bench (book bench, virtual world workshop or
+     core experiment workspace). The claim itself already happened
+     exactly as before; only the announcement waits until the
+     student leaves the bench, then it shows once. */
+  var benchOpen=document.getElementById("bookBenchOverlay")
+    ||document.querySelector('[id^="scr-vworld-"].on')
+    ||document.querySelector("#scr-exp.on .ww-shell");
+  if(benchOpen){
+    if(!window.__streakPopupPromise)
+      window.__streakPopupPromise=new Promise(res=>{window.__streakPopupResolve=res;});
+    setTimeout(function(){showStreakPopup(adv);},1600);
+    return;
+  }
   streakPopupClose();
-  window.__streakPopupPromise=new Promise(res=>{window.__streakPopupResolve=res;});
+  if(!window.__streakPopupPromise)
+    window.__streakPopupPromise=new Promise(res=>{window.__streakPopupResolve=res;});
   try{
     const cyc=adv.cycleDay||1;
     const cells=[];

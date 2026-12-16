@@ -449,7 +449,7 @@ function derivedValue2(ex,fit){return ex&&ex.dtype2?derivedByType(ex.dtype2,fit)
 function leastCount(y){return Math.pow(10,-decimals(y));}
 function decimalsOf(d,y){return (d&&typeof d.dec==="number")?d.dec:decimals(y);}
 function leastOf(d,y){return Math.pow(10,-decimalsOf(d,y));}
-function scaleReadout(x,y,label,value,unit,seedKey,decOverride){
+function scaleReadout(x,y,label,value,unit,seedKey,decOverride,wOverride){
  /* graduated instrument scale: the student reads the needle
     against tick labels, exactly like a real bench instrument.
     No ready digital number is printed to copy. */
@@ -457,19 +457,20 @@ function scaleReadout(x,y,label,value,unit,seedKey,decOverride){
  var centre=Math.round(value/least)*least;
  var h=0,sk=String(seedKey||"");for(var i=0;i<sk.length;i++)h=(h*31+sk.charCodeAt(i))>>>0;
  var off=((h%9)-4)*least;
- var start=centre-12*least+off,span=24*least,w=330;
+ var start=centre-12*least+off,span=24*least,w=wOverride||330;
+ var fs=w>400?{lab:24,tick:23,least:20}:{lab:16,tick:13,least:13};
  var s='<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="112" rx="14" fill="rgba(13,32,36,.92)" stroke="rgba(47,212,167,.65)"/>'
-  +txt(x+16,y+26,label,16,C.mut,"start",600)
-  +txt(x+w-14,y+26,unit,16,C.acc,"end",700);
+  +txt(x+16,y+26,label,fs.lab,C.mut,"start",600)
+  +txt(x+w-14,y+26,unit,fs.lab,C.acc,"end",700);
  for(var t=0;t<=24;t++){
   var v=start+t*least,tx=x+16+(w-32)*t/24,major=(t%6===0);
   s+='<line x1="'+tx+'" y1="'+(y+40)+'" x2="'+tx+'" y2="'+(y+(major?66:56))+'" stroke="'+(major?C.ink:C.mut)+'" stroke-width="'+(major?2.4:1.4)+'"/>';
-  if(major)s+=txt(tx,y+86,v.toFixed(dec),13,C.mut,t===0?"start":t===24?"end":"middle",600);
+  if(major)s+=txt(tx,y+86,v.toFixed(dec),fs.tick,C.mut,t===0?"start":t===24?"end":"middle",600);
  }
  var nx=x+16+(w-32)*((value-start)/span);
  s+='<path d="M'+nx+' '+(y+32)+' l-7 -10 h14 z" fill="'+C.amber+'"/>'
   +'<line x1="'+nx+'" y1="'+(y+32)+'" x2="'+nx+'" y2="'+(y+68)+'" stroke="'+C.amber+'" stroke-width="3"/>'
-  +txt(x+16,y+104,L("أصغر تدريج ","least count ")+least.toFixed(dec)+(unit?" "+unit:""),13,C.mut,"start",600)+'</g>';
+  +txt(x+16,y+104,L("أصغر تدريج ","least count ")+least.toFixed(dec)+(unit?" "+unit:""),fs.least,C.mut,"start",600)+'</g>';
  return s;
 }
 function txt(x,y,s,size,fill,anchor,weight){
@@ -7121,8 +7122,8 @@ function open(scr,unit,lesson){
    +' = <span dir="ltr">'+cur+' '+esc(d.xu)+'</span><br>'
    +L("اقرأ موضع المؤشر على المقياس المدرج، أصغر تدريج ","Read the needle position on the graduated scale; least count ")
    +'<span dir="ltr">'+lc.toFixed(decimalsOf(d,kpSnap!=null?kpSnap:displayed()))+' '+esc(d.yu)+'</span></p>'
-   +((scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-serway")?'<div class="bb-scale-strip bb-kp-scale" dir="ltr"><svg viewBox="0 0 360 112" role="img">'
-     +scaleReadout(15,0,EN()?d.yEn:d.yAr,kpSnap!=null?kpSnap:displayed(),d.yu,"kp",d.dec)+'</svg></div>':"")
+   +((scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-serway")?'<div class="bb-scale-strip bb-kp-scale" dir="ltr"><svg viewBox="0 0 720 112" role="img">'
+     +scaleReadout(15,0,EN()?d.yEn:d.yAr,kpSnap!=null?kpSnap:displayed(),d.yu,"kp",d.dec,690)+'</svg></div>':"")
    +'<div class="ww-kp-disp"><span dir="ltr">'+(kpVal||"-")+'</span><span class="ww-kp-unit">'+esc(d.yu)+'</span></div>'
    +'<div class="ww-kp-grid">'
    +keys.map(function(k){return '<button type="button" data-bb-key="'+k+'">'+k+'</button>';}).join("")
@@ -7231,9 +7232,9 @@ function open(scr,unit,lesson){
    +rotateHTML()
    +'<div class="ww-scene'+(magOn?" bb-mag-on":"")+'" id="bbScene" style="touch-action:none;cursor:ew-resize" title="'
    +esc(L("اسحب الجهاز يمين وشمال لتغيير الدرجة","Drag the apparatus left or right to change the setting"))+'"></div>'
-   +((scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-serway")?'<div class="bb-scale-strip" dir="ltr"><svg viewBox="0 0 360 112" role="img" aria-label="'
+   +((scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-serway")?'<div class="bb-scale-strip" dir="ltr"><svg viewBox="0 0 720 112" role="img" aria-label="'
      +esc(L("مقياس العداد","Instrument scale"))+'">'
-     +scaleReadout(15,0,EN()?d.yEn:d.yAr,displayed(),d.yu,scr+"-"+d.u+"-"+d.l+"-"+cur,d.dec)
+     +scaleReadout(15,0,EN()?d.yEn:d.yAr,displayed(),d.yu,scr+"-"+d.u+"-"+d.l+"-"+cur,d.dec,690)
      +'</svg></div>':"")
    +'<div class="bb-sig-wrap'+(sigOpen?" open":"")+'">'
    +'<button type="button" class="bb-sig-toggle" data-bb-sig aria-expanded="'+sigOpen+'">'

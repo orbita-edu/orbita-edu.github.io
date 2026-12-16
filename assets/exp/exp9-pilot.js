@@ -47,7 +47,7 @@ function ensureStyle(){
   ".ww-shell.e9p-on .ww-scene{flex:1 1 auto!important;height:auto!important;min-height:0;padding:0!important}",
   ".e9p-root{position:absolute;top:0;left:0;right:0;height:calc(100dvh - 202px);z-index:6;display:grid;gap:6px;padding:6px;",
   " grid-template-areas:'stage' 'station' 'chips' 'mano';",
-  " grid-template-rows:minmax(140px,1fr) 38px 50px 196px;",
+  " grid-template-rows:minmax(140px,1fr) 36px 46px 186px;",
   " background:linear-gradient(180deg,#10262e,#0a1a20);border-radius:inherit;color:#e9f3f0}",
   ".e9p-root.reading{grid-template-rows:minmax(84px,1fr) 38px 50px 356px}",
   ".e9p-stage{grid-area:stage;position:relative;min-height:0;border-radius:14px;overflow:hidden;background:#0d2129}",
@@ -85,6 +85,13 @@ function ensureStyle(){
   ".e9p-root[dir=rtl] .e9p-chips button small{font-size:.62rem}",
   ".e9p-chips button small{font-size:.66rem;font-weight:600;opacity:.85}",
   ".e9p-root.reading .e9p-instr{display:none}",
+  /* one card at a time: the prediction gate replaces the
+     instruction strip instead of stacking over the apparatus */
+  ".e9p-stage:has(.e9p-gate:not([style*=none])) .e9p-instr{display:none}",
+  ".e9p-instr{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+  ".e9p-gate{padding:8px 10px}",
+  ".e9p-gate p{font-size:.88rem;line-height:1.4;margin-bottom:6px}",
+  ".e9p-gate button{min-height:42px}",
   ".e9p-chips button.on{background:#0e7c6b;border-color:#2fd4a7;color:#fff}",
   ".e9p-chips button:disabled{opacity:.45;cursor:default}",
   ".e9p-chips .mode{flex:1}",
