@@ -6050,7 +6050,7 @@ function open(scr,unit,lesson){
  var mode="entry",exam=false;
  var drawer=fit?"result":null,menuOpen=false,infoOpen=false,sampleOpen=false,orbiOpen=false,codeOpen=false;
  var kpOpen=false,kpVal="",kpSnap=null,kpOverride=false,toastMsg="",toastKind="";
- var rotateDismissed=false,rotateMsg="",magOn=false,zoom=1,sigOpen=scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-serway"||window.innerWidth>=window.innerHeight;
+ var rotateDismissed=false,rotateMsg="",magOn=false,zoom=1,sigOpen=window.innerWidth>=window.innerHeight;
  var zeroDone=rows.length>0,secondDone=rows.length>0,precDone=rows.length>0;
  var setupDone=rows.length>0;
  var buildPlaced=[],buildMsg="",buildDone=rows.length>0;

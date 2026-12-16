@@ -17,7 +17,7 @@ function EN(){return typeof LANG!=="undefined"&&LANG==="en";}
 function L(ar,en){return EN()?en:ar;}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
-function num(v,d){if(!isFinite(v))return "—";var a=Math.abs(v);
+function num(v,d){if(!isFinite(v))return "-";var a=Math.abs(v);
   if(a!==0&&(a>=10000||a<0.001))return v.toExponential(2);
   return v.toFixed(d==null?(a>=100?1:a>=10?2:3):d);}
 

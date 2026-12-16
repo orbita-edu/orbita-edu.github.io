@@ -363,7 +363,7 @@ function buildScene(T,dom,comps,sol){
   var hemi=new T.HemisphereLight(0xdff3ee,0x24333a,1.1);scene.add(hemi);
   var key=new T.DirectionalLight(0xffffff,1.9);
   key.position.set(5,8,5);key.castShadow=true;
-  key.shadow.mapSize.set(1024,1024);
+  var shadowPx=window.innerWidth<640?512:1024;key.shadow.mapSize.set(shadowPx,shadowPx);
   key.shadow.camera.left=-7;key.shadow.camera.right=7;
   key.shadow.camera.top=7;key.shadow.camera.bottom=-7;
   scene.add(key);
@@ -592,128 +592,188 @@ function disposeScene(scene){
       .forEach(function(m){if(m.map)m.map.dispose();m.dispose();});}
   });
 }
+/* One mount per domain, kept across bench rebuilds: buildDomain
+   rewrites the whole screen on every component change, and the
+   3D bar, canvas, camera, view choice and render loop must
+   survive that rewrite instead of resetting to 3D, dropping
+   the canvas, or stacking a new renderer and loop each time.
+   Loading rule (2026-12-16 verification): the 2D bench is the
+   fallback and stays visible and usable from the first frame;
+   three.js is fetched only when a 3D bench screen is actually
+   opened, the bar states plainly that 3D is loading or failed,
+   and the 3D view upgrades in place when ready, only if the
+   student has not chosen to stay on the 2D bench. Readings and
+   step state live in the bench itself and are never touched. */
+var mounts={};
 function mount(dom,scr){
   var stage=scr.querySelector("[data-vw-stage]");
-  if(!stage||scr.querySelector(".vw3d-bar"))return;
+  if(!stage)return;
   ensureStyle();
-  var bar=document.createElement("div");bar.className="vw3d-bar";
-  bar.innerHTML='<button type="button" data-vw3d-toggle aria-pressed="true">'
-    +L("المنضدة ثلاثية الأبعاد","3D apparatus bench")+'</button>'
-    +'<button type="button" data-vw3d-cam>'+L("زاوية الكاميرا","Reset camera")+'</button>'
-    +'<button type="button" data-vw3d-pause aria-pressed="false">'
-    +L("إيقاف الحركة","Pause motion")+'</button>'
-    +'<span class="vw3d-hint">'+L("اسحب لتدوير الكاميرا، وقرّب بإصبعين أو بعجلة الفأرة. ركّب المكونات من المكتبة وستظهر هنا كأجهزة حقيقية.",
-      "Drag to orbit, pinch or scroll to zoom. Mount components from the library and they appear here as real apparatus.")+'</span>';
-  stage.parentNode.insertBefore(bar,stage);
-  var boxEl=document.createElement("div");boxEl.className="vw3d-box";
-  boxEl.setAttribute("role","img");
-  boxEl.setAttribute("aria-label",L("منضدة أجهزة ثلاثية الأبعاد","Three-dimensional apparatus bench"));
-  boxEl.innerHTML='<div class="vw3d-hud"></div>';
-  stage.parentNode.insertBefore(boxEl,stage);
-  var legend=document.createElement("div");legend.className="vw3d-legend";
-  stage.parentNode.insertBefore(legend,stage.nextSibling);
-
-  var state={on:true,paused:reduced,renderer:null,camera:null,built:null,
-    sim:null,sig:"",az:.52,el:.44,dist:9.4,raf:0,last:0,hudAt:0};
-  var toggle=bar.querySelector("[data-vw3d-toggle]");
-  var pauseBtn=bar.querySelector("[data-vw3d-pause]");
-  function syncButtons(){
-    toggle.classList.toggle("on",state.on);
-    toggle.setAttribute("aria-pressed",state.on?"true":"false");
-    toggle.textContent=state.on?L("عرض ثنائي الأبعاد للسحب والترتيب","2D view for dragging and ordering")
-      :L("المنضدة ثلاثية الأبعاد","3D apparatus bench");
-    pauseBtn.textContent=state.paused?L("تشغيل الحركة","Run motion"):L("إيقاف الحركة","Pause motion");
-    pauseBtn.setAttribute("aria-pressed",state.paused?"true":"false");
-    boxEl.style.display=state.on?"":"none";
-    legend.style.display=state.on?"":"none";
-    stage.style.display=state.on?"none":"";
+  var M=mounts[dom];
+  if(M&&M.scr===scr&&M.stage===stage&&scr.contains(M.bar)){
+    if(M.state.on&&!M.state.ready&&!M.state.failed)startMount(M);
+    return;
   }
-  function frameCamera(){
-    if(!state.camera)return;
-    var ce=Math.cos(state.el),se=Math.sin(state.el);
-    state.camera.position.set(Math.sin(state.az)*ce*state.dist,
-      se*state.dist+.4,Math.cos(state.az)*ce*state.dist);
-    state.camera.lookAt(0,.45,0);
+  if(!M){
+    var bar=document.createElement("div");bar.className="vw3d-bar";
+    bar.innerHTML='<button type="button" data-vw3d-toggle aria-pressed="true"></button>'
+      +'<button type="button" data-vw3d-cam>'+L("زاوية الكاميرا","Reset camera")+'</button>'
+      +'<button type="button" data-vw3d-pause aria-pressed="false"></button>'
+      +'<span class="vw3d-hint" role="status"></span>';
+    var boxEl=document.createElement("div");boxEl.className="vw3d-box";
+    boxEl.setAttribute("role","img");
+    boxEl.setAttribute("aria-label",L("منضدة أجهزة ثلاثية الأبعاد","Three-dimensional apparatus bench"));
+    boxEl.innerHTML='<div class="vw3d-hud"></div>';
+    var legend=document.createElement("div");legend.className="vw3d-legend";
+    M=mounts[dom]={dom:dom,bar:bar,box:boxEl,legend:legend,scr:scr,stage:stage,
+      observer:null,
+      state:{on:true,ready:false,loading:false,failed:false,slow:false,
+        paused:reduced,renderer:null,camera:null,built:null,
+        sim:null,sig:"",az:.52,el:.44,dist:9.4,raf:0,last:0,hudAt:0}};
+    wireMount(M);
   }
-  function rebuild(){
-    var comps=readComps(scr),sig=signature(comps);
-    legend.innerHTML=comps.map(function(c){
-      return "<span>"+c.label.replace(/</g,"&lt;")+"</span>";}).join("");
-    if(!state.renderer||sig===state.sig)return;
-    state.sig=sig;
-    if(state.built)disposeScene(state.built.scene);
-    var sol=solve(dom,comps);
-    state.built=buildScene(window.THREE,dom,comps,sol);
-    state.sim=makeSim(dom,sol);
-    frameCamera();
-  }
-  function loop(now){
-    state.raf=requestAnimationFrame(loop);
-    if(!state.on||!state.renderer||!state.built)return;
-    if(!scr.classList.contains("on"))return;
-    var dt=Math.min((now-(state.last||now))/1000,.05);state.last=now;
-    if(!state.paused)stepSim(state.sim,dt);
-    applySim(window.THREE,state.built,state.sim,state.paused?0:now);
-    if(now-state.hudAt>120){
-      state.hudAt=now;
-      boxEl.querySelector(".vw3d-hud").innerHTML=
-        hudText(dom,state.built.anim.sol,state.sim)
-          .map(function(s){return "<span>"+s+"</span>";}).join("");
-    }
-    var w=boxEl.clientWidth,h=boxEl.clientHeight;
-    if(w&&h&&(state.renderer.domElement.width!==Math.round(w*state.renderer.getPixelRatio())
-      ||state.renderer.domElement.height!==Math.round(h*state.renderer.getPixelRatio()))){
-      state.renderer.setSize(w,h,false);
-      state.camera.aspect=w/h;state.camera.updateProjectionMatrix();
-      state.dist=w<560?13.6:9.4;frameCamera();
-    }
-    state.renderer.render(state.built.scene,state.camera);
-  }
-  function start(){
-    loadThree().then(function(ok){
-      if(!ok||!window.THREE){
-        state.on=false;syncButtons();
-        boxEl.style.display="";boxEl.innerHTML='<p class="vw3d-err">'
-          +L("تعذر تحميل محرك ثلاثي الأبعاد، والمنضدة ثنائية الأبعاد شغالة تحت كالمعتاد.",
-             "The 3D engine could not load; the 2D bench below works as usual.")+"</p>";
-        stage.style.display="";return;
-      }
-      if(state.renderer)return;
-      try{
-        var T=window.THREE;
-        state.renderer=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-      }catch(e){
-        state.on=false;syncButtons();stage.style.display="";return;
-      }
-      state.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-      state.renderer.shadowMap.enabled=true;
-      state.renderer.shadowMap.type=window.THREE.PCFShadowMap;
-      state.renderer.outputColorSpace=window.THREE.SRGBColorSpace;
-      state.renderer.toneMapping=window.THREE.ACESFilmicToneMapping;
-      state.renderer.toneMappingExposure=1.08;
-      boxEl.appendChild(state.renderer.domElement);
-      state.camera=new window.THREE.PerspectiveCamera(42,1.6,.1,80);
-      wireCamera(state,boxEl,frameCamera);
-      state.sig="";rebuild();syncButtons();
-      state.raf=requestAnimationFrame(loop);
-    });
-  }
-  toggle.onclick=function(){
-    state.on=!state.on;syncButtons();
-    if(state.on){state.sig="";start();rebuild();}
-  };
-  bar.querySelector("[data-vw3d-cam]").onclick=function(){
-    state.az=.52;state.el=.44;
-    state.dist=boxEl.clientWidth<560?13.6:9.4;frameCamera();
-  };
-  pauseBtn.onclick=function(){state.paused=!state.paused;syncButtons();};
-  syncButtons();start();
-  /* mirror every build change the student makes in 2D */
+  M.scr=scr;M.stage=stage;
+  stage.parentNode.insertBefore(M.bar,stage);
+  stage.parentNode.insertBefore(M.box,stage);
+  stage.parentNode.insertBefore(M.legend,stage.nextSibling);
+  if(M.observer)M.observer.disconnect();
   var queued=false;
-  new MutationObserver(function(){
+  M.observer=new MutationObserver(function(){
     if(queued)return;queued=true;
-    requestAnimationFrame(function(){queued=false;if(state.on)rebuild();});
-  }).observe(stage,{childList:true,subtree:true,attributes:true});
+    requestAnimationFrame(function(){queued=false;rebuildMount(M);});
+  });
+  M.observer.observe(stage,{childList:true,subtree:true,attributes:true});
+  syncMount(M);
+  rebuildMount(M);
+  if(M.state.on&&!M.state.ready&&!M.state.failed)startMount(M);
+}
+function syncMount(M){
+  var st=M.state,showBox=st.on&&st.ready;
+  var toggle=M.bar.querySelector("[data-vw3d-toggle]");
+  var pauseBtn=M.bar.querySelector("[data-vw3d-pause]");
+  var hint=M.bar.querySelector(".vw3d-hint");
+  toggle.classList.toggle("on",showBox);
+  toggle.setAttribute("aria-pressed",st.on?"true":"false");
+  toggle.textContent=st.failed&&!st.ready
+    ?L("جرّب ثلاثي الأبعاد تاني","Try the 3D bench again")
+    :showBox?L("عرض ثنائي الأبعاد للسحب والترتيب","2D view for dragging and ordering")
+    :st.on?L("خليك على المنضدة ثنائية الأبعاد","Stay on the 2D bench")
+    :L("المنضدة ثلاثية الأبعاد","3D apparatus bench");
+  pauseBtn.textContent=st.paused?L("تشغيل الحركة","Run motion"):L("إيقاف الحركة","Pause motion");
+  pauseBtn.setAttribute("aria-pressed",st.paused?"true":"false");
+  pauseBtn.disabled=!showBox;
+  M.bar.querySelector("[data-vw3d-cam]").disabled=!showBox;
+  M.box.style.display=showBox?"":"none";
+  M.legend.style.display=showBox?"":"none";
+  if(M.stage)M.stage.style.display=showBox?"none":"";
+  hint.textContent=st.failed&&!st.ready
+    ?L("تعذر تحميل محرك ثلاثي الأبعاد، والمنضدة ثنائية الأبعاد شغالة قدامك كالمعتاد.",
+       "The 3D engine could not load; the 2D bench in front of you works as usual.")
+    :st.on&&!st.ready
+    ?(st.slow
+      ?L("محرك ثلاثي الأبعاد لسه بيتحمل على اتصال بطيء. المنضدة ثنائية الأبعاد شغالة دلوقتي، وثلاثي الأبعاد هيظهر مكانه أول ما يجهز.",
+         "The 3D engine is still loading on a slow connection. The 2D bench works now, and 3D will appear in its place as soon as it is ready.")
+      :L("جارٍ تحميل المنضدة ثلاثية الأبعاد. المنضدة ثنائية الأبعاد شغالة دلوقتي لحد ما تجهز.",
+         "Loading the 3D apparatus bench. The 2D bench works now until it is ready."))
+    :showBox
+    ?L("اسحب لتدوير الكاميرا، وقرّب بإصبعين أو بعجلة الفأرة. ركّب المكونات من المكتبة وستظهر هنا كأجهزة حقيقية.",
+       "Drag to orbit, pinch or scroll to zoom. Mount components from the library and they appear here as real apparatus.")
+    :L("أنت على المنضدة ثنائية الأبعاد للسحب والترتيب والقياس.",
+       "You are on the 2D bench for dragging, ordering and measuring.");
+}
+function frameMountCamera(M){
+  var st=M.state;
+  if(!st.camera)return;
+  var ce=Math.cos(st.el),se=Math.sin(st.el);
+  st.camera.position.set(Math.sin(st.az)*ce*st.dist,
+    se*st.dist+.4,Math.cos(st.az)*ce*st.dist);
+  st.camera.lookAt(0,.45,0);
+}
+function rebuildMount(M){
+  var st=M.state,comps=readComps(M.scr),sig=signature(comps);
+  M.legend.innerHTML=comps.map(function(c){
+    return "<span>"+c.label.replace(/</g,"&lt;")+"</span>";}).join("");
+  if(!st.renderer||sig===st.sig)return;
+  st.sig=sig;
+  if(st.built)disposeScene(st.built.scene);
+  var sol=solve(M.dom,comps);
+  st.built=buildScene(window.THREE,M.dom,comps,sol);
+  st.sim=makeSim(M.dom,sol);
+  frameMountCamera(M);
+}
+function loopMount(M,now){
+  var st=M.state;
+  st.raf=requestAnimationFrame(function(n){loopMount(M,n);});
+  if(!st.on||!st.ready||!st.renderer||!st.built)return;
+  if(!M.scr.classList.contains("on"))return;
+  var dt=Math.min((now-(st.last||now))/1000,.05);st.last=now;
+  if(!st.paused)stepSim(st.sim,dt);
+  applySim(window.THREE,st.built,st.sim,st.paused?0:now);
+  if(now-st.hudAt>120){
+    st.hudAt=now;
+    M.box.querySelector(".vw3d-hud").innerHTML=
+      hudText(M.dom,st.built.anim.sol,st.sim)
+        .map(function(s){return "<span>"+s+"</span>";}).join("");
+  }
+  var w=M.box.clientWidth,h=M.box.clientHeight;
+  if(w&&h&&(st.renderer.domElement.width!==Math.round(w*st.renderer.getPixelRatio())
+    ||st.renderer.domElement.height!==Math.round(h*st.renderer.getPixelRatio()))){
+    st.renderer.setSize(w,h,false);
+    st.camera.aspect=w/h;st.camera.updateProjectionMatrix();
+    st.dist=w<560?13.6:9.4;frameMountCamera(M);
+  }
+  st.renderer.render(st.built.scene,st.camera);
+}
+function startMount(M){
+  var st=M.state;
+  if(st.ready||st.loading)return;
+  /* never fetch the 865 KB engine for a bench nobody opened */
+  if(!M.scr.classList.contains("on"))return;
+  st.loading=true;st.failed=false;st.slow=false;syncMount(M);
+  var slowTimer=setTimeout(function(){
+    if(!st.ready&&st.loading){st.slow=true;syncMount(M);}
+  },6000);
+  loadThree().then(function(ok){
+    clearTimeout(slowTimer);
+    st.loading=false;
+    if(!ok||!window.THREE){
+      st.failed=true;syncMount(M);return;
+    }
+    if(!st.renderer){
+      try{
+        st.renderer=new window.THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+      }catch(e){
+        st.failed=true;syncMount(M);return;
+      }
+      st.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<640?1.5:2));
+      st.renderer.shadowMap.enabled=true;
+      st.renderer.shadowMap.type=window.THREE.PCFShadowMap;
+      st.renderer.outputColorSpace=window.THREE.SRGBColorSpace;
+      st.renderer.toneMapping=window.THREE.ACESFilmicToneMapping;
+      st.renderer.toneMappingExposure=1.08;
+      M.box.appendChild(st.renderer.domElement);
+      st.camera=new window.THREE.PerspectiveCamera(42,1.6,.1,80);
+      wireCamera(st,M.box,function(){frameMountCamera(M);});
+    }
+    st.ready=true;st.failed=false;st.sig="";
+    rebuildMount(M);syncMount(M);
+    if(!st.raf)st.raf=requestAnimationFrame(function(n){loopMount(M,n);});
+  });
+}
+function wireMount(M){
+  var st=M.state;
+  M.bar.querySelector("[data-vw3d-toggle]").onclick=function(){
+    if(st.failed&&!st.ready){st.on=true;startMount(M);syncMount(M);return;}
+    st.on=!st.on;syncMount(M);
+    if(st.on){rebuildMount(M);startMount(M);}
+  };
+  M.bar.querySelector("[data-vw3d-cam]").onclick=function(){
+    st.az=.52;st.el=.44;
+    st.dist=M.box.clientWidth<560?13.6:9.4;frameMountCamera(M);
+  };
+  M.bar.querySelector("[data-vw3d-pause]").onclick=function(){
+    st.paused=!st.paused;syncMount(M);
+  };
 }
 function wireCamera(state,boxEl,frameCamera){
   var pointers={},lastPinch=0;
@@ -766,7 +826,7 @@ function init(){
   new MutationObserver(function(){
     if(queued)return;queued=true;
     requestAnimationFrame(function(){queued=false;scan();});
-  }).observe(document.body,{childList:true,subtree:true});
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
 }
 window.__ORB_VW3D={scan:scan,version:"2026-12-16"};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
