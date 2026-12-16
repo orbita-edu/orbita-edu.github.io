@@ -133,9 +133,14 @@ window.ORB_ELEC_KIT=(function(){
     var s='<g><rect x="'+(o.x+3)+'" y="'+(o.y+4)+'" width="'+o.w+'" height="'+o.h+'" rx="9" fill="#000" opacity="0.3"/>'
     +'<rect x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="'+o.h+'" rx="9" fill="url(#'+o.p+'-alu)" stroke="#10141a" stroke-width="1.4"/>'
     +'<rect x="'+(o.x+8)+'" y="'+(o.y+8)+'" width="'+(o.w-16)+'" height="'+(o.h-16)+'" rx="7" fill="#eef1f3" stroke="#39414a"/>';
-    for(var i=0;i<=10;i++){var t=(-160+i*14)*Math.PI/180,big=i%5===0;
-      s+='<line x1="'+n(cx+Math.cos(t)*(R-(big?11:7)))+'" y1="'+n(cy+Math.sin(t)*(R-(big?11:7)))+'" x2="'+n(cx+Math.cos(t)*R)+'" y2="'+n(cy+Math.sin(t)*R)+'" stroke="#39414a" stroke-width="'+(big?1.8:1)+'"/>';
-      if(big)s+='<text x="'+n(cx+Math.cos(t)*(R-20))+'" y="'+n(cy+Math.sin(t)*(R-20)+3.5)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="#39414a" font-family="ui-monospace,Menlo,Consolas,monospace">'+esc(fmt(o.max*i/10))+'</text>';}
+    /* Fifty divisions: a numbered major every half scale, a
+       medium tick every tenth and four minor ticks between, so
+       the stated least count can be interpolated on the face
+       itself (core-specialty tour, 2026-12-16). */
+    for(var i=0;i<=50;i++){var t=(-160+i*2.8)*Math.PI/180,big=i%25===0,med=i%5===0;
+      var tl=big?12:(med?8:4.5);
+      s+='<line x1="'+n(cx+Math.cos(t)*(R-tl))+'" y1="'+n(cy+Math.sin(t)*(R-tl))+'" x2="'+n(cx+Math.cos(t)*R)+'" y2="'+n(cy+Math.sin(t)*R)+'" stroke="#39414a" stroke-width="'+(big?1.9:(med?1.1:.7))+'"/>';
+      if(big)s+='<text x="'+n(cx+Math.cos(t)*(R-21))+'" y="'+n(cy+Math.sin(t)*(R-21)+3.5)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#39414a" font-family="ui-monospace,Menlo,Consolas,monospace">'+esc(fmt(o.max*i/50))+'</text>';}
     s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+n(cx+Math.cos(a)*(R-4))+'" y2="'+n(cy+Math.sin(a)*(R-4))+'" stroke="#c0392b" stroke-width="2.6" stroke-linecap="round"/>'
     +'<circle cx="'+cx+'" cy="'+cy+'" r="6" fill="#39414a" stroke="#10141a"/>'
     +'<text x="'+cx+'" y="'+(o.y+22)+'" text-anchor="middle" font-size="10.5" font-weight="800" fill="#39414a" letter-spacing="1">'+esc(o.label||"METER")+'</text>'

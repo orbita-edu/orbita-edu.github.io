@@ -17,7 +17,11 @@
    audited before) as the samples. Constants honest: forks 256
    to 512 Hz, loads 1 to 5 kg, bridge 12 to 90 cm on the 1 mm
    ruler, resonance half-width 1.5 Hz in the detuning, fork
-   decay time constant 4 s. The displayed amplitude carries
+   decay time constant 12 s (raised from 4 s in the
+   core-specialty tour, 2026-12-16: at 4 s the fork faded
+   before a student could hunt the peak millimetre by
+   millimetre, and the decaying amplitude percent made
+   positions incomparable; a real fork rings far longer). The displayed amplitude carries
    seeded scatter of 0.02 at the percent granularity (200-seed
    audit over all three wires, worst mu error 0.11 percent).
    Gates as shipped: recording with the fork faded to silence
@@ -42,7 +46,7 @@
    instrument itself is the reading source. */
 (function(){
 var WK=window.ORB_WAVE_KIT;
-var G=9.81,GAMMA=1.5,TAU=4000,SND=0.15;
+var G=9.81,GAMMA=1.5,TAU=12000,SND=0.15;
 var FORKS=[256,288,320,384,440,512];
 var LOADS=[1,2,3,4,5];
 var LMIN=12,LMAX=90,NEED=6;
@@ -71,9 +75,14 @@ function atPeak(sm,fork,load,Lcm){
      resonance value, where the rider jumps) AND a local maximum
      on the 1 mm grid: a scatter bump far from resonance, where
      the amplitude stands near zero, is not a peak. */
+  /* Scatter tolerance (tour repair, 2026-12-16): the displayed
+     amplitude carries 0.02 seeded scatter, so a strict local
+     maximum on the 1 mm grid excluded rows the student had
+     hunted to a 93 percent peak with the rider jumping. The
+     peak test now allows one scatter band against neighbours. */
   return r>=0.5
-    &&r>=ampDisp(sm,fork,load,Math.max(LMIN,Lcm-0.1))
-    &&r>=ampDisp(sm,fork,load,Math.min(LMAX,Lcm+0.1));
+    &&r>=ampDisp(sm,fork,load,Math.max(LMIN,Lcm-0.1))-0.021
+    &&r>=ampDisp(sm,fork,load,Math.min(LMAX,Lcm+0.1))-0.021;
 }
 function extract(rows,sm){
   var counted=[],excluded=[];

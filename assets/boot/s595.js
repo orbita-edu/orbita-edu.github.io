@@ -1037,6 +1037,30 @@ window.orbKeypad=function(opts){
     '<div class="ww-kp-actions"><button type="button" class="ww-kp-cancel">Cancel</button>'+
     '<button type="button" class="ww-kp-enter">Enter</button></div></div>';
   shell.appendChild(wrap);
+  /* Graduation at typing time (core-specialty tour, 2026-12-16):
+     the pad covered the whole bench, so the scale the student
+     must read vanished exactly when the reading is typed, and
+     in 3D mode the graduated 2D instrument is hidden under the
+     apparatus layer. A live clone of the bench scene rides in
+     the pad: same instrument, same needle, same numbers, read
+     by eye and typed by hand. It discloses nothing the bench
+     itself does not already show. */
+  try{
+    var sceneSvg=shell.querySelector(".ww-scene > svg");
+    if(sceneSvg){
+      var fig=document.createElement("figure");fig.className="ww-kp-scale";
+      var cap=document.createElement("figcaption");
+      cap.textContent=L("التدريج كما هو على البنش، اقرأه بعينك واكتبه",
+        "The scale as it stands on the bench: read it and type it");
+      var clone=sceneSvg.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.removeAttribute("style");
+      clone.setAttribute("aria-hidden","true");
+      fig.appendChild(cap);fig.appendChild(clone);
+      var card=wrap.querySelector(".ww-kp-card");
+      card.insertBefore(fig,card.querySelector(".ww-kp-disp"));
+    }
+  }catch(e){}
   var title=wrap.querySelector("h3"),hint=wrap.querySelector(".ww-kp-hint"),
       valEl=wrap.querySelector(".ww-kp-val"),unitEl=wrap.querySelector(".ww-kp-unit"),
       errEl=wrap.querySelector(".ww-kp-err"),grid=wrap.querySelector(".ww-kp-grid");

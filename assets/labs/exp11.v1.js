@@ -62,7 +62,7 @@ function scene(b,sm,st){
   var s=EK.room("e11");
   s+=EK.meterAnalog({p:"e11",x:250,y:18,w:200,h:152,value:st.dV,max:15,
     label:"VOLTMETER",sub:"0-15 V · least count 0.1 V",
-    fmt:function(v){return v.toFixed(0);}});
+    fmt:function(v){return v.toFixed(1);}});
   s+=EK.meterAnalog({p:"e11",x:478,y:18,w:200,h:152,value:st.dI,max:1,
     label:"AMMETER",sub:"0-1 A · least count 0.01 A",
     fmt:function(v){return v.toFixed(1);}});

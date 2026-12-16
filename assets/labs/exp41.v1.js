@@ -149,7 +149,8 @@ var spec={
      ?T("تسجيل العدّ عند d = "+st.d+" cm","Record the count at d = "+st.d+" cm")
      :T("تسجيل عدّ الخلفية","Record the background count");},
  readout:function(b,sm,st){
-   return (st.shutter?"d = "+st.d+" cm":"background")+" · N = "+st.count+" / 240 s";},
+   return (st.shutter?"d = "+st.d+" cm":T("خلفية","background"))
+     +T(" · اقرأ العدّ على العداد واكتبه عند التسجيل"," · read the count on the counter and type it when recording");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -174,8 +175,8 @@ var spec={
      next=T("افتح المصراع برافعته، واسحب العربة إلى مسافة، وسجّل.",
        "Open the shutter with its lever, drag the carriage to a distance, and record.");
    }else{
-     step=T("الخطوة: ","Step: ")+id+T(": الأنبوب عند d = "+st.d+" cm والعدّ "+st.count+" في 240 ثانية.",
-       ": the tube stands at d = "+st.d+" cm with a count of "+st.count+" in 240 s.");
+     step=T("الخطوة: ","Step: ")+id+T(": الأنبوب عند d = "+st.d+" cm والعداد يعرض عدّ 240 ثانية الآن.",
+       ": the tube stands at d = "+st.d+" cm and the counter shows its 240 s count now.");
      next=T("سجّل الصف، ثم انتقل إلى المسافة المقترحة التالية "+(st.next!=null?st.next+" cm":"-")+".",
        "Record the row, then move to the next suggested distance "+(st.next!=null?st.next+" cm":"-")+".");
    }
@@ -183,17 +184,24 @@ var spec={
  },
  hint0:function(){return T("والمصراع مغلق سجّل صف الخلفية أولًا، ثم افتح المصراع واسحب العربة وقِس المسافات.",
    "With the shutter closed, record the background row first, then open the shutter, drag the carriage and measure the distances.");},
- record:function(b,sm,st){
+ keypad:function(b,sm,st){
+   return[{title:T("العدّ في 240 ثانية","Count in 240 s"),unit:"counts",
+     min:0,max:20000,
+     hint:T("اقرأ العدّ على شاشة عداد غايغر واكتبه بنفسك؛ يتسجل كما كتبته.",
+       "Read the count on the Geiger counter display and type it yourself; recorded as typed.")}];
+ },
+ record:function(b,sm,st,api,vals){
+   var typed=(vals&&vals.length)?vals[0]:st.count;
    if(!st.shutter){
      var cause=st.hasBg?"bgrepeat":null;
-     return{row:{kind:"bg",d:null,count:st.count,rate:st.rate,
+     return{row:{kind:"bg",d:null,count:typed,rate:typed/4,
        counted:!cause,cause:cause}};
    }
    var cause2=null;
    if(st.d<8)cause2="finite";
    else if(sm.rows.some(function(r){return r.counted&&r.kind==="src"&&r.d===st.d;}))
      cause2="repeat";
-   return{row:{kind:"src",d:st.d,count:st.count,rate:st.rate,
+   return{row:{kind:"src",d:st.d,count:typed,rate:typed/4,
      counted:!cause2,cause:cause2}};
  },
  countedText:function(row,ex){

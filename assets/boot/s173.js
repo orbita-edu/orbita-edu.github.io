@@ -49,7 +49,7 @@ Object.assign(LAB_DEFS,{
     formula:"\\ln\\,(T - T_a) = \\ln\\,(T_0 - T_a) - k\\,t",
     model:{timeScale:8},
     init(session){
-      session.bench={vessel:"bare",Tamb:ri(20,26),T0:ri(78,90),immersed:false,running:false,tExp:0,
+      session.bench={vessel:"bare",Tamb:ri(20,24),T0:ri(86,92), /* tour repair 2026-12-16: gates (first within 4 of T0, range 40, no row within 12 of Ta) were jointly impossible at low T0 with high Ta */immersed:false,running:false,tExp:0,
         rowsBy:{bare:[],insulated:[],double:[]},tExpBy:{bare:0,insulated:0,double:0},tblOpen:false,sel:"W"};
       session.rows=session.bench.rowsBy.bare;
     },

@@ -242,7 +242,7 @@ function cl2StageText(session,b){
   const next=session.finished?T("راجع جدولك ورسمك واستخراجك من لوحتيهما","review your table, graph and extraction from their panels")
     :gate.ok?T("افتح لوحة الرسم والاستخراج واقرأ ثابت التبريد k من ميل خطك واضغط زر الإنهاء فيها","open the graph and extraction panel, read the cooling constant k from the slope of your line, and press the finish button in it")
     :!b.immersed?T("المس الترمومتر لإنزاله في السائل، فما دام خارجًا يقرأ حرارة الوسط والتسجيل مرفوض","tap the thermometer to lower it into the liquid, for while it is out it reads the ambient temperature and recording is refused")
-    :T("اترك السائل يبرد وسجّل صفًا آخر في لحظة متباعدة. الناقص: ","let the liquid cool and record another row at a well separated moment. Still missing: ")+miss.join(T(" · "," · "));
+    :T("اترك السائل يبرد وسجّل صفًا آخر في لحظة متباعدة، ولا تسجّل دون ","let the liquid cool and record another row at a well separated moment, and do not record below ")+(b.Tamb+12)+T(" درجة حتى لا يقترب الصف من حرارة الوسط. الناقص: "," degrees so no row nears ambient. Still missing: ")+miss.join(T(" · "," · "));
   return T("الخطوة: ","Step: ")+step+"\n"+rec+"\n"+T("التالي: ","Next: ")+next;
 }
 

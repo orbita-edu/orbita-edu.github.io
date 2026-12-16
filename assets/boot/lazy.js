@@ -50,9 +50,10 @@ var EMDASH={0:1,1:1,6:1,7:1,8:1,9:1,10:1,11:1,12:1,13:1,14:1,15:1,16:1,17:1,18:1
   var FRAME2={631:1,611:1}; /* 2026-12-16 book-bench tour: persistent 3D, scale strip every book */
   var TOUR2={611:1}; /* 2026-12-16 book-bench tour 2: serialized book-progress save + sign-out flush */
   var AUDIT1216={611:1,654:1}; /* 2026-12-16 non-home pages audit: 3D fallback chips off the bench scale */
-  var VWFIX={616:1,652:1,653:1}; /* 2026-12-16 virtual world repair: mission setting row, engine fall, context leak */
+  var VWFIX={616:1,652:1,653:1};
+  var TOUR3={173:1,590:1,595:1,654:1}; /* 2026-12-16 core-specialty tour: real apparatus, graduation, keypad scale */ /* 2026-12-16 virtual world repair: mission setting row, engine fall, context leak */
   var PILOT9={"cfg588-9":1}; /* 2026-12-16 Exp 9 3D pilot opt-in stub, tester-only */ /* 2026-12-16 Arena: book benches replaced by 3D apparatus, core conversion tranches 1 and 2 */
-  var v=VWFIX[it]?"?v=20261216r":AUDIT1216[it]?"?v=20261216q":TOUR2[it]?"?v=20261216p":FRAME2[it]?"?v=20261216n":PILOT9[it]?"?v=20261216m":ARENA3D[it]?"?v=20261216n":TONIGHT[it]?"?v=20261216g":EMDASH[it]?"?v=20261216e":VWORLD[it]?"?v=20261216d":ORBIFIX[it]?"?v=20261216a":HARD[it]?"?v=20261215z18":RES119[it]?"?v=20261215z11":RES118[it]?"?v=20261215z10":ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215z17":CHANGED[it]?"?v=20261215r":"?v=20261214e";
+  var v=TOUR3[it]?"?v=20261216t":VWFIX[it]?"?v=20261216r":AUDIT1216[it]?"?v=20261216q":TOUR2[it]?"?v=20261216p":FRAME2[it]?"?v=20261216n":PILOT9[it]?"?v=20261216m":ARENA3D[it]?"?v=20261216n":TONIGHT[it]?"?v=20261216g":EMDASH[it]?"?v=20261216e":VWORLD[it]?"?v=20261216d":ORBIFIX[it]?"?v=20261216a":HARD[it]?"?v=20261215z18":RES119[it]?"?v=20261215z11":RES118[it]?"?v=20261215z10":ARENA[it]?"?v=20261215w":FRESH[it]?"?v=20261215z17":CHANGED[it]?"?v=20261215r":"?v=20261214e";
   if(typeof it==="number")return "assets/boot/s"+("00"+it).slice(-3)+".js"+v;
   if(it.indexOf("http")===0)return it;
   return "assets/exp/"+it+".js"+v;

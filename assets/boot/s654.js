@@ -41,7 +41,7 @@ try{reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch
 
 /* Core pilot tranche: bench by bench, never one sweep.
    Exp 1 stays untouched until Mohamed verifies it himself. */
-var CORE_PILOT={2:"thermo",3:"thermo",5:"thermo",21:"pendulum",22:"freefall",
+var CORE_PILOT={2:"cooling",3:"thermo",5:"thermo",21:"pendulum",22:"freefall",
  101:"rotation",118:"spring",121:"optics",122:"optics",125:"spring",126:"spring",
  /* Tranche 2 (2026-12-16, continue the conversion, meticulous, no
     errors): only benches whose real apparatus matches the builder.
@@ -51,18 +51,18 @@ var CORE_PILOT={2:"thermo",3:"thermo",5:"thermo",21:"pendulum",22:"freefall",
     projectile launcher; the rest reuse the tranche 1 builders where
     the apparatus genuinely is that bench (circuit board, optical
     rail, heated vessel with piston and gauge, air track, spring). */
- 4:"thermo",6:"liquid",8:"liquid",10:"thermo", /* 9 removed 2026-12-16: dedicated tester-only pilot chunk, never auto-loaded */
- 11:"circuit",12:"circuit",13:"coil",14:"coil",15:"coil",16:"circuit",
+ 4:"thermo",6:"density",8:"viscometer",10:"thermo", /* 9 removed 2026-12-16: dedicated tester-only pilot chunk, never auto-loaded */
+ 11:"circuit",12:"circuit",13:"coil",14:"electromagnet",15:"coil",16:"circuit",
  17:"circuit",19:"circuit",20:"motor",23:"mech",24:"liquid",25:"wave",
- 26:"circuit",27:"circuit",28:"coil",29:"circuit",33:"modern",34:"modern",
- 45:"optics",46:"optics",47:"optics",48:"optics",
- 63:"string",65:"rotation",66:"pendulum",70:"spring",
+ 26:"circuit",27:"circuit",28:"coil",29:"circuit",33:"modern",34:"helmholtz",
+ 45:"doubleslit",46:"optics",47:"optics",48:"optics",
+ 63:"sonometer",65:"rotation",66:"pendulum",70:"spring",
  83:"optics",84:"optics",85:"optics",88:"optics",90:"string",92:"optics",
  100:"optics",
  102:"circuit",103:"circuit",104:"circuit",105:"circuit",106:"arduino",
  107:"arduino",108:"arduino",109:"arduino",110:"thermo",111:"optics",
  112:"optics",113:"thermo",114:"thermo",115:"thermo",116:"projectile",
- 117:"mech",119:"string",120:"circuit",123:"circuit",124:"circuit",
+ 117:"mech",119:"string",120:"lightsensor",123:"circuit",124:"circuit",
  127:"thermo",128:"circuit",129:"arduino",130:"arduino",
  /* Tranche 3: field bench, Geiger counter and cantilever builders
     added for the benches that need them.
@@ -74,7 +74,7 @@ var CORE_PILOT={2:"thermo",3:"thermo",5:"thermo",21:"pendulum",22:"freefall",
  60:"bell",89:"microwave",91:"candle",
  7:"liquid",18:"field",30:"arduino",31:"optics",32:"optics",35:"modern",
  36:"modern",37:"modern",38:"circuit",39:"circuit",40:"optics",
- 41:"geiger",42:"geiger",44:"geiger",49:"field",50:"circuit",51:"optics",
+ 41:"geigerdist",42:"geiger",44:"geiger",49:"field",50:"circuit",51:"optics",
  52:"geiger",53:"optics",54:"modern",55:"modern",61:"circuit",62:"optics",
  64:"string",67:"bending",68:"bending",69:"bending",71:"thermo",72:"thermo",
  73:"thermo",74:"thermo",75:"thermo",76:"liquid",77:"liquid",78:"circuit",
@@ -89,9 +89,9 @@ function ensureStyle(){
   ".orb3d-wrap{position:absolute;inset:0;z-index:6;border-radius:inherit;overflow:hidden;background:linear-gradient(180deg,#12333b,#0b2129)}",
   ".orb3d-wrap canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}",
   ".orb3d-wrap canvas:active{cursor:grabbing}",
-  ".orb3d-hud{position:absolute;top:10px;inset-inline-start:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:78%;pointer-events:none;z-index:2}",
+  ".orb3d-hud{position:absolute;top:8px;inset-inline-start:8px;display:flex;gap:6px;flex-wrap:wrap;max-width:62%;pointer-events:none;z-index:2}",
   ".orb3d-hud span{background:rgba(8,24,28,.85);color:#e9f3f0;border:1px solid rgba(47,212,167,.45);border-radius:10px;padding:5px 10px;font-size:.84rem;font-weight:700;line-height:1.5}",
-  ".orb3d-toggle{position:absolute;top:10px;inset-inline-end:10px;z-index:3;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid rgba(47,212,167,.55);background:rgba(8,24,28,.88);color:#e9f3f0;font:inherit;font-weight:700;cursor:pointer}",
+  ".orb3d-toggle{position:absolute;top:8px;inset-inline-end:8px;z-index:3;min-height:40px;width:auto!important;max-width:48vw;padding:6px 11px;font-size:.86rem;border-radius:12px;border:1px solid rgba(47,212,167,.55);background:rgba(8,24,28,.88);color:#e9f3f0;font:inherit;font-weight:700;cursor:pointer}",
   ".orb3d-err{position:absolute;inset:auto 10px 10px 10px;z-index:3;background:rgba(8,24,28,.92);color:#e9f3f0;border:1px solid rgba(240,180,80,.6);border-radius:12px;padding:10px 12px;line-height:1.7;font-size:.9rem}",
   ".orb3d-err button{min-height:44px;margin-inline-start:8px;padding:6px 14px;border-radius:10px;border:0;background:var(--teal,#0e7c6b);color:#fff;font:inherit;font-weight:700;cursor:pointer}",
   ".orb3d-host{position:relative!important}"
@@ -145,15 +145,48 @@ function base(T,M,g){
   var wall=new T.Mesh(new T.PlaneGeometry(16,9),new T.MeshStandardMaterial({color:0x173c46,roughness:.95}));
   wall.position.set(0,1.2,-2.6);wall.receiveShadow=true;g.add(wall);
 }
-function gauge(T,M,g,x,y,z,r){
+function labelSprite(T,text,scale,color){
+  var cv=document.createElement("canvas");cv.width=256;cv.height=96;
+  var cx=cv.getContext("2d");
+  cx.font="800 52px system-ui,sans-serif";cx.textAlign="center";cx.textBaseline="middle";
+  cx.fillStyle=color||"#e9f3f0";cx.fillText(String(text),128,50);
+  var tex=new T.CanvasTexture(cv);tex.anisotropy=4;
+  var sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  var sc=scale||.5;sp.scale.set(sc*2.2,sc*.82,1);
+  return sp;
+}
+function gauge(T,M,g,x,y,z,r,labels){
   var grp=new T.Group();grp.position.set(x,y,z);
   var body=cyl(T,M.dark,r,r,.16,0,0,0);body.rotation.x=Math.PI/2;grp.add(body);
   var face=cyl(T,M.white,r*.86,r*.86,.03,0,0,.09);face.rotation.x=Math.PI/2;grp.add(face);
+  /* Graduated face: eleven ticks and three numbers, the same
+     divisions the 2D meter carries (tour repair, 2026-12-16).
+     Generic gauges are numbered as fractions of full scale so
+     no unit is invented; benches that know their range pass
+     their own labels. */
+  var labs=labels||["0","1/2","1"];
+  for(var i=0;i<=10;i++){
+    var a=(0.75-i/10*1.5)*Math.PI,big=i%5===0;
+    var tick=box(T,M.dark,.022,r*(big?.2:.12),.015,
+      Math.sin(a)*r*.74,Math.cos(a)*r*.74,.115);
+    tick.rotation.z=-a;grp.add(tick);
+    if(big){
+      var num=labelSprite(T,labs[i/5],r*.34,"#22303a");
+      num.position.set(Math.sin(a)*r*.52,Math.cos(a)*r*.52,.14);
+      grp.add(num);
+    }
+  }
   var needle=box(T,M.red,.035,r*.72,.02,0,r*.3,.12);
   var pivot=new T.Group();pivot.add(needle);grp.add(pivot);
   grp.add(sph(T,M.dark,r*.12,0,0,.13));
   g.add(grp);
   return {set:function(f){pivot.rotation.z=(0.75-clamp(f,0,1)*1.5)*Math.PI;}};
+}
+function rulerNumbers(T,g,items){
+  items.forEach(function(it){
+    var sp=labelSprite(T,it[0],it[3]||.3,it[4]||"#e9f3f0");
+    sp.position.set(it[1],it[2],it[5]==null?.55:it[5]);g.add(sp);
+  });
 }
 
 var BUILDERS={
@@ -195,6 +228,12 @@ pendulum:function(T,M){
   var bob=sph(T,M.brass,.34,0,-3.1,0);pivot.add(bob);
   var prot=new T.Mesh(new T.TorusGeometry(.85,.03,10,40,Math.PI),M.steel);
   prot.position.set(.7,2.65,-.12);prot.rotation.z=Math.PI;g.add(prot);
+  [0,.5,1,1.5,2].forEach(function(v,i){
+    var y=2.65-i*.78;
+    g.add(box(T,M.white,.3,.035,.04,-2.18,y,.3));
+    var sp=labelSprite(T,v.toFixed(1),.27);sp.position.set(-1.78,y,.35);g.add(sp);
+  });
+  rulerNumbers(T,g,[["m",-1.78,3.05,.28]]);
   var gate=new T.Group();
   gate.add(box(T,M.dark,.09,1,.09,.36,-1.05,.3));gate.add(box(T,M.dark,.09,1,.09,1.04,-1.05,.3));
   gate.add(box(T,M.dark,.76,.09,.09,.7,-.58,.3));g.add(gate);
@@ -774,6 +813,292 @@ bending:function(T,M){
     var bend=.015+frac*.085+Math.sin(t*2.2)*.004*(1+frac);
     beam.rotation.z=-bend;
     gg.set(frac);
+  }};
+},
+/* Core-specialty tour builders (2026-12-16): the representative
+   bench of each specialty gets its own real apparatus, numbered
+   graduation included, instead of a generic scene that showed a
+   different experiment: density is not a beam balance, viscosity
+   is a falling ball between two gates, cooling has no flame or
+   piston, e/m is Helmholtz coils around a beam tube, the
+   capstone is a lamp, sensor and amplifier, the electromagnet
+   has no bar magnet sliding in and out, the sonometer sounds its
+   fundamental, the double slit screen travels its rail, and the
+   Geiger cart travels its numbered ruler with no absorber
+   sheets. Animation mirrors only displayed setting or reading. */
+density:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  var glass=cyl(T,M.glass,.72,.72,2.9,-1.9,-.05,0,36);g.add(glass);
+  var liquid=cyl(T,M.liquid,.64,.64,1.9,-1.9,-.5,0,32);g.add(liquid);
+  g.add(cyl(T,M.dark,.82,.9,.18,-1.9,-1.45,0,36));
+  for(var i=0;i<=8;i++){
+    g.add(box(T,M.white,.34,.035,.04,-1.3,-1.25+i*.3,.45));
+    var sp=labelSprite(T,String(100+i*10),.26);sp.position.set(-.92,-1.25+i*.3,.5);g.add(sp);
+  }
+  var block=box(T,M.teal,.52,.44,.52,-1.9,-1.02,0);g.add(block);
+  g.add(box(T,M.dark,1.9,.34,1.25,.95,-1.35,0));
+  g.add(cyl(T,M.steel,.78,.78,.09,.95,-1.12,0,32));
+  var piece=box(T,M.brass,.55,.45,.55,.95,-.85,0);g.add(piece);
+  var disp=box(T,new T.MeshStandardMaterial({color:0x0d2b22,emissive:0x1d7a5c,emissiveIntensity:.7}),1.05,.3,.05,.95,-1.32,.66);g.add(disp);
+  rulerNumbers(T,g,[["g",1.72,-1.3,.3]]);
+  return {group:g,update:function(t,frac){
+    liquid.scale.y=.78+frac*.4;liquid.position.y=-.72+frac*.38;
+    block.position.y=-1.08+frac*.22;
+    disp.material.emissiveIntensity=.45+frac*.8;
+  }};
+},
+viscometer:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  var tube=cyl(T,M.glass,.52,.52,3.5,-.9,.25,0,32);g.add(tube);
+  var oil=cyl(T,new T.MeshStandardMaterial({color:0xd9a94f,transparent:true,opacity:.55,roughness:.2}),.45,.45,3.25,-.9,.16,0,28);g.add(oil);
+  g.add(cyl(T,M.dark,.62,.7,.18,-.9,-1.45,0,32));
+  g.add(box(T,M.dark,.14,3.9,.14,-1.75,.35,-.4));
+  var ball=sph(T,M.steel,.17,-.9,1.75,0);g.add(ball);
+  [.95,-.85].forEach(function(y,i){
+    var ring=new T.Mesh(new T.TorusGeometry(.58,.045,10,40),M.amber);
+    ring.position.set(-.9,y,0);ring.rotation.x=Math.PI/2;g.add(ring);
+    var sp=labelSprite(T,i?"B":"A",.34,"#f0c35e");sp.position.set(-.05,y,.4);g.add(sp);
+  });
+  rulerNumbers(T,g,[["0.40 m",-.9,-1.72,.3]]);
+  g.add(box(T,M.dark,.9,.16,.5,-.9,2.12,0));
+  var tray=box(T,M.dark,1.7,.14,.8,1.55,-1.42,.45);g.add(tray);
+  for(var i=0;i<6;i++)g.add(sph(T,M.steel,.1+i*.022,.95+i*.24,-1.24,.45));
+  g.add(box(T,M.dark,1.35,1.5,.6,2.35,-.72,-.35));
+  var gg=gauge(T,M,g,2.35,-.42,-.02,.42,["0","5","10"]);
+  rulerNumbers(T,g,[["s",2.35,-1.18,.3]]);
+  return {group:g,update:function(t,frac,yFrac){
+    var speed=.1+frac*.16,cyc=(t*speed)%1;
+    ball.position.y=1.78-cyc*3.05;
+    gg.set(cyc);
+  }};
+},
+cooling:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  var vessel=cyl(T,M.glass,1.0,1.0,2.4,-1.45,-.25,0,36);g.add(vessel);
+  var liquid=cyl(T,new T.MeshStandardMaterial({color:0x2e7fb8,transparent:true,opacity:.85,roughness:.25}),.9,.9,1.75,-1.45,-.55,0,32);g.add(liquid);
+  g.add(cyl(T,M.steel,1.06,1.06,.14,-1.45,.98,0,36));
+  g.add(cyl(T,M.dark,1.1,1.18,.2,-1.45,-1.42,0,36));
+  var thermo=cyl(T,M.glass,.1,.14,2.5,-1.45,.95,.55);g.add(thermo);
+  var column=cyl(T,M.red,.05,.05,1.6,-1.45,.55,.55);g.add(column);
+  g.add(sph(T,M.red,.13,-1.45,-.28,.55));
+  [0,50,100].forEach(function(v,i){
+    g.add(box(T,M.white,.3,.035,.04,-1.12,-.25+i*.85,.62));
+    var sp=labelSprite(T,String(v),.28);sp.position.set(-.72,-.25+i*.85,.62);g.add(sp);
+  });
+  rulerNumbers(T,g,[["°C",-.72,1.85,.3]]);
+  g.add(box(T,M.dark,1.7,1.25,.55,1.65,-.82,-.2));
+  var gg=gauge(T,M,g,1.65,-.58,.12,.44,["0","30","60"]);
+  rulerNumbers(T,g,[["x8",1.65,-1.24,.3]]);
+  var steam=[];
+  for(var i=0;i<7;i++){var st=sph(T,new T.MeshStandardMaterial({color:0xd9fbff,transparent:true,opacity:.4}),.13,-1.45+((i*37)%50-25)/60,1.25+i*.16,0);g.add(st);steam.push(st);}
+  return {group:g,update:function(t,frac){
+    var heat=clamp(frac,0,1);
+    column.scale.y=.3+heat*.95;column.position.y=-.18+heat*.76;
+    liquid.material.color.setHSL(.58-heat*.5,.7,.42);
+    steam.forEach(function(st,i){st.visible=heat>.35;st.position.y=1.2+((t*.35+i*.22)%1.1);st.material.opacity=.4*(1-((t*.35+i*.22)%1.1));});
+    gg.set((t%60)/60);
+  }};
+},
+lightsensor:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  var lampMat=new T.MeshStandardMaterial({color:0xffd23e,emissive:0xffb400,emissiveIntensity:1,transparent:true,opacity:.95});
+  g.add(box(T,M.dark,.85,.85,.85,-2.6,-.55,0));
+  g.add(sph(T,lampMat,.34,-2.05,-.55,0));
+  g.add(box(T,M.dark,.16,1.0,.16,-2.6,-1.05,0));
+  var cone=new T.Mesh(new T.ConeGeometry(.95,2.5,28,1,true),
+    new T.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:.28,side:T.DoubleSide}));
+  cone.position.set(-.75,-.55,0);cone.rotation.z=Math.PI/2;g.add(cone);
+  g.add(box(T,M.board,2.5,.16,1.7,.75,-1.38,0));
+  var sensor=cyl(T,M.dark,.3,.36,.55,.05,-1.05,0,24);sensor.rotation.z=Math.PI/2;g.add(sensor);
+  g.add(box(T,M.dark,.95,.22,.7,1.05,-1.2,0));
+  for(var i=0;i<4;i++)g.add(box(T,M.steel,.08,.3,.08,.75+i*.2,-1.02,.42));
+  g.add(box(T,M.dark,1.3,1.5,.5,2.65,-.72,-.3));
+  var gg=gauge(T,M,g,2.65,-.42,-.02,.42,["0","500","1000"]);
+  rulerNumbers(T,g,[["mV",2.65,-1.2,.3],["lux",-2.6,.25,.3]]);
+  g.add(wire(T,M.red,[[-2.2,-1.1,.4],[-.6,-1.45,.6],[.2,-1.3,.3]],.03));
+  g.add(wire(T,M.dark,[[1.5,-1.3,.2],[2.1,-1.35,-.1],[2.4,-1.25,-.25]],.03));
+  return {group:g,update:function(t,frac,yFrac){
+    var drive=clamp(yFrac==null?frac:yFrac,0,1);
+    lampMat.emissiveIntensity=.15+drive*2.6;
+    cone.material.opacity=.05+drive*.4;
+    gg.set(drive);
+  }};
+},
+helmholtz:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  [-.85,.85].forEach(function(z){
+    var ring=new T.Mesh(new T.TorusGeometry(1.25,.13,14,56),M.copper);
+    ring.position.set(-.35,.15,z);g.add(ring);
+    g.add(box(T,M.dark,.16,1.5,.16,-.35,-1.05,z));
+  });
+  var tube=sph(T,M.glass,.92,-.35,.15,0);g.add(tube);
+  var beam=new T.Mesh(new T.TorusGeometry(.62,.035,10,64),
+    new T.MeshBasicMaterial({color:0x5ef2c0,transparent:true,opacity:.95}));
+  beam.position.set(-.35,.32,.2);g.add(beam);
+  var glow=new T.Mesh(new T.TorusGeometry(.62,.09,10,64),
+    new T.MeshBasicMaterial({color:0x5ef2c0,transparent:true,opacity:.2}));
+  glow.position.copy(beam.position);g.add(glow);
+  g.add(box(T,M.white,2.5,.3,.06,-.35,-1.28,.75));
+  [0,70,140].forEach(function(v,i){
+    var x=-1.45+i*1.1;
+    g.add(box(T,M.dark,.04,.16,.04,x,-1.22,.8));
+    var sp=labelSprite(T,String(v),.26,"#22303a");sp.position.set(x,-1.42,.85);g.add(sp);
+  });
+  rulerNumbers(T,g,[["mm",1.05,-1.28,.28]]);
+  g.add(box(T,M.dark,1.3,1.5,.55,2.55,-.72,-.3));
+  var gg=gauge(T,M,g,2.55,-.42,0,.42,["0","150","300"]);
+  rulerNumbers(T,g,[["V",2.55,-1.2,.3]]);
+  return {group:g,update:function(t,frac,yFrac){
+    var drive=clamp(yFrac==null?frac:yFrac,0,1);
+    var r=.38+drive*.5;
+    beam.scale.set(r/.62,r/.62,1);glow.scale.copy(beam.scale);
+    beam.position.y=.95-r;glow.position.y=beam.position.y;
+    gg.set(drive);
+  }};
+},
+electromagnet:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  var former=cyl(T,M.dark,.62,.62,2.7,-.8,-.3,0,32);former.rotation.z=Math.PI/2;g.add(former);
+  for(var i=0;i<11;i++){
+    var ring=new T.Mesh(new T.TorusGeometry(.68,.075,12,40),M.copper);
+    ring.position.set(-1.95+i*.23,-.3,0);ring.rotation.y=Math.PI/2;ring.castShadow=true;g.add(ring);
+  }
+  g.add(box(T,M.dark,.18,.85,.9,-1.65,-1.05,0));
+  g.add(box(T,M.dark,.18,.85,.9,.05,-1.05,0));
+  var core=cyl(T,M.steel,.3,.3,3.4,-.8,-.3,0,24);core.rotation.z=Math.PI/2;g.add(core);
+  var loops=[];
+  for(var k=0;k<3;k++){
+    var loop=new T.Mesh(new T.TorusGeometry(1.0+k*.32,.02,8,64),
+      new T.MeshBasicMaterial({color:0x63e6c8,transparent:true,opacity:.4-k*.1}));
+    loop.position.set(-.8,-.3,0);loop.scale.set(1.6,.8,1);g.add(loop);loops.push(loop);
+  }
+  g.add(box(T,M.teal,.16,.85,.3,1.05,-.3,.35));
+  g.add(box(T,M.dark,1.25,1.35,.6,2.45,-.78,-.35));
+  var hall=gauge(T,M,g,2.45,-.48,-.02,.4,["0","100","200"]);
+  rulerNumbers(T,g,[["mT",2.45,-1.22,.28]]);
+  g.add(box(T,M.dark,1.25,.9,.75,-2.75,-1.05,.8));
+  var amp=gauge(T,M,g,-2.75,-.82,1.2,.32,["0",".75","1.5"]);
+  rulerNumbers(T,g,[["A",-2.75,-1.42,.28,undefined,1.25]]);
+  g.add(wire(T,M.red,[[-2.2,-.8,.8],[-2.05,-.55,.35],[-1.95,-.3,.55]],.03));
+  g.add(wire(T,M.dark,[[1.05,-.75,.35],[1.7,-1.2,-.1],[2.1,-1.25,-.3]],.03));
+  return {group:g,update:function(t,frac,yFrac){
+    var drive=clamp(yFrac==null?frac:yFrac,0,1);
+    loops.forEach(function(l,i){l.material.opacity=(.1+drive*.55)*(1-i*.2);});
+    hall.set(drive);amp.set(drive*.8);
+  }};
+},
+sonometer:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  g.add(box(T,M.bench,6.4,.2,1.15,0,-1.32,0));
+  g.add(box(T,M.white,5.6,.26,.06,-.1,-1.12,.62));
+  [0,30,60,90].forEach(function(v,i){
+    var x=-2.7+i*1.73;
+    g.add(box(T,M.dark,.04,.16,.04,x,-1.08,.66));
+    var sp=labelSprite(T,String(v),.26,"#22303a");sp.position.set(x,-1.3,.7);g.add(sp);
+  });
+  rulerNumbers(T,g,[["cm",2.75,-1.12,.28]]);
+  [-2.35,.55].forEach(function(x){g.add(box(T,M.dark,.22,.5,1.0,x,-1.0,0));});
+  var pulley=new T.Group();pulley.position.set(3.05,-.95,0);g.add(pulley);
+  var pd=cyl(T,M.brass,.3,.3,.1,0,0,0);pd.rotation.x=Math.PI/2;pulley.add(pd);
+  g.add(box(T,M.dark,.1,.65,.1,3.05,-1.35,.24));
+  var mass=cyl(T,M.steel,.24,.24,.6,3.35,-1.95,0);g.add(mass);
+  g.add(wire(T,M.white,[[.55,-.78,0],[2.85,-.72,0],[3.32,-1.62,0]],.014));
+  var fork=new T.Group();fork.position.set(-.9,-.15,-.55);g.add(fork);
+  fork.add(cyl(T,M.steel,.05,.05,.6,0,-.35,0));
+  fork.add(box(T,M.steel,.09,.95,.09,-.17,.45,0));
+  fork.add(box(T,M.steel,.09,.95,.09,.17,.45,0));
+  var beads=[];
+  for(var j=0;j<=36;j++){
+    var b=sph(T,M.teal,.055,-2.35+j*(2.9/36),-.78,0);g.add(b);beads.push(b);
+  }
+  var rider=box(T,M.white,.2,.26,.04,-.9,-.55,.1);g.add(rider);
+  return {group:g,update:function(t,frac,yFrac){
+    var amp=.05+clamp(yFrac==null?frac:yFrac,0,1)*.4;
+    beads.forEach(function(b,j){
+      var u=j/36;
+      b.position.y=-.78+Math.sin(Math.PI*u)*Math.cos(t*9)*amp;
+    });
+    rider.position.y=-.55+Math.abs(Math.cos(t*9))*amp*.8;
+    fork.rotation.z=Math.sin(t*26)*.014*(.3+amp);
+  }};
+},
+doubleslit:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  g.add(box(T,M.steel,6.2,.14,.42,0,-1.3,0));
+  [0,60,120].forEach(function(v,i){
+    var x=-2.9+i*2.9;
+    g.add(box(T,M.dark,.04,.1,.46,x,-1.18,0));
+    var sp=labelSprite(T,String(v),.28);sp.position.set(x,-1.52,.45);g.add(sp);
+  });
+  rulerNumbers(T,g,[["cm",3.25,-1.3,.28]]);
+  var laser=box(T,M.dark,1.0,.62,.62,-2.6,-.28,0);g.add(laser);
+  g.add(box(T,M.dark,.16,.75,.16,-2.6,-.95,0));
+  var nozzle=cyl(T,M.steel,.1,.14,.26,-1.98,-.28,0);nozzle.rotation.z=Math.PI/2;g.add(nozzle);
+  function mount(x){
+    var grp=new T.Group();grp.position.set(x,-1.23,0);
+    grp.add(box(T,M.dark,.42,.14,.5,0,.07,0));
+    grp.add(cyl(T,M.steel,.05,.05,.75,0,.45,0));
+    g.add(grp);return grp;
+  }
+  var slitM=mount(-1.15);
+  slitM.add(box(T,M.dark,.07,1.15,.95,0,.95,0));
+  [-.09,.09].forEach(function(z){slitM.add(box(T,M.amber,.09,.8,.05,0,.95,z));});
+  var screenM=mount(1.6);
+  screenM.add(box(T,M.white,.07,1.7,1.9,0,1.05,0));
+  var spots=[];
+  for(var i=-3;i<=3;i++){
+    var spot=sph(T,new T.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:.95-Math.abs(i)*.16}),.085,0,1.05,i*.24);
+    screenM.add(spot);spots.push(spot);
+  }
+  var beamMat=new T.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:.85});
+  var beam=cyl(T,beamMat,.028,.028,1.0,-1.6,-.28,0);beam.rotation.z=Math.PI/2;g.add(beam);
+  var fan=cyl(T,new T.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:.3}),.02,.02,2.7,.25,-.28,0);
+  fan.rotation.z=Math.PI/2;g.add(fan);
+  return {group:g,update:function(t,frac){
+    var D=clamp(frac,0,1);
+    screenM.position.x=.35+D*2.45;
+    fan.scale.y=.45+D*.95;fan.position.x=-1.1+fan.scale.y*1.35;
+    spots.forEach(function(sp,i){sp.position.z=(i-3)*(.15+D*.16);});
+  }};
+},
+geigerdist:function(T,M){
+  var g=new T.Group();base(T,M,g);
+  g.add(box(T,M.steel,5.8,.14,.5,-.3,-1.3,0));
+  [10,30,50].forEach(function(v,i){
+    var x=-1.9+i*1.9;
+    g.add(box(T,M.dark,.04,.1,.54,x,-1.18,0));
+    var sp=labelSprite(T,String(v),.28);sp.position.set(x,-1.54,.45);g.add(sp);
+  });
+  rulerNumbers(T,g,[["cm",2.35,-1.3,.28]]);
+  g.add(box(T,M.dark,.16,1.5,.16,-2.55,-.65,0));
+  g.add(box(T,M.dark,.8,.14,.8,-2.55,-1.42,0));
+  var tube=cyl(T,M.steel,.34,.34,1.5,-1.85,-.15,0,28);tube.rotation.z=Math.PI/2;g.add(tube);
+  var win=cyl(T,M.glass,.3,.3,.06,-1.08,-.15,0,28);win.rotation.z=Math.PI/2;g.add(win);
+  var cart=new T.Group();g.add(cart);
+  cart.add(box(T,M.dark,.8,.16,.7,0,-1.12,0));
+  cart.add(box(T,M.dark,.55,.75,.55,0,-.62,0));
+  var cap=cyl(T,M.amber,.14,.14,.1,-.32,-.55,0,20);cap.rotation.z=Math.PI/2;cart.add(cap);
+  var shutter=box(T,M.steel,.06,.8,.7,-.48,-.58,0);cart.add(shutter);
+  cart.position.x=.6;
+  var pulses=[];
+  for(var j=0;j<9;j++){
+    var p=sph(T,new T.MeshBasicMaterial({color:0x9ff5e2,transparent:true,opacity:.85}),.055,0,0,0);
+    g.add(p);pulses.push(p);
+  }
+  g.add(box(T,M.dark,1.5,1.35,.75,2.65,-.75,-.55));
+  var gg=gauge(T,M,g,2.65,-.45,-.14,.42,["0","2500","5000"]);
+  g.add(wire(T,M.dark,[[-2.55,-1.3,.2],[-.5,-1.48,-.3],[1.95,-1.3,-.5]],.032));
+  return {group:g,update:function(t,frac,yFrac){
+    var drive=clamp(yFrac==null?frac:yFrac,0,1);
+    cart.position.x=-.35+frac*2.3;
+    pulses.forEach(function(p,j){
+      var u=((t*(.5+drive*1.4))+j/9)%1;
+      p.position.set(cart.position.x-.55-u*(cart.position.x+.45),
+        -.5+Math.sin(j*2.4)*.2*(1-u),Math.cos(j*1.7)*.16*(1-u));
+      p.material.opacity=.9*(1-u)*(.25+drive*.75);
+      p.visible=drive>.05;
+    });
+    gg.set(drive);
   }};
 },
 /* Tranche 4 bespoke builders (2026-12-16): the last eight core
@@ -1471,7 +1796,7 @@ function coreState(){
   });
   if(!host)return null;
   var shell=host.closest?host.closest(".ww-shell"):null;
-  var setting=null,chipTxt=null,frac=.45;
+  var setting=null,chipTxt=null,frac=.45,yFrac=null;
   if(shell){
     var act=shell.querySelectorAll(".ww-ctlbar .on,.ww-ctlbar [aria-pressed='true'],.ww-chips-block .on");
     act.forEach(function(el){
@@ -1485,9 +1810,32 @@ function coreState(){
         if(ix>=0&&sibs.length>1)frac=ix/(sibs.length-1);
       }
     });
+    /* Live readout mirror (tour repair, 2026-12-16): the HUD
+       showed only "drag to orbit" and the apparatus animated
+       from a generic fraction while the bench itself displayed
+       its setting and reading in the readout chip. Read that
+       displayed text, and only that text, so the 3D stage
+       follows the bench: lamp brightness with declared lux,
+       screen travel with D, cart travel with d, needle and
+       loops with supply, amplitude with the wire percent. */
+    var readEl=shell.querySelector("[id$='Readout']");
+    var readTxt=readEl?(readEl.textContent||"").trim().replace(/\s+/g," "):"";
+    var stateEl=shell.querySelector("[id$='State']");
+    var stateTxt=stateEl?(stateEl.textContent||""):"";
+    var mm;
+    if((mm=readTxt.match(/(\d+(?:\.\d+)?)\s*%/)))yFrac=clamp(parseFloat(mm[1])/100,0,1);
+    if((mm=readTxt.match(/E\s*=\s*(\d+)\s*lux/))){setting=+mm[1];frac=yFrac=clamp(setting/800,0,1);}
+    else if((mm=readTxt.match(/d\s*=\s*(\d+)\s*cm/))){setting=+mm[1];frac=clamp((setting-10)/40,0,1);}
+    else if((mm=stateTxt.match(/D\s*=\s*(\d+)\s*cm/))){setting=+mm[1];frac=clamp((setting-60)/60,0,1);}
+    else if((mm=readTxt.match(/Supply\s*(\d+(?:\.\d+)?)\s*V/))){setting=parseFloat(mm[1]);frac=yFrac=clamp(setting/15,0,1);}
+    else if((mm=readTxt.match(/Vs\s*=\s*(\d+(?:\.\d+)?)\s*V/))){setting=parseFloat(mm[1]);frac=yFrac=clamp(setting/3,0,1);}
+    else if((mm=readTxt.match(/f\s*=\s*(\d+)\s*Hz/))){setting=+mm[1];frac=clamp((setting-256)/256,0,1);}
+    else if((mm=readTxt.match(/N\s*=\s*(\d+)/))){setting=+mm[1];frac=yFrac=clamp(setting/600,0,1);}
+    if(/OFF|مطفأ|مغلق/.test(readTxt)&&yFrac==null)yFrac=0;
+    if(readTxt)chipTxt=readTxt.length>64?readTxt.slice(0,64):readTxt;
   }
-  return {host:host,kind:CORE_PILOT[n],frac:frac,yFrac:null,setting:setting,
-    chips:[chipTxt,L("اسحب للتدوير","Drag to orbit")]};
+  return {host:host,kind:CORE_PILOT[n],frac:frac,yFrac:yFrac,setting:setting,
+    chips:[chipTxt,L("للمس والقراءة اضغط زر ثنائي الأبعاد، واسحب للتدوير","Drag to orbit; touch and reading: 2D")]};
 }
 
 var scanning=false,lastScan=0,scanTimer=0;
@@ -1519,7 +1867,7 @@ function init(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
 
-window.__ORB_3D_BENCH={scan:scan,version:"2026-12-16-tranche4",
+window.__ORB_3D_BENCH={scan:scan,version:"2026-12-16-core-tour",
   corePilot:Object.keys(CORE_PILOT).map(Number),builders:Object.keys(BUILDERS),
   kindForBook:kindForBook,
   setMode:function(on){mode3d=!!on;scan();}};
