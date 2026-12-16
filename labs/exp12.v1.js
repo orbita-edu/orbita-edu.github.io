@@ -127,7 +127,7 @@ var spec={
    yAr:"الجهد V (V)",yEn:"Voltage V (V)",xMin:0,xMax:0.7,yMin:0,yMax:15,
    xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r,i){return[i+1,MODE_EN[r.mode],r.Vs.toFixed(1),
-   r.V.toFixed(1),r.I.toFixed(2),r.I>0?(r.V/r.I).toFixed(1):"—"];},
+   r.V.toFixed(1),r.I.toFixed(2),r.I>0?(r.V/r.I).toFixed(1):"-"];},
  causeText:function(c){
    if(c==="repeat")return "repeated setting in this connection";
    return "excluded";},

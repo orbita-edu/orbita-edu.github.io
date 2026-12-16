@@ -69,7 +69,7 @@ function scene(b,sm,st){
   var s=EK.room("m37");
   s+=MK.dischargeTube({p:"m37",x:36,y:26,w:300,on:st.on});
   s+=EK.counter({p:"m37",x:472,y:16,w:196,h:92,
-    value:st.on?st.dArm.toFixed(1)+" deg":"—",label:"TELESCOPE ANGLE",
+    value:st.on?st.dArm.toFixed(1)+" deg":"-",label:"TELESCOPE ANGLE",
     sub:"Vernier scale · least count 0.1 deg"});
   s+=EK.counter({p:"m37",x:252,y:16,w:196,h:92,
     value:LINES[st.li].name,label:"LINE · ORDER "+st.m,

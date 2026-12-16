@@ -5,7 +5,7 @@
    section lives on its own sub-screen (scr-profile / scr-store / scr-friends /
    scr-invites / scr-feedback / scr-appearance / scr-install, and the owner
    dashboard is a hub of its own: scr-owner + scr-owner-*). All engines are
-   untouched — this layer only renders the hub header, wires the Friends
+   untouched: this layer only renders the hub header, wires the Friends
    system (public.friends + find_user_by_code), reroutes the streak claim
    announcement to a once-a-day popup, and adds the course find preview. */
 Object.assign(I18N,{
@@ -57,25 +57,25 @@ function friendsLoad(force){
   if(FRIENDS.loading&&!force)return FRIENDS.loading;
   /* generation guard: a load that started BEFORE a mutation (add/remove)
      must never land after it and clobber the fresher list with its stale
-     snapshot — only the newest load may write FRIENDS.list */
+     snapshot: only the newest load may write FRIENDS.list */
   const gen=(FRIENDS.gen=(FRIENDS.gen||0)+1);
   const p=(async()=>{
     try{
       const r=await sbCall(SB.from("friends").select("friend_id,created_at").eq("user_id",SESSION.uid).order("created_at",{ascending:true}).limit(200));
       if(r&&r.error)throw r.error;
-      /* strictly MY friends rows — and never myself: even a stray self-row
+      /* strictly MY friends rows, and never myself: even a stray self-row
          on the server is excluded here, so my own entry can never render */
       const ids=((r&&r.data)||[]).map(x=>x&&x.friend_id).filter(id=>!!id&&id!==SESSION.uid);
       const profs={};
       if(ids.length){
-        /* profiles of MY friends only — the ids come from my own friends
+        /* profiles of MY friends only, the ids come from my own friends
            rows, never from a directory listing */
         const pr=await sbCall(SB.from("profiles").select("id,display_name,nickname,avatar_url,frame,role,avatar_fx").in("id",ids));
         if(pr&&!pr.error&&Array.isArray(pr.data))pr.data.forEach(pf=>{profs[pf.id]=pf;});
       }
       const fresh=ids.map(id=>{const pf=profs[id]||{};return {uid:id,name:((pf.nickname||"").trim())||((pf.display_name||"").trim())||T("طالب","Student"),nick:(pf.nickname||"").trim(),pic:pf.avatar_url||"",frame:(typeof frameResolve==="function")?frameResolve(pf.frame,pf.role||""):"",fx:pf.avatar_fx||""};});
       if(FRIENDS.gen===gen)FRIENDS.list=fresh;
-    }catch(e){/* keep the list we already had — the screen shows its honest state */}
+    }catch(e){/* keep the list we already had, the screen shows its honest state */}
     if(FRIENDS.gen===gen){FRIENDS.loaded=true;FRIENDS.loading=null;}
     return FRIENDS.list;
   })();
@@ -90,8 +90,8 @@ function renderFriends(){
     guest.style.display="block";main.style.display="none";
     const gt=document.getElementById("friendsGuestTxt");
     if(gt)gt.textContent=!registered
-      ?T("الأصدقاء متاحة للحسابات المسجّلة بس — أنشئ حسابًا أو سجّل الدخول عشان تضيف أصحابك بمعرفهم وتهديهم من المتجر.","Friends are available to registered accounts only — create an account or sign in to add friends by their ID and gift them from the store.")
-      :T("الأصدقاء بتشتغل من حسابك المسجّل على السيرفر — سجّل الدخول بحسابك الأونلاين (أو ارجع لما يكون الاتصال متاحًا).","Friends run through your registered server account — sign in with your online account (or come back when the connection is available).");
+      ?T("الأصدقاء متاحة للحسابات المسجّلة بس، أنشئ حسابًا أو سجّل الدخول عشان تضيف أصحابك بمعرفهم وتهديهم من المتجر.","Friends are available to registered accounts only, create an account or sign in to add friends by their ID and gift them from the store.")
+      :T("الأصدقاء بتشتغل من حسابك المسجّل على السيرفر، سجّل الدخول بحسابك الأونلاين (أو ارجع لما يكون الاتصال متاحًا).","Friends run through your registered server account, sign in with your online account (or come back when the connection is available).");
     return;
   }
   guest.style.display="none";main.style.display="block";
@@ -108,7 +108,7 @@ function renderFriendsList(){
   const myUid=(typeof SESSION!=="undefined"&&SESSION&&SESSION.uid)||null;
   const list=(FRIENDS.list||[]).filter(u=>u&&u.uid&&(!myUid||u.uid!==myUid));
   box.innerHTML=list.length?list.map(u=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(u.name,u.pic||"",34,u.frame||"",u.fx||""):""}<span class="grow"><b>${escHTML(u.name)}</b>${u.nick?` <span class="small">@${escHTML(u.nick)}</span>`:""}</span><button class="btn sm" data-frdel="${escHTML(u.uid)}">${T("حذف","Remove")}</button></div>`).join("")
-    :`<p class="small">${T("لسه معندكش أصدقاء — شارك معرفك مع أصحابك، أو ضيف صديق بمعرفه من فوق.","No friends yet — share your ID with your friends, or add a friend by their ID above.")}</p>`;
+    :`<p class="small">${T("لسه معندكش أصدقاء: شارك معرفك مع أصحابك، أو ضيف صديق بمعرفه من فوق.","No friends yet: share your ID with your friends, or add a friend by their ID above.")}</p>`;
   box.querySelectorAll("[data-frdel]").forEach(b=>{b.onclick=()=>friendsRemove(b.dataset.frdel);});
 }
 async function friendsRemove(uid){
@@ -120,13 +120,13 @@ async function friendsRemove(uid){
     renderFriendsList();
     try{renderStoreGiftUsers();}catch(e){}
   }catch(e){
-    const m=document.getElementById("frMsg");if(m)m.textContent=T("ما قدرناش نحذف الصديق دلوقتي — حاول تاني.","Could not remove this friend right now — try again.");
+    const m=document.getElementById("frMsg");if(m)m.textContent=T("ما قدرناش نحذف الصديق دلوقتي، حاول تاني.","Could not remove this friend right now, try again.");
   }
 }
 async function friendsAdd(){
   const inp=document.getElementById("frCode"),msg=document.getElementById("frMsg"),ok=document.getElementById("frOk"),btn=document.getElementById("frAddBtn");
   const say=(t,good)=>{if(msg)msg.textContent=good?"":t;if(ok)ok.textContent=good?t:"";};
-  if(!friendsServer()){say(T("الأصدقاء بتشتغل من حسابك الأونلاين — سجّل الدخول بحسابك على السيرفر الأول.","Friends run through your online account — sign in with your server account first."));return;}
+  if(!friendsServer()){say(T("الأصدقاء بتشتغل من حسابك الأونلاين، سجّل الدخول بحسابك على السيرفر الأول.","Friends run through your online account, sign in with your server account first."));return;}
   const code=((inp&&inp.value)||"").trim().toUpperCase();
   if(!code){say(T("اكتب معرف صديقك الأول.","Enter your friend ID first."));return;}
   if(btn)btn.disabled=true;
@@ -134,7 +134,7 @@ async function friendsAdd(){
     const r=await sbCall(SB.rpc("find_user_by_code",{p_code:code}));
     if(r&&r.error)throw r.error;
     const row=(r&&Array.isArray(r.data)&&r.data.length)?r.data[0]:null;
-    if(!row||!row.uid){say(T("المعرف ده مش موجود — راجعه وحاول تاني","This ID was not found — check it and try again"));return;}
+    if(!row||!row.uid){say(T("المعرف ده مش موجود: راجعه وحاول تاني","This ID was not found, check it and try again"));return;}
     if(row.uid===SESSION.uid){say(T("ده معرفك انت","That is your own ID"));return;}
     await friendsLoad();
     if((FRIENDS.list||[]).some(u=>u.uid===row.uid)){say(T("هو عندك في الأصدقاء أصلًا","They are already in your friends"));return;}
@@ -146,7 +146,7 @@ async function friendsAdd(){
     renderFriendsList();
     try{renderStoreGiftUsers();}catch(e){}
   }catch(e){
-    say(T("حصل خطأ — حاول تاني.","Something went wrong — please try again."));
+    say(T("حصل خطأ: حاول تاني.","Something went wrong: please try again."));
   }finally{if(btn)btn.disabled=false;}
 }
 (function wireFriends(){
@@ -178,7 +178,7 @@ function renderHub(){
     const guest=(typeof SESSION!=="undefined"&&SESSION&&SESSION.mode==="guest");
     av.innerHTML=`<span class="avatar letter" style="width:56px;height:56px;font-size:22px">${guest?T("ز","G"):"؟"}</span>`;
     const nm=document.getElementById("hubName");if(nm)nm.textContent=guest?T("زائر","Guest"):"";
-    const nk=document.getElementById("hubNick");if(nk)nk.textContent=guest?T("بتتصفح كزائر — من غير حفظ تقدم","Browsing as a guest — no progress is saved"):"";
+    const nk=document.getElementById("hubNick");if(nk)nk.textContent=guest?T("بتتصفح كزائر: من غير حفظ تقدم","Browsing as a guest: no progress is saved"):"";
     const em=document.getElementById("hubEmail");if(em)em.textContent="";
     if(pb)pb.style.display="none";
   }
@@ -209,7 +209,7 @@ syncProfileUI=function(){_spHub();try{renderHub();}catch(e){}};
 
 /* ---------- STREAK: the once-a-day popup (replaces the toast + Home strip) ----------
    checkLoginStreak still claims exactly as before (rules, amounts and server
-   writes untouched) and announces the claim through showStreakToast — that
+   writes untouched) and announces the claim through showStreakToast, that
    one announcement now opens a body-level popup with the day, the reward and
    the 7-day cycle. It can only appear when a claim actually happens, i.e.
    once per day. Gift popups wait for it: sbGiftPopup awaits its promise. */
@@ -236,7 +236,7 @@ function showStreakPopup(adv){
     ov.innerHTML=`<div class="giftpop" style="max-width:410px"><div class="giftpop-emoji" aria-hidden="true">🔥</div>`
       +`<p class="giftpop-msg">${T("يوم ","Day ")}${AR(adv.count)}${T(" على التوالي!"," in a row!")}<br>${T("مكافأة النهاردة: ","Today reward: ")}<b>${rewardTxt}</b></p>`
       +`<div class="streakweek" style="margin:0 0 14px">${cells.join("")}</div>`
-      +`<p class="small" style="margin:0 0 12px">${T("ادخل كل يوم عشان تكمّل السلسلة — اليوم السابع بيكافئك بـ ٥٠ جيم، ولو غبت يوم كامل العدّاد بيبدأ من الأول.","Sign in every day to keep the streak going — day 7 pays 50 gems, and missing a full day restarts the counter.")}</p>`
+      +`<p class="small" style="margin:0 0 12px">${T("ادخل كل يوم عشان تكمّل السلسلة، اليوم السابع بيكافئك بـ ٥٠ جيم، ولو غبت يوم كامل العدّاد بيبدأ من الأول.","Sign in every day to keep the streak going, day 7 pays 50 gems, and missing a full day restarts the counter.")}</p>`
       +`<button class="btn primary block" id="streakPopOk">${T("تمام","Got it")}</button></div>`;
     document.body.appendChild(ov);
     const ok=ov.querySelector("#streakPopOk");if(ok)ok.onclick=streakPopupClose;
@@ -246,7 +246,7 @@ function showStreakPopup(adv){
 showStreakToast=function(adv){try{showStreakPopup(adv);}catch(e){}};
 if(typeof sbGiftPopup==="function"){const _gpSeq=sbGiftPopup;sbGiftPopup=async function(text){if(window.__streakPopupPromise){try{await window.__streakPopupPromise;}catch(e){}}return _gpSeq(text);};}
 
-/* ---------- COURSES: find-a-course — search, preview, then join ---------- */
+/* ---------- COURSES: find-a-course, search, preview, then join ---------- */
 let JC_FOUND=null;
 function jcRenderPreview(){
   const pv=document.getElementById("jcPreview");if(!pv)return;
@@ -256,7 +256,7 @@ function jcRenderPreview(){
   const custom=c.type==="custom";
   const joined=c._isMember===true||((typeof czEnrolled==="function")&&czEnrolled(czKey(c)));
   const mine=(typeof czMine==="function")&&czMine(c);
-  /* a course WITH an organization leads with it — the org is the prominent
+  /* a course WITH an organization leads with it, the org is the prominent
      identity of the course; the teacher stays as a secondary line. Only a
      course with no org falls back to the teacher byline alone. */
   const byline=c.org
@@ -276,10 +276,10 @@ async function jcDoSearch(){
   const say=t=>{if(msg)msg.textContent=t;};
   const code=((codeEl&&codeEl.value)||"").trim().toUpperCase();
   JC_FOUND=null;jcRenderPreview();
-  if(!((typeof SESSION!=="undefined")&&(SESSION.mode==="user"||SESSION.mode==="owner"))){say(T("البحث والانضمام محتاجين حساب مسجل — الزائر ما بيتحفظلوش تقدم.","Searching and joining need a registered account — guest progress is not saved."));return;}
+  if(!((typeof SESSION!=="undefined")&&(SESSION.mode==="user"||SESSION.mode==="owner"))){say(T("البحث والانضمام محتاجين حساب مسجل، الزائر ما بيتحفظلوش تقدم.","Searching and joining need a registered account, guest progress is not saved."));return;}
   if(!code){say(T("اكتب كود الكورس الأول.","Enter the course code first."));return;}
   /* Secure preview: the server answers with title/teacher/org/price and
-     whether a password exists — never the code list, hash or salt. Local
+     whether a password exists: never the code list, hash or salt. Local
      catalog search serves only sessions without a server account. */
   if(typeof sbServerSession==="function"&&sbServerSession()){
     say(T("بندور على الكورس…","Searching for the course…"));
@@ -287,18 +287,18 @@ async function jcDoSearch(){
     if(secure.error){
         const m=String((secure.error&&secure.error.message)||secure.error||"");
         say(/rate_limited/i.test(m)
-          ?T("محاولات بحث كتير في وقت قصير — استنى شوية وحاول تاني.","Too many searches in a short time — wait a little and try again.")
-          :T("ما قدرناش ندور على الكورس — راجع اتصالك وحاول تاني.","We could not search for the course — check your connection and try again."));
+          ?T("محاولات بحث كتير في وقت قصير، استنى شوية وحاول تاني.","Too many searches in a short time, wait a little and try again.")
+          :T("ما قدرناش ندور على الكورس، راجع اتصالك وحاول تاني.","We could not search for the course, check your connection and try again."));
         return;
       }
-      if(!secure.data){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
+      if(!secure.data){say(T("الكود ده مش موجود: راجعه مع معلمك وحاول تاني.","That code was not found, check it with your teacher and try again."));return;}
     const preview=sbCourseObject(secure.data,{});
     preview._previewCode=code;
     JC_FOUND=preview;say("");jcRenderPreview();return;
   }
   if(typeof czEnsureCodes==="function")czEnsureCodes();
   const c=(typeof czByCode==="function")?czByCode(code):null;
-  if(!c){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
+  if(!c){say(T("الكود ده مش موجود: راجعه مع معلمك وحاول تاني.","That code was not found, check it with your teacher and try again."));return;}
   JC_FOUND=c;say("");jcRenderPreview();
 }
 (function wireCourseFind(){
@@ -307,7 +307,7 @@ async function jcDoSearch(){
   if(ce)ce.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();jcDoSearch();}});
 })();
 
-/* ================= COURSE ECONOMY — prices in gems, unlock gate on enrolment =================
+/* ================= COURSE ECONOMY: prices in gems, unlock gate on enrolment =================
    Client side of Server Batch 2b (live on the server):
    - courses.price_gems (integer, default 0; 0 means free) rides every
      server course row into the local course object as c.priceGems.
@@ -322,7 +322,7 @@ async function jcDoSearch(){
    only a missing-function answer (PGRST202 / could not find the function /
    42883) turns the whole price UI off for the session cycle. While the
    probe has not said «ok», ECON.on stays false and every price surface
-   renders nothing — enrolment then behaves exactly as before this build.
+   renders nothing: enrolment then behaves exactly as before this build.
    The student's own unlocks are read from course_unlocks (RLS: own rows
    only) and the balance shown at the gate is the fresh sum over the
    student's own gems_ledger rows, the same source the RPC computes from. */
@@ -385,8 +385,8 @@ function econChip(c){
 function econGateHTML(c){
   if(!ECON.on||!c)return "";
   const p=+c.priceGems||0;
-  if(p<=0)return `<p style="margin-top:10px"><span class="chip l0">${T("مجاني","Free")}</span> <span class="small">${T("الكورس ده مجاني — الانضمام بيه بالكود بس.","This course is free — joining it is by code only.")}</span></p>`;
-  if(c.sid&&ECON.unlocks.has(String(c.sid)))return `<p style="margin-top:10px"><span class="chip l0">✓ ${T("مفتوح","Unlocked")}</span> <span class="small">${T("الكورس ده مفتوح لك بالفعل — انضم بالكود من قسم «الكورسات» وهيفتح لك على طول من غير أي دفع تاني.","This course is already unlocked for you — join with the code from the Courses section and it opens right away, with no further payment.")}</span></p>`;
+  if(p<=0)return `<p style="margin-top:10px"><span class="chip l0">${T("مجاني","Free")}</span> <span class="small">${T("الكورس ده مجاني: الانضمام بيه بالكود بس.","This course is free: joining it is by code only.")}</span></p>`;
+  if(c.sid&&ECON.unlocks.has(String(c.sid)))return `<p style="margin-top:10px"><span class="chip l0">✓ ${T("مفتوح","Unlocked")}</span> <span class="small">${T("الكورس ده مفتوح لك بالفعل، انضم بالكود من قسم «الكورسات» وهيفتح لك على طول من غير أي دفع تاني.","This course is already unlocked for you, join with the code from the Courses section and it opens right away, with no further payment.")}</span></p>`;
   return `<p style="margin-top:10px"><span class="chip l1">${AR(p)} ${T("جيم","gems")}</span> <span class="small">${T("الكورس ده مدفوع: بيفتح بدفع سعره بالجيمز مرة واحدة وانت بتنضم بالكود، وبعدها بيبقى مفتوح لك على طول.","This course is paid: it unlocks by paying its price in gems once, while you join with the code, and then stays open to you for good.")}</span></p>`;
 }
 /* ---------- the enrolment gate: price check AFTER code + password ---------- */
@@ -426,7 +426,7 @@ function econShowUnlock(c,bal,resolve){
       <div class="row between" style="margin-top:4px"><span class="small">${T("رصيدك الحالي من الجيمز","Your current gem balance")}</span><b>${AR(bal)} ${T("جيم","gems")}</b></div>
       ${can?"":`<div class="row between" style="margin-top:4px"><span class="small">${T("ينقصك","You are short")}</span><b style="color:var(--red)">${AR(short)} ${T("جيم","gems")}</b></div>`}
     </div>
-    ${can?"":`<p class="small" style="margin-top:8px">${T("رصيدك مش كافي لفتح الكورس ده دلوقتي. بتكسب الجيمز من سلسلة الدخول اليومية، ومهام اليوم، والترقية بين الرتب، ودعوة الأصدقاء — ارجع وافتح الكورس لما رصيدك يكفي سعره.","Your balance is not enough to unlock this course yet. You earn gems from the daily login streak, the daily tasks, climbing the tiers, and inviting friends — come back and unlock the course once your balance covers its price.")}</p>`}
+    ${can?"":`<p class="small" style="margin-top:8px">${T("رصيدك مش كافي لفتح الكورس ده دلوقتي. بتكسب الجيمز من سلسلة الدخول اليومية، ومهام اليوم، والترقية بين الرتب، ودعوة الأصدقاء، ارجع وافتح الكورس لما رصيدك يكفي سعره.","Your balance is not enough to unlock this course yet. You earn gems from the daily login streak, the daily tasks, climbing the tiers, and inviting friends, come back and unlock the course once your balance covers its price.")}</p>`}
     <div class="row" style="margin-top:10px;gap:8px">
       <button class="btn primary grow" id="econUnlockBtn" ${can?"":"disabled"}>${T("افتح الكورس بـ ","Unlock the course for ")}${AR(price)} ${T("جيم","gems")}</button>
       <button class="btn" id="econUnlockCancel">${T("إلغاء","Cancel")}</button>
@@ -452,7 +452,7 @@ function econShowUnlock(c,bal,resolve){
       const st=(d&&typeof d==="object")?String(d.status||""):(typeof d==="string"?d:"");
       if(st==="already_unlocked"){
         ECON.unlocks.add(String(c.sid));
-        if(msg)msg.textContent=T("الكورس مفتوح لك أصلًا — بنكمّل انضمامك من غير أي خصم جديد.","The course is already unlocked for you — completing your joining with no new charge.");
+        if(msg)msg.textContent=T("الكورس مفتوح لك أصلًا: بنكمّل انضمامك من غير أي خصم جديد.","The course is already unlocked for you, completing your joining with no new charge.");
         resolve(true);return;
       }
       if(st==="insufficient"||st==="insufficient_balance"||st==="insufficient_funds"||st==="not_enough_gems"){
@@ -462,7 +462,7 @@ function econShowUnlock(c,bal,resolve){
         resolve(false);return;
       }
       if(st==="banned"){
-        if(msg)msg.textContent=T("حسابك موقوف حاليًا، فمش ممكن فتح كورسات مدفوعة دلوقتي — الانضمام ما اكتملش وما اتخصمش أي جيم.","Your account is currently suspended, so paid courses cannot be unlocked right now — joining did not complete and no gems were charged.");
+        if(msg)msg.textContent=T("حسابك موقوف حاليًا، فمش ممكن فتح كورسات مدفوعة دلوقتي، الانضمام ما اكتملش وما اتخصمش أي جيم.","Your account is currently suspended, so paid courses cannot be unlocked right now, joining did not complete and no gems were charged.");
         resolve(false);return;
       }
       if(st===""||st==="unlocked"||st==="ok"||st==="success"){
@@ -472,7 +472,7 @@ function econShowUnlock(c,bal,resolve){
         try{if(typeof refreshGemUI==="function")refreshGemUI();}catch(e){}
         resolve(true);return;
       }
-      if(msg)msg.textContent=T("السيرفر رد بحالة غير متوقعة: ","The server answered with an unexpected status: ")+st+T(" — الانضمام ما اكتملش، وما اتخصمش أي جيم."," — joining did not complete, and no gems were charged.");
+      if(msg)msg.textContent=T("السيرفر رد بحالة غير متوقعة: ","The server answered with an unexpected status: ")+st+T("، الانضمام ما اكتملش، وما اتخصمش أي جيم.",", joining did not complete, and no gems were charged.");
       resolve(false);
     }catch(e){
       if(msg)msg.textContent=(typeof sbErrText==="function")?sbErrText(e):String((e&&e.message)||e);
@@ -497,9 +497,9 @@ function econWirePriceBox(root,c){
   btn.onclick=async()=>{
     const say=t=>{if(msg)msg.textContent=t;};
     const raw=String(inp.value||"").trim();
-    if(!/^\d+$/.test(raw)){say(T("اكتب سعرًا صحيحًا: صفر أو رقم كامل موجب، من غير كسور ولا علامات ولا حروف — السعر ما اتحفظش.","Enter a valid price: zero or a whole positive number, with no fractions, signs or letters — the price was not saved."));return;}
+    if(!/^\d+$/.test(raw)){say(T("اكتب سعرًا صحيحًا: صفر أو رقم كامل موجب، من غير كسور ولا علامات ولا حروف، السعر ما اتحفظش.","Enter a valid price: zero or a whole positive number, with no fractions, signs or letters, the price was not saved."));return;}
     const price=parseInt(raw,10);
-    if(!c.sid){say(T("الكورس ده لسه مش محفوظ على السيرفر — السعر بيتحفظ على السيرفر، فاستنى لما الكورس يتزامن وحاول تاني.","This course is not saved on the server yet — the price is stored on the server, so wait until the course syncs and try again."));return;}
+    if(!c.sid){say(T("الكورس ده لسه مش محفوظ على السيرفر، السعر بيتحفظ على السيرفر، فاستنى لما الكورس يتزامن وحاول تاني.","This course is not saved on the server yet, the price is stored on the server, so wait until the course syncs and try again."));return;}
     if(btn.disabled)return;
     btn.disabled=true;btn.textContent=T("جارٍ الحفظ…","Saving…");
     try{
@@ -510,7 +510,7 @@ function econWirePriceBox(root,c){
       if(st&&st!=="ok"&&st!=="updated"&&st!=="success"&&st!=="price_set"){say(T("السيرفر رفض حفظ السعر: ","The server refused to save the price: ")+st);return;}
       c.priceGems=price;
       if(cur)cur.textContent=price>0?(AR(price)+" "+T("جيم","gems")):T("مجاني","Free");
-      say(T("اتحفظ السعر: ","Price saved: ")+(price>0?(AR(price)+" "+T("جيم","gems")):T("الكورس بقى مجاني","the course is now free"))+T(" — الطلاب بيشوفوه من دلوقتي."," — students see it from now on."));
+      say(T("اتحفظ السعر: ","Price saved: ")+(price>0?(AR(price)+" "+T("جيم","gems")):T("الكورس بقى مجاني","the course is now free"))+T("، الطلاب بيشوفوه من دلوقتي.",", students see it from now on."));
       try{czZone();}catch(e){}
       try{if(typeof renderTcMine==="function")renderTcMine();}catch(e){}
     }catch(e){say((typeof sbErrText==="function")?sbErrText(e):String((e&&e.message)||e));}
@@ -527,7 +527,7 @@ function econRenderManagePrice(id){
   box.className="econ-price-box";
   box.style.cssText="margin-top:14px;border-top:1px solid var(--line);padding-top:12px";
   if(!c.sid){
-    box.innerHTML=`<h4 style="margin:0 0 4px">${T("سعر الكورس بالجيمز","Course price in gems")}</h4><p class="small">${T("الكورس ده لسه مش محفوظ على السيرفر — أول ما يتزامن مع حسابك الأونلاين هتقدر تحط له سعر من هنا.","This course is not saved on the server yet — once it syncs with your online account you can set its price here.")}</p>`;
+    box.innerHTML=`<h4 style="margin:0 0 4px">${T("سعر الكورس بالجيمز","Course price in gems")}</h4><p class="small">${T("الكورس ده لسه مش محفوظ على السيرفر، أول ما يتزامن مع حسابك الأونلاين هتقدر تحط له سعر من هنا.","This course is not saved on the server yet, once it syncs with your online account you can set its price here.")}</p>`;
   }else{
     box.innerHTML=econPriceBoxHTML(c);
   }
@@ -583,8 +583,7 @@ window.__econTest={
 /* ---------- THEORY SECTIONS AS ACCORDIONS (entry screen + catalog) ----------
    theoryBlock is the ONE renderer behind every on-screen theory: the
    catalog wraps it in details.th, and the EXPERIMENT ENTRY screen injects
-   it straight into #theoryBody. Its sections used to come out flat —
-   a .thlaw header div followed by its body — so on the entry screen the
+   it straight into #theoryBody. Its sections used to come out flat, a .thlaw header div followed by its body, so on the entry screen the
    whole theory was one long expanded page with plain bold titles and
    nothing tappable. This wrapper regroups the SAME html (content, order
    and formulas untouched) into details.thsec accordion items: each .thlaw
@@ -633,7 +632,7 @@ if(typeof theoryBlock==="function"){
 /* ---------- THEORY PDF LINKS (perfection pass, Part C) ----------
    THEORY_LINKS maps an experiment number to an object holding the
    Google Drive URLs of its full theory PDF, one per language:
-   {ar: "...", en: "..."} — either field may be absent. Entries are
+   {ar: "...", en: "..."}: either field may be absent. Entries are
    added one experiment at a time during the perfection pass. The
    additive rule below wraps the theory renderer last: when an
    experiment has an entry with at least one language URL, its theory
@@ -668,7 +667,7 @@ if(typeof theoryBlock==="function"){
 /* ---------- TRANSIENT FORM STATE: cleared on sign-out and user switch ----------
    Course search (field + error + preview), the add-a-friend form and the
    friends list, and the store's gift selection are all per-user, per-moment
-   state — none of it may survive into the next account's session on the
+   state: none of it may survive into the next account's session on the
    same browser. Called from the sign-out branch of the showScreen wrapper
    below and from sbEnterWithSession when a different user signs in. */
 function clearTransientForms(){

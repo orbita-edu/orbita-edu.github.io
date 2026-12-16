@@ -2,17 +2,17 @@
 "use strict";
 /* ================= CERTIFICATES SCREEN (scr-certs) =================
    The unified certificates gallery, opened from the «شهاداتي» hub card:
-   (a) platform achievement certificates — public.platform_certificates,
+   (a) platform achievement certificates: public.platform_certificates,
        issued ONLY by the issue_platform_certificate RPC (the server
        re-checks eligibility; the client progress below is display only,
        computed from the same data the app already loads: my attempted
        experiments per range from S.done/S.hist/S.best, and S.xp against
-       the tier thresholds 5000/15000/40000/100000 — the same numbers as
+       the tier thresholds 5000/15000/40000/100000: the same numbers as
        RANKS and the server contract);
-   (b) my course certificates — public.certificates, rendered through the
+   (b) my course certificates: public.certificates, rendered through the
        EXISTING certificate view + PDF machinery (CERT_VIEW /
        lsRenderCertView / certDownloadPdf), untouched;
-   (c) verification — the verify_certificate RPC (anon-callable, so the
+   (c) verification: the verify_certificate RPC (anon-callable, so the
        block stays available to guests) covering both kinds.
    The premium card markup mirrors certCardHTML (same .certcard family)
    and its PDF goes through the same certDownloadPdf staging. */
@@ -41,9 +41,9 @@ crown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
    exactly the server's: level easy/medium/advanced, all60/all, tier
    gold/platinum/diamond/legendary */
 const PC_DEFS=[
-{kind:"level",ref:"easy",icon:"target",color:"#2e7d33",lo:1,hi:25,total:25,tAr:"شهادة المستوى السهل",tEn:"Easy Level Certificate",rAr:"جرّب كل تجارب المستوى السهل (١–٢٥)",rEn:"Attempt every Easy-level experiment (1–25)"},
-{kind:"level",ref:"medium",icon:"flask",color:"#b45309",lo:26,hi:50,total:25,tAr:"شهادة المستوى المتوسط",tEn:"Medium Level Certificate",rAr:"جرّب كل تجارب المستوى المتوسط (٢٦–٥٠)",rEn:"Attempt every Medium-level experiment (26–50)"},
-{kind:"level",ref:"advanced",icon:"atom",color:"#b3352c",lo:51,hi:60,total:10,tAr:"شهادة المستوى المتقدم",tEn:"Advanced Level Certificate",rAr:"جرّب كل تجارب المستوى المتقدم (٥١–٦٠)",rEn:"Attempt every Advanced-level experiment (51–60)"},
+{kind:"level",ref:"easy",icon:"target",color:"#2e7d33",lo:1,hi:25,total:25,tAr:"شهادة المستوى السهل",tEn:"Easy Level Certificate",rAr:"جرّب كل تجارب المستوى السهل (١-٢٥)",rEn:"Attempt every Easy-level experiment (1–25)"},
+{kind:"level",ref:"medium",icon:"flask",color:"#b45309",lo:26,hi:50,total:25,tAr:"شهادة المستوى المتوسط",tEn:"Medium Level Certificate",rAr:"جرّب كل تجارب المستوى المتوسط (٢٦-٥٠)",rEn:"Attempt every Medium-level experiment (26–50)"},
+{kind:"level",ref:"advanced",icon:"atom",color:"#b3352c",lo:51,hi:60,total:10,tAr:"شهادة المستوى المتقدم",tEn:"Advanced Level Certificate",rAr:"جرّب كل تجارب المستوى المتقدم (٥١-٦٠)",rEn:"Attempt every Advanced-level experiment (51–60)"},
 {kind:"all60",ref:"all",icon:"grid",color:"#0b766e",lo:1,hi:60,total:60,tAr:"شهادة الستين تجربة",tEn:"All 60 Experiments Certificate",rAr:"جرّب كل تجارب المختبر الستين",rEn:"Attempt all 60 lab experiments"},
 {kind:"tier",ref:"gold",icon:"medal",color:"#b8860b",xp:5000,tAr:"الشهادة الذهبية",tEn:"Gold Certificate"},
 {kind:"tier",ref:"platinum",icon:"star",color:"#64748b",xp:15000,tAr:"الشهادة البلاتينية",tEn:"Platinum Certificate"},
@@ -88,7 +88,7 @@ function pcLoad(force){
       const mine={};
       ((r&&r.data)||[]).forEach(row=>{if(row&&row.user_id===SESSION.uid)mine[row.kind+":"+row.ref]=row;});
       if(PCERT.gen===gen)PCERT.mine=mine;
-    }catch(e){/* keep what we have — the cards show their honest state */}
+    }catch(e){/* keep what we have, the cards show their honest state */}
     if(PCERT.gen===gen){PCERT.loaded=true;PCERT.loading=null;}
   })();
   PCERT.loading=p;
@@ -108,7 +108,7 @@ function pcCardHTML(def){
   }else if(pr.eligible){
     foot=`<button class="btn primary block" data-pcissue="${key}" style="margin-top:10px">${T("استلم الشهادة","Claim your certificate")}</button><p class="small" id="pcMsg-${def.kind}-${def.ref}" style="color:var(--red);font-weight:700;margin-top:6px;min-height:1em"></p>`;
   }else{
-    foot=`<p class="small" style="margin-top:8px">${T("لسه بدري — كمّل الشرط وهتتفتح لك الشهادة.","Not yet — complete the requirement and this certificate unlocks.")}</p>`;
+    foot=`<p class="small" style="margin-top:8px">${T("لسه بدري: كمّل الشرط وهتتفتح لك الشهادة.","Not yet: complete the requirement and this certificate unlocks.")}</p>`;
   }
   return `<div class="pccard${cert?" issued":""}${PCERT.justIssued===key?" just":""}">
     <div class="row" style="align-items:flex-start;gap:10px">
@@ -145,15 +145,15 @@ async function pcIssue(key,btn){
     if(typeof toast==="function")toast(T("مبروك! استلمت شهادتك 🎉","Congratulations! Your certificate is yours 🎉"));
   }catch(e){
     const m=String((e&&e.message)||e||"");
-    if(/not_eligible/i.test(m))say(T("السيرفر لسه شايف الشرط ما اكتملش — كمّل المطلوب وارجع استلمها.","The server still sees the requirement as incomplete — finish what is required and come back to claim it."));
-    else say((typeof sbErrText==="function")?sbErrText(e):T("حصل خطأ — حاول تاني.","Something went wrong — please try again."));
+    if(/not_eligible/i.test(m))say(T("السيرفر لسه شايف الشرط ما اكتملش، كمّل المطلوب وارجع استلمها.","The server still sees the requirement as incomplete, finish what is required and come back to claim it."));
+    else say((typeof sbErrText==="function")?sbErrText(e):T("حصل خطأ: حاول تاني.","Something went wrong: please try again."));
   }finally{if(btn)btn.disabled=false;}
 }
 function pcHolderName(){
   try{const a=(typeof curAccount==="function")?curAccount():null;if(a)return (LANG==="en"?(a.nameEn||a.name):a.name)||"";}catch(e){}
   return "";
 }
-/* the premium platform certificate card — same visual family as
+/* the premium platform certificate card, same visual family as
    certCardHTML (the course certificate): holder, achievement, code, date */
 function pcCertCardHTML(def,cert){
   const name=pcHolderName();
@@ -200,7 +200,7 @@ async function pcRenderCourses(){
   }catch(e){}
   if(document.getElementById("pcCourses")!==box)return;
   if(!rows.length){
-    box.innerHTML=`<p class="small">${T("لسه معندكش شهادات كورسات — لما تكمّل كورسًا متكاملًا وتنجح في اختبار نهاية الكورس، شهادته هتظهر هنا.","No course certificates yet — once you complete an integrated course and pass its end-of-course exam, its certificate will appear here.")}</p>`;
+    box.innerHTML=`<p class="small">${T("لسه معندكش شهادات كورسات: لما تكمّل كورسًا متكاملًا وتنجح في اختبار نهاية الكورس، شهادته هتظهر هنا.","No course certificates yet: once you complete an integrated course and pass its end-of-course exam, its certificate will appear here.")}</p>`;
     return;
   }
   const tmap={};
@@ -230,7 +230,7 @@ async function pcRenderCourses(){
     if(typeof lsRenderCertView==="function")lsRenderCertView();
   };});
 }
-/* ---- block (c): verification (guests included — the RPC is anon) ---- */
+/* ---- block (c): verification (guests included, the RPC is anon) ---- */
 function pcLabelFor(kind,ref){
   if(kind==="course")return T("شهادة إتمام كورس: ","Course completion certificate: ")+(ref||"");
   const def=PCERT.defMap[kind+":"+ref];
@@ -242,7 +242,7 @@ async function pcVerify(){
   if(!inp||!box)return;
   const code=(inp.value||"").trim().toUpperCase();
   if(!code){box.innerHTML=`<p class="small" style="color:var(--red);font-weight:700">${T("اكتب كود الشهادة الأول.","Enter the certificate code first.")}</p>`;return;}
-  if(typeof SB==="undefined"||!SB||typeof sbCall!=="function"){box.innerHTML=`<p class="small" style="color:var(--red);font-weight:700">${T("التحقق محتاج اتصال بالسيرفر — حاول تاني بعد شوية.","Verification needs a server connection — try again shortly.")}</p>`;return;}
+  if(typeof SB==="undefined"||!SB||typeof sbCall!=="function"){box.innerHTML=`<p class="small" style="color:var(--red);font-weight:700">${T("التحقق محتاج اتصال بالسيرفر: حاول تاني بعد شوية.","Verification needs a server connection, try again shortly.")}</p>`;return;}
   if(btn)btn.disabled=true;
   box.innerHTML=`<p class="small">${T("جارٍ التحقق…","Verifying…")}</p>`;
   try{
@@ -301,8 +301,8 @@ function renderCerts(){
     guest.style.display="block";main.style.display="none";
     const gt=document.getElementById("certsGuestTxt");
     if(gt)gt.textContent=!registered
-      ?T("شهادات الإنجاز وشهادات الكورسات محتاجة حسابًا مسجلًا — الزائر ما بيتحفظلوش تقدم ولا شهادات. سجّل دخولك أو أنشئ حسابًا عشان تتابع تقدمك نحو كل شهادة وتستلمها أول ما الشرط يكتمل. وأداة التحقق اللي تحت متاحة لأي حد معاه كود شهادة.","Achievement and course certificates need a registered account — guest progress and certificates are not saved. Sign in or create an account to track your progress toward every certificate and claim each one the moment its requirement is met. The verification tool below works for anyone holding a certificate code.")
-      :T("الشهادات بتشتغل من حسابك المسجّل على السيرفر — سجّل الدخول بحسابك الأونلاين (أو ارجع لما يكون الاتصال متاحًا).","Certificates run through your registered server account — sign in with your online account (or come back when the connection is available).");
+      ?T("شهادات الإنجاز وشهادات الكورسات محتاجة حسابًا مسجلًا، الزائر ما بيتحفظلوش تقدم ولا شهادات. سجّل دخولك أو أنشئ حسابًا عشان تتابع تقدمك نحو كل شهادة وتستلمها أول ما الشرط يكتمل. وأداة التحقق اللي تحت متاحة لأي حد معاه كود شهادة.","Achievement and course certificates need a registered account, guest progress and certificates are not saved. Sign in or create an account to track your progress toward every certificate and claim each one the moment its requirement is met. The verification tool below works for anyone holding a certificate code.")
+      :T("الشهادات بتشتغل من حسابك المسجّل على السيرفر، سجّل الدخول بحسابك الأونلاين (أو ارجع لما يكون الاتصال متاحًا).","Certificates run through your registered server account, sign in with your online account (or come back when the connection is available).");
     return;
   }
   guest.style.display="none";main.style.display="block";

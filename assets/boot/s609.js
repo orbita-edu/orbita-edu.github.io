@@ -100,7 +100,7 @@ function createBench(rootEl,opts){
    '<div class="b-stagewrap"><div class="b-stage"><svg data-r="svg" viewBox="0 0 960 600" role="img" aria-label="'+
      L("لوحة بناء الدوائر","Circuit building board")+'"></svg></div>'+
    '<div class="b-reads" data-r="reads"></div>'+
-   '<div class="b-scope"><h3>'+L("الأوسيلوسكوب — قناتان","Oscilloscope — dual channel")+'</h3>'+
+   '<div class="b-scope"><h3>'+L("الأوسيلوسكوب: قناتان","Oscilloscope: dual channel")+'</h3>'+
    '<canvas data-r="scope" width="920" height="260"></canvas>'+
    '<div class="ctl"><label>CH1 V/div <select data-r="vdiv">'+
      [0.1,0.2,0.5,1,2,5].map(function(v){return '<option value="'+v+'"'+(v===2?" selected":"")+'>'+v+' V</option>';}).join("")+

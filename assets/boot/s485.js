@@ -18,7 +18,7 @@
 (function(){
 var PRED93=null;
 var PRED_Q={
-  ar:"إيتالون فابري–بيرو تباعد لوحيه 0.25 mm يعمل عند الطول الموجي المعلن 632.8 nm. المدى الطيفي الحر لهذا الإيتالون، أي المسافة في الطول الموجي بين رتبتين متجاورتين، يساوي تقريبًا:",
+  ar:"إيتالون فابري-بيرو تباعد لوحيه 0.25 mm يعمل عند الطول الموجي المعلن 632.8 nm. المدى الطيفي الحر لهذا الإيتالون، أي المسافة في الطول الموجي بين رتبتين متجاورتين، يساوي تقريبًا:",
   en:"A Fabry-Perot etalon of plate spacing 0.25 mm is used at the stated wavelength 632.8 nm. The free spectral range of this etalon, the wavelength distance between two adjacent orders, is about:"};
 var PRED_OPTS=[
   {ar:"0.80 nm تقريبًا، لأن المدى الطيفي الحر λ² على 2d أي 632.8² على 500000",en:"About 0.80 nm, because the free spectral range is lambda squared over 2d, that is 632.8 squared over 500000"},
@@ -51,7 +51,7 @@ function render93(){
     +"<li>"+L93("افتح لوحة الرسم والاستخراج: نقاط (1 ناقص cos θ) ضد p بالصيغة الدقيقة مرسومة تلقائيًا من حلقاتك، وخطوات الميل والتعويض حتى التباعد والمدى الطيفي الحر والدقة الطيفية بأرقامك، ثم اضغط زر الإنهاء.","Open the graph and extraction panel: the points of (1 minus cos theta) against p in the exact form are drawn automatically from your rings, and the slope and substitution steps up to the spacing, the free spectral range and the finesse carry your numbers, then press the finish button.")+"</li>"
     +"</ol>";
   obj.innerHTML="<h2>"+L93("هتتعلم ايه","What you will learn")+"</h2><ul>"
-    +"<li>"+L93("تفسّر مقياس فابري–بيرو بوصفه تقسيمًا للسعة بالانعكاسات المتعددة: لوحان مطليان يعكسان الشعاع بينهما، فلا ينفذ بقوة إلا عند 2d cos θ تساوي mλ، فتظهر حلقات حادة متحدة المركز.","Explain the Fabry-Perot interferometer as division of amplitude by multiple reflections: two coated plates reflect the beam between them, so it is transmitted strongly only where 2d cos(theta) equals m lambda, and sharp concentric rings appear.")+"</li>"
+    +"<li>"+L93("تفسّر مقياس فابري-بيرو بوصفه تقسيمًا للسعة بالانعكاسات المتعددة: لوحان مطليان يعكسان الشعاع بينهما، فلا ينفذ بقوة إلا عند 2d cos θ تساوي mλ، فتظهر حلقات حادة متحدة المركز.","Explain the Fabry-Perot interferometer as division of amplitude by multiple reflections: two coated plates reflect the beam between them, so it is transmitted strongly only where 2d cos(theta) equals m lambda, and sharp concentric rings appear.")+"</li>"
     +"<li>"+L93("تقيس أقطار الحلقات بعلامتين تسحبهما بيدك على مقياس مليمتر بالترتيب من المركز، وتمسح البيزو بيدك وتضع علامات القمم ونصف الارتفاع على أثر الكاشف.","Measure the ring diameters with two markers you drag by hand on a millimetre scale in order from the centre, and scan the piezo by hand and stand the peak and half-height markers on the detector trace.")+"</li>"
     +"<li>"+L93("تبني رسم (1 ناقص cos θ) ضد رتبة الحلقة بالصيغة الدقيقة لا بتقريب مربع القطر، وتستخرج من ميله تباعد الإيتالون والمدى الطيفي الحر، ومن قياس المسح الدقة الطيفية.","Build the graph of (1 minus cos theta) against the ring index in the exact form, not the diameter-squared approximation, and extract from its slope the etalon spacing and the free spectral range, and from the scan measurement the finesse.")+"</li>"
     +"</ul>";

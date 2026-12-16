@@ -51,7 +51,7 @@ function buildCaxBench(session){
   /* Pointer conversion mirrors how the browser actually draws
      this SVG (preserveAspectRatio meet, centred), so taps and
      drags land on the drawn elements at every workspace fit,
-     height cap, hug and upscale — the Exp 12/79 lesson. */
+     height cap, hug and upscale, the Exp 12/79 lesson. */
   const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
   const probePx=()=>330+b.x*9.5,probePy=()=>132+b.offS*9.5;
   const detOf=()=>Math.max(0,Math.min(5,Math.round((b.Iset-0.5)/0.5)));
@@ -86,8 +86,7 @@ function buildCaxBench(session){
         :T("ضبطت ميل المسبار على "+b.tilt+"° بمقبض الميل: المسبار يقيس الآن مركبة المجال على محوره فقط، وأي قياس بهذا الميل سيُستبعد من الاستخراج بسبب معلن. أعد المقبض إلى 0° قبل القياس المحسوب.","You set the tilt of the probe to "+b.tilt+" degrees with the tilt knob: the probe now measures only the component of the field along its axis, and any run at this tilt will be excluded from the extraction for a stated cause. Return the knob to 0 degrees before a counted run.");
       return;
     }
-    /* the probe itself: begin the two-dimensional hand drag —
-       horizontal along the ruler, vertical for the radial
+    /* the probe itself: begin the two-dimensional hand drag, horizontal along the ruler, vertical for the radial
        shift off the axis line */
     if(p.x>=probePx()-32&&p.x<=probePx()+32&&p.y>=probePy()-44&&p.y<=240){
       drag={m:"p",pid:e.pointerId,x0:p.x,y0:p.y,xs:b.x,os:b.offS};

@@ -70,7 +70,7 @@ function scene(b,sm,st){
     value:st.BmT.toFixed(2)+" mT",label:"HELMHOLTZ FIELD",
     sub:"Coil current "+sm.I.toFixed(2)+" A · 0.80 mT/A"});
   s+=EK.counter({p:"m34",x:30,y:16,w:196,h:92,
-    value:"—",label:"BEAM DIAMETER",
+    value:"-",label:"BEAM DIAMETER",
     sub:"Read it on the ruler below"});
   s+=MK.coilPair({p:"m34",cx:392,cy:300,r:104});
   s+=MK.beamTube({p:"m34",cx:392,cy:300,r:104,on:st.on,

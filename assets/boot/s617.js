@@ -9,7 +9,7 @@ W2.buildMeasure=function(){
   L("أكاديمية أدوات القياس","Measurement Instruments Academy"),
   L("امتداد تجربة «القياس وأدواته» إلى كل أدوات المنصة: الأميتر والفولتميتر التناظري والرقمي، الملتيميتر، معايرة الأوسيلوسكوب، المطياف، والقدمة والميكرومتر.",
     "Experiment 1 extended to every instrument: analog and digital meters, multimeter, oscilloscope calibration, spectrometer, vernier and micrometer."),"scr-floyd")+
- '<div class="expchips"><button type="button" data-openexp="1">'+L("تجربة ١: القياس وأدواته — أكاديمية الأدوات","Experiment 1: Measurement and its tools")+'</button>'+
+ '<div class="expchips"><button type="button" data-openexp="1">'+L("تجربة ١: القياس وأدواته، أكاديمية الأدوات","Experiment 1: Measurement and its tools")+'</button>'+
  '<button type="button" data-openexp="79">'+L("تجربة ٧٩: قياس المقاومة بالملتيميتر","Experiment 79: Resistance with a multimeter")+'</button>'+
  '<button type="button" data-openexp="100">'+L("تجربة ١٠٠: المطياف والمعايرة","Experiment 100: Spectrometer calibration")+'</button>'+
  '<button type="button" data-openexp="50">'+L("تجربة ٥٠: الجلفانومتر","Experiment 50: Galvanometer")+'</button></div>'+
@@ -37,7 +37,7 @@ W2.buildMeasure=function(){
   '<circle cx="150" cy="160" r="8" fill="#333"/><text x="150" y="186" text-anchor="middle" font-weight="800">mA</text></svg>'+
   '<p class="small">'+L("تناظري: أصغر تدريج ٢ مللي أمبير، والقراءة تقديرية بين خطين.","Analog: least count 2 mA, reading estimated between marks.")+'</p></div>'+
   '<div><div class="ms-digi" id="msDigi">62.0 mA</div>'+
-  '<p class="small">'+L("رقمي: دقة نموذجية ±(0.5% + رقمين) — الرقم الأخير نفسه غير مؤكد.","Digital: typical accuracy ±(0.5% + 2 digits) — the last digit itself is uncertain.")+'</p>'+
+  '<p class="small">'+L("رقمي: دقة نموذجية ±(0.5% + رقمين)، الرقم الأخير نفسه غير مؤكد.","Digital: typical accuracy ±(0.5% + 2 digits), the last digit itself is uncertain.")+'</p>'+
   '<div class="ms-note" id="msLoadNote"></div></div></div></div></div>'+
  /* pane 1 multimeter */
  '<div class="ms-pane" data-mspane="1"><div class="ms-card"><h3>'+L("الملتيميتر: الوضع والمدى والدقة","Multimeter: mode, range and accuracy")+'</h3>'+
@@ -48,7 +48,7 @@ W2.buildMeasure=function(){
    .map(function(m,i){return '<button type="button" data-mode="'+m[0]+'"'+(i===0?' class="on"':'')+'>'+m[1]+'</button>';}).join("")+'</div>'+
   '<label>'+L("القيمة الحقيقية","True value")+' <b id="msMv"></b></label>'+
   '<input type="range" id="msM" min="0" max="1000" step="1" value="482">'+
-  '<div class="ms-digi" id="msMeter">—</div><p class="small" id="msMeterNote"></p></div></div>'+
+  '<div class="ms-digi" id="msMeter">-</div><p class="small" id="msMeterNote"></p></div></div>'+
  /* pane 2 scope calibration */
  '<div class="ms-pane" data-mspane="2"><div class="ms-card"><h3>'+
   L("معايرة مجس الأوسيلوسكوب","Oscilloscope probe compensation")+'</h3>'+
@@ -63,8 +63,8 @@ W2.buildMeasure=function(){
     "Reading a scope: voltage = vertical divisions × V/div, time = horizontal divisions × time/div, frequency is the inverse of period. Practise on the Circuit World dual-channel scope.")+'</div></div></div>'+
  /* pane 3 spectrometer */
  '<div class="ms-pane" data-mspane="3"><div class="ms-card"><h3>'+L("المطياف: بصمة كل عنصر","Spectrometer: each element's fingerprint")+'</h3>'+
-  '<p>'+L("المطياف يفصل الضوء إلى خطوط طيفية مميزة لكل عنصر. عايره أولًا بخطوط الزئبق المعلومة، ثم عرّف أي مصباح مجهول من مواضع خطوطه — كما في تجربة ١٠٠.",
-          "The spectrometer separates light into lines unique to each element. Calibrate with known mercury lines, then identify any unknown lamp — as in experiment 100.")+'</p>'+
+  '<p>'+L("المطياف يفصل الضوء إلى خطوط طيفية مميزة لكل عنصر. عايره أولًا بخطوط الزئبق المعلومة، ثم عرّف أي مصباح مجهول من مواضع خطوطه، كما في تجربة ١٠٠.",
+          "The spectrometer separates light into lines unique to each element. Calibrate with known mercury lines, then identify any unknown lamp, as in experiment 100.")+'</p>'+
   '<div class="ms-tabs" id="msElems">'+
   [["Hg",L("زئبق (معايرة)","Mercury (calibration)")],["H",L("هيدروجين","Hydrogen")],
    ["He",L("هيليوم","Helium")],["Na",L("صوديوم","Sodium")]]
@@ -100,7 +100,7 @@ W2.buildMeasure=function(){
    scr.querySelector("#msLoadNote").innerHTML=
      L("تحميل الفولتميتر: على مقسم 1MΩ+1MΩ بجهد 12V، الفولتميتر الرقمي (10MΩ) يقرأ ","Voltmeter loading: on a 1 MΩ+1 MΩ divider at 12 V, a digital meter (10 MΩ) reads ")+
      "<b dir='ltr'>5.71 V</b>"+L(" بينما التناظري (20kΩ/V على مدى 10V) يقرأ "," while an analog meter (20 kΩ/V on 10 V range) reads ")+
-     "<b dir='ltr'>2.00 V</b>"+L(" — الأداة نفسها تغيّر الدائرة التي تقيسها."," — the instrument itself changes the circuit it measures.");
+     "<b dir='ltr'>2.00 V</b>"+L("، الأداة نفسها تغيّر الدائرة التي تقيسها.",", the instrument itself changes the circuit it measures.");
  }
  msI.addEventListener("input",drawMeters);drawMeters();
  /* multimeter */

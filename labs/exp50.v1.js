@@ -90,7 +90,7 @@ function scene(b,sm,st){
     sub:"Coil resistance 100 Ω stated"});
   s+=EK.counter({p:"e50",x:36,y:18,w:186,h:96,
     value:st.stage==="shunt"?st.shunt.toFixed(4)+" Ω"
-      :st.stage==="mult"?(st.mult/1000).toFixed(1)+" kΩ":"—",
+      :st.stage==="mult"?(st.mult/1000).toFixed(1)+" kΩ":"-",
     label:st.stage==="shunt"?"SHUNT DIAL":st.stage==="mult"?"MULTIPLIER DIAL":"CONVERSION",
     sub:st.stage==="sens"?"Stage 1: sensitivity":"Set from your measured k"});
   s+=EK.board({p:"e50",x:238,y:222,w:452,h:92});

@@ -125,8 +125,8 @@ var spec={
    xFmt:function(v){return v.toFixed(3);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r){return["",
    r.kind==="bg"?T("خلفية","background"):T("مصدر","source"),
-   r.kind==="bg"?"—":r.d+" cm",
-   r.kind==="bg"?"—":(1/(r.d*r.d)).toFixed(4),
+   r.kind==="bg"?"-":r.d+" cm",
+   r.kind==="bg"?"-":(1/(r.d*r.d)).toFixed(4),
    r.count,r.rate.toFixed(1)];},
  causeText:function(c){
    if(c==="repeat")return T("مسافة مكررة محسوبة من قبل","repeated distance, already counted");
@@ -176,8 +176,8 @@ var spec={
    }else{
      step=T("الخطوة: ","Step: ")+id+T(": الأنبوب عند d = "+st.d+" cm والعدّ "+st.count+" في 240 ثانية.",
        ": the tube stands at d = "+st.d+" cm with a count of "+st.count+" in 240 s.");
-     next=T("سجّل الصف، ثم انتقل إلى المسافة المقترحة التالية "+(st.next!=null?st.next+" cm":"—")+".",
-       "Record the row, then move to the next suggested distance "+(st.next!=null?st.next+" cm":"—")+".");
+     next=T("سجّل الصف، ثم انتقل إلى المسافة المقترحة التالية "+(st.next!=null?st.next+" cm":"-")+".",
+       "Record the row, then move to the next suggested distance "+(st.next!=null?st.next+" cm":"-")+".");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;
  },

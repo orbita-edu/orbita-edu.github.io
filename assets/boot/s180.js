@@ -1,26 +1,25 @@
 
 "use strict";
-/* ================= PROMOTION REQUESTS — «رسائل الترقية» =================
+/* ================= PROMOTION REQUESTS: «رسائل الترقية» =================
    A registered student who is actually a teacher (or an organization) sends
    an upgrade request from the teacher-space gate: name, subject (or the
    organization's name) and a free message to the owner. The request lands in
-   the owner's panel on its own screen — «رسائل الترقية» — where the owner
+   the owner's panel on its own screen، «رسائل الترقية», where the owner
    approves or rejects it. Teacher upgrades are FREE: approving one activates
    the teacher role at once (locally and in profiles.role on the server).
-   Organization accounts are PAID: approving one only records the approval —
-   payment is arranged with the organization separately, exactly as decided.
+   Organization accounts are PAID: approving one only records the approval, payment is arranged with the organization separately, exactly as decided.
    Storage mirrors exp_requests exactly: an in-memory list for the session
    plus the server table `promotion_requests` whenever a server session
    exists. The REAL server schema is (user_id, requester_name, subject,
-   org_name, message, status, created_at, decided_at, decided_by) — there
+   org_name, message, status, created_at, decided_at, decided_by), there
    is NO `kind` column: an organization request is the one whose org_name
    is filled, a teacher request has org_name empty. The owner's decision
    on a TEACHER request runs through the server function
    decide_promotion_request(p_request, p_approve), which flips the role
    and the request status in one operation; an ORGANIZATION decision is a
    status update only, with no role change. A server failure on insert or
-   on a decision is shown to the user as a clear error — never swallowed
-   silently — while purely local (no server session) flows keep working
+   on a decision is shown to the user as a clear error, never swallowed
+   silently: while purely local (no server session) flows keep working
    in-session. The decision is returned to the requester as a
    `promotion_result` notification, and the request's status is always
    visible in the requester's own list. */
@@ -36,8 +35,8 @@ function promoStatusChip(st){
 }
 function promoKindChip(kind){
   return kind==="org"
-    ?`<span class="chip l2">${T("منظمة — مدفوع","Organization — paid")}</span>`
-    :`<span class="chip l1">${T("معلم — مجاني","Teacher — free")}</span>`;
+    ?`<span class="chip l2">${T("منظمة: مدفوع","Organization: paid")}</span>`
+    :`<span class="chip l1">${T("معلم: مجاني","Teacher: free")}</span>`;
 }
 /* ---------- student side: the form inside the teacher-space gate ---------- */
 function renderPromoZone(){
@@ -49,8 +48,8 @@ function renderPromoZone(){
   set("promoD",T("اطلب حساب معلم أو منظمة، والمالك هيرد عليك هنا.","Request a teacher or organization account; the owner replies here."));
   set("promoKindLbl",T("نوع الطلب","Request type"));
   if(kindEl&&kindEl.options&&kindEl.options.length>=2){
-    kindEl.options[0].textContent=T("ترقية إلى معلم — مجانًا","Upgrade to teacher — free");
-    kindEl.options[1].textContent=T("حساب منظمة — مدفوع","Organization account — paid");
+    kindEl.options[0].textContent=T("ترقية إلى معلم: مجانًا","Upgrade to teacher: free");
+    kindEl.options[1].textContent=T("حساب منظمة: مدفوع","Organization account: paid");
   }
   set("promoNameLbl",T("الاسم الكامل","Full name"));
   set("promoSubjectLbl",kind==="org"?T("اسم المنظمة","Organization name"):T("المادة التي تدرّسها","Subject you teach"));
@@ -70,7 +69,7 @@ function renderPromoZone(){
   if(send)send.disabled=pending;
   if(out){
     if(!promoRegistered())out.textContent=T("سجّل دخولك بحساب مسجّل أولًا عشان تبعت طلب الترقية.","Sign in with a registered account first to send an upgrade request.");
-    else if(pending&&!PROMO_LAST_MSG)out.textContent=T("عندك طلب ترقية قيد المراجعة دلوقتي — استنى رد المالك قبل ما تبعت طلب جديد.","You already have an upgrade request under review — wait for the owner's reply before sending a new one.");
+    else if(pending&&!PROMO_LAST_MSG)out.textContent=T("عندك طلب ترقية قيد المراجعة دلوقتي، استنى رد المالك قبل ما تبعت طلب جديد.","You already have an upgrade request under review, wait for the owner's reply before sending a new one.");
     else out.textContent=PROMO_LAST_MSG;
   }
   const list=document.getElementById("promoMine");
@@ -92,7 +91,7 @@ async function promoSend(){
   const out=document.getElementById("promoOut");
   const say=m=>{PROMO_LAST_MSG=m;if(out)out.textContent=m;};
   if(!promoRegistered()){say(T("سجّل دخولك بحساب مسجّل أولًا عشان تبعت طلب الترقية.","Sign in with a registered account first to send an upgrade request."));return;}
-  if(typeof canTeacher==="function"&&canTeacher()){say(T("حسابك معلم بالفعل — مساحة المنظمات مفتوحة لك.","Your account is already a teacher — the organizations workspace is open to you."));return;}
+  if(typeof canTeacher==="function"&&canTeacher()){say(T("حسابك معلم بالفعل: مساحة المنظمات مفتوحة لك.","Your account is already a teacher, the organizations workspace is open to you."));return;}
   const kindEl=document.getElementById("promoKind");
   const kind=kindEl?kindEl.value:"teacher";
   const name=(document.getElementById("promoName").value||"").trim();
@@ -101,17 +100,17 @@ async function promoSend(){
   if(!name){say(T("اكتب اسمك الكامل أولًا.","Write your full name first."));return;}
   if(!subject){say(kind==="org"?T("اكتب اسم المنظمة أولًا.","Write the organization's name first."):T("اكتب المادة اللي بتدرّسها أولًا.","Write the subject you teach first."));return;}
   if(message.length<10){say(T("اكتب رسالة قصيرة للمالك تعرّف فيها بنفسك (١٠ حروف على الأقل).","Write a short message introducing yourself to the owner (at least 10 characters)."));return;}
-  if(promoMine().some(r=>r.status==="pending")){say(T("عندك طلب ترقية قيد المراجعة دلوقتي — استنى رد المالك قبل ما تبعت طلب جديد.","You already have an upgrade request under review — wait for the owner's reply before sending a new one."));return;}
+  if(promoMine().some(r=>r.status==="pending")){say(T("عندك طلب ترقية قيد المراجعة دلوقتي، استنى رد المالك قبل ما تبعت طلب جديد.","You already have an upgrade request under review, wait for the owner's reply before sending a new one."));return;}
   const entry={sid:null,kind:kind,name:name,subject:subject,orgName:kind==="org"?subject:"",message:message,by:SESSION.email,byName:name,byUid:(typeof SESSION!=="undefined"&&SESSION.uid)||null,status:"pending",at:Date.now(),_sb:false};
   if(typeof sbServerSession==="function"&&sbServerSession()){
     /* server insert FIRST, with the real schema columns: requester_name,
-       subject, org_name (filled only for an organization request — that is
+       subject, org_name (filled only for an organization request, that is
        what marks it as one; there is no kind column), message, pending.
        A failure here must be VISIBLE: the request never reached the owner,
        so the optimistic entry is rolled back and the user is told plainly
        instead of the sync dying in silence. */
     /* session-readiness guard: SESSION (and its uid) can outlive the auth
-       client's live session — a stale tab or an expired access token left
+       client's live session: a stale tab or an expired access token left
        the 2026-12-10 re-test's submit rejected by PostgREST twice in one
        session while a fresh sign-in sent the identical request at once.
        Verify the live session belongs to this account BEFORE inserting,
@@ -131,7 +130,7 @@ async function promoSend(){
       sessBlocked=!(sess&&sess.user&&sess.user.id===SESSION.uid);
     }catch(e){console.error("[promotion] session readiness check failed (continuing to the insert):",e);}
     if(sessBlocked){
-      say(T("جلستك انتهت أو لسه ما جهزتش — سجّل خروج وادخل من جديد، وبعدين ابعت طلب الترقية.","Your session has expired or is not ready yet — sign out, sign back in, then send the upgrade request."));
+      say(T("جلستك انتهت أو لسه ما جهزتش، سجّل خروج وادخل من جديد، وبعدين ابعت طلب الترقية.","Your session has expired or is not ready yet, sign out, sign back in, then send the upgrade request."));
       renderPromoZone();
       return;
     }
@@ -143,14 +142,14 @@ async function promoSend(){
     if(insErr){
       /* log the FULL PostgREST error (code/message/details/hint), the same
          discipline as the [org-lecture] save fix, and surface the real
-         server reason in the failure message when one exists — the bare
+         server reason in the failure message when one exists, the bare
          generic line is what made the 2026-12-10 failure undiagnosable. */
       console.error("[promotion] promotion_requests insert failed:",insErr);
       const reason=insErr&&insErr.message?String(insErr.message):"";
       const code=insErr&&insErr.code?String(insErr.code):"";
-      say(T("تعذّر إرسال طلب الترقية — الطلب ما وصلش للمالك.","Could not send the upgrade request — it did not reach the owner.")
+      say(T("تعذّر إرسال طلب الترقية: الطلب ما وصلش للمالك.","Could not send the upgrade request, it did not reach the owner.")
         +(reason?(" "+T("سبب السيرفر: ","Server reason: ")+reason+(code?" ("+code+")":"")):"")
-        +" "+T("حاول مرة أخرى — ولو اتكررت، سجّل خروج وادخل من جديد.","Try again — and if it repeats, sign out and back in."));
+        +" "+T("حاول مرة أخرى: ولو اتكررت، سجّل خروج وادخل من جديد.","Try again: and if it repeats, sign out and back in."));
       renderPromoZone();
       return;
     }
@@ -158,7 +157,7 @@ async function promoSend(){
   }
   PROMO_REQUESTS.unshift(entry);
   const msgEl=document.getElementById("promoMsg");if(msgEl)msgEl.value="";
-  say(T("تم إرسال طلب الترقية — وصل لصفحة «رسائل الترقية» في لوحة المالك، وهيوصلك الرد هنا وكإشعار.","Upgrade request sent — it is now on the “Promotion messages” page of the owner's panel, and the reply will reach you here and as a notification."));
+  say(T("تم إرسال طلب الترقية: وصل لصفحة «رسائل الترقية» في لوحة المالك، وهيوصلك الرد هنا وكإشعار.","Upgrade request sent: it is now on the “Promotion messages” page of the owner's panel, and the reply will reach you here and as a notification."));
   renderPromoZone();
 }
 (function wirePromoForm(){
@@ -177,11 +176,11 @@ function renderOwnerPromoList(){
   const set=(id,txt)=>{const el=document.getElementById(id);if(el)el.textContent=txt;};
   set("owPromoH",T("رسائل الترقية","Promotion messages"));
   set("owPromoH2",T("رسائل الترقية","Promotion messages"));
-  set("owPromoD",T("طلبات وصلتك من الحسابات المسجلة: ترقية لمعلم (مجانية — الموافقة بتفعّل دور المعلم فورًا وتفتح له مساحة المنظمات) أو حساب منظمة (مدفوع — الموافقة بتسجّل الطلب، والدفع بيتم الترتيب له مع المنظمة بشكل منفصل). قرارك بيوصل لصاحب الطلب كإشعار، وحالة الطلب بتظهر عنده في صفحة طلبه.","Requests from registered accounts: a teacher upgrade (free — approving activates the teacher role at once and opens the organizations workspace) or an organization account (paid — approving records the request, and payment is arranged with the organization separately). Your decision reaches the requester as a notification, and the request status shows on their request page."));
+  set("owPromoD",T("طلبات وصلتك من الحسابات المسجلة: ترقية لمعلم (مجانية، الموافقة بتفعّل دور المعلم فورًا وتفتح له مساحة المنظمات) أو حساب منظمة (مدفوع، الموافقة بتسجّل الطلب، والدفع بيتم الترتيب له مع المنظمة بشكل منفصل). قرارك بيوصل لصاحب الطلب كإشعار، وحالة الطلب بتظهر عنده في صفحة طلبه.","Requests from registered accounts: a teacher upgrade (free, approving activates the teacher role at once and opens the organizations workspace) or an organization account (paid, approving records the request, and payment is arranged with the organization separately). Your decision reaches the requester as a notification, and the request status shows on their request page."));
   set("owPromoCardT",T("رسائل الترقية","Promotion messages"));
-  set("owPromoCardD",T("طلبات الترقية لمعلم (مجانية) وحسابات المنظمات (المدفوعة) — وافِق أو ارفض من هنا","Teacher upgrade requests (free) and organization accounts (paid) — approve or reject here"));
+  set("owPromoCardD",T("طلبات الترقية لمعلم (مجانية) وحسابات المنظمات (المدفوعة): وافِق أو ارفض من هنا","Teacher upgrade requests (free) and organization accounts (paid): approve or reject here"));
   const errHtml=(typeof PROMO_OWNER_ERR!=="undefined"&&PROMO_OWNER_ERR)?`<p class="small" role="alert" style="color:var(--danger,#c0392b);font-weight:700">${escHTML(PROMO_OWNER_ERR)}</p>`:"";
-  if(!PROMO_REQUESTS.length){box.innerHTML=errHtml+`<p class="small">${T("لا توجد رسائل ترقية بعد — أي طلب جديد هيظهر هنا فور وصوله.","No promotion messages yet — any new request appears here as soon as it arrives.")}</p>`;return;}
+  if(!PROMO_REQUESTS.length){box.innerHTML=errHtml+`<p class="small">${T("لا توجد رسائل ترقية بعد، أي طلب جديد هيظهر هنا فور وصوله.","No promotion messages yet: any new request appears here as soon as it arrives.")}</p>`;return;}
   box.innerHTML=errHtml+promoSortedOwner().map(({r,i})=>`<div class="owrow" style="align-items:flex-start"><span class="grow"><b>${escHTML(r.name||r.byName||"")}</b> ${promoKindChip(r.kind)} ${promoStatusChip(r.status)}<div style="margin-top:4px"><b>${escHTML(r.subject||"")}</b></div>${r.message?`<div style="margin-top:4px" dir="auto">${escHTML(r.message)}</div>`:""}<div class="small" style="margin-top:4px">${T("من:","From:")} ${escHTML(r.byName||"")} <span dir="ltr">${escHTML(r.by||"")}</span>${r.at?" · "+escHTML(promoWhen(r.at)):""}</div></span>${r.status==="pending"?`<span style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap"><button class="btn sm primary" data-promo-approve="${i}">${r.kind==="org"?T("قبول الطلب","Approve request"):T("قبول وتفعيل دور المعلم","Approve & activate teacher role")}</button><button class="btn sm" data-promo-reject="${i}">${T("رفض","Reject")}</button></span>`:""}</div>`).join("");
   box.querySelectorAll("[data-promo-approve]").forEach(b=>{b.onclick=()=>{const r=PROMO_REQUESTS[+b.dataset.promoApprove];if(r)promoDecide(r,true);};});
   box.querySelectorAll("[data-promo-reject]").forEach(b=>{b.onclick=()=>{const r=PROMO_REQUESTS[+b.dataset.promoReject];if(r)promoDecide(r,false);};});
@@ -221,7 +220,7 @@ async function promoDecide(entry,ok){
     /* the decision runs on the server FIRST, and only a confirmed success
        changes anything locally. Teacher requests go through the server
        function decide_promotion_request, which flips profiles.role and the
-       request status in ONE operation — never a direct profiles.role
+       request status in ONE operation, never a direct profiles.role
        update from here. Organization requests change status only, with no
        role change. Any server failure leaves the request pending and is
        shown to the owner as a clear error instead of passing silently. */
@@ -233,7 +232,7 @@ async function promoDecide(entry,ok){
       if(!r||r.error)decErr=(r&&r.error)||new Error("promotion-decide-empty");
     }catch(e){decErr=e;}
     if(decErr){
-      PROMO_OWNER_ERR=T("تعذّر تنفيذ القرار على السيرفر — الطلب لسه قيد المراجعة، وحالة الطلب ودور صاحب الحساب ما اتغيروش. حاول مرة أخرى.","Could not apply the decision on the server — the request is still pending, and neither its status nor the account role changed. Please try again.");
+      PROMO_OWNER_ERR=T("تعذّر تنفيذ القرار على السيرفر، الطلب لسه قيد المراجعة، وحالة الطلب ودور صاحب الحساب ما اتغيروش. حاول مرة أخرى.","Could not apply the decision on the server, the request is still pending, and neither its status nor the account role changed. Please try again.");
       if(typeof toast==="function"){try{toast(PROMO_OWNER_ERR);}catch(_){}}
       renderOwnerPromoList();
       refreshPromoCount();
@@ -290,13 +289,13 @@ async function sbCheckPromoNotifications(){
       let pl=n.payload;if(typeof pl==="string"){try{pl=JSON.parse(pl);}catch(e){pl={};}}
       if(!pl||typeof pl!=="object")pl={};
       let text="",emoji="🎓";
-      if(pl.result==="approved"&&pl.req_kind==="org"){text=T("مبروك! تمت الموافقة على طلب حساب المنظمة بتاعك — إدارة المنصة هتتواصل معاك لترتيب الاشتراك والدفع.","Congratulations! Your organization account request was approved — the platform administration will contact you to arrange the subscription and payment.");emoji="🏛️";}
-      else if(pl.result==="approved"){text=T("مبروك! تمت الموافقة على طلب الترقية بتاعك — حسابك بقى حساب معلم، ومساحة المنظمات مفتوحة لك دلوقتي.","Congratulations! Your upgrade request was approved — your account is now a teacher account, and the organizations workspace is open to you.");emoji="🎓";}
+      if(pl.result==="approved"&&pl.req_kind==="org"){text=T("مبروك! تمت الموافقة على طلب حساب المنظمة بتاعك، إدارة المنصة هتتواصل معاك لترتيب الاشتراك والدفع.","Congratulations! Your organization account request was approved, the platform administration will contact you to arrange the subscription and payment.");emoji="🏛️";}
+      else if(pl.result==="approved"){text=T("مبروك! تمت الموافقة على طلب الترقية بتاعك، حسابك بقى حساب معلم، ومساحة المنظمات مفتوحة لك دلوقتي.","Congratulations! Your upgrade request was approved, your account is now a teacher account, and the organizations workspace is open to you.");emoji="🎓";}
       else if(pl.result==="rejected"){text=T("وصل قرار المالك بخصوص طلب الترقية بتاعك: لم تتم الموافقة على الطلب هذه المرة. تقدر تبعت طلب جديد بمعلومات أوضح في أي وقت.","The owner has decided on your upgrade request: it was not approved this time. You can send a new request with clearer information any time.");emoji="📩";}
       if(text)await promoResultPopup(text,emoji);
       try{await sbCall(SB.from("notifications").update({is_read:true}).eq("id",n.id));}catch(e){}
     }
-  }catch(e){/* silent by design — a notification must never break sign-in */}
+  }catch(e){/* silent by design: a notification must never break sign-in */}
 }
 /* ---------- wiring: entry sync, screen + language hooks ---------- */
 if(typeof sbEnterWithSession==="function"){

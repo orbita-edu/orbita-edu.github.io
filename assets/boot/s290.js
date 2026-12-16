@@ -133,7 +133,7 @@ function refreshRail12(){
       if(b.mode==="series"||b.mode==="parallel"){
         var keys=b.mode==="series"?["Vt","V1","V2"]:["Vt","It","I1","I2"];
         var names={Vt:TT("الجهد الكلي","total voltage"),V1:"V1",V2:"V2",It:TT("التيار الكلي","total current"),I1:"I1",I2:"I2"};
-        capTxt="<br>"+TT("الملتقط حتى الآن: ","Captured so far: ")+keys.map(function(k){return names[k]+" "+(b.cap&&b.cap[k]!=null?"✓":"—");}).join(" · ");
+        capTxt="<br>"+TT("الملتقط حتى الآن: ","Captured so far: ")+keys.map(function(k){return names[k]+" "+(b.cap&&b.cap[k]!=null?"✓":"-");}).join(" · ");
       }
       stand.innerHTML='<p style="margin:0">'+TT("الزوج المركب: ","Fitted pair: ")+"<b>"+NUM(b.pairIx+1)+"</b><br>"
         +TT("التوصيلة: ","Connection: ")+"<b>"+modeName+"</b><br>"

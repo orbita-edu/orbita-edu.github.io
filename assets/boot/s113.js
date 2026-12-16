@@ -62,7 +62,7 @@ function buildSmaBench(session){
   /* Pointer conversion mirrors how the browser actually draws
      this SVG (preserveAspectRatio meet, centred), so taps and
      drags land on the drawn elements at every workspace fit,
-     height cap, hug and upscale — the Exp 12/79 lesson. */
+     height cap, hug and upscale, the Exp 12/79 lesson. */
   const svgPt=e=>{const r=svg.getBoundingClientRect();const s=Math.min(r.width/720,r.height/540),ox=(r.width-720*s)/2,oy=(r.height-540*s)/2;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s};};
   const probePx=()=>330+b.x*7.2;
   const detOf=()=>Math.max(0,Math.min(4,Math.round((b.Iset-1)/0.5)));

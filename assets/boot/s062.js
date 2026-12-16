@@ -141,7 +141,7 @@ function rdStageName(stage){
 function rdPanelSVG(b,count){
   if(!b.power)return b15DarkPanel("GEIGER COUNTER",T("شغّل طاقة المنصة لتشغيل عدّاد جايجر","Switch the bench power on to run the Geiger counter"));
   const tag=["BACKGROUND","MODERN REFERENCE","SAMPLE A","SAMPLE B"][b.stage-1];
-  const shut=b.stage===1?"SHUTTER CLOSED (BACKGROUND)":(b.shutter?"SHUTTER OPEN":"SHUTTER CLOSED — BACKGROUND ONLY");
+  const shut=b.stage===1?"SHUTTER CLOSED (BACKGROUND)":(b.shutter?"SHUTTER OPEN":"SHUTTER CLOSED: BACKGROUND ONLY");
   return `<svg viewBox="0 0 360 196" role="img" aria-label="${T("لوحة عدّاد جايجر رقمية تعرض العدد الصحيح المجموع للمرحلة الحالية وحالة الحاجز الرصاصي","A digital Geiger counter panel displaying the accumulated integer count of the current stage and the state of the lead shutter")}">
     <rect class="dig-body" x="14" y="10" width="332" height="150" rx="14"/>
     <text class="ins-num-sm" x="180" y="37" text-anchor="middle">GEIGER COUNTER</text>

@@ -70,7 +70,7 @@ function be2SceneInner(b){
    <text class="ins-num-sm" x="455" y="27" text-anchor="middle">ATOMIC MASS · ${nuc?nuc.sym:""}</text>
    <rect x="346" y="40" width="218" height="52" rx="6" fill="#0b1a21"/>
    <rect x="346" y="40" width="218" height="52" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <text x="455" y="76" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:24px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power&&nuc?nuc.M.toFixed(4):"–––"}</text>
+   <text x="455" y="76" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:24px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power&&nuc?nuc.M.toFixed(4):"---"}</text>
    <text x="556" y="76" text-anchor="end" style="fill:#9fd8bb;font-size:9px;font-weight:700">u</text>
    <circle cx="360" cy="108" r="5" fill="${lamp}" stroke="var(--ink)" stroke-width="1"/>
    <text class="ins-num" x="372" y="112" dir="ltr">${!b.power?"OFF":(nuc?("A = "+nuc.A+" · Z = "+nuc.Z+" · N = "+(nuc.A-nuc.Z)):"")}</text>

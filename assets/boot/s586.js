@@ -166,7 +166,7 @@ K.caliper=function(o){
   +'<path d="M'+(x+8)+' '+(y+26)+' L'+(x+8)+' '+(y+64)+' L'+(x+26)+' '+(y+64)+' L'+(x+26)+' '+(y+26)+'" fill="url(#'+p+'-alu)" stroke="#0b0e11"/>'
   +'<rect x="'+(x+86)+'" y="'+(y-8)+'" width="74" height="42" rx="6" fill="url(#'+p+'-anod)" stroke="#0b0e11"/>'
   +'<path d="M'+(x+94)+' '+(y+34)+' L'+(x+94)+' '+(y+64)+' L'+(x+112)+' '+(y+64)+' L'+(x+112)+' '+(y+34)+'" fill="url(#'+p+'-alu)" stroke="#0b0e11"/>'
-  +'<text x="'+(x+123)+'" y="'+(y+20)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#5ee0b8" font-family="ui-monospace,Menlo,Consolas,monospace">'+esc(o.valueText||"—")+'</text>'
+  +'<text x="'+(x+123)+'" y="'+(y+20)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#5ee0b8" font-family="ui-monospace,Menlo,Consolas,monospace">'+esc(o.valueText||"-")+'</text>'
   +(o.label?K.plate({p:p,x:x+115,y:y+88,w:210,label:o.label}):"")+'</g>';};
 K.torsion=function(o){
   var p=o.p,cx=o.cx,yTop=o.yTop,yDisc=o.yDisc,r=o.rDisc||105,rings=o.rings||0,ang=o.angle||0;

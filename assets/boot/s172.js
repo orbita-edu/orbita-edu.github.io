@@ -1,7 +1,7 @@
 
 "use strict";
 /* ============================================================
-   WAVES ROUND W3 REBUILD — Experiment 90 (Melde).
+   WAVES ROUND W3 REBUILD: Experiment 90 (Melde).
    Registration proof (checked against the built page before
    this rebuild): LAB_DEFS[90] exists, is method-form
    (init(session){...}, not a return-style init), carries

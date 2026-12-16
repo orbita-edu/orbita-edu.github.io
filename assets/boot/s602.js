@@ -2,7 +2,7 @@
 "use strict";
 /* LAZY SPLIT 2026-12-12: per-experiment theory documents moved to assets/exp/th602-N.js; this shell keeps the renderer and wrapper. */
 /* ================================================================
-   THEORY CAMPAIGN batch 4 — FLUIDS 7, 8, 9, 24 + MATTER 6, 67,
+   THEORY CAMPAIGN batch 4: FLUIDS 7, 8, 9, 24 + MATTER 6, 67,
    68, 69 + MECHANICS 21, 22, 23, 65, 66, 70 (Mohamed,
    2026-12-12): every theory rewritten in his Internal Friction
    PDF method, exactly as the optics, heat/magnetism and

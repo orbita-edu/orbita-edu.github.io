@@ -50,7 +50,7 @@ function renderTeacherSpace(openId){
   set("tcBack",T("→ الرئيسية","← Home"));
   set("tcNewH",T("إنشاء كورس جديد","Create a new course"));
   set("tcTitleLbl",T("عنوان الكورس","Course title"));
-  set("tcPickLbl",T("اختر تجارب الكورس من الـ120 — اضغط «إضافة» لكل تجربة، والترتيب اللي تختار بيه هو ترتيب الكورس:","Choose the course's experiments from the 120 — tap Add for each one; the order you pick them in is the course order:"));
+  set("tcPickLbl",T("اختر تجارب الكورس من الـ120، اضغط «إضافة» لكل تجربة، والترتيب اللي تختار بيه هو ترتيب الكورس:","Choose the course's experiments from the 120, tap Add for each one; the order you pick them in is the course order:"));
   set("tcCreate",T("إنشاء الكورس","Create the course"));
   set("tcMineH",T("كورساتي","My courses"));
   set("trH",T("طلب تجربة جديدة","Request a new experiment"));
@@ -78,7 +78,7 @@ function renderTcPick(){
 function renderTcSel(){
   const s=document.getElementById("tcSel");if(!s)return;
   s.innerHTML=tcDraft.length?("<b>"+T("ترتيب الكورس:","Course order:")+"</b>"+safeMap(tcDraft,(n,i)=>`<div class="owrow"><span class="grow"><b>${AR(i+1)}.</b> ${escHTML(expTitle(n))}</span><button class="btn sm" data-tcup="${i}" ${i===0?"disabled":""}>↑</button><button class="btn sm" data-tcdn="${i}" ${i===tcDraft.length-1?"disabled":""}>↓</button><button class="btn sm" data-tcrm="${i}">✕</button></div>`).join(""))
-    :("<span class=\"small\">"+T("لسه ما اخترتش تجارب — اختر من القائمة تحت.","No experiments chosen yet — pick from the list below.")+"</span>");
+    :("<span class=\"small\">"+T("لسه ما اخترتش تجارب: اختر من القائمة تحت.","No experiments chosen yet: pick from the list below.")+"</span>");
   s.querySelectorAll("[data-tcup]").forEach(b=>{b.onclick=()=>{const i=+b.dataset.tcup;const t=tcDraft[i-1];tcDraft[i-1]=tcDraft[i];tcDraft[i]=t;renderTcSel();};});
   s.querySelectorAll("[data-tcdn]").forEach(b=>{b.onclick=()=>{const i=+b.dataset.tcdn;const t=tcDraft[i+1];tcDraft[i+1]=tcDraft[i];tcDraft[i]=t;renderTcSel();};});
   s.querySelectorAll("[data-tcrm]").forEach(b=>{b.onclick=()=>{tcDraft.splice(+b.dataset.tcrm,1);renderTcPick();renderTcSel();};});
@@ -95,7 +95,7 @@ function openCourse(id){
   const d=document.getElementById("tcDetail");if(!d)return;
   const c=visibleCourses().find(x=>x.id===id)||myCourses().find(x=>x.id===id);
   if(!c){d.innerHTML="";return;}
-  d.innerHTML=`<div class="card" style="box-shadow:none;margin:0"><h3 style="margin-top:0">${escHTML(c.title||"")}</h3><p class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} — ${AR((c.exps||[]).length)} ${T("تجربة بالترتيب ده:","experiments, in this order:")}</p>${(c.exps||[]).map((n,i)=>`<div class="owrow"><span class="grow"><b>${AR(i+1)}.</b> ${escHTML(expTitle(n))}</span><button class="btn sm" data-tcexp="${n}">${T("افتح التجربة","Open experiment")}</button></div>`).join("")}</div>`;
+  d.innerHTML=`<div class="card" style="box-shadow:none;margin:0"><h3 style="margin-top:0">${escHTML(c.title||"")}</h3><p class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} - ${AR((c.exps||[]).length)} ${T("تجربة بالترتيب ده:","experiments, in this order:")}</p>${(c.exps||[]).map((n,i)=>`<div class="owrow"><span class="grow"><b>${AR(i+1)}.</b> ${escHTML(expTitle(n))}</span><button class="btn sm" data-tcexp="${n}">${T("افتح التجربة","Open experiment")}</button></div>`).join("")}</div>`;
   d.querySelectorAll("[data-tcexp]").forEach(b=>{b.onclick=()=>openExp(+b.dataset.tcexp);});
   d.scrollIntoView({behavior:"smooth",block:"center"});
 }
@@ -116,7 +116,7 @@ function renderTrMine(){
     const a=curAccount();if(!a)return;
     myCourses().push({id:Date.now(),title:title,exps:tcDraft.slice(),by:a.email,byName:(LANG==="en"?(a.nameEn||a.name):a.name)||a.email});
     tcDraft=[];document.getElementById("tcTitle").value="";
-    if(msg)msg.textContent=T("تم إنشاء الكورس — ظهر دلوقتي في «كورساتي» وكمدخل مستقل في الرئيسية.","Course created — it now appears under My courses and as its own entry on Home.");
+    if(msg)msg.textContent=T("تم إنشاء الكورس: ظهر دلوقتي في «كورساتي» وكمدخل مستقل في الرئيسية.","Course created: it now appears under My courses and as its own entry on Home.");
     renderTcPick();renderTcSel();renderTcMine();renderTeacherHome();
   };
   const sd=document.getElementById("trSend");
@@ -125,13 +125,13 @@ function renderTrMine(){
     const topic=(document.getElementById("trTopic").value||"").trim();
     if(!topic){if(msg)msg.textContent=T("اكتب موضوع التجربة المطلوبة أولًا.","Write the requested experiment's topic first.");return;}
     const notes=(document.getElementById("trNotes").value||"").trim();
-    if(!notes){if(msg)msg.textContent=T("اكتب تفاصيل الطلب في الملاحظات — الهدف التعليمي أو الجهاز المتاح — عشان المالك يقدر ينفّذه صح.","Write the request details in the notes — the learning goal or the available apparatus — so the owner can build it properly.");return;}
+    if(!notes){if(msg)msg.textContent=T("اكتب تفاصيل الطلب في الملاحظات، الهدف التعليمي أو الجهاز المتاح، عشان المالك يقدر ينفّذه صح.","Write the request details in the notes, the learning goal or the available apparatus, so the owner can build it properly.");return;}
     if(sd.dataset.busy)return;sd.dataset.busy="1";setTimeout(()=>{delete sd.dataset.busy;},1500);
     const lvSel=document.getElementById("trLevel");
     const a=curAccount();
     EXP_REQUESTS.push({topic:topic,level:lvSel?lvSel.options[lvSel.selectedIndex].textContent:"",notes:notes,by:SESSION.email,byName:a?((LANG==="en"?(a.nameEn||a.name):a.name)||a.email):"",at:Date.now()});
     document.getElementById("trTopic").value="";document.getElementById("trNotes").value="";
-    if(msg)msg.textContent=T("تم إرسال الطلب — وصل لقائمة «طلبات التجارب» في لوحة المالك.","Request sent — it is now in the owner's Experiment requests list.");
+    if(msg)msg.textContent=T("تم إرسال الطلب: وصل لقائمة «طلبات التجارب» في لوحة المالك.","Request sent: it is now in the owner's Experiment requests list.");
     renderTrMine();
   };
   const _rhT=renderHome;renderHome=function(){_rhT();try{renderTeacherHome();}catch(e){}};

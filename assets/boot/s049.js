@@ -1,8 +1,8 @@
 
 "use strict";
-/* ================= THE STORE — themed bundles, essentials, gifting =================
+/* ================= THE STORE: themed bundles, essentials, gifting =================
    The Settings store is LIVE: everything is bought with gems through the
-   server RPC buy_item(p_item, p_target) — p_target is null except when
+   server RPC buy_item(p_item, p_target): p_target is null except when
    gifting a bundle. The server enforces prices and ownership and returns
    the buyer's new gems balance; buying or gifting a bundle AUTO-WEARS its
    first frame for the recipient, and a gift also sends a 'gift_bundle'
@@ -10,7 +10,7 @@
    (hydrated into SB_PURCHASES): 'bundle:*' bundles, 'frame:*' frames,
    'title:*' titles, 'theme:*' themes, 'shield' rows minus 'shield_used'
    rows, and 'daily_extra' rows dated today. Equipping any cosmetic goes
-   through equip_cosmetic(p_kind, p_value) — never set_frame. Guests and
+   through equip_cosmetic(p_kind, p_value): never set_frame. Guests and
    offline sessions see the registered-only note and can buy nothing. */
 Object.assign(I18N,{
 "set_store_open":["مفتوح الآن","Open now"],
@@ -206,7 +206,7 @@ function orbiStoreHTML(){
     +`<div class="sc-band" style="background:${f.band}"><span class="sc-bandicon">${f.icon}</span><div class="grow"><div class="sc-name">${escHTML(LANG==="en"?f.en:f.ar)}</div><div class="sc-bandsub">${escHTML(LANG==="en"?f.de:f.da)}</div></div></div>`
     +`<div class="sc-body"><div class="sc-foot">${orbiCardFoot({item:f.item,price:f.price,kind:"fx",k:f.k},equipped)}</div></div></div>`;
   }).join("");
-  return `<p class="small" style="margin-top:0">${T("لوّن توهج أوربي وزوّده بمؤثرات مميزة — وبأسعار بسيطة.","Color Orbi's glow and add signature effects — all at simple prices.")}</p>`
+  return `<p class="small" style="margin-top:0">${T("لوّن توهج أوربي وزوّده بمؤثرات مميزة، وبأسعار بسيطة.","Color Orbi's glow and add signature effects, all at simple prices.")}</p>`
     +`<h3 class="store-sec-h" style="margin-top:10px">${T("ألوان التوهج","Glow colors")}</h3><div class="storegrid">${glows}</div>`
     +`<h3 class="store-sec-h">${T("الحركات المميزة","Signature effects")}</h3><div class="storegrid">${fxs}</div>`;
 }
@@ -305,19 +305,19 @@ function storeErrText(raw,gift){
   if(m.indexOf("not_signed_in")>=0)return T("لازم تسجّل الدخول بحسابك الأول.","You must sign in first.");
   if(m.indexOf("bad_item")>=0)return T("العنصر ده مش متاح في المتجر.","That item is not available in the store.");
   if(m.indexOf("bad_value")>=0)return T("القيمة دي مش صالحة للعنصر ده.","That value is not valid for this item.");
-  return T("حصل خطأ — حاول تاني.","Something went wrong — please try again.");
+  return T("حصل خطأ: حاول تاني.","Something went wrong: please try again.");
 }
 /* the insufficient-balance answer, shared by the client-side pre-check
    (Buy tap and Confirm tap) and the server-error backstop: it always
    names the live balance and the price, in the user's language */
 function storeInsuffMsg(price){
-  return T("لا يتوفر رصيد كافٍ 💎 — رصيدك الحالي "+AR(S.gems||0)+" جوهرة والمطلوب "+AR(price),
-           "Insufficient gems balance 💎 — you have "+AR(S.gems||0)+", this needs "+AR(price));
+  return T("لا يتوفر رصيد كافٍ 💎، رصيدك الحالي "+AR(S.gems||0)+" جوهرة والمطلوب "+AR(price),
+           "Insufficient gems balance 💎: you have "+AR(S.gems||0)+", this needs "+AR(price));
 }
 /* ---------- the store's OWN on-screen feedback ----------
    Root cause of the "dead Buy button": the app-wide toast() helper is
    scoped inside the Theory-PDF module and is NOT a global, so every
-   store toast silently no-opped — and the only other feedback (the
+   store toast silently no-opped: and the only other feedback (the
    #storeMsg line) renders at the very bottom of the store zone, below
    the whole gift section, far off-screen from the Buy button on a
    phone. A tap therefore changed nothing the user could see.
@@ -327,7 +327,7 @@ function storeInsuffMsg(price){
    NEVER scroll the page. Feedback is the fixed pill, and the purchase
    confirmation is a body-level modal (#storeModalRoot, a direct child
    of <body>): a dimmed backdrop over the whole viewport with one
-   centered card — it appears in place, wherever the user is, and can
+   centered card: it appears in place, wherever the user is, and can
    never be anchored to the long settings page by a transformed
    ancestor. There is deliberately no scroll helper in any store path. */
 let STORE_TOAST_T=null;
@@ -348,7 +348,7 @@ function storeServer(){return (typeof sbServerSession==="function")&&sbServerSes
    S.gems is loaded once at sign-in; a server-side change mid-session
    (an owner grant, a tier-up landing while the user is online) used to
    leave the store working on a stale balance, and the client-side
-   pre-check blocked purchases the server would have honoured — the
+   pre-check blocked purchases the server would have honoured, the
    purchase never even reached the server. storeSyncGems re-reads the
    user's OWN gems_ledger rows and adopts their sum, the same source
    sign-in hydration uses. On any failure S.gems is left untouched and
@@ -403,8 +403,8 @@ function renderStore(){
   if(!storeServer()){
     const guest=(typeof SESSION!=="undefined"&&SESSION&&SESSION.mode==="guest");
     zone.innerHTML=`<p class="small" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px">${guest
-      ?T("أنت تتصفح كزائر دلوقتي — والمتجر متاح للحسابات المسجّلة بس، عشان مشترياتك تتربط بحسابك وتفضل معاك. أنشئ حسابًا أو سجّل الدخول وارجع اشتري.","You are browsing as a guest right now — the store is available to registered accounts only, so your purchases stay tied to your account. Create an account or sign in, then come back and shop.")
-      :T("المشتريات بتتم من حسابك المسجّل على السيرفر — سجّل الدخول بحسابك الأونلاين (أو ارجع لما يكون الاتصال متاحًا) وارجع اشتري.","Purchases run through your registered server account — sign in with your online account (or come back when the connection is available) and shop.")}</p><button type="button" class="btn primary block" id="storeLoginBtn" style="margin-top:10px">${T("تسجيل الدخول أو إنشاء حساب","Sign in or create an account")}</button>`;
+      ?T("أنت تتصفح كزائر دلوقتي: والمتجر متاح للحسابات المسجّلة بس، عشان مشترياتك تتربط بحسابك وتفضل معاك. أنشئ حسابًا أو سجّل الدخول وارجع اشتري.","You are browsing as a guest right now, the store is available to registered accounts only, so your purchases stay tied to your account. Create an account or sign in, then come back and shop.")
+      :T("المشتريات بتتم من حسابك المسجّل على السيرفر، سجّل الدخول بحسابك الأونلاين (أو ارجع لما يكون الاتصال متاحًا) وارجع اشتري.","Purchases run through your registered server account, sign in with your online account (or come back when the connection is available) and shop.")}</p><button type="button" class="btn primary block" id="storeLoginBtn" style="margin-top:10px">${T("تسجيل الدخول أو إنشاء حساب","Sign in or create an account")}</button>`;
     const slb=zone.querySelector("#storeLoginBtn");
     if(slb)slb.onclick=()=>showScreen("scr-login");
     return;
@@ -419,7 +419,7 @@ function renderStore(){
       +`<div class="sc-foot">${has?`<span class="small">${T("بدّل بين ممتلكاتك من «خزنتي» تحت","Switch your items from “My vault” below")}</span>`:`<span class="pricepill${(S.gems||0)<b.price?" cant":""}">💠 ${AR(b.price)}</span><button class="btn primary sm" data-buy="bundle:${b.k}">${T("شراء","Buy")}</button>`}</div></div></div>`;
   }).join("");
   const ess=STORE_ESSENTIALS.map(it=>{
-    const extra=it.item==="shield"?`<div class="sc-desc">${T("عندك دلوقتي: ","You currently hold: ")}<b>${AR(shieldsAvailable())}</b> ${T("درع — يقدر يتراكم","shields — they stack up")}</div>`
+    const extra=it.item==="shield"?`<div class="sc-desc">${T("عندك دلوقتي: ","You currently hold: ")}<b>${AR(shieldsAvailable())}</b> ${T("درع: يقدر يتراكم","shields: they stack up")}</div>`
       :it.item==="daily_extra"?`<div class="sc-desc">${T("محاولات إضافية اشتريتها النهاردة: ","Extra attempts bought today: ")}<b>${AR(dailyExtrasToday())}</b></div>`:"";
     return `<div class="storecard ess"><div class="sc-band" style="background:${ESS_GRAD[it.item]}"><span class="sc-bandicon">${it.icon}</span><div class="sc-name">${escHTML(LANG==="en"?it.en:it.ar)}</div></div>`
       +`<div class="sc-body"><div class="sc-desc">${LANG==="en"?it.de:it.da}</div>${extra}`
@@ -433,7 +433,7 @@ function renderStore(){
     +storeAccHTML("avfx",T("الصورة الشخصية المتحركة","Animated Profile Picture"),T("خمس حركات حية لصورتك الشخصية","Five live motions for your profile picture"),avatarFxStoreHTML())
     +storeAccHTML("ess",T("أساسيات","Essentials"),T("درع السلسلة ومحاولة إضافية لتحدي اليوم","A streak shield and an extra daily attempt"),`<div class="storegrid" style="margin-top:0">${ess}</div>`)
     +storeAccHTML("gift",T("🎁 إهداء حزمة لصديق","🎁 Gift a bundle to a friend"),T("الحزمة توصل لصديقك فورًا","The bundle reaches your friend at once"),
-      `<p class="small" style="margin-top:0">${T("اختار الحزمة والصديق — الحزمة بتوصله فورًا وبيتلبس أول إطار فيها تلقائيًا، وبيوصله إشعار بالهدية.","Pick the bundle and the friend — it reaches them at once, its first frame is auto-worn, and they get a gift notification.")}</p>`
+      `<p class="small" style="margin-top:0">${T("اختار الحزمة والصديق: الحزمة بتوصله فورًا وبيتلبس أول إطار فيها تلقائيًا، وبيوصله إشعار بالهدية.","Pick the bundle and the friend, it reaches them at once, its first frame is auto-worn, and they get a gift notification.")}</p>`
       +`<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px" id="storeGiftBundles">${STORE_BUNDLES.map(b=>`<button class="btn sm${(S.gems||0)<b.price?" storecant":""}" data-gbundle="${b.k}" style="${STORE.giftBundle===b.k?"background:var(--amber-bg);border-color:var(--amber)":""}">${b.icon} ${escHTML(LANG==="en"?b.en:b.ar)} · ${AR(b.price)} 💠</button>`).join("")}</div>`
       +`<div id="storeGiftUsers" style="max-height:230px;overflow:auto;margin-top:6px"></div>`
       +`<button class="btn primary" id="storeGiftBtn" style="margin-top:10px">${T("إهداء الحزمة","Gift the bundle")}</button>`)
@@ -454,7 +454,7 @@ function renderStore(){
 }
 function renderStoreGiftUsers(){
   const box=document.getElementById("storeGiftUsers");if(!box)return;
-  const hint=`<p class="small" style="margin-top:8px">${T("الإهداء بيكون لأصدقائك بس — ","Gifting is to your friends only — ")}<button type="button" class="frlink" data-gofriends>${T("ضيف أصدقاءك بمعرفهم من شاشة الأصدقاء","Add your friends by their ID from the Friends screen")}</button></p>`;
+  const hint=`<p class="small" style="margin-top:8px">${T("الإهداء بيكون لأصدقائك بس, ","Gifting is to your friends only, ")}<button type="button" class="frlink" data-gofriends>${T("ضيف أصدقاءك بمعرفهم من شاشة الأصدقاء","Add your friends by their ID from the Friends screen")}</button></p>`;
   const wireHint=()=>{const go=box.querySelector("[data-gofriends]");if(go)go.onclick=()=>showScreen("scr-friends");};
   const F=window.FRIENDS;
   if(!(typeof friendsLoad==="function")||!F||!F.loaded){
@@ -484,14 +484,13 @@ function storeItemPrice(item){
   const e=STORE_ESSENTIALS.find(x=>x.item===item);return e?e.price:0;
 }
 async function storeAskConfirm(item,target,targetName){
-  if(STORE.busy)return; /* a purchase is in flight — never stack a second one */
+  if(STORE.busy)return; /* a purchase is in flight, never stack a second one */
   /* if a balance sync is in flight (started when the store screen was
      entered), wait for it so the pre-check below judges the server-true
      balance, not the sign-in snapshot */
   if(STORE._syncP){try{await STORE._syncP;}catch(e){}}
   /* CLIENT-SIDE BALANCE PRE-CHECK: if the live balance (S.gems) is below
-     the price, answer immediately — inline in the store and as a toast —
-     and never open the confirmation or call buy_item. The server-side
+     the price, answer immediately: inline in the store and as a toast, and never open the confirmation or call buy_item. The server-side
      insufficient_gems mapping stays as the backstop in storeDoBuy. */
   const price=storeItemPrice(item);
   if((S.gems||0)<price){
@@ -506,11 +505,11 @@ async function storeAskConfirm(item,target,targetName){
   renderStoreConfirm();
   const z=document.getElementById("storeZone");if(z)renderStoreMsg();
   /* the confirmation is a body-level modal (see the #storeModalRoot
-     CSS) — it appears centered over the page; the page never scrolls */
+     CSS): it appears centered over the page; the page never scrolls */
 }
 function renderStoreMsg(){const m=document.getElementById("storeMsg");if(m)m.textContent=STORE.msg||"";}
 /* the confirmation modal root: a direct child of <body>, created once
-   and reused — the same structural cure as storeToast. It must never
+   and reused: the same structural cure as storeToast. It must never
    live inside a .screen: on phones a transformed/animated ancestor
    turns position:fixed into page-anchored positioning, and the card
    would land far down the long Settings page, invisible. */
@@ -519,7 +518,7 @@ function storeModalRoot(){
   if(!root){
     root=document.createElement("div");root.id="storeModalRoot";
     /* tapping the dimmed backdrop itself (not the card) cancels, exactly
-       like إلغاء — and never while a purchase is in flight */
+       like إلغاء: and never while a purchase is in flight */
     root.addEventListener("click",e=>{
       if(e.target===root&&!STORE.busy){STORE.confirm=null;renderStoreConfirm();}
     });
@@ -553,7 +552,7 @@ async function storeDoBuy(){
   const c=STORE.confirm;
   if(!c||STORE.busy)return;
   if(!storeServer()){STORE.msg=T("سجّل الدخول بحسابك الأونلاين الأول عشان تشتري.","Sign in with your online account first to buy.");STORE.confirm=null;storeToast(STORE.msg);renderStore();return;}
-  /* FINAL BALANCE GUARD — this runs BEFORE the buy_item RPC below, so an
+  /* FINAL BALANCE GUARD: this runs BEFORE the buy_item RPC below, so an
      insufficient balance can never reach the server: if the balance fell
      below the price since the confirmation opened, answer locally. */
   if((S.gems||0)<storeItemPrice(c.item)){
@@ -569,12 +568,12 @@ async function storeDoBuy(){
     if(r&&r.error)throw new Error(r.error.message||String(r.error));
     if(r&&typeof r.data==="number")S.gems=r.data;
     /* buy_item returns a TABLE, so r.data is an array of one row
-       {item, price, new_balance} — adopt the server's new balance at once */
+       {item, price, new_balance}: adopt the server's new balance at once */
     if(r&&Array.isArray(r.data)&&r.data.length&&typeof r.data[0].new_balance==="number")S.gems=r.data[0].new_balance;
     STORE.confirm=null;
     if(!c.target&&c.item.indexOf("bundle:")===0){
-      /* a bought bundle auto-wears its full set — first frame, title and
-         theme (the server sets them on the profile) — mirror all three
+      /* a bought bundle auto-wears its full set, first frame, title and
+         theme (the server sets them on the profile), mirror all three
          locally at once and apply them immediately, the way
          equipCosmetic does, and say so */
       const b=STORE_BUNDLES.find(x=>"bundle:"+x.k===c.item);
@@ -588,7 +587,7 @@ async function storeDoBuy(){
       }
       try{saveCurrentAccount();}catch(e){}
       try{syncProfileUI();}catch(e){}
-      STORE.msg=T("تم شراء «"+storeItemLabel(c.item)+"» — وتم ارتداء إطارها ✓","Bought “"+storeItemLabel(c.item)+"” — its frame is now worn ✓");
+      STORE.msg=T("تم شراء «"+storeItemLabel(c.item)+"»: وتم ارتداء إطارها ✓","Bought “"+storeItemLabel(c.item)+"”: its frame is now worn ✓");
       storeToast(STORE.msg);
     }else if(c.target){
       STORE.msg=T("تم إهداء «"+storeItemLabel(c.item)+"» لـ "+c.targetName+" 🎁","Gifted “"+storeItemLabel(c.item)+"” to "+c.targetName+" 🎁");
@@ -605,7 +604,7 @@ async function storeDoBuy(){
     if(!c.target&&c.item.indexOf("avatar_fx_")===0){try{await avatarFxEquip(c.item);}catch(e){}}
   }catch(e){
     /* backstop: the balance changed between the pre-check and the server
-       call — the server's insufficient_gems gets the same named message */
+       call: the server's insufficient_gems gets the same named message */
     STORE.msg=(String(e&&e.message||"").indexOf("insufficient_gems")>=0)
       ?storeInsuffMsg(storeItemPrice(c.item))
       :storeErrText(e&&e.message,!!c.target);
@@ -619,7 +618,7 @@ async function storeDoBuy(){
 async function equipCosmetic(kind,value){
   const msg=document.getElementById("vaultMsg");
   const fail=t=>{if(msg)msg.textContent=t;};
-  if(!storeServer()){fail(T("تجهيز الإطارات والألقاب والثيمات بيتم من حسابك الأونلاين — سجّل الدخول بحسابك على السيرفر الأول.","Equipping frames, titles and themes runs through your online account — sign in with your server account first."));return;}
+  if(!storeServer()){fail(T("تجهيز الإطارات والألقاب والثيمات بيتم من حسابك الأونلاين، سجّل الدخول بحسابك على السيرفر الأول.","Equipping frames, titles and themes runs through your online account, sign in with your server account first."));return;}
   try{
     const r=await sbCall(SB.rpc("equip_cosmetic",{p_kind:kind,p_value:value}));
     if(r&&r.error)throw new Error(r.error.message||String(r.error));
@@ -651,17 +650,17 @@ function renderVault(){
   const frames=order.filter(f=>ownedFramesSet().has(f));
   const eqTag=` <span class="vtag">${T("مُجهّز","Equipped")}</span>`;
   fw.innerHTML=(frames.length?frames.map(f=>`<button class="framechip ${worn===f?"on":""}" data-vframe="${f}">${frameWrap(storeAvatarInner(26),f,26)}<span>${escHTML(LANG==="en"?FRAME_META[f].en:FRAME_META[f].ar)}</span>${worn===f?eqTag:""}</button>`).join("")
-    :`<span class="small">${T("لسه معندكش إطارات — اشتري حزمة من المتجر أو استنى هدية.","No frames yet — buy a bundle from the store or wait for a gift.")}</span>`)
+    :`<span class="small">${T("لسه معندكش إطارات: اشتري حزمة من المتجر أو استنى هدية.","No frames yet: buy a bundle from the store or wait for a gift.")}</span>`)
     +`<button class="framechip ${!worn?"on":""}" data-vframe="">${T("بدون إطار","No frame")}${!worn?eqTag:""}</button>`;
   const titles=Object.keys(TITLE_META).filter(k=>ownedTitlesSet().has(k));
   const curTitle=(p&&p.title)||"";
   tw.innerHTML=(titles.length?titles.map(k=>`<button class="framechip ${curTitle===k?"on":""}" data-vtitle="${k}"><span>${escHTML(titleLabel(k))}</span>${curTitle===k?eqTag:""}</button>`).join("")
-    :`<span class="small">${T("لسه معندكش ألقاب — الألقاب بتيجي مع حزم المتجر.","No titles yet — titles come with the store bundles.")}</span>`)
+    :`<span class="small">${T("لسه معندكش ألقاب: الألقاب بتيجي مع حزم المتجر.","No titles yet: titles come with the store bundles.")}</span>`)
     +`<button class="framechip ${!curTitle?"on":""}" data-vtitle="">${T("بدون لقب","No title")}${!curTitle?eqTag:""}</button>`;
   const themes=Object.keys(THEME_META).filter(k=>ownedThemesSet().has(k));
   const curTheme=(p&&p.theme)||"";
   hw.innerHTML=(themes.length?themes.map(k=>`<button class="framechip ${curTheme===k?"on":""}" data-vtheme="${k}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${THEME_META[k].dot}"></span><span>${escHTML(LANG==="en"?THEME_META[k].en:THEME_META[k].ar)}</span>${curTheme===k?eqTag:""}</button>`).join("")
-    :`<span class="small">${T("لسه معندكش ثيمات — الثيمات بتيجي مع حزم المتجر.","No themes yet — themes come with the store bundles.")}</span>`)
+    :`<span class="small">${T("لسه معندكش ثيمات: الثيمات بتيجي مع حزم المتجر.","No themes yet: themes come with the store bundles.")}</span>`)
     +`<button class="framechip ${!curTheme?"on":""}" data-vtheme="">${T("الثيم الأساسي","Default theme")}${!curTheme?eqTag:""}</button>`;
   fw.querySelectorAll("[data-vframe]").forEach(b=>{b.onclick=()=>equipCosmetic("frame",b.dataset.vframe);});
   tw.querySelectorAll("[data-vtitle]").forEach(b=>{b.onclick=()=>equipCosmetic("title",b.dataset.vtitle);});

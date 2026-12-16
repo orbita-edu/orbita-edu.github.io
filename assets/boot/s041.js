@@ -1,19 +1,18 @@
 
 "use strict";
-/* ================= THEORY PDF — REAL in-app generation (html2canvas + jsPDF) =================
+/* ================= THEORY PDF: REAL in-app generation (html2canvas + jsPDF) =================
    Replaces the old print-sheet flow entirely: NO print dialog, NO window.print.
    Pressing any theory PDF button now stages the theory off-screen EXACTLY as it
-   is rendered in the app — the same theoryBlock HTML the screens show, with the
+   is rendered in the app, the same theoryBlock HTML the screens show, with the
    laws typeset by the app's own KaTeX engine, the SVG diagrams and the theory
-   photos in place, Arabic RTL or English LTR to match the current language —
-   captures it experiment by experiment, and writes a paginated A4 PDF that
+   photos in place, Arabic RTL or English LTR to match the current language, captures it experiment by experiment, and writes a paginated A4 PDF that
    downloads directly. If the generator library could not be loaded (offline),
    the student gets an honest message instead of a dead button. */
 (function(){
   let busy=false,toastTimer=null;
   /* SELF-CONTAINED AT CLICK TIME: the two generator components (html2canvas
      + jsPDF) are preloaded HERE, in the background, once the app has booted
-     and the main thread is idle — never first fetched when the button is
+     and the main thread is idle, never first fetched when the button is
      pressed (generate() still awaits them behind its preparing toast, so a
      very early click simply waits). The page's html2pdf bundle does not
      expose the html2canvas / jspdf globals this generator calls, which is
@@ -38,7 +37,7 @@
     return libsReady;
   }
   /* DEFERRED PRELOAD: the ~1MB of generator libraries is NOT fetched at
-     script parse any more — boot resources (fonts, KaTeX, the app itself)
+     script parse any more: boot resources (fonts, KaTeX, the app itself)
      win. The preload is scheduled once the window has loaded and the main
      thread is idle (requestIdleCallback, with a ~3.5s setTimeout fallback),
      so by the time anyone presses a PDF button the libraries are almost
@@ -51,24 +50,24 @@
     if(document.readyState==="complete")idle();
     else window.addEventListener("load",idle,{once:true});
   })();
-  /* ONE-SHOT TOASTS — the root fix for the stuck PDF toast.
+  /* ONE-SHOT TOASTS: the root fix for the stuck PDF toast.
      The old mechanism reused one persistent DOM element and trusted a single
      wall-clock setTimeout to hide it: in a backgrounded or frozen webview
      that timer is throttled or never fires, the element kept its .show class
      (and its text, in the language of its moment) forever, and nothing ever
-     re-checked it — so the "downloaded" toast outlived navigation, guest
+     re-checked it: so the "downloaded" toast outlived navigation, guest
      expiry and language switches. Now:
        • every toast renders ONCE into a FRESH element, and dismissal REMOVES
-         the element from the DOM — there is no persistent node to resurrect;
+         the element from the DOM, there is no persistent node to resurrect;
        • dismissal is driven by FOREGROUND time: a watchdog banks only the
          milliseconds the page is actually visible (visibilitychange banks /
          resumes the clock), so a toast always dies within a few seconds of
-         foreground time however long the page sat in the background — with
+         foreground time however long the page sat in the background, with
          a wall-clock hard cap behind it, so no environment can keep it
          alive for minutes;
        • navigation, sign-out, guest expiry and language switches all funnel
          into __clearToasts (showScreen + applyLang hooks), which removes the
-         element outright — a toast can never be re-rendered by a re-render. */
+         element outright: a toast can never be re-rendered by a re-render. */
   let toastEl=null,toastWatch=null,toastBank=0,toastSince=0,toastLimit=3600,toastBorn=0,toastCap=9000;
   function toastFgNow(){return toastBank+((toastSince&&document.visibilityState==="visible")?performance.now()-toastSince:0);}
   function toastDismiss(){
@@ -77,7 +76,7 @@
     toastBank=0;toastSince=0;toastBorn=0;
   }
   /* Dismissal has TWO clocks and fires on whichever matures first: the
-     foreground clock (a few seconds of actually-visible time — background
+     foreground clock (a few seconds of actually-visible time, background
      time never counts toward it), and a wall-clock hard cap checked by the
      same watchdog, so that in any environment whose visibility reporting
      or timer throttling cannot be trusted (a frozen or occluded webview
@@ -109,9 +108,9 @@
     toastWatch=setInterval(toastTick,200);
   }
   /* All of the app's toasts (PDF, streak/tier, guest notice) clear together.
-     Hooked into showScreen below — so every screen change clears them, and
+     Hooked into showScreen below: so every screen change clears them, and
      sign-out and guest expiry (both land on the login screen) clear them
-     too — and into applyLang, so a toast written in one language never
+     too: and into applyLang, so a toast written in one language never
      lingers on screen after the language flips. */
   window.__clearToasts=function(){
     toastDismiss();
@@ -127,7 +126,7 @@
     return st;
   }
   function sectionHTML(e){
-    return `<section class="pdf-exp"><h2>${T("تجربة ","Experiment ")}${e.n}: ${LANG==="en"?(EN_T[e.n]||e.t):e.t} (${LVL[e.lvl]} — ${LANG==="en"?(LAB_EN[e.lab]||e.lab):e.lab})</h2><p><b>${T("الهدف:","Goal:")}</b> ${LANG==="en"?(EN_G[e.n]||e.goal):e.goal}</p>${(window.__theoryBlockRaw||theoryBlock)(e,false)}<p><b>${T("مواضيع النظرية:","Theory topics:")}</b> ${e.theory.map(topicL).join(LANG==="en"?", ":"، ")}</p></section>`;
+    return `<section class="pdf-exp"><h2>${T("تجربة ","Experiment ")}${e.n}: ${LANG==="en"?(EN_T[e.n]||e.t):e.t} (${LVL[e.lvl]} - ${LANG==="en"?(LAB_EN[e.lab]||e.lab):e.lab})</h2><p><b>${T("الهدف:","Goal:")}</b> ${LANG==="en"?(EN_G[e.n]||e.goal):e.goal}</p>${(window.__theoryBlockRaw||theoryBlock)(e,false)}<p><b>${T("مواضيع النظرية:","Theory topics:")}</b> ${e.theory.map(topicL).join(LANG==="en"?", ":"، ")}</p></section>`;
   }
   /* ---------- FIGURE FIDELITY: SVG→IMG + IMAGE SETTLING ----------
      Root cause of the mangled/blank theory PDFs: html2canvas re-renders
@@ -140,8 +139,7 @@
      measurement and capture all describe the same settled document:
        • every inline <svg> in the stage is replaced by an <img> of the
          SAME svg serialized and rendered by the browser's own engine;
-       • every image (photos + converted SVGs) is fully settled —
-         loaded AND decoded — before anything is measured or captured;
+       • every image (photos + converted SVGs) is fully settled, loaded AND decoded: before anything is measured or captured;
        • generate() measures each section only AFTER its capture (see
          there), and a blank-page guard drops any all-white slice. */
   function svgToImages(st){
@@ -153,7 +151,7 @@
         const W=Math.round(w||vbW);
         const H=Math.round(h||(W&&vbW?W*vbH/vbW:vbH));
         /* CSS variables (fill="var(--amber)", style="fill:var(--teal)")
-           mean nothing inside a standalone SVG image — the shapes would
+           mean nothing inside a standalone SVG image, the shapes would
            fall back to black. Bake each element's RESOLVED fill / stroke /
            colour (read from the live computed style) into the clone
            before serializing, and pin the app's font stack on the root
@@ -200,8 +198,8 @@
   /* IMAGE SETTLING: force every staged image eager, then await its
      decode() (per-image ~4s timeout; one overall cap so generation can
      never hang). An image that errors or still has naturalWidth 0 after
-     settling is broken: hide its closest figure — exactly what the app's
-     own onerror does — so it occupies no space in the layout that gets
+     settling is broken: hide its closest figure, exactly what the app's
+     own onerror does: so it occupies no space in the layout that gets
      measured and captured. */
   function settleImages(st){
     const imgs=Array.from(st.querySelectorAll("img"));
@@ -232,7 +230,7 @@
      and report whether at least 99.5% of the sampled pixels are white.
      Any all-white slice is dropped by the slicing loop, so no fully
      blank page can ship whatever else drifts. Sampling failures count
-     as NOT blank — a real page is never dropped on a technicality. */
+     as NOT blank: a real page is never dropped on a technicality. */
   let blankScratch=null;
   function sliceIsBlank(c2){
     try{
@@ -262,12 +260,12 @@
      AFTER the section's capture completes), converted to canvas pixels
      with the capture ratio, and
      pages are packed greedily: a block that fits on one page is never split
-     — the break goes BEFORE it; only a block taller than a whole page is
+    , the break goes BEFORE it; only a block taller than a whole page is
      sliced internally, at the page limit, as a last resort. A page also
      never ENDS on a heading (h2/h3/.thlaw): such a heading moves to the
      next page with the block it introduces.
-     PARAGRAPH SPLITTING: one refinement on top of that — when a PLAIN TEXT
-     block (a <p> or a ul/ol list container of text — never .formula,
+     PARAGRAPH SPLITTING: one refinement on top of that, when a PLAIN TEXT
+     block (a <p> or a ul/ol list container of text, never .formula,
      .thfig/.thimg, table.tt, headings or .thlaw) does not fit in the
      current page's remaining space, it MAY be split at a whole-line
      boundary so the page is filled instead of ending with a large white
@@ -312,8 +310,8 @@
   }
   /* greedy packing over block boundaries → array of {y,h} canvas-pixel
      slices that tile [0,totalPx] exactly. Pure function of
-     (blocks,totalPx,pagePx) — blocks carry canvas-pixel
-     {top,bottom,head,text,lineH} — so it can be reasoned about and tested
+     (blocks,totalPx,pagePx): blocks carry canvas-pixel
+     {top,bottom,head,text,lineH}: so it can be reasoned about and tested
      on its own. Invariants: every slice boundary either is 0/totalPx, a
      block's top edge, a whole-line offset inside a splittable plain-text
      block (paragraph splitting, widow/orphan-guarded), or (only for a
@@ -361,9 +359,9 @@
           i++;continue;
         }
         /* a single block taller than a full page: close the current page
-           before it — pulling trailing headings forward first, exactly as
-           for a fitting block — then slice the block itself at page
-           limits (last resort — the only mid-block cuts this planner
+           before it: pulling trailing headings forward first, exactly as
+           for a fitting block: then slice the block itself at page
+           limits (last resort: the only mid-block cuts this planner
            ever makes) */
         if(b.top>pageStart){
           let cut=b.top,j=i-1;
@@ -414,8 +412,8 @@
       /* a segment can overshoot the page capacity by the inter-block
          margins accumulated after its last fitting block (or by trailing
          section padding): cap every slice at pagePx. The cap point always
-         lands in blank margin/padding — every block inside the segment
-         was fit-tested to END by s+pagePx — never inside a block. */
+         lands in blank margin/padding: every block inside the segment
+         was fit-tested to END by s+pagePx, never inside a block. */
       while(e-s>pagePx){pages.push({y:s,h:pagePx});s+=pagePx;}
       if(e>s)pages.push({y:s,h:e-s});
     }
@@ -426,11 +424,11 @@
      jsPDF's own text cannot shape Arabic, so the footer line is rendered
      by the BROWSER into a tiny transparent canvas (correct shaping and
      RTL) and stamped as an image into the bottom margin of every content
-     page — one tiny canvas per page, because the page number differs. */
+     page: one tiny canvas per page, because the page number differs. */
   function footerImage(x,total){
     const txt=LANG==="en"
-      ?("Orbita — Page "+x+" of "+total)
-      :("أوربيتا — صفحة "+x+" من "+total);
+      ?("Orbita: Page "+x+" of "+total)
+      :("أوربيتا: صفحة "+x+" من "+total);
     const c=document.createElement("canvas");c.width=1200;c.height=48;
     const cx=c.getContext("2d");
     cx.clearRect(0,0,c.width,c.height);
@@ -442,15 +440,15 @@
     return c.toDataURL("image/png");
   }
   async function generate(list){
-    if(busy){toast(T("جارٍ تجهيز ملف PDF آخر — انتظر لحظات.","Another PDF is still being prepared — please wait a moment."));return;}
+    if(busy){toast(T("جارٍ تجهيز ملف PDF آخر، انتظر لحظات.","Another PDF is still being prepared, please wait a moment."));return;}
     /* everything generation needs was preloaded in the background once
        the app had booted and gone idle (see the deferred ensureLibs
        preload below its definition); a failure here is a local
-       preparation failure, never the student's connection — say so
+       preparation failure, never the student's connection: say so
        honestly and do not blame the network */
     const libsOk=await ensureLibs();
     if(!libsOk){
-      toast(T("تعذّر تجهيز مكوّنات إنشاء ملف PDF في هذه الجلسة — أعد تحميل الصفحة ثم حاول مرة أخرى.","The PDF components could not be prepared in this session — reload the page and try again."));
+      toast(T("تعذّر تجهيز مكوّنات إنشاء ملف PDF في هذه الجلسة، أعد تحميل الصفحة ثم حاول مرة أخرى.","The PDF components could not be prepared in this session, reload the page and try again."));
       return;
     }
     busy=true;
@@ -461,7 +459,7 @@
       const st=stageEl();
       st.setAttribute("dir",LANG==="en"?"ltr":"rtl");
       /* ALL-EXPERIMENTS COVER: a designed first section sized (via the
-         .pdf-cover CSS) so its canvas is exactly one page tall — lab name,
+         .pdf-cover CSS) so its canvas is exactly one page tall, lab name,
          document title, the descriptive subtitle, a champagne rule, the
          experiments/levels line and the generation date, all centred. */
       const coverDate=new Date().toLocaleDateString(LANG==="en"?"en-GB":"ar-EG",{year:"numeric",month:"long",day:"numeric"});
@@ -470,7 +468,7 @@
       /* FIGURE FIDELITY, step 1+2 (see the helpers above): convert every
          inline SVG into a browser-rendered image, then settle EVERY
          image in the stage before typesetting, measuring or capturing
-         anything — so the layout that gets planned is the layout that
+         anything: so the layout that gets planned is the layout that
          gets photographed. */
       svgToImages(st);
       await settleImages(st);
@@ -486,8 +484,7 @@
         const isCover=hasCover&&i===0;
         /* CAPTURE RESOLUTION: a single-experiment file keeps the full
            scale 2 / JPEG 0.96 quality; a multi-section file (the whole
-           theory, dozens of sections) captures at scale 1.5 / JPEG 0.92 —
-           a large speed win for a difference that is not noticeable when
+           theory, dozens of sections) captures at scale 1.5 / JPEG 0.92, a large speed win for a difference that is not noticeable when
            reading. The page footer is stamped later in PDF (mm) space,
            not canvas space, so it is unaffected by the capture scale. */
         const capScale=list.length>1?1.5:2;
@@ -495,7 +492,7 @@
         const canvas=await html2canvas(secs[i],{scale:capScale,backgroundColor:"#ffffff",useCORS:true,logging:false});
         /* MEASURE AFTER CAPTURE (figure-fidelity step 3): the section's
            blocks and height are read only NOW, from the same settled DOM
-           the capture just rendered — the section is still fully
+           the capture just rendered: the section is still fully
            populated at this point and is cleared only after slicing
            below. Measuring before capture let the layout drift (images
            still settling between the two moments), so the ratio mixed
@@ -512,7 +509,7 @@
           const c2=document.createElement("canvas");c2.width=canvas.width;c2.height=h;
           const cx=c2.getContext("2d");cx.fillStyle="#ffffff";cx.fillRect(0,0,c2.width,h);cx.drawImage(canvas,0,-y);
           /* BLANK-PAGE GUARD (figure-fidelity step 4): an all-white
-             slice never becomes a page — the final guarantee that no
+             slice never becomes a page, the final guarantee that no
              fully blank page ships, whatever the cause. The cover slice
              is exempt. Footer numbering is computed afterwards from
              doc.getNumberOfPages(), so skipped pages stay consistent. */
@@ -522,7 +519,7 @@
         }
         secs[i].innerHTML="";
       }
-      /* PAGE FOOTERS — stamped only now that every page exists and the
+      /* PAGE FOOTERS: stamped only now that every page exists and the
          total is known; the cover page (page 1 of the all-experiments
          file) carries none. Each footer is a browser-rendered image so
          the Arabic line is shaped correctly; placed inside the bottom
@@ -539,10 +536,10 @@
         doc.addImage(img,"PNG",fx,297-9,fw,fh);
       }
       doc.save(list.length===1?("orbita-theory-experiment-"+list[0].n+".pdf"):"orbita-theory-all.pdf");
-      toast(T("تم تنزيل ملف PDF ✓ — هتلاقيه في تنزيلات جهازك.","Your PDF has been downloaded ✓ — you will find it in your device's downloads."));
+      toast(T("تم تنزيل ملف PDF ✓، هتلاقيه في تنزيلات جهازك.","Your PDF has been downloaded ✓, you will find it in your device's downloads."));
     }catch(err){
       if(window.console)console.warn("PDF generation failed:",err);
-      toast(T("حدثت مشكلة أثناء توليد ملف PDF — حاول مرة أخرى، ولو تكرّرت جرّب تنزيل تجربة واحدة بدل الكل.","Something went wrong while generating the PDF — please try again; if it repeats, try downloading a single experiment instead of all."));
+      toast(T("حدثت مشكلة أثناء توليد ملف PDF، حاول مرة أخرى، ولو تكرّرت جرّب تنزيل تجربة واحدة بدل الكل.","Something went wrong while generating the PDF, please try again; if it repeats, try downloading a single experiment instead of all."));
     }finally{
       busy=false;
       btns.forEach(b=>{b.disabled=false;b.style.opacity=1;});

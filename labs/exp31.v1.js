@@ -407,7 +407,7 @@ function buildFilmBench(session){
   });
   /* The stage math, factored out so the release point can be run
      through it at pointerup (Round 5 drag audit). SWEEP FIX
-     ROUND 8: the conversion is TANGENTIAL, not angular — the hub
+     ROUND 8: the conversion is TANGENTIAL, not angular, the hub
      branch of the hit test reaches the disc centre itself, where
      an angle-around-the-pivot gain explodes (a one-unit move at
      the centre sweeps tens of degrees). Each move's travel along

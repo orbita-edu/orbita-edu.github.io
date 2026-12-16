@@ -65,7 +65,7 @@ function scene(b,sm,st){
     value:st.z.toFixed(0)+" pm",label:"TIP GAP",
     sub:"Stated bias 0.5 V"});
   s+=EK.counter({p:"m57",x:472,y:16,w:196,h:92,
-    value:st.on?st.dI.toFixed(2)+" nA":"—",label:"TUNNELLING CURRENT",
+    value:st.on?st.dI.toFixed(2)+" nA":"-",label:"TUNNELLING CURRENT",
     sub:"Current display"});
   s+=EK.counter({p:"m57",x:30,y:16,w:196,h:92,
     value:sm.nameEn,label:"SURFACE",sub:"Barrier phi = ?"});

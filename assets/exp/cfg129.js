@@ -47,8 +47,8 @@ EXPS.push({
      s+='<line x1="'+(520+72*Math.cos(aa))+'" y1="'+(190+72*Math.sin(aa))+'" x2="'+(520+86*Math.cos(aa))+'" y2="'+(190+86*Math.sin(aa))+'" stroke="#9fb0bd" stroke-width="2"/>';}
    s+='<line x1="520" y1="190" x2="'+(520+78*Math.cos(rad))+'" y2="'+(190+78*Math.sin(rad))+'" stroke="#5ef2c0" stroke-width="7" stroke-linecap="round"/>'
      +'<circle cx="520" cy="190" r="16" fill="url(#'+p+'-anod)" stroke="#0b0e11"/>';
-   s+=txt(520,306,"SERVO SHAFT · θ = "+(st.on?st.read.toFixed(1):"—")+"°","#c9d4de",12.5);
-   s+=disp(p,430,330,240,92,"ANGLE · θ",st.on?st.read.toFixed(1):"— —","° · LC 0.5°");
+   s+=txt(520,306,"SERVO SHAFT · θ = "+(st.on?st.read.toFixed(1):"-")+"°","#c9d4de",12.5);
+   s+=disp(p,430,330,240,92,"ANGLE · θ",st.on?st.read.toFixed(1):"- -","° · LC 0.5°");
    s+=H.box(p,30,330,350,56,L("الموضع من زمن النبضة","POSITION FROM PULSE TIME"),L("لا من جهد التغذية","not from supply voltage"));
    s+=psuBox(p,st.on);return s;
  },

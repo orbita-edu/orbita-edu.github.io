@@ -66,7 +66,7 @@ function scene(b,sm,st){
     value:st.theta.toFixed(0)+" deg",label:"SCATTERING ANGLE",
     sub:"Printed degree scale"});
   s+=EK.counter({p:"m55",x:472,y:16,w:196,h:92,
-    value:st.on?st.dLam.toFixed(4)+" nm":"—",label:"ANALYSER WAVELENGTH",
+    value:st.on?st.dLam.toFixed(4)+" nm":"-",label:"ANALYSER WAVELENGTH",
     sub:"Crystal analyser display"});
   s+=MK.arcScale({p:"m55",cx:360,cy:430,r:210,from:0,to:160,step:10});
   s+=MK.targetBlock({p:"m55",x:318,y:398,w:84,h:34,label:"GRAPHITE TARGET"});

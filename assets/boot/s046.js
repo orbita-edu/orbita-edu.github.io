@@ -1,6 +1,6 @@
 
 "use strict";
-/* ================= ABOUT SCREEN — opened by the (?) button on the LOGIN page.
+/* ================= ABOUT SCREEN: opened by the (?) button on the LOGIN page.
    Every app section is explained in order, each with a visual preview built
    from the app's own components/styles and an explanation under it. Rendered
    fresh on every open and on every language switch (T() throughout), so the

@@ -35,8 +35,8 @@
     al("qaCoursesCard","الكورسات","Courses");
     var n=document.getElementById("sbDownNote");
     if(n)n.textContent=en
-      ?"Connection unavailable — guest entry is open."
-      :"الاتصال غير متاح الآن — الدخول كزائر متاح.";
+      ?"Connection unavailable: guest entry is open."
+      :"الاتصال غير متاح الآن: الدخول كزائر متاح.";
   }
   var _alPrev=applyLang;
   applyLang=function(l){_alPrev(l);try{fixLangStrings();}catch(e){}};

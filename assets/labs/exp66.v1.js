@@ -453,8 +453,7 @@ function buildCp2Bench(session){
       /* The release point sets the pull the swing starts from
          (Round 5 drag audit): the bar is a straight rod rotating
          about the pivot, so every point of the grab region lies at
-         the standing angle and the absolute mapping cannot snap —
-         but the final segment was dropped, and startSwing used
+         the standing angle and the absolute mapping cannot snap, but the final segment was dropped, and startSwing used
          the last move's angle. Pointercancel keeps its own reset
          path below and applies nothing. */
       if(e.type==="pointerup"&&b.phase==="pulled"){b.pull=angleFromPt(svgPt(e));b.theta=b.pull;}

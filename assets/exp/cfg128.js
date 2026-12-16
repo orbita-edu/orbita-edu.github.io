@@ -46,7 +46,7 @@ EXPS.push({
    s+=H.box(p,400,110,150,84,"L + C FILTER","smooths pulses");
    s+=H.wire(180,150,230,150,"#5ef2c0")+H.wire(350,150,400,150,"#5ef2c0")+H.wire(550,150,600,150,"#5ef2c0");
    s+=H.box(p,560,110,110,110,"LOAD","R");
-   s+=disp(p,430,318,240,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"— —","V · LC 0.01 V");
+   s+=disp(p,430,318,240,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"- -","V · LC 0.01 V");
    s+=H.box(p,30,318,350,64,L("المفتاح يقطع والمحث ينعّم","SWITCH CHOPS, INDUCTOR SMOOTHS"),L("المتوسط يساوي الدورة في الدخل","average equals duty times input"));
    s+=psuBox(p,st.on);return s;
  },

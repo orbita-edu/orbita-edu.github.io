@@ -1031,7 +1031,7 @@ window.orbKeypad=function(opts){
   var wrap=document.createElement("div");wrap.className="ww-keypad open";
   wrap.innerHTML='<div class="ww-kp-card" role="dialog" aria-modal="true">'+
     '<h3></h3><p class="ww-kp-hint"></p>'+
-    '<div class="ww-kp-disp"><span class="ww-kp-val">—</span><span class="ww-kp-unit"></span></div>'+
+    '<div class="ww-kp-disp"><span class="ww-kp-val">-</span><span class="ww-kp-unit"></span></div>'+
     '<p class="ww-kp-err" role="alert"></p>'+
     '<div class="ww-kp-grid"></div>'+
     '<div class="ww-kp-actions"><button type="button" class="ww-kp-cancel">Cancel</button>'+
@@ -1046,7 +1046,7 @@ window.orbKeypad=function(opts){
     title.textContent=f.title+(fields.length>1?"  ("+(ix+1)+"/"+fields.length+")":"");
     hint.textContent=f.hint||"";
     unitEl.textContent=f.unit||"";
-    cur="";valEl.textContent="—";errEl.className="ww-kp-err";errEl.textContent="";
+    cur="";valEl.textContent="-";errEl.className="ww-kp-err";errEl.textContent="";
     /* Signed scales (prism face readings, marker positions
        left of zero) get a sign key; unsigned fields keep the
        plain twelve-key pad. */
@@ -1068,7 +1068,7 @@ window.orbKeypad=function(opts){
     else if(k==="sign")cur=cur.charAt(0)==="-"?cur.slice(1):"-"+cur;
     else if(k==="."&&cur.indexOf(".")>=0)return;
     else if(cur.replace(".","").replace("-","").length<7)cur+=k;
-    valEl.textContent=cur||"—";
+    valEl.textContent=cur||"-";
   }
   function close(){wrap.remove();document.removeEventListener("keydown",onKey,true);}
   function enter(){

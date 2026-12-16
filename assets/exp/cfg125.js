@@ -46,7 +46,7 @@ EXPS.push({
    s+='<line x1="60" y1="242" x2="640" y2="242" stroke="#9fb0bd" stroke-width="3"/>';
    s+=H.box(p,500,110,150,110,"PHOTOGATE","speed trap");s+=H.led(575,196,st.on,"#f0b93e");
    s+=txt(180,282,"compression x = "+st.x+" cm","#f0b93e",13);
-   s+=disp(p,430,286,240,104,"LAUNCH SPEED · v",st.on?st.read.toFixed(2):"— —","m/s · LC 0.01");
+   s+=disp(p,430,286,240,104,"LAUNCH SPEED · v",st.on?st.read.toFixed(2):"- -","m/s · LC 0.01");
    s+=H.box(p,30,318,350,64,L("طاقة الزنبرك تصبح حركة","SPRING ENERGY BECOMES MOTION"),L("نصف k x تربيع يساوي نصف m v تربيع","half k x squared equals half m v squared"));
    s+=psuBox(p,st.on);return s;
  },

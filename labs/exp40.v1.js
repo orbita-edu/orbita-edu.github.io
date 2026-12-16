@@ -318,7 +318,7 @@ function pl40SceneInner(b){
    <text x="416" y="472" text-anchor="middle" font-size="9.5" fill="#aeb9c4">45°</text>
    <text x="436" y="528" text-anchor="middle" font-size="9.5" fill="#aeb9c4">90°</text>
    <text x="360" y="591" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("شبكة الأسلاك (اسحبها لتدويرها)","wire grid (drag it to rotate it)")}</text>
-   ${OK.microwaveUnit({p:P,kind:"rx",x:562,y:498,w:88,h:54,on:on,value:"—"})}
+   ${OK.microwaveUnit({p:P,kind:"rx",x:562,y:498,w:88,h:54,on:on,value:"-"})}
    <text x="606" y="493" text-anchor="middle" font-size="9.5" fill="#aeb9c4">${T("المستقبِل","receiver")}</text>
    <g><rect x="546" y="556" width="120" height="10" rx="5" fill="#14181d" stroke="#3c454f"/><rect x="546" y="556" width="${(120*Math.max(0,Math.min(1,trans))).toFixed(1)}" height="10" rx="5" fill="#38bdf8" opacity=".85"/><line x1="606" y1="553" x2="606" y2="569" stroke="#aeb9c4"/><text x="546" y="580" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">0</text><text x="606" y="580" text-anchor="middle" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">0.5</text><text x="666" y="580" text-anchor="end" font-size="8.5" fill="#aeb9c4" font-family="ui-monospace,Menlo,Consolas,monospace">1</text></g>
    <text x="606" y="596" text-anchor="middle" font-size="9.5" fill="#aeb9c4" stroke="#10161c" stroke-width="3" paint-order="stroke">${T("يقرأ الشدة النافذة (نسبية)","reads what passes (relative)")}</text>

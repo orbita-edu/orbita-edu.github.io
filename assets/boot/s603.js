@@ -2,7 +2,7 @@
 "use strict";
 /* LAZY SPLIT 2026-12-12: per-experiment theory documents moved to assets/exp/th603-N.js; this shell keeps the renderer and wrapper. */
 /* ================================================================
-   THEORY CAMPAIGN batch 5 (final) — ELECTRICITY 11, 12, 16, 17,
+   THEORY CAMPAIGN batch 5 (final): ELECTRICITY 11, 12, 16, 17,
    18, 19, 26, 27, 50, 61, 76, 77, 78, 79 + ELECTRONICS 29, 30,
    38, 39 + MODERN 33, 34, 35, 37, 51, 53, 54, 55, 56, 57, 58,
    60 + MEASUREMENT 1 (Mohamed, 2026-12-12): every theory
@@ -51,7 +51,7 @@ function figSVG6(kind){
   }else if(kind==="seriespar"){
     s=batt(80,150,"supply")+res(220,80,110,"R1")+res(220,220,110,"R2")
      +line(92,124,92,80)+line(92,80,220,80)+line(330,80,540,80)+line(540,80,540,220)+line(540,220,330,220)
-     +line(220,220,92,220)+line(92,220,92,176)+meter(460,150,42,"A")+lab(320,272,"alone · series · parallel — four slopes",null,amb);
+     +line(220,220,92,220)+line(92,220,92,176)+meter(460,150,42,"A")+lab(320,272,"alone · series · parallel, four slopes",null,amb);
   }else if(kind==="capacitor"){
     s=line(250,60,250,190,teal)+line(285,60,285,190,teal)+lab(267,222,"C = ?")
      +line(250,125,130,125)+batt(110,125,"12 V")+line(285,125,430,125)+res(430,125,110,"10 kΩ")

@@ -140,8 +140,8 @@ var spec={
    xMin:0,xMax:21000,yMin:4.5,yMax:8.2,
    xFmt:function(v){return (v/1000)+"k";},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r){
-   if(r.kind==="bg")return["",T("خلفية","background"),"—",r.count,
-     r.rate.toFixed(1),"—"];
+   if(r.kind==="bg")return["",T("خلفية","background"),"-",r.count,
+     r.rate.toFixed(1),"-"];
    return["",r.label,
      r.kind==="std"?r.age:T("مجهول","unknown"),
      r.count,r.rate.toFixed(1),

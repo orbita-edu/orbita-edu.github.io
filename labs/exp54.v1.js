@@ -69,7 +69,7 @@ function scene(b,sm,st){
     label:"KILOVOLTMETER",sub:"0-6 kV · least count 0.1 kV",
     fmt:function(v){return v.toFixed(0);}});
   s+=EK.counter({p:"m54",x:472,y:16,w:196,h:92,
-    value:"—",label:"MAIN RING DIAMETER",
+    value:"-",label:"MAIN RING DIAMETER",
     sub:"Read it on the screen ruler"});
   s+=EK.counter({p:"m54",x:30,y:16,w:196,h:92,
     value:"135 mm",label:"SCREEN DISTANCE",sub:sm.nameEn+" · d = ?"});

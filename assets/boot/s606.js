@@ -155,7 +155,7 @@
         var ctx=[];
         try{
           if(typeof curExp!=="undefined"&&curExp&&(typeof currentScreen==="undefined"||currentScreen==="scr-exp")){
-            ctx.push("التجربة الحالية: "+curExp.n+" — "+curExp.t);
+            ctx.push("التجربة الحالية: "+curExp.n+", "+curExp.t);
             if(curExp.goal)ctx.push("هدفها: "+String(curExp.goal).slice(0,300));
           }else if(typeof currentScreen!=="undefined"&&currentScreen){
             ctx.push("الشاشة الحالية: "+currentScreen);

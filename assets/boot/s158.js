@@ -59,7 +59,7 @@ function visExpSpecChip(){
     /* the classification is shown ONCE: when the specialty name is
        the very text the meta row already carries as the lab tag
        (the waves family, whose lab name IS its specialty name),
-       the chip would only repeat it — drop any chip and stop */
+       the chip would only repeat it, drop any chip and stop */
     const nm=specName(sp);
     const dup=Array.prototype.some.call(meta.querySelectorAll(".tag"),t=>(t.textContent||"").trim()===nm);
     if(dup){const old=document.getElementById("expSpecChip");if(old)old.remove();return;}

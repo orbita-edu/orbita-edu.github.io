@@ -19,7 +19,7 @@ var EXAMPLES=[
  code:"// D5 وD6 إشارتا PWM إلى سائق المحرك، والمحركان يأخذان قدرتهما من تغذية مناسبة عبر السائق\nconst int leftEnable = 5;\nconst int rightEnable = 6;\nvoid setup() {\n  pinMode(leftEnable, OUTPUT);\n  pinMode(rightEnable, OUTPUT);\n}\nvoid loop() {\n  analogWrite(leftEnable, 180);\n  analogWrite(rightEnable, 180);\n  delay(1500);\n  analogWrite(leftEnable, 60);\n  analogWrite(rightEnable, 200);\n  delay(700);\n}\n"}
 ];
 var UNITS=[
-{t:L("أساسيات أردوينو","Arduino basics"),src:"Arduino Starter Kit · Monk — Programming Arduino",
+{t:L("أساسيات أردوينو","Arduino basics"),src:"Arduino Starter Kit · Monk, Programming Arduino",
  lessons:[L("اللوحة والأطراف الرقمية والتناظرية","Board, digital and analog pins"),
   L("setup وloop وبنية الاسكتش","setup, loop and sketch structure"),
   L("الإخراج الرقمي ووميض الليد","Digital output and blinking")],ex:"blink"},
@@ -27,7 +27,7 @@ var UNITS=[
  lessons:[L("الأزرار والمقاومات الساحبة","Buttons and pull resistors"),
   L("PWM والتحكم في السطوع والسرعة","PWM, brightness and speed control"),
   L("القراءة التناظرية والمقاومة المتغيرة","Analog reading and potentiometers")],ex:"servo"},
-{t:L("الحساسات","Sensors"),src:"Monk — Programming Arduino",
+{t:L("الحساسات","Sensors"),src:"Monk: Programming Arduino",
  lessons:[L("حساس الضوء LDR","LDR light sensor"),
   L("حساس المسافة بالموجات فوق الصوتية","Ultrasonic distance sensor"),
   L("الشاشة التسلسلية وتصحيح الأخطاء","Serial monitor and debugging")],ex:"ultra"},
@@ -36,11 +36,11 @@ var UNITS=[
   L("محركات DC والتحكم التفاضلي","DC motors and differential drive"),
   L("تتبع الخط بحساسين","Line following with two sensors")],ex:"robot"}
 ,
-{t:L("الاتصال والمكتبات وحفظ البيانات","Communication, libraries and data storage"),src:"Monk — Programming Arduino, Ch. 8–11",
+{t:L("الاتصال والمكتبات وحفظ البيانات","Communication, libraries and data storage"),src:"Monk: Programming Arduino, Ch. 8–11",
  lessons:[L("الاتصال التسلسلي وسرعة البود","Serial communication and baud rate"),
   L("بروتوكول I2C والحساسات الرقمية","I2C protocol and digital sensors"),
   L("ذاكرة EEPROM وحفظ البيانات","EEPROM memory and data storage")],ex:"blink"},
-{t:L("الطاقة والمقاطعات واللاسلكي","Power, interrupts and wireless"),src:"Monk — Programming Arduino, Ch. 12–15",
+{t:L("الطاقة والمقاطعات واللاسلكي","Power, interrupts and wireless"),src:"Monk: Programming Arduino, Ch. 12–15",
  lessons:[L("استهلاك الطاقة وعمر البطارية","Power consumption and battery life"),
   L("المقاطعات وارتداد المفاتيح","Interrupts and switch bounce"),
   L("الإشارة اللاسلكية RSSI والمسافة","Wireless RSSI and distance")],ex:"robot"}
@@ -63,12 +63,12 @@ W2.buildArduino=function(){
  var scr=W2.makeScreen("scr-arduino");
  scr.innerHTML='<div class="w2-wrap">'+W2.head(
   L("العالم الثالث: أردوينو والروبوتات","World 3: Arduino and Robotics"),
-  L("لوحة أردوينو افتراضية بمكونات توصلها بالأطراف، ومحرر كود يفسر اسكتشاتك فعليًا، وشاشة تسلسلية، وروبوت متتبع خط — من الوميض الأول إلى الروبوت.",
+  L("لوحة أردوينو افتراضية بمكونات توصلها بالأطراف، ومحرر كود يفسر اسكتشاتك فعليًا، وشاشة تسلسلية، وروبوت متتبع خط، من الوميض الأول إلى الروبوت.",
     "A virtual Arduino board with components you assign to pins, a code editor that truly interprets your sketches, a serial monitor, and a line-follower robot."))+
  '<div class="bookrow">'+W2.bookCover("bk-arduino","Orbita Book World 3","Programming Arduino",
    L("برمجة أردوينو: من أول وميض إلى الروبوتات","Programming Arduino: from first blink to robotics"),
    "Simon Monk · Arduino Starter Kit")+
- '<div class="bookinfo"><h3>Programming Arduino — Simon Monk</h3><p>'+
+ '<div class="bookinfo"><h3>Programming Arduino: Simon Monk</h3><p>'+
   L("الكود الذي تكتبه هنا يُنفذ بمفسر حقيقي: pinMode وdigitalWrite وanalogWrite وdelay وSerial والسيرفو والحساسات كلها تعمل، والأخطاء تظهر لك كما تظهر في بيئة أردوينو. غيّر قيمة ولاحظ أثرها فورًا على المكونات والروبوت.",
     "Code you write here runs on a real interpreter: pinMode, digitalWrite, analogWrite, delay, Serial, servo and sensors all work, and errors surface as they would in the Arduino IDE.")+'</p>'+
  '<div class="flowsteps"><span>'+L("وصّل المكون","Connect")+'</span><span class="flowarrow">←</span><span>'+L("اكتب الكود","Code")+'</span><span class="flowarrow">←</span>'+
@@ -108,7 +108,7 @@ W2.buildArduino=function(){
  '<h3 style="margin-top:14px">'+L("الشاشة التسلسلية","Serial monitor")+'</h3>'+
  '<div class="ard-serial" id="ardSerial"></div></div></div></div>'+
  '<div class="bench" style="margin-top:16px"><h3>'+L("الروبوت متتبع الخط","Line-follower robot")+'</h3>'+
- '<p class="small">'+L("حساسا خط يقرآن السواد تحت الروبوت، والتحكم التفاضلي يصحح المسار لحظيًا. غيّر السرعة وقوة التصحيح وشاهد الاستقرار أو التذبذب — هذا هو قلب التحكم في الروبوتات.",
+ '<p class="small">'+L("حساسا خط يقرآن السواد تحت الروبوت، والتحكم التفاضلي يصحح المسار لحظيًا. غيّر السرعة وقوة التصحيح وشاهد الاستقرار أو التذبذب، هذا هو قلب التحكم في الروبوتات.",
    "Two line sensors read the track beneath the robot and differential drive corrects its path live. Change speed and correction gain to see stability or oscillation.")+'</p>'+
  '<canvas id="robotCanvas" width="920" height="420" style="width:100%;height:auto;background:#0a1a1e;border-radius:16px"></canvas>'+
  '<div class="b-tools" style="margin-top:10px">'+
@@ -120,7 +120,7 @@ W2.buildArduino=function(){
  scr.querySelectorAll("[data-chpdf]").forEach(function(b){
    b.onclick=function(){var i=+b.dataset.chpdf;
      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
-       if(ok)window.__ORB_BOOK_BENCH.printBook("scr-arduino",i,"Programming Arduino — Simon Monk",UNITS[i].t);});};
+       if(ok)window.__ORB_BOOK_BENCH.printBook("scr-arduino",i,"Programming Arduino: Simon Monk",UNITS[i].t);});};
  });
  /* free world at the very end of the book: units first, then the
     open board, code editor and robot */
@@ -481,7 +481,7 @@ W2.buildArduino=function(){
      if(c.type==="led")visual='<span class="ard-led" style="background:rgba(255,215,94,'+(0.08+0.92*(c.level||0))+');box-shadow:0 0 '+(34*(c.level||0))+'px rgba(245,197,66,.9)"></span>';
      else if(c.type==="servo")visual='<b dir="ltr">'+Math.round(c.angle||0)+'°</b>';
      else if(c.type==="motor")visual='<b dir="ltr">'+Math.round((c.level||0)*100)+'%</b>';
-     else if(c.type==="buzzer")visual='<b dir="ltr">'+(c.freq?c.freq+" Hz":"—")+'</b>';
+     else if(c.type==="buzzer")visual='<b dir="ltr">'+(c.freq?c.freq+" Hz":"-")+'</b>';
      else if(c.type==="button")visual='<button type="button" data-press="'+i+'" class="b-btn">'+
        (c.pressed?L("مضغوط","Pressed"):L("اضغط واستمر","Press and hold"))+'</button>';
      else if(c.type==="ldr"||c.type==="pot"||c.type==="ultrasonic"){

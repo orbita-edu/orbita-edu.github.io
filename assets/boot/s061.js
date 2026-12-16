@@ -267,7 +267,7 @@ function abSceneSVG(b){
   }
   const slotCap=b.stage===1?T("الحاجز مغلق","shutter closed")
     :(abTrayTarget(b)<1?T("الصينية خارجة: لا ماصّ في مسار الشعاع","tray out: no absorber in the beam")
-    :(LANG==="en"?eff.en:eff.ar)+(b.trayMove?T(" — الصينية تتحرك"," — tray moving"):T(" — الصينية بالداخل"," — tray in")));
+    :(LANG==="en"?eff.en:eff.ar)+(b.trayMove?T("، الصينية تتحرك",", tray moving"):T("، الصينية بالداخل",", tray in")));
   return `<svg viewBox="0 0 360 216" role="img" aria-label="${T("منصة امتصاص: أنبوبة جايجر مولر يسارًا على حامل، وفتحة ماصّات في المنتصف تحمل الصفيحة المختارة على صينية منزلقة تُدخلها في مسار الشعاع أو تُخرجها منه، ومصدر مختوم في وعاء رصاصي يمينًا على مسافة ثابتة، وحاجز رصاصي يغلق على المصدر في مرحلة الخلفية","An absorption bench: a Geiger-Muller tube on a stand at the left, an absorber slot in the middle holding the selected sheet on a sliding tray that carries it into or out of the beam path, a sealed source in a lead pot on the right at a fixed distance, and a lead shutter closed over the source in the background stage")}">
    <rect class="b13-bench" x="0" y="192" width="360" height="8"/>
    <rect class="b13-benchfront" x="0" y="200" width="360" height="16"/>
@@ -307,7 +307,7 @@ function abSceneSVG(b){
    ${b.stage===1?`<rect x="285" y="68" width="24" height="8" rx="3" class="ins-metal"/><rect x="264" y="76" width="66" height="72" rx="4" fill="#6b7280" stroke="var(--ink)" stroke-width="1.4"/><rect x="264" y="76" width="66" height="11" rx="4" fill="#4b5563" opacity="0.65"/><text x="297" y="120" text-anchor="middle" font-size="12" font-weight="700" fill="#f3f4f6">Pb</text>
    <text class="ins-num-sm" x="297" y="168" text-anchor="middle">${T("الحاجز الرصاصي مغلق","lead shutter closed")}</text>`:
    `<text class="ins-num-sm" x="297" y="168" text-anchor="middle">${T("مصدر ","source ")}${LANG==="en"?s.en:s.ar}</text>`}
-   <text class="ins-num-sm" x="92" y="28" text-anchor="middle">${T("مسافة مصدر–أنبوبة ثابتة","fixed source–tube distance")}</text>
+   <text class="ins-num-sm" x="92" y="28" text-anchor="middle">${T("مسافة مصدر-أنبوبة ثابتة","fixed source-tube distance")}</text>
   </svg>`;
 }
 

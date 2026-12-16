@@ -197,8 +197,8 @@ var spec={
  recLabel:function(b,sm,st){return T("تسجيل صف شوكة "+st.f+" Hz","Record the "+st.f+" Hz fork row");},
  readout:function(b,sm,st){
    return "f = "+st.f+" Hz · "+st.db+" dB"
-     +" · L1 "+(st.cap1==null?"—":"captured")
-     +" · L2 "+(st.cap2==null?"—":"captured");},
+     +" · L1 "+(st.cap1==null?"-":"captured")
+     +" · L2 "+(st.cap2==null?"-":"captured");},
  stateText:function(b,sm,st,ex){
    var id=T(sm.nameAr,sm.nameEn);
    var rec=T("اتسجل: ","Recorded: ")+sm.rows.length
@@ -218,8 +218,8 @@ var spec={
    }else if(st.cap1!=null&&st.cap2!=null){
      step=T("الخطوة: ","Step: ")+id+T(": شوكة "+st.f+" Hz وطولاها ملتقطان على المسطرة.",
        ": the "+st.f+" Hz fork with both lengths captured on the ruler.");
-     next=T("سجّل صف الشوكة الآن، ثم انتقل إلى الشوكة المقترحة التالية "+(st.next||"—")+" Hz.",
-       "Record the fork row now, then move to the next suggested fork, "+(st.next||"—")+" Hz.");
+     next=T("سجّل صف الشوكة الآن، ثم انتقل إلى الشوكة المقترحة التالية "+(st.next||"-")+" Hz.",
+       "Record the fork row now, then move to the next suggested fork, "+(st.next||"-")+" Hz.");
    }else{
      step=T("الخطوة: ","Step: ")+id+T(": شوكة "+st.f+" Hz فوق فوهة الأنبوبة والمقياس عند "+st.db+" dB.",
        ": the "+st.f+" Hz fork over the tube mouth and the meter at "+st.db+" dB.");

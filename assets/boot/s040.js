@@ -1,7 +1,7 @@
 
 "use strict";
-/* ================= ONLINE LAYER — Supabase (real accounts & server data) =================
-   One central client for the project's public (anon) key — protected server-side
+/* ================= ONLINE LAYER: Supabase (real accounts & server data) =================
+   One central client for the project's public (anon) key: protected server-side
    by row-level security. NO service_role key exists in this app, ever.
    Design rule: the server is the source of truth for signed-in users (auth,
    profiles, XP/gems ledgers, per-experiment progress, invites, courses,
@@ -19,14 +19,14 @@ try{
 window.__sbOn=function(){return !!SB;};
 window.__sbRecoverySession=false;
 /* ---------- boot splash control: the splash (static HTML, first paint) stays
-   up until the boot decision is final — session restored into the app, or no
+   up until the boot decision is final, session restored into the app, or no
    session and the sign-in screen is revealed. A hard 12s ceiling guarantees
    the page can never sit behind the splash forever on a dead network.
    CRITICAL distinction: lifting the splash VISUAL is not boot completion.
-   bootHideSplash() only hides the splash. Only bootComplete() — called
+   bootHideSplash() only hides the splash. Only bootComplete(): called
    exclusively by the genuine boot-decision paths below (session restored,
    definitively no session, recovery link handled, accounts library
-   missing) — may flag the boot done for the head watchdog and retract a
+   missing): may flag the boot done for the head watchdog and retract a
    standing recovery card. The 12s fallback deliberately calls the plain
    visual lift: if the restore is genuinely wedged, boot state stays
    untouched, so the progress watchdog (20s stall / 60s ceiling) still
@@ -42,7 +42,7 @@ function bootComplete(){
   window.__ilBootDone=true;
   /* genuine completion retracts the recovery card: if a stall carded this
      boot on the way and the restore then completed anyway, the card comes
-     down now — it never stands over a working, fully restored app */
+     down now: it never stands over a working, fully restored app */
   try{if(window.__ilHideRecovery)window.__ilHideRecovery();}catch(e){}
   bootHideSplash();
 }
@@ -139,15 +139,15 @@ function sbIsRateLimit(err){
 }
 function sbErrText(err){
   const m=(err&&(err.message||err.msg))||String(err||"");
-  if(/failed to fetch|network|sb-timeout|load failed/i.test(m))return T("تعذّر الاتصال بالسيرفر — تحقق من اتصالك بالإنترنت وحاول مرة أخرى.","Could not reach the server — check your internet connection and try again.");
+  if(/failed to fetch|network|sb-timeout|load failed/i.test(m))return T("تعذّر الاتصال بالسيرفر: تحقق من اتصالك بالإنترنت وحاول مرة أخرى.","Could not reach the server, check your internet connection and try again.");
   if(sbIsRateLimit(err)){
     const sec=sbParseWaitSeconds(m);
-    return T("اتبعت أكواد كتير في وقت قصير، فخدمة البريد واقفة الإرسال مؤقتًا. "+(sec?("حاول تاني بعد "+AR(sec)+" ثانية. "):"انتظر دقيقة وحاول تاني. ")+"ولو وصلك كود قبل كده، اكتب أحدث كود في بريدك — ممكن يكون لسه صالح.","Too many codes were requested in a short time, so the mail service has paused sending. "+(sec?("Try again in "+sec+" seconds. "):"Wait a minute and try again. ")+"If a code already reached you, enter the latest one in your inbox — it may still be valid.");
+    return T("اتبعت أكواد كتير في وقت قصير، فخدمة البريد واقفة الإرسال مؤقتًا. "+(sec?("حاول تاني بعد "+AR(sec)+" ثانية. "):"انتظر دقيقة وحاول تاني. ")+"ولو وصلك كود قبل كده، اكتب أحدث كود في بريدك، ممكن يكون لسه صالح.","Too many codes were requested in a short time, so the mail service has paused sending. "+(sec?("Try again in "+sec+" seconds. "):"Wait a minute and try again. ")+"If a code already reached you, enter the latest one in your inbox, it may still be valid.");
   }
   if(/email_address_invalid|invalid email/i.test(m))return T("صيغة البريد الإلكتروني غير صحيحة.","The email address is not valid.");
-  if(/password/i.test(m)&&/weak|short|least/i.test(m))return T("كلمة السر ضعيفة — اجعلها ٨ أحرف على الأقل وخليطًا من الحروف والأرقام.","The password is too weak — use at least 8 characters with a mix of letters and numbers.");
+  if(/password/i.test(m)&&/weak|short|least/i.test(m))return T("كلمة السر ضعيفة: اجعلها ٨ أحرف على الأقل وخليطًا من الحروف والأرقام.","The password is too weak, use at least 8 characters with a mix of letters and numbers.");
   if(LANG==="en"&&m)return m;
-  return T("حدث خطأ من السيرفر — حاول مرة أخرى بعد لحظات.","A server error occurred — please try again in a moment.");
+  return T("حدث خطأ من السيرفر: حاول مرة أخرى بعد لحظات.","A server error occurred: please try again in a moment.");
 }
 function sbBusy(id,on){const b=document.getElementById(id);if(b){b.disabled=!!on;b.style.opacity=on?.6:1;}}
 function sbHideShownCode(){const w=document.querySelector(".vfcodeshow");if(w)w.style.display="none";}
@@ -181,14 +181,14 @@ async function sbDoSignUp(){
   try{
     const {data,error}=await sbCall(SB.auth.signUp({email:pr.email,password:pr.pass,options:{data:{display_name:pr.name,phone:pr.phone||"",dob:pr.dob||"",invited_by:pr.invite||null}}}));
     if(error){
-      if(/already registered|already exists|user already/i.test(error.message||"")){authMsg(msgId,T("هذا البريد مسجّل بالفعل على السيرفر — سجّل الدخول من تبويب تسجيل الدخول.","This email is already registered on the server — sign in from the Sign in tab."));if(pr.ownerSetup)setTimeout(()=>authTab("in"),1200);}
+      if(/already registered|already exists|user already/i.test(error.message||"")){authMsg(msgId,T("هذا البريد مسجّل بالفعل على السيرفر، سجّل الدخول من تبويب تسجيل الدخول.","This email is already registered on the server, sign in from the Sign in tab."));if(pr.ownerSetup)setTimeout(()=>authTab("in"),1200);}
       else authMsg(msgId,sbErrText(error));
       return;
     }
     if(data&&data.session){await sbEnterWithSession(data.session);return;}
     /* email confirmation is on: the 6-digit code went to the user's inbox */
     authTab("verify");sbHideShownCode();sbStartResendCooldown(60);
-    authMsg("vfMsg",T("تم إنشاء حسابك — وصلك كود تحقق مكوّن من ٦ أرقام على بريدك الإلكتروني. اكتبه هنا لإتمام التسجيل.","Your account was created — a 6-digit verification code was sent to your email. Enter it here to finish signing up."),true);
+    authMsg("vfMsg",T("تم إنشاء حسابك: وصلك كود تحقق مكوّن من ٦ أرقام على بريدك الإلكتروني. اكتبه هنا لإتمام التسجيل.","Your account was created: a 6-digit verification code was sent to your email. Enter it here to finish signing up."),true);
   }catch(e){authMsg(msgId,sbErrText(e));}
   finally{sbBusy(btnId,false);}
 }
@@ -200,8 +200,8 @@ async function sbDoVerify(code){
     const {data,error}=await sbCall(SB.auth.verifyOtp({email:pr.email,token:code,type:type}));
     if(error||!data||!data.session){
       const em=((error&&(error.message||""))+" "+((error&&error.code)||""));
-      if(/otp_expired|expired/i.test(em))authMsg("vfMsg",T("الكود ده انتهت صلاحيته — صلاحية الكود ساعة واحدة من وقت إرساله. دوس «إعادة إرسال الكود» واكتب أحدث كود يوصلك.","This code has expired — a code stays valid for one hour after it is sent. Tap Resend code and enter the newest code that arrives."));
-      else authMsg("vfMsg",T("كود التحقق غير صحيح — تأكد إنك كاتب أحدث كود وصلك على بريدك (٦ أرقام) وحاول مرة أخرى.","The verification code is incorrect — make sure you are entering the latest 6-digit code from your inbox and try again."));
+      if(/otp_expired|expired/i.test(em))authMsg("vfMsg",T("الكود ده انتهت صلاحيته: صلاحية الكود ساعة واحدة من وقت إرساله. دوس «إعادة إرسال الكود» واكتب أحدث كود يوصلك.","This code has expired: a code stays valid for one hour after it is sent. Tap Resend code and enter the newest code that arrives."));
+      else authMsg("vfMsg",T("كود التحقق غير صحيح: تأكد إنك كاتب أحدث كود وصلك على بريدك (٦ أرقام) وحاول مرة أخرى.","The verification code is incorrect, make sure you are entering the latest 6-digit code from your inbox and try again."));
       return;
     }
     if(pr.recovery){
@@ -217,12 +217,12 @@ let SB_RESEND_BUSY=false;
 async function sbDoResend(){
   const pr=PENDING_REG;if(!pr||!pr.server)return;
   if(SB_RESEND_BUSY)return;
-  if(SB_RESEND_LEFT>0){authMsg("vfMsg",T("لسه بدري على إعادة الإرسال — انتظر "+AR(SB_RESEND_LEFT)+" ثانية وحاول تاني، أو اكتب أحدث كود وصلك على بريدك.","Too soon to resend — wait "+SB_RESEND_LEFT+" seconds and try again, or enter the latest code already in your inbox."));return;}
+  if(SB_RESEND_LEFT>0){authMsg("vfMsg",T("لسه بدري على إعادة الإرسال، انتظر "+AR(SB_RESEND_LEFT)+" ثانية وحاول تاني، أو اكتب أحدث كود وصلك على بريدك.","Too soon to resend: wait "+SB_RESEND_LEFT+" seconds and try again, or enter the latest code already in your inbox."));return;}
   SB_RESEND_BUSY=true;
   const b=document.getElementById("linkResend");if(b){b.disabled=true;b.style.opacity=.6;}
   try{
     /* Supabase auth calls RESOLVE with {data,error} on API rejections (rate
-       limit, invalid request…) — they do not throw. The old code never read
+       limit, invalid request…): they do not throw. The old code never read
        .error, so every rejection still showed «تم إرسال كود جديد». */
     const r=pr.recovery?await sbCall(SB.auth.resetPasswordForEmail(pr.email))
                        :await sbCall(SB.auth.resend({type:"signup",email:pr.email}));
@@ -231,7 +231,7 @@ async function sbDoResend(){
       sbStartResendCooldown(sbIsRateLimit(r.error)?(sbParseWaitSeconds(r.error.message)||60):30);
       return;
     }
-    authMsg("vfMsg",T("تم إرسال كود جديد إلى بريدك الإلكتروني — بص في صندوق الوارد ومجلد الرسائل المزعجة (Spam)، واكتب أحدث كود يوصلك.","A new code has been sent to your email — check your inbox and the Spam folder, and enter the latest code that arrives."),true);
+    authMsg("vfMsg",T("تم إرسال كود جديد إلى بريدك الإلكتروني، بص في صندوق الوارد ومجلد الرسائل المزعجة (Spam)، واكتب أحدث كود يوصلك.","A new code has been sent to your email, check your inbox and the Spam folder, and enter the latest code that arrives."),true);
     sbStartResendCooldown(60);
   }catch(e){authMsg("vfMsg",sbErrText(e));sbStartResendCooldown(30);}
   finally{SB_RESEND_BUSY=false;sbResendTick();}
@@ -249,18 +249,18 @@ async function sbDoSignIn(email,pass){
         authTab("verify");sbHideShownCode();
         if(sentOk){
           sbStartResendCooldown(60);
-          authMsg("vfMsg",T("حسابك موجود لكن بريدك لسه مش مؤكَّد — بعتنا لك كود تحقق جديد من ٦ أرقام على بريدك، اكتبه هنا للدخول.","Your account exists but your email is not verified yet — we sent a fresh 6-digit code to your inbox; enter it here to sign in."),true);
+          authMsg("vfMsg",T("حسابك موجود لكن بريدك لسه مش مؤكَّد، بعتنا لك كود تحقق جديد من ٦ أرقام على بريدك، اكتبه هنا للدخول.","Your account exists but your email is not verified yet, we sent a fresh 6-digit code to your inbox; enter it here to sign in."),true);
         }else if(rateLimited){
           sbStartResendCooldown(waitSec||60);
-          authMsg("vfMsg",T("حسابك موجود لكن بريدك لسه مش مؤكَّد، والإرسال واقف مؤقتًا عشان اتبعت أكواد كتير في وقت قصير — اكتب أحدث كود وصلك على بريدك قبل كده، أو استنى العدّاد يخلص ودوس «إعادة إرسال الكود».","Your account exists but your email is not verified yet, and sending is paused because too many codes were requested in a short time — enter the latest code already in your inbox, or wait for the countdown to finish and tap Resend code."));
+          authMsg("vfMsg",T("حسابك موجود لكن بريدك لسه مش مؤكَّد، والإرسال واقف مؤقتًا عشان اتبعت أكواد كتير في وقت قصير، اكتب أحدث كود وصلك على بريدك قبل كده، أو استنى العدّاد يخلص ودوس «إعادة إرسال الكود».","Your account exists but your email is not verified yet, and sending is paused because too many codes were requested in a short time, enter the latest code already in your inbox, or wait for the countdown to finish and tap Resend code."));
         }else{
-          authMsg("vfMsg",T("حسابك موجود لكن بريدك لسه مش مؤكَّد، ومعرفناش نبعت كود جديد دلوقتي — اكتب أحدث كود وصلك على بريدك قبل كده، أو جرّب «إعادة إرسال الكود» بعد لحظات.","Your account exists but your email is not verified yet, and we could not send a new code just now — enter the latest code already in your inbox, or try Resend code in a moment."));
+          authMsg("vfMsg",T("حسابك موجود لكن بريدك لسه مش مؤكَّد، ومعرفناش نبعت كود جديد دلوقتي، اكتب أحدث كود وصلك على بريدك قبل كده، أو جرّب «إعادة إرسال الكود» بعد لحظات.","Your account exists but your email is not verified yet, and we could not send a new code just now, enter the latest code already in your inbox, or try Resend code in a moment."));
         }
         return;
       }
       if(code==="invalid_credentials"||/invalid login/i.test(m)){
         if(isOwnerEmail(email)){authTab("owner");authMsg("owMsg",T("لو دي أول مرة تدخل بحساب المالك، عيّن كلمة السر من هنا. ولو عيّنتها قبل كده، تأكد من كتابتها صح في تبويب تسجيل الدخول.","If this is your first time with the owner account, set its password here. If you already set it, check it carefully in the Sign in tab."));}
-        else authMsg("siMsg",T("بيانات الدخول غير صحيحة — تأكد من البريد الإلكتروني وكلمة السر.","Incorrect sign-in details — check your email and password."));
+        else authMsg("siMsg",T("بيانات الدخول غير صحيحة: تأكد من البريد الإلكتروني وكلمة السر.","Incorrect sign-in details: check your email and password."));
         return;
       }
       authMsg("siMsg",sbErrText(error));return;
@@ -276,7 +276,7 @@ async function sbDoRecoverSend(){
     const rr=await sbCall(SB.auth.resetPasswordForEmail(pr.email));
     if(rr&&rr.error){authMsg("rcMsg",sbErrText(rr.error));return;}
     authTab("verify");sbHideShownCode();sbStartResendCooldown(60);
-    authMsg("vfMsg",T("لو البريد ده مسجّل عندنا، وصلك كود استرجاع مكوّن من ٦ أرقام على بريدك الإلكتروني — اكتبه هنا وبعده هيتفعّل الدخول بكلمة السر الجديدة اللي اخترتها.","If this email is registered with us, a 6-digit recovery code was sent to your inbox — enter it here and your new password takes effect."),true);
+    authMsg("vfMsg",T("لو البريد ده مسجّل عندنا، وصلك كود استرجاع مكوّن من ٦ أرقام على بريدك الإلكتروني، اكتبه هنا وبعده هيتفعّل الدخول بكلمة السر الجديدة اللي اخترتها.","If this email is registered with us, a 6-digit recovery code was sent to your inbox, enter it here and your new password takes effect."),true);
   }catch(e){authMsg("rcMsg",sbErrText(e));}
   finally{sbBusy("btnRecover",false);}
 }
@@ -286,7 +286,7 @@ async function sbDoSetRecoveredPassword(np){
     const {error}=await sbCall(SB.auth.updateUser({password:np}));
     if(error){authMsg("rcMsg",sbErrText(error));return;}
     window.__sbRecoverySession=false;
-    authMsg("rcMsg",T("تم تعيين كلمة السر الجديدة — جارٍ الدخول…","New password set — signing you in…"),true);
+    authMsg("rcMsg",T("تم تعيين كلمة السر الجديدة، جارٍ الدخول…","New password set: signing you in…"),true);
     const {data}=await sbCall(SB.auth.getSession());
     if(data&&data.session)await sbEnterWithSession(data.session);
   }catch(e){authMsg("rcMsg",sbErrText(e));}
@@ -294,7 +294,7 @@ async function sbDoSetRecoveredPassword(np){
 }
 /* ---------- entering the app with a server session: profile + ledgers + progress ---------- */
 let SB_PROFILES_BY_ID={};
-let SB_PURCHASES=[]; /* this account's store purchases rows (item_key, price, created_at) — filled at hydration, refreshed after every buy */
+let SB_PURCHASES=[]; /* this account's store purchases rows (item_key, price, created_at): filled at hydration, refreshed after every buy */
 async function sbFetchProfile(uid){
   for(let i=0;i<3;i++){
     try{
@@ -307,7 +307,7 @@ async function sbFetchProfile(uid){
 }
 /* Ledger/progress reads at sign-in get the same retry discipline as the
    profile read: a single transient failure used to be swallowed and the
-   account entered with a zeroed balance and an empty streak state — which
+   account entered with a zeroed balance and an empty streak state, which
    then CLAIMED the day's streak again and wrote a duplicate ledger row.
    Returns the rows array, or null when every attempt failed. */
 async function sbReadRows(build){
@@ -318,13 +318,12 @@ async function sbReadRows(build){
   return null;
 }
 /* When sign-in hydration could not read the ledgers, the streak claim stays
-   blocked (window.__sbStreakBlocked) — never claim blind. One background
+   blocked (window.__sbStreakBlocked): never claim blind. One background
    retry a few seconds later re-reads both ledgers: it always restores the
-   streak state and unblocks the claim, and it restores the balances too —
-   but only while the session has earned nothing yet, so live gains are
+   streak state and unblocks the claim, and it restores the balances too, but only while the session has earned nothing yet, so live gains are
    never clobbered. */
 let SB_REHYDRATE_TRIED=false;
-/* Merge server progress rows into the LIVE session state — used when the
+/* Merge server progress rows into the LIVE session state, used when the
    sign-in progress read failed and is retried in the background. Only
    experiments this session has not touched yet are filled in (the local
    state of anything already played/read/tested here is newer by
@@ -358,7 +357,7 @@ async function sbRehydrateLedgers(uid){
   await new Promise(r=>setTimeout(r,6000));
   try{
     if(!sbServerSession()||SESSION.uid!==uid)return;
-    /* a failed sign-in PROGRESS read is retried here too — without this,
+    /* a failed sign-in PROGRESS read is retried here too, without this,
        one transient failure at entry zeroed the completions for the whole
        session (0/60) even when the ledgers themselves recovered */
     if(window.__sbProgressBlocked){
@@ -406,15 +405,15 @@ async function sbRehydrateLedgers(uid){
   }catch(e){}
 }
 /* ---------- gift notifications: the recipient side ----------
-   Runs ONLY from sbEnterWithSession — i.e. for a registered user with a
+   Runs ONLY from sbEnterWithSession: i.e. for a registered user with a
    live server session, right after sign-in hydration completes; guests
    (local/guest entry paths) never reach it. It fetches the user's UNREAD
    rows of GIFT kinds only (gift_gems / gift_frame / gift_bundle) from the
    server `notifications` table, oldest first, and shows each
    as a celebratory gift popup, one at a time; a row is marked read
    (is_read = true) only AFTER its popup has been shown, so a gift is
-   never announced twice. ANY failure — table missing, RLS refusal,
-   network — is completely silent by design: no error UI, no crash, and
+   never announced twice. ANY failure: table missing, RLS refusal,
+   network - is completely silent by design: no error UI, no crash, and
    entry proceeds exactly as before. */
 let SB_GIFT_NOTIF_DONE=false;
 function sbGiftNotifText(n){
@@ -467,7 +466,7 @@ async function sbCheckGiftNotifications(){
       if(text)await sbGiftPopup(text);
       try{await sbCall(SB.from("notifications").update({is_read:true}).eq("id",n.id));}catch(e){}
     }
-  }catch(e){/* silent by design — a gift inbox must never break sign-in */}
+  }catch(e){/* silent by design: a gift inbox must never break sign-in */}
 }
 /* ---------- banned gate: a suspended account never enters the app ----------
    Shown full-screen over everything, with the stored reason when there is
@@ -486,7 +485,7 @@ function showBannedGate(reason){
 async function sbEnterWithSession(session){
   if(!session||!session.user)return;
   /* Re-entrancy guard: the auth-state event and an explicit sign-in handler
-     can deliver the SAME session in the same tick — enter exactly once, so
+     can deliver the SAME session in the same tick, enter exactly once, so
      profile/ledger loads and enterApp never run twice for one session. */
   if(window.__sbEnterLock===session.user.id)return;
   window.__sbEnterLock=session.user.id;
@@ -494,8 +493,7 @@ async function sbEnterWithSession(session){
   const user=session.user,uid=user.id,email=(user.email||"").toLowerCase();
   const meta=user.user_metadata||{};
   /* USER SWITCH: a different account signing in on this same page must
-     never inherit the previous account's per-session flags or form state —
-     the gift-inbox "done" flag, the personal-code persistence flags and
+     never inherit the previous account's per-session flags or form state, the gift-inbox "done" flag, the personal-code persistence flags and
      the cached invite rows all belong to the OLD account, and the
      transient forms (course search, add-a-friend, store gift pick) are
      cleared so nothing of one user's session leaks into another's. */
@@ -507,8 +505,7 @@ async function sbEnterWithSession(session){
     try{if(typeof window.__clearTransientForms==="function")window.__clearTransientForms();}catch(e){}
   }
   window.__ilLastUid=uid;
-  /* FAILURE ISOLATION: every hydration step below is individually guarded —
-     a step that throws logs and the chain CONTINUES. The streak claim and
+  /* FAILURE ISOLATION: every hydration step below is individually guarded, a step that throws logs and the chain CONTINUES. The streak claim and
      the gift-notification fetch at the end of this function must run no
      matter which earlier step failed; nothing here may abort the chain. */
   let prof=null;
@@ -516,7 +513,7 @@ async function sbEnterWithSession(session){
   /* BANNED GATE: checked on every session load and restore, before any
      hydration or entry. The profile row carries the flag; if the profile
      read itself failed, the am_i_banned RPC is the fallback check. A banned
-     account sees the suspension notice and is signed out — it never enters. */
+     account sees the suspension notice and is signed out, it never enters. */
   let bannedNow=!!(prof&&prof.banned),banReason=(prof&&prof.banned_reason)||"";
   if(!prof){try{const br=await sbCall(SB.rpc("am_i_banned"));if(br&&!br.error&&br.data===true)bannedNow=true;}catch(e){}}
   if(bannedNow){
@@ -527,7 +524,7 @@ async function sbEnterWithSession(session){
   const role=prof?(prof.role||"student"):(isOwnerEmail(email)?"owner":"student");
   const dispName=(prof&&prof.display_name)||meta.display_name||firstName(email.split("@")[0]);
   /* local shadow record: every existing screen (settings, profile card, owner
-     panel, teacher space) reads ACCOUNTS — the shadow is filled FROM the server
+     panel, teacher space) reads ACCOUNTS, the shadow is filled FROM the server
      and every edit is written back TO the server by the hooks below. */
   /* this device's last saved standing progress for THIS account, captured
      before the shadow is rebuilt: if the server ledger sum comes back
@@ -538,8 +535,8 @@ async function sbEnterWithSession(session){
   const localSnapXp=(()=>{try{const p=ACCOUNTS[email]&&ACCOUNTS[email].progress;return (p&&typeof p.xp==="number"&&p.xp>0)?p:null;}catch(e){return null;}})();
   /* this device's saved COMPLETIONS for this account, captured beside the
      standing XP above: a completion whose progress row never landed on
-     the server (the row write was repaired in stages — wrong columns,
-     then nulls, then the upsert — and a completion recorded before its
+     the server (the row write was repaired in stages, wrong columns,
+     then nulls, then the upsert, and a completion recorded before its
      repair simply has no row) still stands in this snapshot, and
      hydration used to discard it with the rest of the snapshot, so the
      experiment came back unbadged although it was finished on this
@@ -566,7 +563,7 @@ async function sbEnterWithSession(session){
   fp.invitedBy=meta.invited_by||null;fp.invRewarded=!!meta.inv_rewarded;
   try{
     /* the live xp_ledger table has exactly (id, user_id, amount, reason,
-       created_at) — naming any other column makes PostgREST reject the whole
+       created_at): naming any other column makes PostgREST reject the whole
        read, which silently zeroed the restored balance on every sign-in */
     const xlData=await sbReadRows(()=>SB.from("xp_ledger").select("amount,reason,created_at").eq("user_id",uid).order("created_at",{ascending:true}).limit(4000));
     if(xlData){fp.xpLog=xlData.map(r=>({t:new Date(r.created_at).getTime()||0,amt:r.amount||0,why:r.reason||"lab"}));fp.xp=fp.xpLog.reduce((s,e)=>s+e.amt,0);
@@ -598,7 +595,7 @@ async function sbEnterWithSession(session){
      Read back in the table's real columns (see sbProgressRow): best_score
      marks a completed lab, theory_read the theory visit, quiz_best the best
      test score. The per-experiment ring has no column of its own, so it is
-     rebuilt from its exact components — theory 10 + the completion the best
+     rebuilt from its exact components, theory 10 + the completion the best
      score entitles (clamp(best/2, 20, 50)) + test bonus (4 per correct,
      max 40) = the same 100 the ring counts during play. */
   try{
@@ -609,7 +606,7 @@ async function sbEnterWithSession(session){
       pr.data.forEach(r=>{
         /* rows are written with 0 for "not yet" (see sbProgressRow), so a
            completed lab reads back as best_score > 0 or attempts > 0, and
-           a taken test as quiz_best > 0 — a theory-only row (0 / 0 /
+           a taken test as quiz_best > 0: a theory-only row (0 / 0 /
            theory_read) must NOT come back as a completion or a taken test */
         const n=r.exp_id,hasBest=(typeof r.best_score==="number"&&(r.best_score>0||(typeof r.attempts==="number"&&r.attempts>0)));
         const hasQuiz=(typeof r.quiz_best==="number"&&r.quiz_best>0);
@@ -628,7 +625,7 @@ async function sbEnterWithSession(session){
      already holds join the hydrated progress even when the server has
      no row for them; the healed numbers are queued for re-sync right
      after loadProgress below. A server row, when one exists, always
-     wins on best score — the union only adds what the server lacks. */
+     wins on best score: the union only adds what the server lacks. */
   const healedNs=[];
   if(localSnapDone){
     try{
@@ -653,15 +650,14 @@ async function sbEnterWithSession(session){
     }catch(e){}
   }
   /* store purchases (own rows via RLS): owned frames/titles/themes/bundles,
-     shields held and daily extras bought today all derive from these rows —
-     the store, the vault («خزنتي»), the streak shield and the daily-extra
+     shields held and daily extras bought today all derive from these rows, the store, the vault («خزنتي»), the streak shield and the daily-extra
      offer read them through the helpers in the store section */
   try{
     const pu=await sbCall(SB.from("purchases").select("item_key,price,created_at").eq("user_id",uid).order("created_at",{ascending:true}).limit(500));
     if(!pu.error&&Array.isArray(pu.data))SB_PURCHASES=pu.data;
   }catch(e){}
   /* my invite codes as stored on the server. The live invites table is
-     exactly (code, inviter, used_by, created_at) — the old read named
+     exactly (code, inviter, used_by, created_at): the old read named
      inviter_id / friend_email / status / id, none of which exist, so it
      failed on every sign-in. A code row carries no per-friend email to
      rebuild the directed-invite list from (that list lives in-session);
@@ -673,11 +669,11 @@ async function sbEnterWithSession(session){
     if(!iv.error&&iv.data){try{SB_INV_CODES=new Set(iv.data.map(r=>r.code));SB_INV_ROWS=iv.data;SB_INV_FETCH_AT=Date.now();}catch(e){}}
   }catch(e){}
   /* The personal invite code has a SECOND server home: the account's own
-     auth metadata — the same channel that already carries invited_by and
+     auth metadata: the same channel that already carries invited_by and
      inv_rewarded. If the invites row is missing (whatever kept it from being
      written), the metadata copy is read back instead, so the code a user
      sees can never change between logins. If the row exists and metadata
-     disagrees, metadata is healed to the row's code — the row is what a
+     disagrees, metadata is healed to the row's code: the row is what a
      friend's registration resolves against. */
   try{
     if(fp.pcode){
@@ -690,8 +686,8 @@ async function sbEnterWithSession(session){
     }
   }catch(e){}
   /* login-streak state rebuilt from the ledgers themselves: every past daily
-     claim left exactly one 'streak' row — in xp_ledger on cycle days 1–6, in
-     gems_ledger on day 7 — so the current run is the run of consecutive local
+     claim left exactly one 'streak' row: in xp_ledger on cycle days 1–6, in
+     gems_ledger on day 7: so the current run is the run of consecutive local
      days ending at the latest claim. No separate streak storage to drift. */
   try{
     const daySet=new Set();
@@ -702,7 +698,7 @@ async function sbEnterWithSession(session){
        queued): a day claimed here whose debounced ledger write has not
        landed yet still counts as already claimed, so a second entry in
        this browser can never re-claim it. The marker holds one day number
-       — on a later day it is simply an old day in the set, and a fresh
+      , on a later day it is simply an old day in the set, and a fresh
        claim proceeds whenever the ledger state also says unclaimed. */
     try{const mkDay=parseInt(localStorage.getItem("il_streak_claim_"+uid),10);if(isFinite(mkDay))daySet.add(mkDay);}catch(e){}
     fp.streak=streakStateFromDays(daySet);
@@ -713,20 +709,18 @@ async function sbEnterWithSession(session){
   try{loadProgress(JSON.parse(JSON.stringify(fp)));}catch(e){if(window.console)console.warn("[enter] progress load failed, continuing:",e);}
   /* write the healed completions back to the server now that the live
      state carries them (sbProgressRow reads S, which loadProgress just
-     filled): one sync per healed experiment, fire and forget — a
+     filled): one sync per healed experiment, fire and forget, a
      failure here is retried by the pagehide/sign-out full sync. */
   if(healedNs.length){try{healedNs.forEach(n=>{sbSyncProgress(n);});}catch(e){}}
   /* enterApp is isolated too: if any screen render inside it throws, the
      streak claim, the gift inbox and the invite-row ensure below STILL run
-     — a fresh account must never lose its day-1 streak or its gift popups
+    , a fresh account must never lose its day-1 streak or its gift popups
      because some unrelated decoration step failed during entry. */
   try{enterApp();}catch(e){if(window.console)console.warn("[enter] enterApp failed, continuing:",e);}
   /* the streak claim runs HERE, on its own, independent of enterApp's
-     internals and of every profile-decoration step (its own guards —
-     claimed-day set, hydration-block flag — keep it exactly-once) */
+     internals and of every profile-decoration step (its own guards, claimed-day set, hydration-block flag: keep it exactly-once) */
   try{checkLoginStreak();}catch(e){}
-  /* STREAK WATCHDOG (defense in depth): ONE non-blocking timer per entry —
-     never awaited, never delays entry. If the claim above was silently
+  /* STREAK WATCHDOG (defense in depth): ONE non-blocking timer per entry, never awaited, never delays entry. If the claim above was silently
      skipped for any reason, rescue it once, ~9 s later, but ONLY while
      this same account is still signed in (registered modes only, never
      guests) and ONLY when today's claim demonstrably has not run for
@@ -734,7 +728,7 @@ async function sbEnterWithSession(session){
      streak state does not already end today, and no streak-shield bridge
      for today is in flight. checkLoginStreak is idempotent through its
      own guards (per-account key, durable per-uid marker, ledger-derived
-     state), so this can never double-claim — it only rescues a skip. */
+     state), so this can never double-claim, it only rescues a skip. */
   try{
     const wdUid=uid;
     setTimeout(()=>{
@@ -750,18 +744,18 @@ async function sbEnterWithSession(session){
       }catch(e){}
     },9000);
   }catch(e){}
-  /* gift inbox: unread owner-gift notifications, shown once each — fully
+  /* gift inbox: unread owner-gift notifications, shown once each, fully
      silent on any failure, and never for guests (this path is registered
      server sessions only) */
   try{sbCheckGiftNotifications();}catch(e){}
   /* the personal invite code row is ensured on the server at EVERY
-     hydration — idempotent, conflict-tolerant, fully silent — so the code
+     hydration: idempotent, conflict-tolerant, fully silent, so the code
      a user sees always resolves for a friend adding them by ID */
   try{sbEnsureInviteRow();}catch(e){}
   /* invite redemption retry at entry: hydration is complete and S now
      mirrors fp, so if this account registered with an invite code and the
      inviter was never credited (fp.invitedBy set, fp.invRewarded false),
-     ask the server function to redeem it — in the background, never
+     ask the server function to redeem it, in the background, never
      blocking entry; on 'ok' it marks S.invRewarded and persists the
      local account state */
   if(fp.invitedBy&&!fp.invRewarded)sbRedeemInvite();
@@ -812,7 +806,7 @@ async function sbLoadOwnerExtras(){
       EXP_REQUESTS.splice(0,EXP_REQUESTS.length,...rq.data.map(r=>{const tp=SB_PROFILES_BY_ID[r.teacher_id]||{};return{topic:r.topic,level:r.level,notes:r.notes||"",by:(tp.email||"").toLowerCase(),byUid:r.teacher_id,byName:tp.display_name||"",at:new Date(r.created_at).getTime()||Date.now(),_sb:true};}));
     }
     /* promotion requests («رسائل الترقية»): every registered account's upgrade
-       requests, newest first — same load pattern as exp_requests above */
+       requests, newest first: same load pattern as exp_requests above */
     try{
       const pq=await sbCall(SB.from("promotion_requests").select("*").order("created_at",{ascending:false}).limit(100));
       if(!pq.error&&pq.data&&typeof PROMO_REQUESTS!=="undefined"&&Array.isArray(PROMO_REQUESTS)){
@@ -823,7 +817,7 @@ async function sbLoadOwnerExtras(){
 }
 /* ---------- XP / gems: every local gain is mirrored to the server ledger ---------- */
 let SB_XP_QUEUE=[],sbFlushTimer=null,sbFlushFails=0;
-let SB_SESSION_GAINS=0; /* gains since sign-in hydration — a late re-hydration must never clobber them */
+let SB_SESSION_GAINS=0; /* gains since sign-in hydration, a late re-hydration must never clobber them */
 function sbExpCtx(why){try{return (typeof curExp!=="undefined"&&curExp)?curExp.n:null;}catch(e){return null;}}
 const _gainSb=gainXP;
 const sbGainProgTimers={};
@@ -834,7 +828,7 @@ gainXP=function(amt,why){
   const exp=sbExpCtx(why);
   /* a theory read or a graded test changes the per-experiment progress row
      (theory_read / quiz_best) even when the lab itself is never finished in
-     this session — persist the row too, debounced so the local quiz/theory
+     this session: persist the row too, debounced so the local quiz/theory
      state has settled before it is read. The XP event claim goes FIRST:
      the server derives the once-only theory/test entitlement from the
      event itself, and sync_progress can never raise progress beyond it. */
@@ -905,8 +899,7 @@ async function sbFlushXP(){
   try{await sbFlushXP._busy;}finally{sbFlushXP._busy=null;}
 }
 /* never strand queued XP in memory: when the tab is hidden or the page is
-   being closed, push the queue and the progress rows out immediately —
-   gains made seconds before a close or a sign-out must still land */
+   being closed, push the queue and the progress rows out immediately, gains made seconds before a close or a sign-out must still land */
 try{
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){try{sbFlushXP();}catch(e){}}});
   window.addEventListener("pagehide",()=>{try{sbFlushXP();sbSyncAllProgress();}catch(e){}});
@@ -966,18 +959,18 @@ function sbProgressRow(n){
      attempts, theory_read, quiz_best, updated_at). The previous row shape
      named three columns that do not exist (xp_earned / best_accuracy /
      completed), so PostgREST rejected every upsert and NO experiment
-     progress ever reached the server — a sign-out brought everything back
+     progress ever reached the server, a sign-out brought everything back
      as untouched.
      EVERY column is sent with a concrete value at EVERY sync stage: the
      numeric columns are NOT NULL on the server, so a theory-stage sync
      (no lab score yet) or a lab sync (no test yet) that sent null for
      best_score / quiz_best was refused with Postgres 23502 and the row
-     never landed — the API logs show exactly that rejection. "Not yet"
+     never landed: the API logs show exactly that rejection. "Not yet"
      is therefore carried by 0: a finished lab always has attempts >= 1
      (forced below) and usually a positive best_score, a theory-only
      visit has attempts 0 with theory_read set, and sign-in hydration
      reads completion back as (best_score > 0 || attempts > 0) and a
-     taken test as quiz_best > 0 — the same distinctions the nulls used
+     taken test as quiz_best > 0: the same distinctions the nulls used
      to carry, with no null ever on the wire. */
   const hasBest=(typeof S!=="undefined"&&S.best&&typeof S.best[n]==="number");
   let att=0;
@@ -1024,9 +1017,8 @@ const _ceSb=completeExp;
 completeExp=function(exp,score,explain){
   _ceSb(exp,score,explain);
   if(sbServerSession()){
-    /* redemption runs AFTER this completion's progress row has synced —
-       the server function only answers 'ok' once a completed experiment
-       exists server-side — and is retried on every completion until the
+    /* redemption runs AFTER this completion's progress row has synced, the server function only answers 'ok' once a completed experiment
+       exists server-side: and is retried on every completion until the
        inviter has been credited (sbRedeemInvite guards the rest) */
     sbFlushXP().then(()=>sbSyncProgress(exp.n)).then(()=>sbRedeemInvite()).catch(()=>{});
   }
@@ -1043,7 +1035,7 @@ if(_bumpSb){
 }
 /* ---------- invite redemption, paid by the server function ----------
    Crediting the inviter means writing into ANOTHER user's gems ledger,
-   which row-level security forbids from the client — so redemption goes
+   which row-level security forbids from the client, so redemption goes
    through the security-definer function public.redeem_invite() instead.
    Called by the invited user's own client, it validates the caller's
    signup metadata (invited_by code, inv_rewarded flag), requires at least
@@ -1051,7 +1043,7 @@ if(_bumpSb){
    used, inserts the inviter's +100 gems 'invite' row, and sets the
    caller's inv_rewarded metadata. Idempotent: it answers 'ok' exactly
    once, 'already' afterwards, and 'notyet' before the first completion.
-   Every failure and non-'ok' answer is silent — a later sign-in or
+   Every failure and non-'ok' answer is silent: a later sign-in or
    completion simply retries. */
 let SB_INV_DONE=false;
 async function sbRedeemInvite(){
@@ -1071,12 +1063,12 @@ async function sbRedeemInvite(){
 /* ---------- the personal invite code: ONE permanent code per account ----------
    Stability is guaranteed by three layers, so no single server hiccup can
    ever change a user's code again:
-   1) READ BACK FIRST — sbEnterWithSession loads the code from the invites
+   1) READ BACK FIRST: sbEnterWithSession loads the code from the invites
       table's personal row, falling back to the account's auth metadata.
-   2) DERIVED, NOT RANDOM — a code minted for a server account is derived
+   2) DERIVED, NOT RANDOM: a code minted for a server account is derived
       deterministically from the account id (sbDerivedCode): re-deriving on
       any later login yields the identical code, even if every write failed.
-   3) WRITTEN TO BOTH HOMES — the code is stored in the invites table (the
+   3) WRITTEN TO BOTH HOMES, the code is stored in the invites table (the
       row a friend's registration resolves against) AND in auth metadata
       (writable by the account itself, independent of table policies).
    The flags below record what the server already holds, so a code that was
@@ -1084,9 +1076,9 @@ async function sbRedeemInvite(){
    page load and churned on the duplicate-key error forever). */
 let SB_PCODE_DONE=false,SB_PCODE_ON_SERVER=false,SB_PCODE_META_DONE=false,SB_PCODE_BUSY=false;
 let SB_INV_CODES=null; /* every invite code the server already holds for this account (filled at sign-in) */
-let SB_INV_ROWS=null; /* the same rows in full ({code, used_by, created_at}) — the Settings invite section reads redemption truth from these in server mode */
+let SB_INV_ROWS=null; /* the same rows in full ({code, used_by, created_at}): the Settings invite section reads redemption truth from these in server mode */
 let SB_INV_NAMES={}; /* used_by uid -> display name, for redeemed-invite rows */
-let SB_INV_FETCH_AT=0; /* last server invite-rows refresh (ms) — renderInvites re-reads at most every 20s */
+let SB_INV_FETCH_AT=0; /* last server invite-rows refresh (ms): renderInvites re-reads at most every 20s */
 function sbDerivedCode(){
   if(!sbServerSession()||!SESSION.uid)return null;
   const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s=String(SESSION.uid);
@@ -1101,7 +1093,7 @@ async function sbPersistPersonalCode(){
   SB_PCODE_BUSY=true;
   try{
     /* the sign-in read-back already knows every code the server holds for
-       this account — if this one is among them, the row step is done */
+       this account: if this one is among them, the row step is done */
     if(!SB_PCODE_ON_SERVER&&SB_INV_CODES&&SB_INV_CODES.has(S.pcode))SB_PCODE_ON_SERVER=true;
     if(!SB_PCODE_META_DONE){
       try{const r=await sbCall(SB.auth.updateUser({data:{pcode:S.pcode}}));SB_PCODE_META_DONE=!(r&&r.error);}catch(e){}
@@ -1110,7 +1102,7 @@ async function sbPersistPersonalCode(){
       /* EXISTENCE BEFORE INSERTION: the server may already hold this code
          (written by an earlier session whose sign-in read-back failed, so
          the cached code set above came back empty). POSTing it again only
-         earns a duplicate-key 409 in the API logs on every login — the
+         earns a duplicate-key 409 in the API logs on every login, the
          row is therefore looked up FIRST, and a row that is already this
          account's own IS the persisted state: done, silently, no POST. */
       let held=null;
@@ -1127,17 +1119,16 @@ async function sbPersistPersonalCode(){
         if(!ins2.error)SB_PCODE_ON_SERVER=true;
         if(typeof renderInvites==="function")renderInvites();
       }else if(held){
-        /* confirmed absent — the one case that may insert */
+        /* confirmed absent: the one case that may insert */
         const ins=await sbCall(SB.from("invites").insert({code:S.pcode,inviter:SESSION.uid})).catch(e=>({error:e}));
         if(!ins.error){SB_PCODE_ON_SERVER=true;try{if(SB_INV_CODES)SB_INV_CODES.add(S.pcode);}catch(e){}}
         else{
-          /* refused anyway (a race or a policy): verify ownership once —
-             our own row means the code is persisted, whatever the POST said */
+          /* refused anyway (a race or a policy): verify ownership once, our own row means the code is persisted, whatever the POST said */
           try{const ex2=await sbCall(SB.from("invites").select("inviter").eq("code",S.pcode).limit(1));
             if(!ex2.error&&ex2.data&&ex2.data.length&&ex2.data[0].inviter===SESSION.uid)SB_PCODE_ON_SERVER=true;}catch(e){}
         }
       }
-      /* held===null: the existence read itself failed — stay unmarked and
+      /* held===null: the existence read itself failed, stay unmarked and
          let a later render retry, rather than POST blind into a 409. */
     }
     if(SB_PCODE_META_DONE&&SB_PCODE_ON_SERVER)SB_PCODE_DONE=true;
@@ -1147,11 +1138,11 @@ async function sbPersistPersonalCode(){
    sbPersistPersonalCode above is deliberately conservative: when its
    existence READ fails it refuses to POST blind (to avoid 409 churn), so a
    fresh account whose read-back hiccuped could be left with a code that is
-   displayed but has NO row in public.invites — and find_user_by_code can
+   displayed but has NO row in public.invites, and find_user_by_code can
    then never resolve it. This ensure closes that class of failure: it runs
    at every signed-in hydration, inserts my (inviter, code) row if the
    sign-in read-back did not already prove it is there, treats a
-   duplicate-key conflict as the ensured state (the row exists — that is
+   duplicate-key conflict as the ensured state (the row exists: that is
    the whole point), and is fully silent on any error. It never blocks or
    gates anything else in the entry chain. */
 async function sbEnsureInviteRow(){
@@ -1173,7 +1164,7 @@ async function sbEnsureInviteRow(){
       if(ex&&!ex.error&&ex.data&&ex.data.length)return; /* held by someone else */
       const r=await sbCall(SB.from("invites").insert({code:code,inviter:SESSION.uid}));
       if(r&&!r.error){SB_PCODE_ON_SERVER=true;try{if(SB_INV_CODES)SB_INV_CODES.add(code);}catch(e){}}
-      /* an error here — duplicate key included — means the row is already
+      /* an error here: duplicate key included, means the row is already
          held by the server or the write was refused; either way this step
          stays silent and never retries noisily within the same entry */
     }catch(e){/* silent by design */}
@@ -1236,7 +1227,7 @@ if(_riSb){
      profiles has NO owner UPDATE policy for other people's rows (only
      self-update), so the old direct profiles.role write silently matched
      0 rows: the panel showed the new role while the server never saved
-     it. The RPC accepts only 'student' | 'teacher' — a demotion is sent
+     it. The RPC accepts only 'student' | 'teacher', a demotion is sent
      as 'student', never the panel's local 'user' label. The button's own
      handler has already flipped acc.role optimistically by the time this
      delegated listener runs, so on ANY server error the owner gets a
@@ -1256,7 +1247,7 @@ if(_riSb){
         if(!r||r.error)rpcErr=(r&&r.error)||new Error("owner-set-role-empty");
       }catch(err){rpcErr=err;}
       if(!rpcErr)return;
-      const msg=T("تعذّر تغيير الدور على السيرفر — التغيير ما اتحفظش، والدور المعروض رجع لقيمته الحقيقية من السيرفر. حاول مرة أخرى.","Could not change the role on the server — the change was not saved, and the shown role was restored to its real value from the server. Please try again.");
+      const msg=T("تعذّر تغيير الدور على السيرفر، التغيير ما اتحفظش، والدور المعروض رجع لقيمته الحقيقية من السيرفر. حاول مرة أخرى.","Could not change the role on the server, the change was not saved, and the shown role was restored to its real value from the server. Please try again.");
       if(typeof toast==="function"){try{toast(msg,true);}catch(_){}}
       let real=null;
       try{
@@ -1271,7 +1262,7 @@ if(_riSb){
 /* ---------- real leaderboard: all users, aggregated on the server ----------
    xp_ledger is readable own-rows-only under RLS, so summing it client-side
    can only ever see the signed-in user. The boards are therefore built from
-   the security-definer RPC get_leaderboard(period) — one row per user with
+   the security-definer RPC get_leaderboard(period): one row per user with
    user_id, display_name, nickname, avatar_url, role and that period's XP
    ('weekly' | 'monthly' | 'all'). If an RPC call fails, sbPaintBoard falls
    back to the existing local rendering for that board. */
@@ -1294,7 +1285,7 @@ function sbAvatarFor(p,px){
   const nm=p?((p.nickname||p.display_name||"").trim()):"";
   return fx(wrap(`<span class="avatar letter" style="width:${px}px;height:${px}px;font-size:${Math.max(11,Math.round(px*.48))}px">${escHTML(nm.charAt(0)||"؟")}</span>`));
 }
-/* Any-user avatar from a plain (name, picture) pair — used wherever users see
+/* Any-user avatar from a plain (name, picture) pair: used wherever users see
    each other outside the leaderboard (owner dashboard rows, teacher course
    member lists). A user with no photo gets an elegant initials
    disc: the first letter of the display name on a colour derived stably
@@ -1347,12 +1338,12 @@ async function sbPaintBoard(){
   });
   /* period boards list only players who actually earned in the period: the
      RPC returns one row per registered user, so on a fresh week/month every
-     user would otherwise appear at 0 XP — a podium of zeros. The all-time
+     user would otherwise appear at 0 XP, a podium of zeros. The all-time
      board keeps all rows. (The footer earnings line below is computed from
      `mine` separately and is unaffected.) */
   if(period!=="all")rows=rows.filter(r=>r.xp>0);
   /* the signed-in player appears at their true rank by XP even when the RPC
-     has no row for them in this period yet — but only with real earnings:
+     has no row for them in this period yet, but only with real earnings:
      a zero standing is not a board row, and an empty board stays honest */
   if(sbServerSession()&&mine>0&&!rows.some(r=>r.me))rows.push({uid:SESSION.uid,name:displayName(),xp:mine,me:true,prof:null});
   rows.sort((a,b)=>b.xp-a.xp);
@@ -1371,7 +1362,7 @@ showScreen=function(id){
   if(id==="scr-login"&&sbServerSession()){
     /* start the final writes FIRST, while SESSION still names the account
        (both builders read SESSION.uid synchronously), and only sign the
-       server session out once they have settled — signing out in the same
+       server session out once they have settled, signing out in the same
        tick raced the flush, and the ledger insert could land after the
        token was revoked and be refused, losing the session's last gains.
        The guard keeps a fast re-login from being signed out by this
@@ -1386,8 +1377,7 @@ showScreen=function(id){
   }
 };
 /* ---------- boot: restore a live server session; password-recovery links ---------- */
-/* The screen the user was on when the page was refreshed (this tab only —
-   sessionStorage, navigation state only, never user data). Snapshotted
+/* The screen the user was on when the page was refreshed (this tab only, sessionStorage, navigation state only, never user data). Snapshotted
    BEFORE any enterApp call can overwrite it, then re-applied after the
    session is restored, so a refresh returns the user to the very screen
    they left instead of dumping them on Home or, worse, the sign-in page. */
@@ -1425,13 +1415,13 @@ if(SB){
         document.body.classList.add("auth");
         showScreen("scr-login");
         if(typeof authTab==="function")authTab("forgot");
-        authMsg("rcMsg",T("تم التحقق من هويتك — اكتب كلمة السر الجديدة في حقلها واضغط «تعيين كلمة سر جديدة».","Your identity is verified — type the new password in its field and press “Set new password”."),true);
+        authMsg("rcMsg",T("تم التحقق من هويتك: اكتب كلمة السر الجديدة في حقلها واضغط «تعيين كلمة سر جديدة».","Your identity is verified: type the new password in its field and press “Set new password”."),true);
         bootComplete();
         return;
       }
       /* Fallback restore path: if the one-shot getSession below stalls (a
          known gotrue lock/refresh stall in some webviews) or fails once, the
-         auth event still delivers the stored session — restore from it, so a
+         auth event still delivers the stored session, restore from it, so a
          signed-in user is never stranded on the sign-in screen by a refresh. */
       if((ev==="INITIAL_SESSION"||ev==="SIGNED_IN")&&sess){
         if(SB_BOOT_OPEN)sbAutoEnter(sess,SB_BOOT_SCREEN);
@@ -1442,7 +1432,7 @@ if(SB){
            signed-in user on the sign-in screen. sbAutoEnter re-checks that
            nobody is signed in and that no entry is already in flight, and
            sbEnterWithSession's per-account lock makes a duplicate entry
-           impossible — so a late event can safely restore the session, and
+           impossible: so a late event can safely restore the session, and
            it can never resurrect a signed-out one (sign-out emits
            SIGNED_OUT, never SIGNED_IN). */
         else if(typeof SESSION!=="undefined"&&SESSION&&SESSION.mode==="none")sbAutoEnter(sess,null);
@@ -1454,7 +1444,7 @@ if(SB){
        timeout and swallowed every failure, so one stalled read silently
        logged the user out on refresh. Now a failure is retried once, the
        auth-event path above covers a stall, and the splash only lifts when
-       the outcome is final — app restored, or definitively no session. */
+       the outcome is final: app restored, or definitively no session. */
     let entered=false;
     for(let i=0;i<2&&!entered;i++){
       try{
@@ -1475,7 +1465,7 @@ if(SB){
     if(card){
       const n=document.createElement("p");
       n.className="small";n.id="sbDownNote";n.style.marginTop="10px";n.style.textAlign="center";
-      n.textContent=T("الاتصال غير متاح الآن — الدخول كزائر متاح.","Connection unavailable — guest entry is open.");
+      n.textContent=T("الاتصال غير متاح الآن: الدخول كزائر متاح.","Connection unavailable: guest entry is open.");
       card.appendChild(n);
     }
   }catch(e){}
@@ -1483,7 +1473,7 @@ if(SB){
 }
 /* ---------- remember the current screen (this tab only) ----------
    Every navigation records just the screen id (+ open experiment number) in
-   sessionStorage — throwaway navigation state, never user data. The boot
+   sessionStorage: throwaway navigation state, never user data. The boot
    restore above reads it back so a refresh with a live session lands on the
    very screen the user left. Arriving at the sign-in screen (explicit
    sign-out, guest expiry) clears it, so no stale screen can be restored

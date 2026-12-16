@@ -153,7 +153,7 @@ var spec={
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(1);}},
  rowCells:function(r,i){
    if(r.kind==="sweep")return[i+1,"A sweep",r.E1.toFixed(0),
-     r.I1.toFixed(3),"—","—","—","—","—"];
+     r.I1.toFixed(3),"-","-","-","-","-"];
    return[i+1,"B closure","12",r.I1.toFixed(3),r.I2.toFixed(3),
      r.I3.toFixed(3),r.V1.toFixed(1),r.V2.toFixed(1),r.V3.toFixed(1)];},
  causeText:function(c){

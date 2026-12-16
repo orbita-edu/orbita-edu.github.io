@@ -1,6 +1,6 @@
 /* Experiment 68 theory document, split from s605.js for per-experiment lazy loading. */
 window.__PILOT_TH[68]={fig:"cantilever",graph:{kind:"line0",dx:"ΔW",dy:"Δδ",xAr:"الحمل W (N)",xEn:"Load W (N)",yAr:"هبوط الطرف الحر δ (mm)",yEn:"Free-end deflection δ (mm)"},
-brandAr:"أوربيتا — خواص المادة",brandEn:"Orbita — Matter",
+brandAr:"أوربيتا: خواص المادة",brandEn:"Orbita: Matter",
 ar:{aim:"قياس معامل يونج لمادة عارضة مثبتة من طرف واحد، بدراسة العلاقة بين هبوط طرفها الحر والحمل المعلق عنده.",
 tools:["عارضة مستطيلة المقطع مثبتة من طرف واحد في كتلة تثبيت، طولها الحر $L = 0.60\\ \\mathrm{m}$.","قدمة لقياس عرض العارضة $b$ وسمكها $d$ بالمليمتر.","علّاقة كتل عند الطرف الحر.","مؤشر قياس لقراءة هبوط الطرف الحر $\\delta$."],
 steps:["اختر العارضة من قائمة العينات.","المس القدمة وقِس عرض العارضة $b$ وسمكها $d$ بالمليمتر قبل أي حمل، وسجّل قراءتيك.","علّق كتلة عند الطرف الحر واقرأ هبوط الطرف $\\delta$ على مؤشر القياس وسجّله.","كرر عند ستة أحمال متباعدة.","ارسم الرسم البياني بهبوط الطرف $\\delta$ على المحور الرأسي والحمل $W$ على المحور الأفقي."],
@@ -70,7 +70,7 @@ secs:[
 "The quantity $I$ is called the **moment of inertia** of the section. For a rectangular beam of width $b$ and thickness $d$ in the direction of deflection,",
 ["eq","I = \\frac{b d^3}{12}."],
 "The thickness appears cubed, as $d^3$, in this equation. This means that the thickness has a strong effect on bending: if the thickness is doubled, $I$ becomes eight times larger, and the beam becomes much harder to bend. This is why the thickness is measured with the caliper with special care: a small relative error in $d$ is tripled in $I$ and in the extracted $E$.",
-"For small deflections, the curvature can be written as $1/R \\approx d^2y/dx^2$, where $x$ is the distance from the clamp and $y$ is the deflection of the beam at that point. The bending moment can therefore be written in the Euler–Bernoulli form:",
+"For small deflections, the curvature can be written as $1/R \\approx d^2y/dx^2$, where $x$ is the distance from the clamp and $y$ is the deflection of the beam at that point. The bending moment can therefore be written in the Euler-Bernoulli form:",
 ["eq","M(x) = E I\\,\\frac{d^2y}{dx^2}."]]],
 ["The bending moment along the cantilever and integrating the deflection",[
 "With a load $W$ at the free end, the bending moment at a section at distance $x$ from the clamp is the load times its distance from the loading point,",

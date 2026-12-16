@@ -1,11 +1,11 @@
 
 "use strict";
-/* ================= RATE US («قيّمنا») — Settings feedback → Supabase `feedback` =================
+/* ================= RATE US («قيّمنا»): Settings feedback → Supabase `feedback` =================
    A 5-star rating + three free-text fields (general opinion / what to fix /
    what to add) in Settings. For server accounts the submission is inserted
    into the Supabase `feedback` table (user_id, rating, opinion,
-   fix_suggestions, ideas, created_at). Guests — and anyone not on a live
-   server session — see a gentle notice that rating needs a registered
+   fix_suggestions, ideas, created_at). Guests: and anyone not on a live
+   server session: see a gentle notice that rating needs a registered
    account, and nothing is faked or stored locally. The owner dashboard
    lists every submitted rating (stars, texts, user name, date), newest
    first, read from the same table. */
@@ -33,7 +33,7 @@ function paintStars(){
   const box=document.getElementById("rateStars");if(!box)return;
   box.querySelectorAll("[data-star]").forEach(b=>{b.classList.toggle("on",+b.dataset.star<=RATE_VAL);});
   const lbl=document.getElementById("rateStarLbl");
-  if(lbl)lbl.textContent=RATE_VAL?(AR(RATE_VAL)+" / 5 — "+RATE_WORDS[RATE_VAL][LANG==="en"?1:0]):T("اضغط على النجوم لتقييم المختبر","Tap the stars to rate the lab");
+  if(lbl)lbl.textContent=RATE_VAL?(AR(RATE_VAL)+" / 5, "+RATE_WORDS[RATE_VAL][LANG==="en"?1:0]):T("اضغط على النجوم لتقييم المختبر","Tap the stars to rate the lab");
 }
 function renderRateUs(){
   const form=document.getElementById("rateForm"),guest=document.getElementById("rateGuest"),done=document.getElementById("rateDone");
@@ -48,8 +48,8 @@ function renderRateUs(){
     const gb=document.getElementById("rateGuestBtn");
     if(gb)gb.textContent=T("تسجيل الدخول أو إنشاء حساب","Sign in or create an account");
     if(gt)gt.textContent=(typeof SESSION!=="undefined"&&SESSION&&SESSION.mode==="guest")
-      ?T("أنت تتصفح كزائر دلوقتي — والتقييم متاح للحسابات المسجّلة بس، عشان رأيك يتربط بحسابك ويوصلنا باسمك. أنشئ حسابًا أو سجّل الدخول من شاشة الدخول وارجع قيّمنا.","You are browsing as a guest right now — rating is available to registered accounts only, so your feedback is tied to your account and reaches us under your name. Create an account or sign in from the sign-in screen, then come back and rate us.")
-      :T("التقييم بيتبعت من حسابك المسجّل على السيرفر — سجّل الدخول بحسابك الأونلاين (أو ارجع لما يكون الاتصال متاحًا) وارجع قيّمنا.","Ratings are sent from your registered server account — sign in with your online account (or come back when the connection is available) and rate us.");
+      ?T("أنت تتصفح كزائر دلوقتي: والتقييم متاح للحسابات المسجّلة بس، عشان رأيك يتربط بحسابك ويوصلنا باسمك. أنشئ حسابًا أو سجّل الدخول من شاشة الدخول وارجع قيّمنا.","You are browsing as a guest right now, rating is available to registered accounts only, so your feedback is tied to your account and reaches us under your name. Create an account or sign in from the sign-in screen, then come back and rate us.")
+      :T("التقييم بيتبعت من حسابك المسجّل على السيرفر، سجّل الدخول بحسابك الأونلاين (أو ارجع لما يكون الاتصال متاحًا) وارجع قيّمنا.","Ratings are sent from your registered server account, sign in with your online account (or come back when the connection is available) and rate us.");
   }
 }
 (function(){
@@ -60,14 +60,14 @@ function renderRateUs(){
   const send=document.getElementById("rateSend");
   if(send)send.addEventListener("click",async()=>{
     if(!((typeof sbServerSession==="function")&&sbServerSession())){renderRateUs();return;}
-    if(!RATE_VAL){rateMsg(T("اختر عدد النجوم أولًا — اضغط على النجوم فوق.","Choose your star rating first — tap the stars above."));return;}
+    if(!RATE_VAL){rateMsg(T("اختر عدد النجوم أولًا: اضغط على النجوم فوق.","Choose your star rating first, tap the stars above."));return;}
     const val=id=>{const el=document.getElementById(id);return el?el.value.trim().slice(0,1000):"";};
     send.disabled=true;send.style.opacity=.6;
     try{
       const r=await sbCall(SB.from("feedback").insert({user_id:SESSION.uid,rating:RATE_VAL,opinion:val("rateOpinion"),fix_suggestions:val("rateFix"),ideas:val("rateIdeas")}));
       if(r&&r.error)throw r.error;
       RATE_SENT=true;renderRateUs();
-    }catch(e){rateMsg((typeof sbErrText==="function")?sbErrText(e):T("حدث خطأ أثناء الإرسال — حاول مرة أخرى.","An error occurred while sending — please try again."));}
+    }catch(e){rateMsg((typeof sbErrText==="function")?sbErrText(e):T("حدث خطأ أثناء الإرسال: حاول مرة أخرى.","An error occurred while sending, please try again."));}
     finally{send.disabled=false;send.style.opacity=1;}
   });
 })();
@@ -77,7 +77,7 @@ async function loadOwnerFeedback(force){
   const box=document.getElementById("owFbList");if(!box)return;
   if(!((typeof isOwnerSession==="function")&&isOwnerSession()))return;
   if(!((typeof sbServerSession==="function")&&sbServerSession())){
-    box.innerHTML=`<p class="small">${T("التقييمات محفوظة على السيرفر — بتظهر هنا لما تكون داخل بحساب المالك الأونلاين.","Ratings are stored on the server — they appear here when you are signed in with the online owner account.")}</p>`;
+    box.innerHTML=`<p class="small">${T("التقييمات محفوظة على السيرفر: بتظهر هنا لما تكون داخل بحساب المالك الأونلاين.","Ratings are stored on the server, they appear here when you are signed in with the online owner account.")}</p>`;
     return;
   }
   if(!force&&Date.now()-OWFB_AT<30000&&box.dataset.done)return;
@@ -99,7 +99,7 @@ async function loadOwnerFeedback(force){
     const block=(lbl,txt)=>txt?`<div style="margin-top:4px"><span class="small" style="font-weight:700">${lbl}</span><div>${escHTML(txt)}</div></div>`:"";
     box.innerHTML=rows.map(rw=>`<div class="owrow" style="align-items:flex-start"><span class="grow">${stars(rw.rating)} <b>${escHTML(nameOf(rw.user_id)||T("مستخدم","User"))}</b> <span class="small">${escHTML(when(rw.created_at))}</span>${block(T("الرأي العام:","General opinion:"),rw.opinion)}${block(T("نصلّح إيه:","To fix:"),rw.fix_suggestions)}${block(T("نضيف إيه:","To add:"),rw.ideas)}</span></div>`).join("");
   }catch(e){
-    box.innerHTML=`<p class="small">${T("تعذّر تحميل التقييمات من السيرفر دلوقتي — حاول مرة أخرى بعد لحظات.","Could not load ratings from the server right now — try again in a moment.")}</p>`;
+    box.innerHTML=`<p class="small">${T("تعذّر تحميل التقييمات من السيرفر دلوقتي، حاول مرة أخرى بعد لحظات.","Could not load ratings from the server right now, try again in a moment.")}</p>`;
   }
 }
 /* ---------- owner moderation: confirmed Orbi chat abuse reports ----------

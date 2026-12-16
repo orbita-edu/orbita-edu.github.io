@@ -41,7 +41,7 @@ var ROADMAP=[
 [109,L("روبوت تجنب عوائق بالموجات فوق الصوتية","Ultrasonic obstacle-avoidance robot")],
 [110,L("معايرة حساس حرارة في حمام مائي","Calibrating a temperature sensor in a water bath")],
 [111,L("بصريات الألياف: توهين الليف عند فتحة عددية معلنة","Fibre optics: attenuation at a stated numerical aperture")],
-[112,L("مطيافية الامتصاص وقانون بير-لامبرت","Absorption spectroscopy and Beer–Lambert")],
+[112,L("مطيافية الامتصاص وقانون بير-لامبرت","Absorption spectroscopy and Beer-Lambert")],
 [113,L("دورة رانكين ومحطة قوى بخارية","Rankine cycle and steam power plant")],
 [114,L("دورة تبريد بضغط البخار عمليًا","Vapour-compression refrigeration in practice")],
 [115,L("انتقال حرارة بالإشعاع: قانون فين","Radiation heat transfer: Wien's law")],
@@ -78,7 +78,7 @@ function buildHub(){
  '<button type="button" class="w2-card" data-world="scr-measure">'+
   '<div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-5"/><path d="M3 20h18"/></svg></div>'+
   '<h3>'+L("أكاديمية أدوات القياس","Measurement Academy")+'</h3><p>'+
-  L("تناظري ورقمي وملتيميتر ومعايرة أوسيلوسكوب ومطياف وقدمة وميكرومتر — امتداد تجربة ١ إلى كل أدوات المنصة.",
+  L("تناظري ورقمي وملتيميتر ومعايرة أوسيلوسكوب ومطياف وقدمة وميكرومتر، امتداد تجربة ١ إلى كل أدوات المنصة.",
     "Analog and digital meters, multimeter, scope calibration, spectrometer, vernier and micrometer.")+'</p>'+
   '<div class="meta"><span class="w2-chip">'+L("معايرة عملية","Hands-on calibration")+'</span></div></button></div>'+
  '<div class="w2-sec"><h3>'+L("نظام العوالم: من الكتاب إلى الإتقان","The worlds system: from book to mastery")+'</h3>'+
@@ -229,7 +229,7 @@ function homeCards(){
    old.dataset.worldsWired="1";
    old.onclick=function(){if(typeof showScreen==="function")showScreen("scr-floyd");};
    var sub=old.querySelector(".small");
-   if(sub)sub.textContent=L("ابنِ ووصّل وقِس — عالم فلويد","Build, wire and measure — Floyd world");
+   if(sub)sub.textContent=L("ابنِ ووصّل وقِس: عالم فلويد","Build, wire and measure: Floyd world");
  }
 }
 function init(){

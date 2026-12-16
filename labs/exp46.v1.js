@@ -712,7 +712,7 @@ function buildSpecBench(session){
      through it at pointerup. SWEEP FIX ROUND 8: the conversion is
      TANGENTIAL (the Exp 62 telescope rule), not angle-minus-offset:
      the annulus can be grabbed 58 units from the pivot, where the
-     angular gain is about a degree per scene unit — ten vernier
+     angular gain is about a degree per scene unit, ten vernier
      steps in a single unit of travel, with no vernier pads on this
      bench to recover them. Each move's travel along the tangent at
      the pointer's own angle turns the telescope by a fixed 0.1

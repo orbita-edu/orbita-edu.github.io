@@ -1,13 +1,12 @@
 
 "use strict";
-/* ================= TEACHER COURSES — HOME ZONE, JOIN BY CODE + PASSWORD, COURSE PATH =================
+/* ================= TEACHER COURSES: HOME ZONE, JOIN BY CODE + PASSWORD, COURSE PATH =================
    THE FLOW (one connected system, explained in the Teacher Space and the owner
    dashboard too):
    1) A teacher builds a private course in the Teacher Space: title + experiments
       from the 85 IN ORDER + an optional course password. Every course gets a
       unique join code (IL-XXXXXX) at creation.
-   2) The course lives in ONE place: the "Teacher courses" area on Home —
-      visible to every signed-in user — and in the teacher's own list inside
+   2) The course lives in ONE place: the "Teacher courses" area on Home, visible to every signed-in user, and in the teacher's own list inside
       the Teacher Space. The owner sees every course there too.
    3) The teacher sends the code (and the password, if set) to his students by
       any channel. A student types code (+ password) in the join card in that
@@ -23,8 +22,7 @@
       builds the course (chosen experiments, in order) straight into that
       teacher's space, with its join code shown to the owner to pass on; the
       teacher then sets the password himself from the course's Manage panel.
-   Course passwords are stored only as a salted hash on the course object —
-   never in plain text. Server sync stays on the existing courses table
+   Course passwords are stored only as a salted hash on the course object, never in plain text. Server sync stays on the existing courses table
    (teacher_id, title, exp_ids); join code + password hash are pushed
    best-effort if the table carries those columns, and server-loaded courses
    become joinable by code for students as well. */
@@ -95,7 +93,7 @@ function czCourseCard(c,showCode){
   const custom=c.type==="custom";
   const chip=custom?`<span class="chip l1">${T("كورس متكامل","Integrated course")}</span>`:`<span class="chip l0">${AR(tot)} ${T("تجربة","experiments")}</span>`;
   const byline=c.org?`<b>🏛 ${escHTML(c.org)}</b><br><span class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</span>`:`${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}`;
-  return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b>${chip}</div><p class="small" style="margin-top:4px">${byline}</p><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${czHasPassword(c)?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:""}${(typeof econChip==="function")?econChip(c):""}${showCode&&c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""}</div><button class="btn block" data-course="${escHTML(czKey(c))}" style="margin-top:8px">${joined?T("افتح الكورس — كمّل من حيث وقفت","Open the course — continue where you left off"):T("افتح الكورس","Open the course")}</button></div>`;
+  return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b>${chip}</div><p class="small" style="margin-top:4px">${byline}</p><div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${czHasPassword(c)?`<span class="chip l1">🔒 ${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}${joined?`<span class="chip l0">✓ ${T("منضم","Joined")}</span>`:""}${(typeof econChip==="function")?econChip(c):""}${showCode&&c.code?`<span class="chip" dir="ltr">${escHTML(c.code)}</span>`:""}</div><button class="btn block" data-course="${escHTML(czKey(c))}" style="margin-top:8px">${joined?T("افتح الكورس: كمّل من حيث وقفت","Open the course: continue where you left off"):T("افتح الكورس","Open the course")}</button></div>`;
 }
 function czMemberCount(c){const l=czStudentsOf(c).length;return Math.max(l,(c&&c._srvMembers)||0);}
 function czZone(){
@@ -122,14 +120,14 @@ function czZone(){
   const list=document.getElementById("homeCourses");
   if(list){
     /* while the server courses fetch is in flight (or failed), an empty
-       local list means «not loaded yet» — show loading / retry, never a
+       local list means «not loaded yet», show loading / retry, never a
        silently blank area that reads as «there are no courses» */
     const listPending=!CZ_LIST.loaded&&(CZ_LIST.failed||czListPending());
     if(teacher){
       const cs=visibleCourses();
       list.innerHTML=cs.length?("<h2 class=\"secttl\">"+T("كورساتي الخاصة","My private courses")+"</h2>"+safeMap(cs,c=>czCourseCard(c,true)).join(""))
         :(listPending?(CZ_LIST.failed
-          ?`<div class="card"><p class="small">${T("تعذّر تحميل الكورسات من السيرفر — راجع اتصالك وحاول تاني.","Courses could not be loaded from the server — check your connection and try again.")}</p><button class="btn sm" id="czListRetry" style="margin-top:8px">${T("↻ إعادة تحميل الكورسات","↻ Reload courses")}</button></div>`
+          ?`<div class="card"><p class="small">${T("تعذّر تحميل الكورسات من السيرفر، راجع اتصالك وحاول تاني.","Courses could not be loaded from the server, check your connection and try again.")}</p><button class="btn sm" id="czListRetry" style="margin-top:8px">${T("↻ إعادة تحميل الكورسات","↻ Reload courses")}</button></div>`
           :`<div class="card" aria-busy="true"><div class="skl skl-line" style="width:55%"></div><div class="skl skl-line" style="margin-top:10px"></div><div class="skl skl-line" style="margin-top:8px;width:82%"></div><p class="small" style="margin-top:10px">${T("جارٍ تحميل الكورسات من السيرفر…","Loading courses from the server…")}</p></div>`):"");
       const lrb=document.getElementById("czListRetry");if(lrb)lrb.onclick=()=>czRetryListFetch();
       list.querySelectorAll("[data-course]").forEach(b=>{b.onclick=()=>openCourse(b.dataset.course);});
@@ -137,7 +135,7 @@ function czZone(){
       /* SCOPED LISTING: this area must never enumerate every course to
          every signed-in user. A student sees here only courses that are
          THEIRS (they teach them); the courses they joined live in the
-         «Courses you joined» section below, with their progress — so the
+         «Courses you joined» section below, with their progress, so the
          whole area shows joined ∪ taught and nothing else. Every other
          course is discoverable ONLY by entering its code in the search
          above (czByCode still resolves against the full local catalog,
@@ -145,7 +143,7 @@ function czZone(){
       const cs=czAll().filter(c=>czMine(c)&&!czEnrolled(czKey(c)));
       list.innerHTML=cs.length?("<h2 class=\"secttl\">"+T("كورسات المنظمات","Organization courses")+"</h2>"+safeMap(cs,c=>czCourseCard(c,false)).join(""))
         :(listPending?(CZ_LIST.failed
-          ?`<div class="card"><p class="small">${T("تعذّر تحميل الكورسات من السيرفر — راجع اتصالك وحاول تاني.","Courses could not be loaded from the server — check your connection and try again.")}</p><button class="btn sm" id="czListRetry" style="margin-top:8px">${T("↻ إعادة تحميل الكورسات","↻ Reload courses")}</button></div>`
+          ?`<div class="card"><p class="small">${T("تعذّر تحميل الكورسات من السيرفر، راجع اتصالك وحاول تاني.","Courses could not be loaded from the server, check your connection and try again.")}</p><button class="btn sm" id="czListRetry" style="margin-top:8px">${T("↻ إعادة تحميل الكورسات","↻ Reload courses")}</button></div>`
           :`<div class="card" aria-busy="true"><div class="skl skl-line" style="width:55%"></div><div class="skl skl-line" style="margin-top:10px"></div><div class="skl skl-line" style="margin-top:8px;width:82%"></div><p class="small" style="margin-top:10px">${T("جارٍ تحميل الكورسات من السيرفر…","Loading courses from the server…")}</p></div>`):"");
       const lrb2=document.getElementById("czListRetry");if(lrb2)lrb2.onclick=()=>czRetryListFetch();
       list.querySelectorAll("[data-course]").forEach(b=>{b.onclick=()=>openCourse(b.dataset.course);});
@@ -159,7 +157,7 @@ function czZone(){
       if(!c)return `<div class="card"><b>${escHTML(e.title||"")}</b><p class="small" style="margin-top:4px">${T("الكورس ده لم يعد متاحًا.","This course is no longer available.")}</p><button class="btn sm" data-czleave="${escHTML(e.key)}" style="margin-top:6px">${T("إزالة من قائمتي","Remove from my list")}</button></div>`;
       const tot=(c.exps||[]).length,dn=czDoneCount(c);
       if(c.type==="custom"){
-        return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b><span class="chip l1">${T("كورس متكامل","Integrated course")}</span></div><p class="small" style="margin-top:4px">${c.org?`<b>🏛 ${escHTML(c.org)}</b><br>${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}`:T("كورس:","Course by:")+" "+escHTML(c.byName||"")}</p><p class="small" style="margin-top:6px">${T("محاضرات فيديو ونظريات مكتوبة — تقدّمك بيبان جوه الكورس نفسه.","Video lectures and written theory lessons — your progress shows inside the course itself.")}</p><div class="row" style="margin-top:10px;gap:8px"><button class="btn primary grow" data-course="${escHTML(czKey(c))}">${T("افتح الكورس","Open the course")}</button><button class="btn sm" data-czleave="${escHTML(e.key)}">${T("مغادرة","Leave")}</button></div></div>`;
+        return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b><span class="chip l1">${T("كورس متكامل","Integrated course")}</span></div><p class="small" style="margin-top:4px">${c.org?`<b>🏛 ${escHTML(c.org)}</b><br>${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}`:T("كورس:","Course by:")+" "+escHTML(c.byName||"")}</p><p class="small" style="margin-top:6px">${T("محاضرات فيديو ونظريات مكتوبة: تقدّمك بيبان جوه الكورس نفسه.","Video lectures and written theory lessons, your progress shows inside the course itself.")}</p><div class="row" style="margin-top:10px;gap:8px"><button class="btn primary grow" data-course="${escHTML(czKey(c))}">${T("افتح الكورس","Open the course")}</button><button class="btn sm" data-czleave="${escHTML(e.key)}">${T("مغادرة","Leave")}</button></div></div>`;
       }
       return `<div class="card"><div class="row between"><b>${escHTML(c.title||"")}</b><span class="chip l0">${AR(dn)} / ${AR(tot)} ${T("منجزة","done")}</span></div><p class="small" style="margin-top:4px">${c.org?`<b>🏛 ${escHTML(c.org)}</b><br>`:""}${T("كورس:","Course by:")} ${escHTML(c.byName||"")}</p><div class="czbar" style="margin-top:8px"><i style="width:${tot?Math.round(dn/tot*100):0}%"></i></div><div class="row" style="margin-top:10px;gap:8px"><button class="btn primary grow" data-course="${escHTML(czKey(c))}">${T("افتح الكورس","Open the course")}</button><button class="btn sm" data-czleave="${escHTML(e.key)}">${T("مغادرة","Leave")}</button></div></div>`;
     }).join("")):"";
@@ -177,7 +175,7 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
     (async()=>{
     const msg=document.getElementById("jcMsg");
     const say=t=>{if(msg)msg.textContent=t;};
-    if(!((SESSION.mode==="user"||SESSION.mode==="owner"))){say(T("الانضمام للكورسات محتاج حساب مسجل — الزائر ما بيتحفظلوش تقدم.","Joining a course needs a registered account — guest progress is not saved."));return;}
+    if(!((SESSION.mode==="user"||SESSION.mode==="owner"))){say(T("الانضمام للكورسات محتاج حساب مسجل، الزائر ما بيتحفظلوش تقدم.","Joining a course needs a registered account, guest progress is not saved."));return;}
     const codeEl=document.getElementById("jcCode");
     const code=((codeEl&&codeEl.value)||"").trim().toUpperCase();
     if(!code){say(T("اكتب كود الكورس الأول.","Enter the course code first."));return;}
@@ -190,9 +188,9 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
     const finishSecure=(data)=>{
       const status=data&&data.status;
       const row=data&&data.course;
-      if(status==="course_not_found"){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return true;}
-      if(status==="password_required"){say(T("الكورس ده مقفول بكلمة سر — اكتب كلمة السر اللي اداهالك معلمك.","This course is locked with a password — enter the password your teacher gave you."));return true;}
-      if(status==="wrong_password"){say(T("كلمة السر غلط — راجعها مع معلمك وحاول تاني.","Wrong password — check it with your teacher and try again."));return true;}
+      if(status==="course_not_found"){say(T("الكود ده مش موجود: راجعه مع معلمك وحاول تاني.","That code was not found, check it with your teacher and try again."));return true;}
+      if(status==="password_required"){say(T("الكورس ده مقفول بكلمة سر، اكتب كلمة السر اللي اداهالك معلمك.","This course is locked with a password, enter the password your teacher gave you."));return true;}
+      if(status==="wrong_password"){say(T("كلمة السر غلط: راجعها مع معلمك وحاول تاني.","Wrong password: check it with your teacher and try again."));return true;}
       if((status==="joined"||status==="already_member"||status==="own_course")&&row){
         const merged=sbMergeServerCourse(row)||c;
         const key=czKey(merged);
@@ -202,10 +200,10 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
         }
         if(pwEl)pwEl.value="";
         say(status==="own_course"
-          ?T("ده كورسك أنت — فتحته لك.","This is your own course — opening it for you.")
+          ?T("ده كورسك أنت: فتحته لك.","This is your own course, opening it for you.")
           :status==="already_member"
-            ?T("أنت منضم للكورس ده أصلًا — فتحته لك.","You already joined this course — opening it.")
-            :T("انضممت للكورس بنجاح — فتحته لك دلوقتي.","You joined the course — opening it now."));
+            ?T("أنت منضم للكورس ده أصلًا، فتحته لك.","You already joined this course, opening it.")
+            :T("انضممت للكورس بنجاح: فتحته لك دلوقتي.","You joined the course: opening it now."));
         czZone();openCourse(key);return true;
       }
       return false;
@@ -220,8 +218,8 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
       if(secure.error){
           const m=String((secure.error&&secure.error.message)||secure.error||"");
           say(/rate_limited/i.test(m)
-            ?T("محاولات كتير غلط في وقت قصير — استنى شوية وحاول تاني.","Too many wrong attempts in a short time — wait a little and try again.")
-            :T("ما قدرناش نثبّت انضمامك على السيرفر — راجع اتصالك وحاول تاني.","We could not record your membership on the server — check your connection and try again."));
+            ?T("محاولات كتير غلط في وقت قصير، استنى شوية وحاول تاني.","Too many wrong attempts in a short time, wait a little and try again.")
+            :T("ما قدرناش نثبّت انضمامك على السيرفر، راجع اتصالك وحاول تاني.","We could not record your membership on the server, check your connection and try again."));
           return;
         }
         if(secure.data&&secure.data.status==="payment_required"){
@@ -230,24 +228,24 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
             const proceed=await econGateJoin(gateCourse);
             if(!proceed)return;
             secure=await sbSecureRpc("join_course",{p_code:code,p_password:pw||null});
-            if(secure.error){say(T("ما قدرناش نثبّت انضمامك على السيرفر — راجع اتصالك وحاول تاني.","We could not record your membership on the server — check your connection and try again."));return;}
+            if(secure.error){say(T("ما قدرناش نثبّت انضمامك على السيرفر، راجع اتصالك وحاول تاني.","We could not record your membership on the server, check your connection and try again."));return;}
           }else{
-            say(T("الكورس ده مدفوع — افتحه بالجيمز الأول وبعدين انضم.","This course is paid — unlock it with gems first, then join."));
+            say(T("الكورس ده مدفوع: افتحه بالجيمز الأول وبعدين انضم.","This course is paid: unlock it with gems first, then join."));
             return;
           }
         }
       if(finishSecure(secure.data))return;
-      say(T("ما قدرناش نثبّت انضمامك على السيرفر — راجع اتصالك وحاول تاني.","We could not record your membership on the server — check your connection and try again."));
+      say(T("ما قدرناش نثبّت انضمامك على السيرفر، راجع اتصالك وحاول تاني.","We could not record your membership on the server, check your connection and try again."));
       return;
     }
 
-    if(!c){say(T("الكود ده مش موجود — راجعه مع معلمك وحاول تاني.","That code was not found — check it with your teacher and try again."));return;}
+    if(!c){say(T("الكود ده مش موجود: راجعه مع معلمك وحاول تاني.","That code was not found, check it with your teacher and try again."));return;}
     const key=czKey(c);
-    if(czMine(c)){say(T("ده كورسك أنت — فتحته لك.","This is your own course — opening it for you."));openCourse(key);return;}
-    if(czEnrolled(key)){say(T("أنت منضم للكورس ده أصلًا — فتحته لك.","You already joined this course — opening it."));openCourse(key);return;}
+    if(czMine(c)){say(T("ده كورسك أنت: فتحته لك.","This is your own course, opening it for you."));openCourse(key);return;}
+    if(czEnrolled(key)){say(T("أنت منضم للكورس ده أصلًا، فتحته لك.","You already joined this course, opening it."));openCourse(key);return;}
     if(c.passH){
-      if(!pw){say(T("الكورس ده مقفول بكلمة سر — اكتب كلمة السر اللي اداهالك معلمك.","This course is locked with a password — enter the password your teacher gave you."));return;}
-      if(czHash(pw+"|"+(c.passSalt||c.code||""))!==c.passH){say(T("كلمة السر غلط — راجعها مع معلمك وحاول تاني.","Wrong password — check it with your teacher and try again."));return;}
+      if(!pw){say(T("الكورس ده مقفول بكلمة سر، اكتب كلمة السر اللي اداهالك معلمك.","This course is locked with a password, enter the password your teacher gave you."));return;}
+      if(czHash(pw+"|"+(c.passSalt||c.code||""))!==c.passH){say(T("كلمة السر غلط: راجعها مع معلمك وحاول تاني.","Wrong password: check it with your teacher and try again."));return;}
     }
     if(typeof econGateJoin==="function"){
       const proceed=await econGateJoin(c);
@@ -257,7 +255,7 @@ renderTeacherHome=function(){try{czZone();}catch(e){}};
     S.enrolledCourses.push({key:key,code:c.code||code,title:c.title||"",byName:c.byName||""});
     czPersistEnroll();
     if(pwEl)pwEl.value="";
-    say(T("انضممت للكورس بنجاح — فتحته لك دلوقتي.","You joined the course — opening it now."));
+    say(T("انضممت للكورس بنجاح: فتحته لك دلوقتي.","You joined the course: opening it now."));
     czZone();
     openCourse(key);
     })().catch(()=>{}).finally(()=>{b.disabled=false;});
@@ -286,7 +284,7 @@ function renderCourseScreen(){
   }
   const key=czKey(c),mine=czMine(c),owner=isOwnerSession(),enrolled=czEnrolled(key);
   if(!mine&&!owner&&!enrolled){
-    body.innerHTML=`<div class="card"><h2 style="margin-top:0">${escHTML(c.title||"")}</h2><p class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} — ${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</p>${(typeof econGateHTML==="function")?econGateHTML(c):""}<p style="margin-top:10px">${T("الكورس ده خاص بطلاب هذه المنظمة. لو أنت من طلابها، انضم بكود الكورس (وكلمة السر لو مقفول) من قسم «الكورسات»، وبعدها هيفتح لك هنا بمحتواه مرتبًا خطوة بخطوة.","This course is private to this organization's students. If you are one of them, join with the course code (and password if locked) from the Courses section — then it opens here with its content ordered step by step.")}</p><button class="btn primary block" id="csGoHome">${T("ارجع للرئيسية للانضمام","Back to Home to join")}</button></div>`;
+    body.innerHTML=`<div class="card"><h2 style="margin-top:0">${escHTML(c.title||"")}</h2><p class="small">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} - ${AR((c.exps||[]).length)} ${T("تجربة","experiments")}</p>${(typeof econGateHTML==="function")?econGateHTML(c):""}<p style="margin-top:10px">${T("الكورس ده خاص بطلاب هذه المنظمة. لو أنت من طلابها، انضم بكود الكورس (وكلمة السر لو مقفول) من قسم «الكورسات»، وبعدها هيفتح لك هنا بمحتواه مرتبًا خطوة بخطوة.","This course is private to this organization's students. If you are one of them, join with the course code (and password if locked) from the Courses section, then it opens here with its content ordered step by step.")}</p><button class="btn primary block" id="csGoHome">${T("ارجع للرئيسية للانضمام","Back to Home to join")}</button></div>`;
     const g=document.getElementById("csGoHome");if(g)g.onclick=()=>showScreen("scr-home");
     return;
   }
@@ -298,14 +296,14 @@ function renderCourseScreen(){
    `<div class="card">
       <div class="row between"><h2 style="margin:0">${escHTML(c.title||"")}</h2><span class="chip l0">${AR(exps.length)} ${T("تجربة","experiments")}</span></div>
       <p class="small" style="margin-top:6px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")} ${czHasPassword(c)?`· <span class="chip l1">${T("مقفول بكلمة سر","Password-locked")}</span>`:`· <span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</p>
-      ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcoderow"><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div><p class="small" style="margin-top:6px">${T("انضم لحد دلوقتي:","Joined so far:")} <b>${AR(czMemberCount(c))}</b> ${T("طالب — تغيير كلمة السر أو الكود من «إدارة» الكورس في مساحة المعلم، والطلاب المنضمون أصلًا مش هيتأثروا.","students — change the password or code from the course's Manage panel in the Teacher Space; already-enrolled students are not affected.")}</p><button class="btn block" id="csManage" style="margin-top:8px">${T("إدارة الكورس في مساحة المعلم","Manage the course in the Teacher Space")}</button>`:""}
+      ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcoderow"><div class="czcode">${escHTML(c.code||"-")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div><p class="small" style="margin-top:6px">${T("انضم لحد دلوقتي:","Joined so far:")} <b>${AR(czMemberCount(c))}</b> ${T("طالب: تغيير كلمة السر أو الكود من «إدارة» الكورس في مساحة المعلم، والطلاب المنضمون أصلًا مش هيتأثروا.","students: change the password or code from the course's Manage panel in the Teacher Space; already-enrolled students are not affected.")}</p><button class="btn block" id="csManage" style="margin-top:8px">${T("إدارة الكورس في مساحة المعلم","Manage the course in the Teacher Space")}</button>`:""}
       <h3 style="margin-top:16px">${T("تقدّمك في الكورس","Your progress in this course")}</h3>
       <div class="czbar"><i style="width:${exps.length?Math.round(dn/exps.length*100):0}%"></i></div>
       <p class="small" style="margin-top:6px">${AR(dn)} ${T("من","of")} ${AR(exps.length)} ${T("تجارب أنجزتها في الكورس ده.","experiments completed in this course.")}</p>
-      ${next?`<button class="btn primary block" id="csNext" style="margin-top:8px">${dn?T("كمّل من حيث وقفت: تجربة ","Continue where you left off: experiment "):T("ابدأ الكورس: تجربة ","Start the course: experiment ")}${AR(next)} — ${escHTML(expTitle(next))}</button>`:`<p style="margin-top:10px"><span class="chip l0">${T("أنجزت كل تجارب الكورس — برافو عليك!","You completed every experiment in this course — well done!")}</span></p>`}
+      ${next?`<button class="btn primary block" id="csNext" style="margin-top:8px">${dn?T("كمّل من حيث وقفت: تجربة ","Continue where you left off: experiment "):T("ابدأ الكورس: تجربة ","Start the course: experiment ")}${AR(next)} - ${escHTML(expTitle(next))}</button>`:`<p style="margin-top:10px"><span class="chip l0">${T("أنجزت كل تجارب الكورس: برافو عليك!","You completed every experiment in this course, well done!")}</span></p>`}
     </div>
     <div class="card">
-      <h2 style="margin-top:0">${T("مسار الكورس — بالترتيب","Course path — in order")}</h2>
+      <h2 style="margin-top:0">${T("مسار الكورس: بالترتيب","Course path: in order")}</h2>
       ${safeMap(exps,(n,i)=>{
         const e=CATALOG.find(x=>x.n===n)||{lvl:0};
         const done=S.done&&S.done.has(n),vis=expVisible(n),isNext=next===n;
@@ -323,9 +321,9 @@ function czTeacherLabels(){
   const hl=document.getElementById("tcHowList");
   if(hl)hl.innerHTML=[
     T("بتعمل كورس خاص: عنوان + تجارب من الـ١٢٠ بالترتيب اللي يعجبك، ولو حابب تحط له كلمة سر.","You build a private course: a title + experiments from the 120 in your order, plus a password if you want one."),
-    T("الكورس بيظهر في قسم «الكورسات» — وبيتولّد له كود انضمام خاص بيه.","The course appears in the Courses section — with its own generated join code."),
-    T("بتبعت الكود (وكلمة السر لو حطيتها) لطلابك بأي طريقة — واتساب، في الفصل، أي وسيلة.","You send the code (and the password, if set) to your students by any channel — WhatsApp, in class, anything."),
-    T("كل طالب بيكتب الكود في نفس القسم، فينضم للكورس ويمشي فيه بالترتيب خطوة بخطوة، وتقدّمه بيتحفظ في حسابه.","Each student enters the code in that same section, joins the course, and follows it in order, step by step — with progress saved to his account.")
+    T("الكورس بيظهر في قسم «الكورسات»، وبيتولّد له كود انضمام خاص بيه.","The course appears in the Courses section, with its own generated join code."),
+    T("بتبعت الكود (وكلمة السر لو حطيتها) لطلابك بأي طريقة، واتساب، في الفصل، أي وسيلة.","You send the code (and the password, if set) to your students by any channel, WhatsApp, in class, anything."),
+    T("كل طالب بيكتب الكود في نفس القسم، فينضم للكورس ويمشي فيه بالترتيب خطوة بخطوة، وتقدّمه بيتحفظ في حسابه.","Each student enters the code in that same section, joins the course, and follows it in order, step by step, with progress saved to his account.")
   ].map(t=>`<li>${t}</li>`).join("");
   set("tcPassLbl",T("كلمة سر الكورس (اختياري)","Course password (optional)"));
   const ph=document.getElementById("tcPass");if(ph)ph.placeholder=T("اتركها فاضية لو الكورس بالكود بس","Leave empty for a code-only course");
@@ -359,7 +357,7 @@ renderTcMine=function(){
      While it is in flight → loading; if it failed → a retry affordance. */
   if(!cs.length&&(CZ_LIST.failed||czListPending())){
     if(CZ_LIST.failed){
-      m.innerHTML=`<p class="small">${T("تعذّر تحميل كورساتك من السيرفر — راجع اتصالك وحاول تاني.","Your courses could not be loaded from the server — check your connection and try again.")}</p><button class="btn sm" id="tcMineRetry" style="margin-top:8px">${T("↻ إعادة تحميل الكورسات","↻ Reload courses")}</button>`;
+      m.innerHTML=`<p class="small">${T("تعذّر تحميل كورساتك من السيرفر، راجع اتصالك وحاول تاني.","Your courses could not be loaded from the server, check your connection and try again.")}</p><button class="btn sm" id="tcMineRetry" style="margin-top:8px">${T("↻ إعادة تحميل الكورسات","↻ Reload courses")}</button>`;
       const rb=document.getElementById("tcMineRetry");if(rb)rb.onclick=()=>czRetryListFetch();
     }else{
       m.innerHTML=`<p class="small">${T("جارٍ تحميل كورساتك من السيرفر…","Loading your courses from the server…")}</p>`;
@@ -394,13 +392,13 @@ function czOpenManage(id){
   const body=document.getElementById("tcManBody");
   if(body)body.innerHTML=`<h3 style="margin:0 0 6px">${escHTML(c.title||"")}</h3>
     <p class="small">${T("كود الانضمام (ابعته لطلابك زي ما هو):","Join code (send it to your students exactly as shown):")}</p>
-    <div class="czcoderow"><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div>
-    <p class="small" style="margin-top:8px">${czHasPassword(c)?T("الكورس مقفول بكلمة سر دلوقتي — الطالب بيكتب الكود وكلمة السر معًا في الرئيسية.","The course is password-locked — students enter the code and the password together on Home."):T("الكورس مفتوح بكود الانضمام بس — أي طالب معاه الكود يقدر ينضم.","The course is open with the join code only — any student with the code can join.")}</p>
-    <p class="small" style="margin-top:10px"><b>${T("الطلاب المنضمون:","Enrolled students:")} ${AR(czMemberCount(c))}</b>${(c._srvMembers||0)>students.length?` <span class="small">(${T("العدد الإجمالي من الخادم — يشمل طلابًا انضموا من أجهزة أخرى","total from the server — includes students who joined from other devices")})</span>`:""}</p>
-    ${(()=>{const srv=(Array.isArray(c._srvStudents)?c._srvStudents:[]).filter(sv=>!students.some(s=>s.name===sv.name));const all=students.concat(srv);return all.length?all.map(s=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(s.nick||s.name||"",s.pic||"",30,s.frame||"",s.fx||""):""}<span class="grow"><b>${escHTML(s.name||"")}</b>${s.email?` <span class="small" dir="ltr">${escHTML(s.email)}</span>`:""}</span></div>`).join(""):`<p class="small">${T("لسه محدش انضم — ابعت الكود (وكلمة السر لو فيه) لطلابك.","No one has joined yet — send the code (and the password, if any) to your students.")}</p>`;})()}`;
+    <div class="czcoderow"><div class="czcode">${escHTML(c.code||"-")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div>
+    <p class="small" style="margin-top:8px">${czHasPassword(c)?T("الكورس مقفول بكلمة سر دلوقتي، الطالب بيكتب الكود وكلمة السر معًا في الرئيسية.","The course is password-locked: students enter the code and the password together on Home."):T("الكورس مفتوح بكود الانضمام بس، أي طالب معاه الكود يقدر ينضم.","The course is open with the join code only, any student with the code can join.")}</p>
+    <p class="small" style="margin-top:10px"><b>${T("الطلاب المنضمون:","Enrolled students:")} ${AR(czMemberCount(c))}</b>${(c._srvMembers||0)>students.length?` <span class="small">(${T("العدد الإجمالي من الخادم: يشمل طلابًا انضموا من أجهزة أخرى","total from the server: includes students who joined from other devices")})</span>`:""}</p>
+    ${(()=>{const srv=(Array.isArray(c._srvStudents)?c._srvStudents:[]).filter(sv=>!students.some(s=>s.name===sv.name));const all=students.concat(srv);return all.length?all.map(s=>`<div class="owrow">${(typeof anyAvatarHTML==="function")?anyAvatarHTML(s.nick||s.name||"",s.pic||"",30,s.frame||"",s.fx||""):""}<span class="grow"><b>${escHTML(s.name||"")}</b>${s.email?` <span class="small" dir="ltr">${escHTML(s.email)}</span>`:""}</span></div>`).join(""):`<p class="small">${T("لسه محدش انضم: ابعت الكود (وكلمة السر لو فيه) لطلابك.","No one has joined yet, send the code (and the password, if any) to your students.")}</p>`;})()}`;
   const msg=document.getElementById("tcManMsg");if(msg)msg.textContent="";
   const np=document.getElementById("tcNewPass");if(np)np.value="";
-  /* certificate settings block: custom (integrated) courses only — the
+  /* certificate settings block: custom (integrated) courses only, the
      values live on the course object and save through czSyncServerFields,
      the same update path as org_name */
   const certBox=document.getElementById("tcManCert");
@@ -423,34 +421,34 @@ function czOpenManage(id){
   if(sp)sp.onclick=async()=>{const c=cur();if(!c)return;const v=((document.getElementById("tcNewPass")||{}).value||"").trim();if(!v){say(T("اكتب كلمة السر الجديدة الأول.","Type the new password first."));return;}if(v.length<4){say(T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل.","The course password must be at least 4 characters."));return;}
     if(c.sid&&sbServerSession()){
       const secure=await sbSecureRpc("set_course_password",{p_course:c.sid,p_password:v});
-      if(secure.error){say(T("ما اتحفظتش كلمة السر — راجع اتصالك وحاول تاني.","The password was not saved — check your connection and try again."));return;}
+      if(secure.error){say(T("ما اتحفظتش كلمة السر: راجع اتصالك وحاول تاني.","The password was not saved, check your connection and try again."));return;}
       if(secure.data)sbCourseObject(secure.data,c);c.hasPassword=true;c.passH="";c.passSalt="";
-      refresh();say(T("اتحفظت كلمة السر — الطلاب الجدد هيدخلوا بيها من دلوقتي.","Password saved — new students will join with it from now on."));return;
+      refresh();say(T("اتحفظت كلمة السر: الطلاب الجدد هيدخلوا بيها من دلوقتي.","Password saved: new students will join with it from now on."));return;
     }
-    c.passSalt=c.code||"";c.passH=czHash(v+"|"+c.passSalt);c.hasPassword=true;await czSyncServerFields(c);refresh();say(T("اتحفظت كلمة السر — الطلاب الجدد هيدخلوا بيها من دلوقتي.","Password saved — new students will join with it from now on."));};
+    c.passSalt=c.code||"";c.passH=czHash(v+"|"+c.passSalt);c.hasPassword=true;await czSyncServerFields(c);refresh();say(T("اتحفظت كلمة السر: الطلاب الجدد هيدخلوا بيها من دلوقتي.","Password saved: new students will join with it from now on."));};
   const cp=document.getElementById("tcManClearPass");
   if(cp)cp.onclick=async()=>{const c=cur();if(!c)return;
     if(c.sid&&sbServerSession()){
       const secure=await sbSecureRpc("set_course_password",{p_course:c.sid,p_password:null});
-      if(secure.error){say(T("ما اتشالتش كلمة السر — راجع اتصالك وحاول تاني.","The password was not removed — check your connection and try again."));return;}
+      if(secure.error){say(T("ما اتشالتش كلمة السر: راجع اتصالك وحاول تاني.","The password was not removed, check your connection and try again."));return;}
       if(secure.data)sbCourseObject(secure.data,c);c.hasPassword=false;c.passH="";c.passSalt="";
-      refresh();say(T("اتشالت كلمة السر — الكورس بقى بكود الانضمام بس.","Password removed — the course is code-only now."));return;
+      refresh();say(T("اتشالت كلمة السر: الكورس بقى بكود الانضمام بس.","Password removed: the course is code-only now."));return;
     }
-    c.passH="";c.passSalt="";c.hasPassword=false;await czSyncServerFields(c);refresh();say(T("اتشالت كلمة السر — الكورس بقى بكود الانضمام بس.","Password removed — the course is code-only now."));};
+    c.passH="";c.passSalt="";c.hasPassword=false;await czSyncServerFields(c);refresh();say(T("اتشالت كلمة السر: الكورس بقى بكود الانضمام بس.","Password removed: the course is code-only now."));};
   const rg=document.getElementById("tcManRegen");
   if(rg)rg.onclick=async()=>{const c=cur();if(!c)return;
     if(c.sid&&sbServerSession()){
       const secure=await sbSecureRpc("regenerate_course_join_code",{p_course:c.sid});
-      if(secure.error){say(T("ما اتولّدش كود جديد — راجع اتصالك وحاول تاني.","A new code was not generated — check your connection and try again."));return;}
+      if(secure.error){say(T("ما اتولّدش كود جديد: راجع اتصالك وحاول تاني.","A new code was not generated, check your connection and try again."));return;}
       if(secure.data)sbCourseObject(secure.data,c);
-      refresh();say(T("اتولّد كود انضمام جديد — الكود القديم وقف، ابعت الجديد لطلابك. كلمة السر زي ما هي، والمنضمون أصلًا لسه جوه الكورس.","A new join code was generated — the old code stopped working; send the new one to your students. The password is unchanged, and students already enrolled stay in the course."));return;
+      refresh();say(T("اتولّد كود انضمام جديد: الكود القديم وقف، ابعت الجديد لطلابك. كلمة السر زي ما هي، والمنضمون أصلًا لسه جوه الكورس.","A new join code was generated, the old code stopped working; send the new one to your students. The password is unchanged, and students already enrolled stay in the course."));return;
     }
-    c.code=czGenCode();await czSyncServerFields(c);refresh();say(T("اتولّد كود انضمام جديد — الكود القديم وقف، ابعت الجديد لطلابك. كلمة السر زي ما هي، والمنضمون أصلًا لسه جوه الكورس.","A new join code was generated — the old code stopped working; send the new one to your students. The password is unchanged, and students already enrolled stay in the course."));};
+    c.code=czGenCode();await czSyncServerFields(c);refresh();say(T("اتولّد كود انضمام جديد: الكود القديم وقف، ابعت الجديد لطلابك. كلمة السر زي ما هي، والمنضمون أصلًا لسه جوه الكورس.","A new join code was generated, the old code stopped working; send the new one to your students. The password is unchanged, and students already enrolled stay in the course."));};
   const cl=document.getElementById("tcManClose");
   if(cl)cl.onclick=()=>{const mg=document.getElementById("tcManage");if(mg)mg.style.display="none";CZ_MANAGE_ID=null;};
   document.querySelectorAll("#tcManCertTplPick [data-mtpl]").forEach(b=>{b.onclick=()=>{CZ_MAN_CERT_TPL=b.dataset.mtpl;document.querySelectorAll("#tcManCertTplPick [data-mtpl]").forEach(x=>x.classList.toggle("on",x===b));};});
   const csv=document.getElementById("tcManCertSave");
-  if(csv)csv.onclick=async()=>{const c=cur();if(!c)return;c.certLogo=(((document.getElementById("tcManCertLogo")||{}).value)||"").trim();c.certTpl=CZ_MAN_CERT_TPL;c.certSign=(((document.getElementById("tcManCertSign")||{}).value)||"").trim();const ok=await czSyncServerFields(c);if(c.sid&&sbServerSession()&&!ok){say(T("ما اتحفظتش إعدادات الشهادة — راجع اتصالك وحاول تاني.","The certificate settings were not saved — check your connection and try again."));return;}say(T("اتحفظت إعدادات شهادة الكورس. الشهادات اللي بتتصدر من دلوقتي هتطلع بالشعار والتصميم والتوقيع دول.","The course certificate settings were saved. Certificates issued from now on will carry this logo, design and signatory."));};
+  if(csv)csv.onclick=async()=>{const c=cur();if(!c)return;c.certLogo=(((document.getElementById("tcManCertLogo")||{}).value)||"").trim();c.certTpl=CZ_MAN_CERT_TPL;c.certSign=(((document.getElementById("tcManCertSign")||{}).value)||"").trim();const ok=await czSyncServerFields(c);if(c.sid&&sbServerSession()&&!ok){say(T("ما اتحفظتش إعدادات الشهادة: راجع اتصالك وحاول تاني.","The certificate settings were not saved, check your connection and try again."));return;}say(T("اتحفظت إعدادات شهادة الكورس. الشهادات اللي بتتصدر من دلوقتي هتطلع بالشعار والتصميم والتوقيع دول.","The course certificate settings were saved. Certificates issued from now on will carry this logo, design and signatory."));};
 })();
 /* course creation: same flow as before, plus join code + optional password */
 (function(){
@@ -462,7 +460,7 @@ function czOpenManage(id){
     if(!tcDraft.length){if(msg)msg.textContent=T("اختر تجربة واحدة على الأقل للكورس.","Choose at least one experiment for the course.");return;}
     const a=curAccount();if(!a)return;
     const pw=(((document.getElementById("tcPass")||{}).value)||"").trim();
-    if(pw&&pw.length<4){if(msg)msg.textContent=T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل — أو سيبها فاضية لكورس بالكود بس.","The course password must be at least 4 characters — or leave it empty for a code-only course.");return;}
+    if(pw&&pw.length<4){if(msg)msg.textContent=T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل، أو سيبها فاضية لكورس بالكود بس.","The course password must be at least 4 characters, or leave it empty for a code-only course.");return;}
     if(cr.dataset.busy)return;cr.dataset.busy="1";
     const c={id:Date.now(),title:title,exps:tcDraft.slice(),by:a.email,byName:(LANG==="en"?(a.nameEn||a.name):a.name)||a.email,code:czGenCode(),passH:"",passSalt:"",hasPassword:!!pw};
     if(pw){c.passSalt=c.code;c.passH=czHash(pw+"|"+c.passSalt);}
@@ -476,10 +474,10 @@ function czOpenManage(id){
     if(sbServerSession()&&!created.ok){
       const cs2=myCourses();const i=cs2.indexOf(c);if(i>=0)cs2.splice(i,1);
       renderTcMine();czZone();
-      if(msg)msg.textContent=T("ما اتعملش الكورس على السيرفر — راجع اتصالك وحاول تاني.","The course was not created on the server — check your connection and try again.");
+      if(msg)msg.textContent=T("ما اتعملش الكورس على السيرفر، راجع اتصالك وحاول تاني.","The course was not created on the server, check your connection and try again.");
       return;
     }
-    if(msg)msg.textContent=T("اتعمل الكورس بكود الانضمام ","Course created with join code ")+(c.code||"")+T(" — ابعت الكود"," — send the code")+(pw?T(" وكلمة السر"," and the password"):"")+T(" لطلابك، وهيظهر لهم في قسم «الكورسات» ويمشوا فيه بالترتيب."," to your students; it appears for them in the Courses section and they follow it in order.");
+    if(msg)msg.textContent=T("اتعمل الكورس بكود الانضمام ","Course created with join code ")+(c.code||"")+T("، ابعت الكود",", send the code")+(pw?T(" وكلمة السر"," and the password"):"")+T(" لطلابك، وهيظهر لهم في قسم «الكورسات» ويمشوا فيه بالترتيب."," to your students; it appears for them in the Courses section and they follow it in order.");
     renderTcMine();czZone();
   };
 })();
@@ -490,7 +488,7 @@ function czOwRender(){
   if(CZ_OWREQ<0||!(typeof EXP_REQUESTS!=="undefined"&&EXP_REQUESTS[CZ_OWREQ])){w.innerHTML="";return;}
   const r=EXP_REQUESTS[CZ_OWREQ];
   w.innerHTML=`<div style="border:1px solid var(--amber);border-radius:12px;padding:12px;margin-top:10px">
-    <h4 style="margin:0 0 6px">${T("إنشاء كورس خاص للمعلم","Create a private course for the teacher")}: ${escHTML(r.byName||"")} — ${T("بناءً على طلبه:","based on the request:")} «${escHTML(r.topic||"")}»</h4>
+    <h4 style="margin:0 0 6px">${T("إنشاء كورس خاص للمعلم","Create a private course for the teacher")}: ${escHTML(r.byName||"")} - ${T("بناءً على طلبه:","based on the request:")} «${escHTML(r.topic||"")}»</h4>
     <label class="fldlbl" for="owCrTitle">${T("عنوان الكورس","Course title")}</label>
     <input class="fld" id="owCrTitle" type="text" maxlength="60" value="${escHTML(CZ_OWTITLE!=null?CZ_OWTITLE:(r.topic||""))}">
     <p class="small" style="margin-top:8px">${T("اختر التجارب اللي هتتحط في الكورس، بالترتيب اللي هيمشي بيه الطلاب:","Choose the experiments that go into the course, in the order students will follow:")}</p>
@@ -508,7 +506,7 @@ function czOwRender(){
     if(!title){say(T("اكتب عنوان الكورس.","Write the course title."));return;}
     if(!CZ_OWDRAFT.length){say(T("اختر تجربة واحدة على الأقل.","Choose at least one experiment."));return;}
     const acc=ACCOUNTS[r.by]||Object.values(ACCOUNTS).find(a=>a&&((r.byUid&&a._uid===r.byUid)||a.email===r.by));
-    if(!acc){say(T("حساب المعلم مش ظاهر في الجلسة دي — الكورس ما اتعملش.","The teacher's account is not visible in this session — the course was not created."));return;}
+    if(!acc){say(T("حساب المعلم مش ظاهر في الجلسة دي، الكورس ما اتعملش.","The teacher's account is not visible in this session, the course was not created."));return;}
     if(!Array.isArray(acc.courses))acc.courses=[];
     const teacherId=acc._uid||r.byUid||null;
     const c={id:Date.now(),title:title,exps:CZ_OWDRAFT.slice(),by:r.by,teacherId:teacherId,byName:r.byName||acc.name||r.by,code:czGenCode(),passH:"",hasPassword:false};
@@ -520,12 +518,12 @@ function czOwRender(){
         try{created=await czCreateServerCourse(c,null,teacherId);}catch(e){created={ok:false,error:e};}
         if(!created.ok){
           const i=acc.courses.indexOf(c);if(i>=0)acc.courses.splice(i,1);
-          say(T("ما اتعملش الكورس على السيرفر — راجع اتصالك وحاول تاني.","The course was not created on the server — check your connection and try again."));
+          say(T("ما اتعملش الكورس على السيرفر، راجع اتصالك وحاول تاني.","The course was not created on the server, check your connection and try again."));
           czZone();return;
         }
       }
       CZ_OWDRAFT=[];
-      say(T("اتعمل الكورس واتضاف لمساحة المعلم بكود الانضمام ","The course was created and added to the teacher's space with join code ")+(c.code||"")+T(" — بلّغ المعلم بالكود، وهو يقدر يحط كلمة سر للكورس من «إدارة» الكورس في مساحته، وطلابه هينضموا من منطقة «كورسات المنظمات» في الرئيسية."," — tell the teacher the code; he can set a course password from the course's Manage panel in his space, and his students join from the Organization courses area on Home."));
+      say(T("اتعمل الكورس واتضاف لمساحة المعلم بكود الانضمام ","The course was created and added to the teacher's space with join code ")+(c.code||"")+T("، بلّغ المعلم بالكود، وهو يقدر يحط كلمة سر للكورس من «إدارة» الكورس في مساحته، وطلابه هينضموا من منطقة «كورسات المنظمات» في الرئيسية.",", tell the teacher the code; he can set a course password from the course's Manage panel in his space, and his students join from the Organization courses area on Home."));
       czZone();
     })();
   };
@@ -553,12 +551,12 @@ const _loadCz=loadProgress;
 loadProgress=function(p){_loadCz(p);S.enrolledCourses=(p&&Array.isArray(p.enrolledCourses))?p.enrolledCourses.filter(x=>x&&x.key):[];};
 /* ---------- server extras: students can discover courses by code; enrolments restored ---------- */
 let CZ_EXTRAS_RUN=false;
-/* Courses-list fetch state — the SAME loaded-flag discipline as
+/* Courses-list fetch state: the SAME loaded-flag discipline as
    lsFetch/qzFetch/certEligibility: CZ_LIST.loaded turns true ONLY when the
    server courses query has COMPLETED (its rows are merged into ACCOUNTS);
    CZ_LIST.failed marks a completed-but-failed fetch. While a server
    session's fetch is still in flight (or has failed), list renders must
-   show a loading / retry state — NEVER the «no courses yet» empty state,
+   show a loading / retry state, NEVER the «no courses yet» empty state,
    which is reserved for a completed fetch that returned zero rows. In
    local/guest mode there is no server fetch at all: lists are complete
    the moment they render, so the empty state stays honest there. */
@@ -628,7 +626,7 @@ async function czServerExtras(uid,role){
   }catch(e){if(!CZ_LIST.loaded)CZ_LIST.failed=true;}
   /* memberships from the server (course_members): restore MY enrolments even
      on a fresh device, and give teachers/owner the true member count of each
-     of their courses. Best-effort — local state already covers this device. */
+     of their courses. Best-effort: local state already covers this device. */
   try{
     const mem=await sbCall(SB.from("course_members").select("course_id").eq("user_id",uid).limit(500));
     const srvIds=new Set();
@@ -667,8 +665,7 @@ async function czServerExtras(uid,role){
         const rows=await sbCall(SB.from("course_members").select("course_id,user_id").in("course_id",mine.map(c=>c.sid)).limit(2000));
         if(!rows.error&&rows.data){const cnt={};rows.data.forEach(r=>{cnt[r.course_id]=(cnt[r.course_id]||0)+1;});mine.forEach(c=>{c._srvMembers=cnt[c.sid]||0;});
           /* member identities for the teacher's member list: names + profile
-             pictures from the profiles table, so a teacher sees WHO joined —
-             with a face where the student set one. Best-effort only. */
+             pictures from the profiles table, so a teacher sees WHO joined, with a face where the student set one. Best-effort only. */
           try{
             const uids=[...new Set(rows.data.map(r=>r.user_id).filter(Boolean))];
             if(uids.length){

@@ -46,7 +46,7 @@ EXPS.push({
    for(var i=0;i<3;i++){var aa=i*2.094+spd*0.004;
      s+='<line x1="440" y1="185" x2="'+(440+66*Math.cos(aa))+'" y2="'+(185+66*Math.sin(aa))+'" stroke="#5ef2c0" stroke-width="8" stroke-linecap="round" opacity="'+(st.on?0.9:0.3)+'"/>';}
    s+='<circle cx="440" cy="185" r="18" fill="#20262d" stroke="#9fb0bd"/>'+txt(440,292,"DC MOTOR","#c9d4de",12.5);
-   s+=disp(p,540,120,150,104,"TACHOMETER",st.on?st.read.toFixed(0):"— —","rpm · LC 1");
+   s+=disp(p,540,120,150,104,"TACHOMETER",st.on?st.read.toFixed(0):"- -","rpm · LC 1");
    s+=H.box(p,30,330,380,56,L("تحت 12 بالمئة لا يدور المحرك","BELOW 12 PERCENT IT WILL NOT TURN"),L("الاحتكاك الساكن يبتلع العزم الصغير","static friction swallows small torque"));
    s+=psuBox(p,st.on);return s;
  },

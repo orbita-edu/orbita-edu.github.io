@@ -224,7 +224,7 @@ function sea3SceneInner(b){
      resetLabel:T("تصفير","Reset")})}
    ${HK.plate({x:130,y:478,w:230,h:19,
      label:T(def.nameAr+" · محطة بخار "+(sm.station+1)+" من 6",def.nameEn.toUpperCase()+" BAR · STEAM STATION "+(sm.station+1)+" OF 6"),fs:9.5})}
-   <text x="317" y="478" text-anchor="middle" font-size="10.5" fill="#d7dee6">T1 · T2 · Tin · Tout — read the magnified strips</text>`;
+   <text x="317" y="478" text-anchor="middle" font-size="10.5" fill="#d7dee6">T1 · T2 · Tin · Tout, read the magnified strips</text>`;
 }
 /* ---------- Exp 4 bench builder ---------- */
 function buildSea3Bench(session){

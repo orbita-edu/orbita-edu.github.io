@@ -44,7 +44,7 @@ EXPS.push({
    s+=H.chip(p,280,250,90,64,"ZENER");
    s+=txt(325,240,"reverse breakdown","#f0b93e",11.5);
    s+=H.wire(400,160,470,160,"#5ef2c0")+H.wire(470,160,470,250,"#5ef2c0");
-   s+=disp(p,430,286,240,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"— —","V · LC 0.01 V");
+   s+=disp(p,430,286,240,104,"VOLTMETER · Vout",st.on?st.read.toFixed(2):"- -","V · LC 0.01 V");
    s+=H.box(p,30,318,350,64,L("الجهد ثابت والتيار يتغير","VOLTAGE HOLDS, CURRENT VARIES"),"I = "+st.x+" mA");
    s+=psuBox(p,st.on);return s;
  },

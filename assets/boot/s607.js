@@ -156,13 +156,13 @@
       }
       sol.I[c.id]=I;
       if(Math.abs(I)>5&&c.type!=="battery"&&c.type!=="ac")
-        sol.warn=L("تنبيه: تيار عالٍ جدًا — غالبًا قصر في الدائرة (سلك مباشر على المصدر).",
-                   "Warning: very high current — probably a short circuit across the source.");
+        sol.warn=L("تنبيه: تيار عالٍ جدًا، غالبًا قصر في الدائرة (سلك مباشر على المصدر).",
+                   "Warning: very high current, probably a short circuit across the source.");
     });
     return sol;
   }
   function fmt(v,u){
-    if(!isFinite(v))return"—";
+    if(!isFinite(v))return"-";
     var a=Math.abs(v),s;
     if(a!==0&&a<0.001)s=(v*1000).toFixed(2)+" m"+u;
     else if(a<1)s=v.toFixed(3)+" "+u;
@@ -332,7 +332,7 @@
     for(var j=1;j<6;j++){ctx.beginPath();ctx.moveTo(0,H*j/6);ctx.lineTo(W,H*j/6);ctx.stroke();}
     var ac=comps.find(function(c){return c.type==="ac";});
     var amp=0,label=L("إشارة مستمرة DC","DC signal");
-    if(ac&&running){amp=ac.v;label=L("موجة المصدر المتردد — القمة ","AC source wave — peak ")+fmt(amp,"V");}
+    if(ac&&running){amp=ac.v;label=L("موجة المصدر المتردد: القمة ","AC source wave: peak ")+fmt(amp,"V");}
     else{
       var vm=comps.find(function(c){return c.type==="voltmeter";});
       var dc=vm&&sol?Math.abs(sol.V[vm.id]||0):(comps.find(function(c){return c.type==="battery";})||{}).v||0;
@@ -357,7 +357,7 @@
     sec.innerHTML='<div class="wrap">'+
       '<div class="cw-head"><button class="backbtn" type="button" id="cwBack" aria-label="رجوع">→</button>'+
       '<h2>'+L("عالم الدوائر الكهربائية","Circuit World")+'</h2>'+
-      '<span class="cw-badge">'+L("معاينة — قريبًا ضمن الباقة المدفوعة","Preview — soon in the paid bundle")+'</span></div>'+
+      '<span class="cw-badge">'+L("معاينة: قريبًا ضمن الباقة المدفوعة","Preview: soon in the paid bundle")+'</span></div>'+
       '<p class="cw-sub">'+L("ابنِ دايرتك بنفسك: مكونات حقيقية، أسلاك، أميتر وفولتميتر وأوسيلوسكوب، وحلّ لحظي لجهود وتيارات كل مكوّن.",
         "Build your own circuit: real components, wires, ammeter, voltmeter and oscilloscope, with instant solving of every voltage and current.")+'</p>'+
       '<div class="cw-tools">'+
@@ -473,7 +473,7 @@
       b.className="qa-card";b.type="button";b.id="qaCircuitCard";
       b.innerHTML='<span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="2.4"/><circle cx="19" cy="12" r="2.4"/><path d="M7.4 12h2.1l1.5-4 2.5 8 1.5-4h1.6"/></svg></span>'+
         '<span><b>'+L("عالم الدوائر","Circuit World")+'</b><span class="small" style="display:block">'+
-        L("ابنِ ووصّل وقِس بنفسك — معاينة","Build, wire and measure — preview")+'</span></span>';
+        L("ابنِ ووصّل وقِس بنفسك: معاينة","Build, wire and measure: preview")+'</span></span>';
       b.onclick=function(){build();if(typeof showScreen==="function")showScreen("scr-circuit");render();};
       qa.appendChild(b);
     }

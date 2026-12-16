@@ -1,7 +1,7 @@
 
 "use strict";
 /* ============================================================
-   LAB MODULE LOADER — one loader for all 100 experiments.
+   LAB MODULE LOADER: one loader for all 100 experiments.
    Each bench lives in its own module, assets/labs/expN.v1.js
    (the artifact serves only index.html + assets/, so that copy
    is tried first and no 404 precedes every bench), with
@@ -37,7 +37,7 @@
       };
       document.head.appendChild(el);
     }
-    attempt("assets/labs/exp"+n+".v1.js?v=20261215z18","labs/exp"+n+".v1.js?v=20261215z18");
+    attempt("assets/labs/exp"+n+".v1.js?v=20261216e","labs/exp"+n+".v1.js?v=20261216e");
   }
   window.__orbEnsureLab=ensureLab;
   startBenchLab=function(exp){

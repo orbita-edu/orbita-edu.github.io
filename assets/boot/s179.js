@@ -9,18 +9,18 @@
    1) THE UNIFIED LECTURE. A lecture is ONE course_lessons row whose
       theory_text carries a JSON step list (written as kind "lecture",
       falling back to kind "theory" when the server's original kind check
-      rejects it — readers detect lectures by the step JSON, not the kind).
+      rejects it: readers detect lectures by the step JSON, not the kind).
       The student
       walks the steps IN ORDER, exactly as the organization built them:
-        theory  — written explanation (with rendered equations)
-        video   — a video that plays inside the platform
-        quiz    — a quiz on THIS lecture (instant per-question review,
+        theory : written explanation (with rendered equations)
+        video  : a video that plays inside the platform
+        quiz   : a quiz on THIS lecture (instant per-question review,
                   wrong-count summary, attempt limit set by the org)
-        sim     — a platform experiment, opened in the lab
-        simreq  — an experiment the platform does not have yet: saving
+        sim    : a platform experiment, opened in the lab
+        simreq  - an experiment the platform does not have yet: saving
                   the lecture sends a build request to the owner
-        sheet   — a worksheet (text + optional file link)
-      A step the teacher does not add is simply skipped — the lecture
+        sheet  : a worksheet (text + optional file link)
+      A step the teacher does not add is simply skipped, the lecture
       is exactly the steps it contains. Lesson completion is written
       through the existing lesson_progress upsert, so the teacher's
       per-student progress table and certificate eligibility keep
@@ -46,8 +46,7 @@
       «شهاداتي» through the existing verify_certificate check, and
       downloadable as PDF by the student as before.
    6) LAB WORKSPACE. The lab step shows the bench, its table and its
-      graph only: the mission/aim box is never shown inside the lab —
-      aim and instructions live on the pre-entry screen, as specified. */
+      graph only: the mission/aim box is never shown inside the lab, aim and instructions live on the pre-entry screen, as specified. */
 (function(){
 if(window.__orgV2)return;window.__orgV2=true;
 const $id=function(id){return document.getElementById(id);};
@@ -139,7 +138,7 @@ function orgEqHelper(textarea){
   const inp=wrap.querySelector("input"),prev=wrap.querySelector(".orgeq-prev"),
         btn=wrap.querySelector("button"),live=wrap.querySelector(".orgeq-live");
   const updPrev=function(){const v=inp.value.trim();prev.innerHTML=v?orgRenderTex(eqToTex(v),true):"";};
-  const updLive=function(){const v=textarea.value;live.innerHTML=v.trim()?("<p class=\"small\" style=\"margin:0 0 2px\">"+T("معاينة النص زي ما الطالب هيشوفه:","Preview — exactly as the student sees it:")+"</p>"+orgRichHTML(v)):"";};
+  const updLive=function(){const v=textarea.value;live.innerHTML=v.trim()?("<p class=\"small\" style=\"margin:0 0 2px\">"+T("معاينة النص زي ما الطالب هيشوفه:","Preview: exactly as the student sees it:")+"</p>"+orgRichHTML(v)):"";};
   inp.addEventListener("input",updPrev);
   textarea.addEventListener("input",updLive);
   btn.onclick=function(){
@@ -184,11 +183,11 @@ lsRenderVideoView=function(ctx){
     frame.innerHTML=orgEmbedHTML(kind,ctx.l.video_url,ctx.l.title);
     const note=$id("lsDoneLbl");
     if(note&&!(ctx.d.prog[ctx.l.id]&&ctx.d.prog[ctx.l.id].completed))
-      note.textContent=T("المشغّل ده خارجي، فالمنصة ما بتقيسش وقت مشاهدته تلقائيًا — لما تخلّص الفيديو كله دوس الزر اللي تحت عشان المحاضرة تتعلم مكتملة.","This player is external, so the platform cannot measure its watch time automatically — when you finish the whole video, press the button below to mark the lecture complete.");
+      note.textContent=T("المشغّل ده خارجي، فالمنصة ما بتقيسش وقت مشاهدته تلقائيًا، لما تخلّص الفيديو كله دوس الزر اللي تحت عشان المحاضرة تتعلم مكتملة.","This player is external, so the platform cannot measure its watch time automatically, when you finish the whole video, press the button below to mark the lecture complete.");
     const host=document.querySelector(".ls-lesson-text");if(!host||$id("orgVidDone"))return;
     const b=document.createElement("button");
     b.className="btn primary block";b.id="orgVidDone";b.style.marginTop="14px";
-    b.textContent=T("شاهدت الفيديو كاملًا — إتمام المحاضرة ✓","I watched the whole video — complete the lecture ✓");
+    b.textContent=T("شاهدت الفيديو كاملًا: إتمام المحاضرة ✓","I watched the whole video, complete the lecture ✓");
     b.onclick=async function(){
       b.disabled=true;
       await lsSaveProgress(ctx.l.id,100,true);
@@ -215,7 +214,7 @@ qzRenderBuilder=function(body,c){
     const lab=document.createElement("label");lab.className="fldlbl";lab.setAttribute("for","qzBMaxAtt");
     lab.textContent=T("أقصى عدد محاولات للطالب (تحدده المنظمة)","Maximum attempts per student (set by the organization)");
     const sel=document.createElement("select");sel.className="fld";sel.id="qzBMaxAtt";
-    sel.innerHTML="<option value=\"\">"+T("غير محدود — يعيد براحته","Unlimited — retakes allowed freely")+"</option>"
+    sel.innerHTML="<option value=\"\">"+T("غير محدود: يعيد براحته","Unlimited: retakes allowed freely")+"</option>"
       +"<option value=\"1\">"+T("محاولة واحدة بس","One attempt only")+"</option>"
       +"<option value=\"2\">"+T("محاولتان","Two attempts")+"</option>"
       +"<option value=\"3\">"+T("٣ محاولات","Three attempts")+"</option>";
@@ -269,7 +268,7 @@ qzStartTake=function(c,q){
     const gate=function(d){
       const att=(d&&d.results?d.results:[]).filter(function(r){return r.quiz_id===q.id&&r.user_id===SESSION.uid;}).length;
       if(att>=q.max_attempts){
-        if(typeof toast==="function")toast(T("استنفدت محاولاتك في الاختبار ده (","You have used all your attempts for this quiz (")+AR(q.max_attempts)+T(") — الحد ده حطته المنظمة."," attempts) — this limit was set by the organization."));
+        if(typeof toast==="function")toast(T("استنفدت محاولاتك في الاختبار ده (","You have used all your attempts for this quiz (")+AR(q.max_attempts)+T("): الحد ده حطته المنظمة."," attempts): this limit was set by the organization."));
         return true;
       }
       return false;
@@ -291,8 +290,8 @@ qzRenderTakeResult=function(score,saved,saveErr){
     const sc=document.querySelector("#csBody .qzscore");if(!sc||$id("orgQzSummary"))return;
     const div=document.createElement("div");div.id="orgQzSummary";div.className="orgqzsum";
     div.innerHTML=wrong.length
-      ?("<b>"+T("أخطأت في ","You got ")+AR(wrong.length)+T(" سؤال من "," questions wrong out of ")+AR(total)+"</b><span class=\"small\">"+T(" — الأسئلة الغلط أرقام: "," — the wrong questions are numbers: ")+wrong.map(function(n){return AR(n);}).join("، ")+T(" — راجعها في المراجعة اللي تحت."," — review them in the review below.")+"</span>")
-      :("<b>"+T("كل إجاباتك صحيحة — ولا غلطة واحدة.","Every answer is correct — not a single mistake.")+"</b>");
+      ?("<b>"+T("أخطأت في ","You got ")+AR(wrong.length)+T(" سؤال من "," questions wrong out of ")+AR(total)+"</b><span class=\"small\">"+T("، الأسئلة الغلط أرقام: ",", the wrong questions are numbers: ")+wrong.map(function(n){return AR(n);}).join("، ")+T("، راجعها في المراجعة اللي تحت.",", review them in the review below.")+"</span>")
+      :("<b>"+T("كل إجاباتك صحيحة: ولا غلطة واحدة.","Every answer is correct: not a single mistake.")+"</b>");
     sc.after(div);
   }catch(e){}
 };
@@ -330,7 +329,7 @@ const ORG_STEP_META={
   video:{icon:"🎥",ar:"فيديو",en:"Video"},
   quiz:{icon:"📝",ar:"اختبار على المحاضرة",en:"Quiz on this lecture"},
   sim:{icon:"🧪",ar:"محاكاة من المنصة",en:"Platform simulation"},
-  simreq:{icon:"🛠",ar:"محاكاة مطلوبة — تُبنى لك",en:"Requested simulation — built for you"},
+  simreq:{icon:"🛠",ar:"محاكاة مطلوبة: تُبنى لك",en:"Requested simulation: built for you"},
   sheet:{icon:"📄",ar:"شيت / ورقة عمل",en:"Worksheet / sheet"}
 };
 function orgStepName(t){const m=ORG_STEP_META[t];return m?(LANG==="en"?m.en:m.ar):t;}
@@ -374,11 +373,11 @@ lsRenderBuilder=function(body,c,lessons){
     const sub=steps?("<br><span class=\"orgchips\">"+orgStepSummary(steps)+"</span>"):"";
     return "<div class=\"owrow\"><span class=\"czbadge\">"+AR(i+1)+"</span><span class=\"grow\"><b>"+badge+" "+escHTML(l.title||"")+"</b>"+sub+"</span><span class=\"lsrowbtns\"><button class=\"btn sm\" data-lsup=\""+l.id+"\" "+(i===0?"disabled":"")+" aria-label=\"up\">↑</button><button class=\"btn sm\" data-lsdn=\""+l.id+"\" "+(i===lessons.length-1?"disabled":"")+" aria-label=\"down\">↓</button><button class=\"btn sm\" data-orgedit=\""+l.id+"\">"+T("تعديل","Edit")+"</button><button class=\"btn sm\" data-lsdel=\""+l.id+"\">"+T("حذف","Delete")+"</button></span></div>";
   }).join("");
-  body.innerHTML=(rows||"<p class=\"small\">"+T("لسه ما فيش محاضرات — ضيف أول محاضرة موحّدة من الزر اللي تحت.","No lectures yet — add the first unified lecture with the button below.")+"</p>")
+  body.innerHTML=(rows||"<p class=\"small\">"+T("لسه ما فيش محاضرات: ضيف أول محاضرة موحّدة من الزر اللي تحت.","No lectures yet: add the first unified lecture with the button below.")+"</p>")
     +"<div style=\"border-top:2px solid var(--surface2);margin-top:14px;padding-top:12px\">"
-    +"<button class=\"btn primary block\" id=\"orgNewLecture\">"+T("＋ محاضرة موحّدة جديدة — نظرية ثم فيديو ثم اختبار ثم محاكاة أو شيت","＋ New unified lecture — theory, then video, then quiz, then a simulation or a sheet")+"</button>"
+    +"<button class=\"btn primary block\" id=\"orgNewLecture\">"+T("＋ محاضرة موحّدة جديدة: نظرية ثم فيديو ثم اختبار ثم محاكاة أو شيت","＋ New unified lecture: theory, then video, then quiz, then a simulation or a sheet")+"</button>"
     +"<button class=\"btn block\" id=\"orgNewLegacy\" style=\"margin-top:8px\">"+T("محاضرة مفردة بالنظام السابق (فيديو فقط أو نظرية فقط)","Single lecture in the previous style (video only or theory only)")+"</button>"
-    +"<p class=\"small\" style=\"margin-top:8px\">"+T("المحاضرة الموحّدة هي النظام: الطالب يمشي في خطواتها بالترتيب — شرح نظري مكتوب، فيديو بيشتغل جوه المنصة من أي رابط، اختبار على المحاضرة نفسها، وبعدين محاكاة من تجارب المنصة أو شيت — وكل خطوة مش محتاجها المنظمة بتتخطاها.","The unified lecture is the system: the student walks its steps in order — written theory, a video that plays inside the platform from any link, a quiz on the lecture itself, then a platform simulation or a worksheet — and any step the organization does not need is simply skipped.")+"</p></div>";
+    +"<p class=\"small\" style=\"margin-top:8px\">"+T("المحاضرة الموحّدة هي النظام: الطالب يمشي في خطواتها بالترتيب، شرح نظري مكتوب، فيديو بيشتغل جوه المنصة من أي رابط، اختبار على المحاضرة نفسها، وبعدين محاكاة من تجارب المنصة أو شيت، وكل خطوة مش محتاجها المنظمة بتتخطاها.","The unified lecture is the system: the student walks its steps in order, written theory, a video that plays inside the platform from any link, a quiz on the lecture itself, then a platform simulation or a worksheet, and any step the organization does not need is simply skipped.")+"</p></div>";
   body.querySelectorAll("[data-lsup]").forEach(function(b){b.onclick=function(){lsMove(c,lessons,b.dataset.lsup,-1);};});
   body.querySelectorAll("[data-lsdn]").forEach(function(b){b.onclick=function(){lsMove(c,lessons,b.dataset.lsdn,1);};});
   body.querySelectorAll("[data-lsdel]").forEach(function(b){b.onclick=function(){LS_DEL_ARM=b.dataset.lsdel;lsRenderBuilder(body,c,lessons);};});
@@ -456,13 +455,13 @@ function orgStepEditorHTML(st,i){
     +"<button class=\"btn sm\" data-orgsdel=\""+i+"\">"+T("حذف الخطوة","Remove step")+"</button></span></div>";
   let inner="";
   if(st.t==="theory"){
-    inner="<label class=\"fldlbl\">"+T("نص الشرح النظري","Theory text")+"</label><textarea class=\"fld\" data-f=\"text\" rows=\"7\" maxlength=\"20000\" placeholder=\""+T("اكتب الشرح هنا — سطر فاضي بين كل فقرة والتانية، والمعادلات من مساعد المعادلات اللي تحت.","Write the explanation here — a blank line between paragraphs, and equations from the equation helper below.")+"\">"+escHTML(st.text||"")+"</textarea>";
+    inner="<label class=\"fldlbl\">"+T("نص الشرح النظري","Theory text")+"</label><textarea class=\"fld\" data-f=\"text\" rows=\"7\" maxlength=\"20000\" placeholder=\""+T("اكتب الشرح هنا: سطر فاضي بين كل فقرة والتانية، والمعادلات من مساعد المعادلات اللي تحت.","Write the explanation here: a blank line between paragraphs, and equations from the equation helper below.")+"\">"+escHTML(st.text||"")+"</textarea>";
   }else if(st.t==="video"){
-    inner="<label class=\"fldlbl\">"+T("رابط الفيديو — يوتيوب أو Vimeo أو Drive أو أي مشغّل","Video link — YouTube, Vimeo, Drive or any player")+"</label><input class=\"fld\" data-f=\"url\" type=\"url\" dir=\"ltr\" value=\""+escHTML(st.url||"")+"\" placeholder=\"https://www.youtube.com/watch?v=…\">"
-      +"<p class=\"small\" style=\"margin-top:4px\">"+T("الرابط بيشتغل جوه المنصة على طول — الطالب بيتفرج من غير ما يخرج منها.","The link plays inside the platform right away — the student watches without leaving it.")+"</p>"
+    inner="<label class=\"fldlbl\">"+T("رابط الفيديو: يوتيوب أو Vimeo أو Drive أو أي مشغّل","Video link: YouTube, Vimeo, Drive or any player")+"</label><input class=\"fld\" data-f=\"url\" type=\"url\" dir=\"ltr\" value=\""+escHTML(st.url||"")+"\" placeholder=\"https://www.youtube.com/watch?v=…\">"
+      +"<p class=\"small\" style=\"margin-top:4px\">"+T("الرابط بيشتغل جوه المنصة على طول، الطالب بيتفرج من غير ما يخرج منها.","The link plays inside the platform right away, the student watches without leaving it.")+"</p>"
       +"<label class=\"fldlbl\">"+T("نص الشرح تحت الفيديو (اختياري)","Explanation text under the video (optional)")+"</label><textarea class=\"fld\" data-f=\"text\" rows=\"5\" maxlength=\"20000\">"+escHTML(st.text||"")+"</textarea>";
   }else if(st.t==="quiz"){
-    inner="<label class=\"fldlbl\">"+T("عنوان الاختبار","Quiz title")+"</label><input class=\"fld\" data-f=\"title\" type=\"text\" maxlength=\"80\" value=\""+escHTML(st.title||"")+"\" placeholder=\""+T("مثال: اختبار المحاضرة — قانون أوم","Example: Lecture quiz — Ohm's law")+"\">"
+    inner="<label class=\"fldlbl\">"+T("عنوان الاختبار","Quiz title")+"</label><input class=\"fld\" data-f=\"title\" type=\"text\" maxlength=\"80\" value=\""+escHTML(st.title||"")+"\" placeholder=\""+T("مثال: اختبار المحاضرة، قانون أوم","Example: Lecture quiz, Ohm's law")+"\">"
       +"<div class=\"row\" style=\"gap:8px;flex-wrap:wrap\"><span class=\"grow\"><label class=\"fldlbl\">"+T("أقصى محاولات للطالب","Max attempts per student")+"</label><select class=\"fld\" data-f=\"att\">"
       +[0,1,2,3].map(function(n){return "<option value=\""+n+"\" "+(st.maxAttempts===n?"selected":"")+">"+(n===0?T("غير محدود","Unlimited"):AR(n))+"</option>";}).join("")+"</select></span>"
       +"<span class=\"grow\"><label class=\"fldlbl\">"+T("نسبة النجاح ٪","Pass mark %")+"</label><input class=\"fld\" data-f=\"pass\" type=\"number\" min=\"1\" max=\"100\" value=\""+(st.passPct||50)+"\"></span></div>"
@@ -472,10 +471,10 @@ function orgStepEditorHTML(st,i){
     const opts=(typeof CATALOG!=="undefined"?CATALOG:[]).filter(function(e){try{return expVisible(e.n);}catch(_){return true;}})
       .map(function(e){return "<option value=\""+e.n+"\" "+(st.exp===e.n?"selected":"")+">"+AR(e.n)+". "+escHTML(expTitle(e.n))+"</option>";}).join("");
     inner="<label class=\"fldlbl\">"+T("اختر التجربة من تجارب المنصة الـ١٢٠","Choose the experiment from the platform's 120")+"</label><select class=\"fld\" data-f=\"exp\">"+opts+"</select>"
-      +"<p class=\"small\" style=\"margin-top:4px\">"+T("الطالب هيفتح التجربة من المحاضرة وينفّذها في المعمل التفاعلي — والهدف والتعليمات بيظهروا له في شاشة ما قبل المعمل، والمعمل نفسه تجربة وجدول ورسم بس.","The student opens the experiment from the lecture and runs it in the interactive lab — aim and instructions appear on the pre-lab screen, and the lab itself is bench, table and graph only.")+"</p>";
+      +"<p class=\"small\" style=\"margin-top:4px\">"+T("الطالب هيفتح التجربة من المحاضرة وينفّذها في المعمل التفاعلي، والهدف والتعليمات بيظهروا له في شاشة ما قبل المعمل، والمعمل نفسه تجربة وجدول ورسم بس.","The student opens the experiment from the lecture and runs it in the interactive lab, aim and instructions appear on the pre-lab screen, and the lab itself is bench, table and graph only.")+"</p>";
   }else if(st.t==="simreq"){
     inner="<label class=\"fldlbl\">"+T("موضوع التجربة المطلوبة","Topic of the requested experiment")+"</label><input class=\"fld\" data-f=\"topic\" type=\"text\" maxlength=\"120\" value=\""+escHTML(st.topic||"")+"\" placeholder=\""+T("مثال: قياس سرعة الصوت بأنبوبة الرنين","Example: Measuring the speed of sound with a resonance tube")+"\">"
-      +"<p class=\"small\" style=\"margin-top:4px\">"+T("التجربة دي مش موجودة في المنصة — أول ما تحفظ المحاضرة، الطلب بيتبعت لمالك المنصة عشان يبنيهالك، والخطوة بتظهر للطالب «قيد الإنشاء» لحد ما تجهز.","This experiment is not on the platform yet — the moment you save the lecture, the request goes to the platform owner to build it for you, and the step shows to the student as under construction until it is ready.")+"</p>";
+      +"<p class=\"small\" style=\"margin-top:4px\">"+T("التجربة دي مش موجودة في المنصة، أول ما تحفظ المحاضرة، الطلب بيتبعت لمالك المنصة عشان يبنيهالك، والخطوة بتظهر للطالب «قيد الإنشاء» لحد ما تجهز.","This experiment is not on the platform yet, the moment you save the lecture, the request goes to the platform owner to build it for you, and the step shows to the student as under construction until it is ready.")+"</p>";
   }else if(st.t==="sheet"){
     inner="<label class=\"fldlbl\">"+T("عنوان الشيت","Worksheet title")+"</label><input class=\"fld\" data-f=\"title\" type=\"text\" maxlength=\"80\" value=\""+escHTML(st.title||"")+"\">"
       +"<label class=\"fldlbl\">"+T("نص الشيت / الأسئلة","Worksheet text / questions")+"</label><textarea class=\"fld\" data-f=\"text\" rows=\"6\" maxlength=\"20000\">"+escHTML(st.text||"")+"</textarea>"
@@ -490,7 +489,7 @@ function orgQuestionEditorHTML(q,qi,si){
   }).join("");
   return "<div class=\"qzqb\" data-orgq><div class=\"row between\"><b>"+T("سؤال ","Question ")+AR(qi+1)+"</b><button class=\"btn sm\" data-orgqdel>"+T("حذف السؤال","Delete question")+"</button></div>"
     +"<label class=\"fldlbl\">"+T("نص السؤال","Question text")+"</label><textarea class=\"fld\" data-f=\"q\" rows=\"2\" maxlength=\"500\">"+escHTML(q.q||"")+"</textarea>"
-    +"<p class=\"small\" style=\"margin-top:8px\">"+T("الاختيارات — علّم الدائرة جنب الإجابة الصحيحة:","Choices — mark the circle next to the correct answer:")+"</p><div data-orgchoices>"+rows+"</div>"
+    +"<p class=\"small\" style=\"margin-top:8px\">"+T("الاختيارات: علّم الدائرة جنب الإجابة الصحيحة:","Choices: mark the circle next to the correct answer:")+"</p><div data-orgchoices>"+rows+"</div>"
     +"<button class=\"btn sm\" data-orgaddc style=\"margin-top:8px\">"+T("＋ اختيار","＋ Choice")+"</button></div>";
 }
 function orgRenderEditor(body,c,lessons){
@@ -499,13 +498,13 @@ function orgRenderEditor(body,c,lessons){
      add/delete choice, add/move/delete step) already collects from the DOM
      BEFORE mutating ORG_ED and then calls this render. Collecting again at
      render entry would re-read the pre-mutation DOM and silently revert the
-     mutation — that double-collect is exactly why «+ سؤال جديد» appeared to
+     mutation: that double-collect is exactly why «+ سؤال جديد» appeared to
      do nothing: the pushed question was wiped by the second collect. */
   body.innerHTML="<button class=\"btn sm\" id=\"orgEdBack\">"+T("→ كل المحاضرات","← All lectures")+"</button>"
     +"<h3 style=\"margin:12px 0 2px\">"+(ed.id?T("تعديل المحاضرة الموحّدة","Edit the unified lecture"):T("محاضرة موحّدة جديدة","New unified lecture"))+"</h3>"
     +"<p class=\"small\">"+T("ابنِ المحاضرة خطوة خطوة بالترتيب اللي الطالب هيمشي بيه. كل خطوة تضيفها بتظهر له، وكل خطوة ما تضيفهاش بتتخطى.","Build the lecture step by step, in the order the student will walk. Every step you add appears to them; every step you skip is skipped.")+"</p>"
     +"<label class=\"fldlbl\" for=\"orgEdTitle\">"+T("عنوان المحاضرة","Lecture title")+"</label>"
-    +"<input class=\"fld\" id=\"orgEdTitle\" type=\"text\" maxlength=\"120\" value=\""+escHTML(ed.title||"")+"\" placeholder=\""+T("مثال: المحاضرة الأولى — التيار الكهربائي وقانون أوم","Example: Lecture 1 — Electric current and Ohm's law")+"\">"
+    +"<input class=\"fld\" id=\"orgEdTitle\" type=\"text\" maxlength=\"120\" value=\""+escHTML(ed.title||"")+"\" placeholder=\""+T("مثال: المحاضرة الأولى، التيار الكهربائي وقانون أوم","Example: Lecture 1, Electric current and Ohm's law")+"\">"
     +"<div id=\"orgEdSteps\">"+ed.steps.map(function(st,i){return orgStepEditorHTML(st,i);}).join("")+"</div>"
     +"<p class=\"small\" style=\"margin-top:12px\">"+T("ضيف خطوة:","Add a step:")+"</p>"
     +"<div class=\"ctlrow\" style=\"margin-top:6px\">"+Object.keys(ORG_STEP_META).map(function(t){return "<button type=\"button\" class=\"fchip\" data-orgaddstep=\""+t+"\">"+ORG_STEP_META[t].icon+" "+orgStepName(t)+"</button>";}).join("")+"</div>"
@@ -538,12 +537,12 @@ function orgRenderEditor(body,c,lessons){
 function orgValidateSteps(steps){
   for(let i=0;i<steps.length;i++){
     const st=steps[i],n=AR(i+1);
-    if(st.t==="theory"&&!String(st.text||"").trim())return T("الخطوة ","Step ")+n+T(": اكتب نص الشرح النظري."," — write the theory text.");
-    if(st.t==="video"&&!lsVideoKind(st.url))return T("الخطوة ","Step ")+n+T(": رابط الفيديو مش مقبول — حط رابط يوتيوب أو Vimeo أو Drive أو أي مشغّل أو ملف MP4."," — the video link is not accepted: use a YouTube, Vimeo, Drive, any-player or direct MP4 link.");
-    if(st.t==="simreq"&&!String(st.topic||"").trim())return T("الخطوة ","Step ")+n+T(": اكتب موضوع التجربة المطلوبة."," — write the requested experiment's topic.");
-    if(st.t==="sheet"&&!String(st.text||"").trim()&&!String(st.url||"").trim())return T("الخطوة ","Step ")+n+T(": الشيت محتاج نص أو رابط ملف."," — the worksheet needs text or a file link.");
+    if(st.t==="theory"&&!String(st.text||"").trim())return T("الخطوة ","Step ")+n+T(": اكتب نص الشرح النظري.",", write the theory text.");
+    if(st.t==="video"&&!lsVideoKind(st.url))return T("الخطوة ","Step ")+n+T(": رابط الفيديو مش مقبول، حط رابط يوتيوب أو Vimeo أو Drive أو أي مشغّل أو ملف MP4.",", the video link is not accepted: use a YouTube, Vimeo, Drive, any-player or direct MP4 link.");
+    if(st.t==="simreq"&&!String(st.topic||"").trim())return T("الخطوة ","Step ")+n+T(": اكتب موضوع التجربة المطلوبة.",", write the requested experiment's topic.");
+    if(st.t==="sheet"&&!String(st.text||"").trim()&&!String(st.url||"").trim())return T("الخطوة ","Step ")+n+T(": الشيت محتاج نص أو رابط ملف.",", the worksheet needs text or a file link.");
     if(st.t==="quiz"){
-      if(!st.questions.length)return T("الخطوة ","Step ")+n+T(": الاختبار محتاج سؤال واحد على الأقل."," — the quiz needs at least one question.");
+      if(!st.questions.length)return T("الخطوة ","Step ")+n+T(": الاختبار محتاج سؤال واحد على الأقل.",", the quiz needs at least one question.");
       for(let qi=0;qi<st.questions.length;qi++){
         const q=st.questions[qi];
         if(!String(q.q||"").trim()||q.choices.filter(function(x){return String(x).trim();}).length<2)
@@ -572,13 +571,13 @@ async function orgSaveLecture(c,lessons){
     if(r&&r.error){
       /* capture the REAL PostgREST error (code/message/details/hint) in the
          console instead of letting sbErrText swallow it behind the generic
-         «server error» line — this is the diagnostic trail for any future
+         «server error» line: this is the diagnostic trail for any future
          save failure. */
       console.error("[org-lecture] course_lessons save failed:",r.error);
       /* The live server's course_lessons kind check predates the unified
          lecture and accepts only the original kinds ("video"/"theory"):
          kind "lecture" is rejected with 23514 (check_violation). Retry the
-         same row ONCE under kind "theory" — the step JSON in theory_text is
+         same row ONCE under kind "theory", the step JSON in theory_text is
          what every reader detects (orgParseSteps), so the lecture behaves
          identically, and if the server's check is ever extended the primary
          "lecture" write simply succeeds first. */
@@ -595,7 +594,7 @@ async function orgSaveLecture(c,lessons){
   /* requested simulations go to the owner as build requests */
   try{
     ed.steps.filter(function(s){return s.t==="simreq";}).forEach(function(s){
-      if(typeof EXP_REQUESTS!=="undefined")EXP_REQUESTS.push({topic:s.topic,level:"",notes:T("طلب من منشئ المحاضرات الموحّدة — كورس: ","Request from the unified lecture builder — course: ")+(c.title||""),by:SESSION.email,byName:(typeof curAccount==="function"&&curAccount())?curAccount().name:"",at:Date.now()});
+      if(typeof EXP_REQUESTS!=="undefined")EXP_REQUESTS.push({topic:s.topic,level:"",notes:T("طلب من منشئ المحاضرات الموحّدة، كورس: ","Request from the unified lecture builder, course: ")+(c.title||""),by:SESSION.email,byName:(typeof curAccount==="function"&&curAccount())?curAccount().name:"",at:Date.now()});
       if(onServer()&&SESSION.uid)sbCall(SB.from("exp_requests").insert({teacher_id:SESSION.uid,topic:s.topic,level:"متوسط",notes:T("من محاضرة «","From the lecture «")+(ed.title||"")+T("» في كورس «","» in the course «")+(c.title||"")+T("»","»"),status:"pending"})).catch(function(){});
     });
   }catch(e){}
@@ -622,7 +621,7 @@ lsRenderLessonView=function(){
 };
 function orgParsePlayDetail(raw){
   /* the stored detail comes back as an object when the server's detail
-     column is jsonb and as JSON text when it is a text column — accept
+     column is jsonb and as JSON text when it is a text column, accept
      both, and treat anything else as "no detail stored". */
   if(!raw)return null;
   try{const d=(typeof raw==="string")?JSON.parse(raw):raw;if(d&&typeof d==="object"&&!Array.isArray(d))return d;}catch(e){}
@@ -649,7 +648,7 @@ function orgOpenPlay(ctx){
   const steps=orgParseSteps(ctx.l);
   const body=$id("csBody");if(!body)return;
   if(!steps){
-    body.innerHTML="<div class=\"card\"><h2 style=\"margin-top:0\">"+escHTML(ctx.l.title||"")+"</h2><p class=\"small\">"+T("تعذّر قراءة خطوات المحاضرة دي — بلغ منظمتك أو معلمك.","This lecture's steps could not be read — tell your organization or teacher.")+"</p><button class=\"btn sm\" id=\"orgPlayBack\">→ "+T("ارجع لمسار الكورس","Back to the course path")+"</button></div>";
+    body.innerHTML="<div class=\"card\"><h2 style=\"margin-top:0\">"+escHTML(ctx.l.title||"")+"</h2><p class=\"small\">"+T("تعذّر قراءة خطوات المحاضرة دي، بلغ منظمتك أو معلمك.","This lecture's steps could not be read, tell your organization or teacher.")+"</p><button class=\"btn sm\" id=\"orgPlayBack\">→ "+T("ارجع لمسار الكورس","Back to the course path")+"</button></div>";
     const b=$id("orgPlayBack");if(b)b.onclick=lsBackToPath;return;
   }
   const prog=ctx.d.prog[ctx.l.id]||{};
@@ -658,8 +657,7 @@ function orgOpenPlay(ctx){
      lesson_progress row (orgPersistPlay): which steps are done and, for
      each quiz step, the attempts used, the best score and the pass
      state. Without this the player restarted every lecture at step
-     zero even though the server row already held the right percent —
-     the defect found by the 2026-12-10 end-to-end test (75% on the
+     zero even though the server row already held the right percent, the defect found by the 2026-12-10 end-to-end test (75% on the
      server, yet 0 of 4 steps done and quiz attempts back at 0 of 2 on
      return). A row written before this detail existed carries none:
      only its completed flag and the sim derivation below can be
@@ -689,7 +687,7 @@ function orgOpenPlay(ctx){
      persist: when the restored state now implies a different percent
      or completion than the stored row, sync the row so the lecture
      (and certificate eligibility) completes without the student having
-     to redo anything. Detail rows only — see the note above. */
+     to redo anything. Detail rows only: see the note above. */
   if(det){
     const dn=steps.filter(function(_,i){return ORG_PLAY.done[i];}).length;
     const pc=steps.length?Math.round(dn/steps.length*100):0,al=steps.length>0&&dn>=steps.length;
@@ -703,8 +701,8 @@ async function orgPersistPlay(ctx,steps){
   /* The percent and the completed flag stay exactly as they always
      were (the teacher's progress table and certificate eligibility
      read them), and the SAME lesson_progress upsert now also carries
-     the player's per-step detail — steps done, and each quiz step's
-     attempts used, best score and pass state — in the row's detail
+     the player's per-step detail: steps done, and each quiz step's
+     attempts used, best score and pass state, in the row's detail
      field, so leaving and returning restores the lecture exactly
      where the student stopped. The detail is sent as JSON text, which
      the server stores whether the column is jsonb or text; if the
@@ -718,8 +716,8 @@ async function orgPersistPlay(ctx,steps){
     try{
       const row={user_id:SESSION.uid,lesson_id:ctx.l.id,watched_pct:pct,completed:all,updated_at:new Date().toISOString(),detail:JSON.stringify(det)};
       const r=await sbCall(SB.from("lesson_progress").upsert(row,{onConflict:"user_id,lesson_id"}));
-      if(r&&r.error){console.error("[org-play] lesson_progress detail upsert failed — saving percent only:",r.error);await lsSaveProgress(ctx.l.id,pct,all);}
-    }catch(e){console.error("[org-play] lesson_progress detail upsert failed — saving percent only:",e);await lsSaveProgress(ctx.l.id,pct,all);}
+      if(r&&r.error){console.error("[org-play] lesson_progress detail upsert failed, saving percent only:",r.error);await lsSaveProgress(ctx.l.id,pct,all);}
+    }catch(e){console.error("[org-play] lesson_progress detail upsert failed, saving percent only:",e);await lsSaveProgress(ctx.l.id,pct,all);}
   }else{
     await lsSaveProgress(ctx.l.id,pct,all);
   }
@@ -773,7 +771,7 @@ function orgExpGoal(exp){
      the experiment screen (EN_G in English, exp.goal otherwise). There is
      NO global expGoal(): the only function of that name lives inside the
      Orbi assistant's IIFE, so the sim step calling expGoal(exp) threw a
-     ReferenceError while its HTML string was being built — the
+     ReferenceError while its HTML string was being built, the
      #orgStepBody assignment never ran and the step rendered as a blank
      white area with no open/complete controls, locking the whole lecture
      (defect 1 of the 2026-12-10 organisations re-test). Read the goal
@@ -804,7 +802,7 @@ function orgRenderStep(ctx,steps,i){
     const isDone=exp&&typeof S!=="undefined"&&S.done&&S.done.has(exp.n);
     host.innerHTML=head+(exp
       ?"<h3 style=\"margin:0\">🧪 "+escHTML(expTitle(exp.n))+"</h3><p style=\"margin-top:8px;line-height:1.9\">"+escHTML(orgExpGoal(exp))+"</p>"
-        +"<button class=\"btn primary block\" id=\"orgSimOpen\" style=\"margin-top:10px\">"+T("افتح التجربة — الهدف والتعليمات أولًا، وبعدها المعمل","Open the experiment — aim and instructions first, then the lab")+"</button>"
+        +"<button class=\"btn primary block\" id=\"orgSimOpen\" style=\"margin-top:10px\">"+T("افتح التجربة: الهدف والتعليمات أولًا، وبعدها المعمل","Open the experiment: aim and instructions first, then the lab")+"</button>"
         +(isDone?"<p style=\"margin-top:10px\"><span class=\"chip l0\">"+T("أنجزت التجربة دي في المعمل ✓","You completed this experiment in the lab ✓")+"</span></p>"
                  :"<p class=\"small\" style=\"margin-top:10px\">"+T("الخطوة بتتعلم مكتملة تلقائيًا أول ما تنجز التجربة في المعمل. نفّذتها ولسه مش متعلمة؟ دوس تحديث الحالة.","This step completes automatically once you finish the experiment in the lab. Already did it? Press refresh status.")+"</p><button class=\"btn sm\" id=\"orgSimRefresh\">"+T("↻ تحديث الحالة","↻ Refresh status")+"</button>")
       :"<p class=\"small\">"+T("التجربة دي مش متاحة دلوقتي.","This experiment is not available right now.")+"</p>");
@@ -817,7 +815,7 @@ function orgRenderStep(ctx,steps,i){
   }
   if(st.t==="simreq"){
     host.innerHTML=head+"<h3 style=\"margin:0\">🛠 "+escHTML(st.topic||"")+"</h3>"
-      +"<p style=\"margin-top:8px;line-height:1.9\">"+T("التجربة دي المنصة لسه بتبنيهالك مخصوص — طلبها وصل مالك المنصة من منظمتك، وأول ما تجهز هتظهر هنا مكان الرسالة دي وتنفّذها في المعمل زي أي تجربة.","The platform is still building this experiment for you — your organization's request reached the platform owner, and the moment it is ready it will appear here in place of this message, ready to run in the lab like any experiment.")+"</p>"
+      +"<p style=\"margin-top:8px;line-height:1.9\">"+T("التجربة دي المنصة لسه بتبنيهالك مخصوص، طلبها وصل مالك المنصة من منظمتك، وأول ما تجهز هتظهر هنا مكان الرسالة دي وتنفّذها في المعمل زي أي تجربة.","The platform is still building this experiment for you, your organization's request reached the platform owner, and the moment it is ready it will appear here in place of this message, ready to run in the lab like any experiment.")+"</p>"
       +(done?"":orgDoneBtnHTML(T("فهمت ✓","Understood ✓")));
     orgWireDone(ctx,steps,i);return;
   }
@@ -836,15 +834,15 @@ function orgRenderQuizStep(ctx,steps,i,host,head){
   if(!P.quiz[i])P.quiz[i]={sel:st.questions.map(function(){return null;}),attempts:0,submitted:false,score:0,passed:false,best:0};
   const qz=P.quiz[i];
   const maxA=st.maxAttempts||0,left=maxA?maxA-qz.attempts:Infinity;
-  const attLine="<p class=\"small\" style=\"margin-top:4px\">"+(maxA?(T("المحاولات: ","Attempts: ")+AR(qz.attempts)+" / "+AR(maxA)+(left<=0&&!qz.passed?" — "+T("استنفدتها","you have used them all"):"")):T("المحاولات: غير محدودة","Attempts: unlimited"))+" · "+T("النجاح من ","Pass mark: ")+AR(st.passPct||50)+(LANG==="en"?"%":"٪")+"</p>";
+  const attLine="<p class=\"small\" style=\"margin-top:4px\">"+(maxA?(T("المحاولات: ","Attempts: ")+AR(qz.attempts)+" / "+AR(maxA)+(left<=0&&!qz.passed?", "+T("استنفدتها","you have used them all"):"")):T("المحاولات: غير محدودة","Attempts: unlimited"))+" · "+T("النجاح من ","Pass mark: ")+AR(st.passPct||50)+(LANG==="en"?"%":"٪")+"</p>";
   if(qz.submitted){
     const total=st.questions.length,wrong=[];
     st.questions.forEach(function(qq,qi){if(qz.sel[qi]!==qq.correct)wrong.push(qi+1);});
     host.innerHTML=head+"<h3 style=\"margin:0\">📝 "+escHTML(st.title||T("اختبار المحاضرة","Lecture quiz"))+"</h3>"+attLine
       +"<div class=\"qzscore\"><b>"+AR(qz.score)+" / "+AR(total)+"</b><span class=\"small\">"+T("درجتك","Your score")+"</span></div>"
-      +(((qz.best||0)>qz.score)?"<p class=\"small\" style=\"margin-top:6px\">"+T("أفضل نتيجة مسجّلة لك في الاختبار ده: ","Your best recorded score in this quiz: ")+"<b>"+AR(qz.best)+" / "+AR(total)+"</b>"+T(" — هي دي النتيجة اللي بتتحسب لك."," — that is the result that counts for you.")+"</p>":"")
+      +(((qz.best||0)>qz.score)?"<p class=\"small\" style=\"margin-top:6px\">"+T("أفضل نتيجة مسجّلة لك في الاختبار ده: ","Your best recorded score in this quiz: ")+"<b>"+AR(qz.best)+" / "+AR(total)+"</b>"+T("، هي دي النتيجة اللي بتتحسب لك.",", that is the result that counts for you.")+"</p>":"")
       +"<div class=\"orgqzsum\">"+(wrong.length?("<b>"+T("أخطأت في ","You got ")+AR(wrong.length)+T(" سؤال: "," questions wrong: ")+"</b><span class=\"small\">"+wrong.map(function(n){return AR(n);}).join("، ")+"</span>"):("<b>"+T("كل إجاباتك صحيحة.","Every answer is correct.")+"</b>"))+"</div>"
-      +(qz.passed?"<p style=\"margin-top:10px\"><span class=\"chip l0\">"+T("نجحت في اختبار المحاضرة ✓ — الخطوة اكتملت","You passed the lecture quiz ✓ — the step is complete")+"</span></p>":"<p style=\"margin-top:10px\"><span class=\"chip l2\">"+T("لسه ما وصلتش لدرجة النجاح","You have not reached the pass mark yet")+"</span></p>")
+      +(qz.passed?"<p style=\"margin-top:10px\"><span class=\"chip l0\">"+T("نجحت في اختبار المحاضرة ✓، الخطوة اكتملت","You passed the lecture quiz ✓, the step is complete")+"</span></p>":"<p style=\"margin-top:10px\"><span class=\"chip l2\">"+T("لسه ما وصلتش لدرجة النجاح","You have not reached the pass mark yet")+"</span></p>")
       +st.questions.map(function(qq,qi){
         return "<div class=\"qzrev\"><p style=\"margin:0\"><b>"+AR(qi+1)+". </b>"+orgRichInline(qq.q||"")+"</p>"
           +(qq.choices||[]).map(function(ch,j){
@@ -853,7 +851,7 @@ function orgRenderQuizStep(ctx,steps,i,host,head){
           }).join("")+(qz.sel[qi]===null?"<p class=\"small\" style=\"margin-top:6px\">"+T("ما جاوبتش على السؤال ده.","You did not answer this question.")+"</p>":"")+"</div>";
       }).join("")
       +((left>0)?"<button class=\"btn primary block\" id=\"orgQzRetry\" style=\"margin-top:12px\">"+T("إعادة الاختبار","Retake the quiz")+"</button>":"")
-      +((!qz.passed&&left<=0)?"<p class=\"small\" style=\"margin-top:10px;color:var(--red);font-weight:700\">"+T("استنفدت محاولات الاختبار ده — الحد ده حطته المنظمة. تواصل مع معلمك لو محتاج محاولة إضافية.","You have used all attempts for this quiz — this limit was set by the organization. Contact your teacher if you need another attempt.")+"</p>":"");
+      +((!qz.passed&&left<=0)?"<p class=\"small\" style=\"margin-top:10px;color:var(--red);font-weight:700\">"+T("استنفدت محاولات الاختبار ده: الحد ده حطته المنظمة. تواصل مع معلمك لو محتاج محاولة إضافية.","You have used all attempts for this quiz, this limit was set by the organization. Contact your teacher if you need another attempt.")+"</p>":"");
     const rt=$id("orgQzRetry");
     if(rt)rt.onclick=function(){qz.sel=st.questions.map(function(){return null;});qz.submitted=false;orgRenderPlay(ctx,steps);};
     return;
@@ -872,7 +870,7 @@ function orgRenderQuizStep(ctx,steps,i,host,head){
     let score=0;st.questions.forEach(function(qq,qi){if(qz.sel[qi]===qq.correct)score++;});
     qz.score=score;qz.attempts++;qz.submitted=true;
     /* the recorded result is the BEST attempt: a retake can only improve
-       it, never lower it — and once any attempt has passed, the step
+       it, never lower it: and once any attempt has passed, the step
        stays passed (it is already persisted complete), so a weaker
        retake must not un-pass it (defect 2 of the 2026-12-10 re-test:
        the retake button itself was missing after a pass). */
@@ -880,7 +878,7 @@ function orgRenderQuizStep(ctx,steps,i,host,head){
     const passedNow=st.questions.length?Math.round(score*100/st.questions.length)>=(st.passPct||50):false;
     qz.passed=passedNow||!!qz.passed;
     if(qz.passed)ORG_PLAY.done[i]=true;
-    /* EVERY finished attempt persists — passed or not — so the
+    /* EVERY finished attempt persists, passed or not, so the
        attempts used and the best score live in the lesson_progress
        detail on the server, not only in this page session (previously
        a failed attempt, and even a passed one's attempt count, were
@@ -911,7 +909,7 @@ lsFillCustomCourse=async function(c){
 let ORG_PENDING_LOGO="";
 (function orgLogoField(){
   const org=$id("tcOrg");if(!org||$id("tcOrgLogo"))return;
-  const html="<label class=\"fldlbl\" for=\"tcOrgLogo\" id=\"tcOrgLogoLbl\">"+T("رابط شعار المنظمة (اختياري) — بيظهر على شهادات طلابك","Organization logo link (optional) — it appears on your students' certificates")+"</label>"
+  const html="<label class=\"fldlbl\" for=\"tcOrgLogo\" id=\"tcOrgLogoLbl\">"+T("رابط شعار المنظمة (اختياري): بيظهر على شهادات طلابك","Organization logo link (optional): it appears on your students' certificates")+"</label>"
     +"<input class=\"fld\" id=\"tcOrgLogo\" type=\"url\" dir=\"ltr\" maxlength=\"500\" placeholder=\"https://…/logo.png\">";
   org.insertAdjacentHTML("afterend",html);
   const cc=$id("tcCCreate");
@@ -937,7 +935,7 @@ certCardHTML=function(cert,course){
     const logo=(course&&course.orgLogo)||"";
     if(logo)h=h.replace(/(<div class="certcard[^"]*"[^>]*>)/,"$1<img class=\"orgcertlogo\" src=\""+escHTML(logo)+"\" alt=\"\">");
     if(cert&&cert.code){
-      h=h.replace(/<\/div>\s*$/,"<p class=\"small\" style=\"margin-top:6px\">"+T("معرّف الشهادة (Certificate ID): ","Certificate ID: ")+"<b dir=\"ltr\">"+escHTML(cert.code)+"</b>"+T(" — يتحقق منه أي شخص من صفحة «شهاداتي»"," — anyone can verify it from the My Certificates page")+"</p></div>");
+      h=h.replace(/<\/div>\s*$/,"<p class=\"small\" style=\"margin-top:6px\">"+T("معرّف الشهادة (Certificate ID): ","Certificate ID: ")+"<b dir=\"ltr\">"+escHTML(cert.code)+"</b>"+T("، يتحقق منه أي شخص من صفحة «شهاداتي»",", anyone can verify it from the My Certificates page")+"</p></div>");
     }
   }catch(e){}
   return h;

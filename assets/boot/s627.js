@@ -157,7 +157,7 @@ var DEEP={
    ["درس معمّق: من المطياف إلى الامتصاص",
     "Deep lesson: from spectrograph to absorption",
     "بعد معايرة المطياف بخطوط الزئبق في تجربة 100، الخطوة التالية المبنية الآن هي مطيافية الامتصاص وقانون بير-لامبرت في تجربة 112، ومعها الليف البصري وفتحته العددية وتوهينه في تجربة 111: امتصاص المحلول يتناسب مع تركيزه، فيصبح الضوء أداة تحليل كيميائي كمي كما هو أداة تعريف عناصر.",
-    "After calibrating the spectrograph with mercury lines in Experiment 100, the next built step is absorption spectroscopy and the Beer–Lambert law in Experiment 112, with the optical fibre, its numerical aperture and attenuation in Experiment 111: solution absorbance is proportional to concentration, making light a quantitative chemical analysis tool as it is an element identification tool.",112],
+    "After calibrating the spectrograph with mercury lines in Experiment 100, the next built step is absorption spectroscopy and the Beer-Lambert law in Experiment 112, with the optical fibre, its numerical aperture and attenuation in Experiment 111: solution absorbance is proportional to concentration, making light a quantitative chemical analysis tool as it is an element identification tool.",112],
    ["مفهوم خاطئ شائع: زاوية بروستر خاصية للضوء وحده",
     "Common misconception: Brewster's angle is a property of light alone",
     "زاوية بروستر تربط معامل انكسار الوسطين بظلها، فهي قياس للمادة بزاوية ضوء. تجربة 99 تستخرج معامل انكسار الزجاج من انعدام انعكاس الاستقطاب الموازي، وهو مبدأ نظارات الشمس المستقطبة.",
@@ -222,7 +222,7 @@ function inject(){
     var b=document.createElement("button");
     b.type="button";b.setAttribute("data-openexp101",n);
     b.style.cssText="display:block;margin-top:8px;background:var(--teal);color:#fff;border:none;border-radius:10px;padding:9px 15px;font:inherit;font-weight:800;cursor:pointer;min-height:44px";
-    b.textContent=L("مبنية الآن — افتح التجربة ","Built now — open Experiment ")+n;
+    b.textContent=L("مبنية الآن: افتح التجربة ","Built now: open Experiment ")+n;
     card.appendChild(b);wire(card);
   });
   document.querySelectorAll(".w2-sec > p").forEach(function(p){

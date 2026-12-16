@@ -24,15 +24,14 @@ function ensurePersonalCode(){
   if(!(SESSION.mode==="user"||SESSION.mode==="owner"))return null;
   if(!S.pcode){
     /* Server accounts: the code is DERIVED from the account id (see
-       sbDerivedCode), so even before any server write lands — and even if one
-       fails — the next login derives the very same code again. A personal
+       sbDerivedCode), so even before any server write lands, and even if one
+       fails: the next login derives the very same code again. A personal
        code therefore can never change between refreshes or sign-ins. Local
        accounts keep the random code stored with their progress. */
     S.pcode=(typeof sbDerivedCode==="function"&&sbDerivedCode())||newInviteCode();
     saveCurrentAccount();
   }
-  /* Persist it to the server (invites row + auth metadata) immediately —
-     not only when the Settings screen happens to render. */
+  /* Persist it to the server (invites row + auth metadata) immediately, not only when the Settings screen happens to render. */
   if(typeof sbPersistPersonalCode==="function")sbPersistPersonalCode();
   return S.pcode;
 }
@@ -43,12 +42,12 @@ function newInviteCode(){
   return c;
 }
 function inviteStatus(iv){
-  if(iv.rewarded)return T("اكتملت — وصلك +100 💠","Completed — you received +100 💠");
-  if(ACCOUNTS[iv.email])return T("سجّل — بانتظار إكمال أول تجربة","Registered — awaiting their first experiment");
+  if(iv.rewarded)return T("اكتملت: وصلك +100 💠","Completed: you received +100 💠");
+  if(ACCOUNTS[iv.email])return T("سجّل: بانتظار إكمال أول تجربة","Registered: awaiting their first experiment");
   return T("بانتظار التسجيل","Awaiting registration");
 }
-/* Invite links carry the app's canonical public address — the published
-   site itself, https://orbita-edu.github.io/ — never the address
+/* Invite links carry the app's canonical public address: the published
+   site itself, https://orbita-edu.github.io/: never the address
    of whatever frame or preview the page happens to be viewed in (that
    address is an internal gateway, not a link a friend can open). The boot
    handler below reads the ?ref= parameter into registration. */
@@ -64,11 +63,11 @@ function renderInvites(){
     const lo=document.getElementById("myLinkOut");if(lo)lo.value=inviteLink(pc);
   }
   let invs=Array.isArray(S.invites)?S.invites.slice():[];
-  /* SERVER MODE — the section must tell the truth from the server's invites
+  /* SERVER MODE: the section must tell the truth from the server's invites
      table, not only from this device's session list: a targeted invite whose
      code row has used_by set is REDEEMED (whatever this device remembers),
      and a personal-code redemption (a row with used_by set whose code is not
-     in the local list at all) appears as its own rewarded entry — so the
+     in the local list at all) appears as its own rewarded entry, so the
      used count counts real redemptions and the "no invites yet" empty state
      can never show when a redemption already exists. Local mode is untouched. */
   let srvUsed=null,srvTotal=null;
@@ -94,8 +93,8 @@ function renderInvites(){
   const canInvite=(SESSION.mode==="user"||SESSION.mode==="owner");
   const totalCodes=srvTotal!=null?Math.max(srvTotal,invs.length):invs.length;
   if(add){const dis=!canInvite||totalCodes>=5;add.disabled=dis;add.style.opacity=dis?.45:1;}
-  list.innerHTML=invs.length?invs.map(iv=>`<div class="invitem"><div><b>${escHTML(iv.email||(iv.srvUid?(SB_INV_NAMES[iv.srvUid]||""):"")||T("صديق سجّل بدعوتك","A friend who joined via your invite"))}</b><div class="small">${escHTML(iv.code)} — ${inviteStatus(iv)}${iv.personal?" · "+T("سجّل بكودك الشخصي","Registered with your personal code"):""}</div></div><span class="chip">${iv.rewarded?"+100 💠":T("قيد الانتظار","Pending")}</span></div>`).join("")
-    :`<p class="small">${T("لسه ما بعتّش أي دعوة — اضغط + وادعُ أول صديق.","No invites sent yet — tap + and invite your first friend.")}</p>`;
+  list.innerHTML=invs.length?invs.map(iv=>`<div class="invitem"><div><b>${escHTML(iv.email||(iv.srvUid?(SB_INV_NAMES[iv.srvUid]||""):"")||T("صديق سجّل بدعوتك","A friend who joined via your invite"))}</b><div class="small">${escHTML(iv.code)} - ${inviteStatus(iv)}${iv.personal?" · "+T("سجّل بكودك الشخصي","Registered with your personal code"):""}</div></div><span class="chip">${iv.rewarded?"+100 💠":T("قيد الانتظار","Pending")}</span></div>`).join("")
+    :`<p class="small">${T("لسه ما بعتّش أي دعوة، اضغط + وادعُ أول صديق.","No invites sent yet: tap + and invite your first friend.")}</p>`;
 }
 /* Re-read this account's invite rows from the server (codes + used_by), learn
    the redeemers' display names, then repaint the section with the truth.
@@ -136,7 +135,7 @@ function creditInviteReward(){
       }
     }
     /* personal code: pays the code's owner +100 gems ONCE for this friend, recorded
-       as a rewarded entry in the owner's invite list — so it counts toward the
+       as a rewarded entry in the owner's invite list: so it counts toward the
        owner's 5-invite limit and shows in their invite history. */
     if(pr.pcode&&pr.pcode===code){
       if(!Array.isArray(pr.invites))pr.invites=[];
@@ -158,7 +157,7 @@ function creditInviteReward(){
     const say=t=>{if(msg)msg.textContent=t;};
     const email=((emEl&&emEl.value)||"").trim().toLowerCase();
     if(!emailOk(email))return say(T("اكتب إيميلًا صحيحًا لصديقك.","Enter a valid email for your friend."));
-    if(SESSION.email&&email===SESSION.email)return say(T("ده إيميلك أنت — ادعُ صديقًا آخر.","That is your own email — invite a friend instead."));
+    if(SESSION.email&&email===SESSION.email)return say(T("ده إيميلك أنت: ادعُ صديقًا آخر.","That is your own email, invite a friend instead."));
     if(!Array.isArray(S.invites))S.invites=[];
     if(S.invites.length>=5)return say(T("وصلت للحد الأقصى: 5 دعوات لكل حساب.","You have reached the limit: 5 invites per account."));
     if(S.invites.some(x=>x.email===email))return say(T("الإيميل ده اتبعت له دعوة قبل كده.","This email has already been invited."));
@@ -170,7 +169,7 @@ function creditInviteReward(){
     if(res){res.style.display="block";
       const lo=document.getElementById("invLinkOut");if(lo)lo.value=inviteLink(code);
       const co=document.getElementById("invCodeOut");if(co)co.value=code;
-      const nt=document.getElementById("invResultNote");if(nt)nt.textContent=T("ابعت الرابط أو الكود لصديقك — لما يسجّل بيه ويخلّص أول تجربة، هيوصلك +100 💠.","Send the link or the code to your friend — when they register with it and finish their first experiment, you receive +100 💠.");
+      const nt=document.getElementById("invResultNote");if(nt)nt.textContent=T("ابعت الرابط أو الكود لصديقك، لما يسجّل بيه ويخلّص أول تجربة، هيوصلك +100 💠.","Send the link or the code to your friend, when they register with it and finish their first experiment, you receive +100 💠.");
     }
     say("");renderInvites();
   };
@@ -202,7 +201,7 @@ function creditInviteReward(){
   if(shBtn)shBtn.onclick=()=>{
     const c=ensurePersonalCode();if(!c)return;
     const link=inviteLink(c);
-    const text=T("انضم ليّ في أوربيتا — سجّل بكود الدعوة الخاص بي: ","Join me in the Orbita — register with my personal invite code: ")+c;
+    const text=T("انضم ليّ في أوربيتا - سجّل بكود الدعوة الخاص بي: ","Join me in the Orbita, register with my personal invite code: ")+c;
     if(navigator.share){navigator.share({title:T("أوربيتا","Orbita"),text:text,url:link}).catch(()=>{});}
     else{
       copyTextNow(link,null).then(ok=>{if(ok){shBtn.textContent=T("اتنسخ الرابط ✓","Link copied ✓");setTimeout(()=>{shBtn.textContent=T("مشاركة الدعوة","Share invite");},1600);}});
@@ -224,25 +223,25 @@ const SKILL_DEFS=[
  {ar:"الإلكترونيات والمنطق",en:"Electronics & Logic",exps:[26,27,28,29,30,38,39]},
  {ar:"الفيزياء الذرية والنووية",en:"Atomic & Nuclear Physics",exps:[33,34,35,36,37,41,42,43,44]},
  {ar:"موضوعات متقدمة",en:"Advanced Topics",exps:[51,52,53,54,55,56,57,58,59,60]}];
-/* ================= PROGRESS MEASUREMENT — a studied system, not raw averages =================
+/* ================= PROGRESS MEASUREMENT: a studied system, not raw averages =================
    Every number on this screen is derived from the player's real attempt
    history (S.hist: one {n, sc} entry per completed attempt, in play order):
    (1) the accuracy curve plots the CUMULATIVE mean with a MOVING-AVERAGE
        overlay (window 5) so recent form is visible separately from the
        all-time trend;
-   (2) per-skill MASTERY is an exponentially-weighted score — each attempt's
+   (2) per-skill MASTERY is an exponentially-weighted score, each attempt's
        weight decays by 0.8 per step back in time (recent attempts count
        most) and is multiplied by a difficulty factor (1 + 0.5 × level), so
        a strong score in an Advanced experiment counts more than the same
        score in an Easy one. A confidence label from the attempt count
        accompanies every mastery figure, and below 4 attempts NO mastery
-       verdict is shown at all — only the honest "too early to judge";
+       verdict is shown at all, only the honest "too early to judge";
    (3) per-skill BEFORE/AFTER delta compares the mean of the earliest half
        of that skill's attempts with the most recent half (needs ≥4);
    (4) the LEARNING PROGRESS INDEX (0–100) is a declared blend, printed on screen:
        50% recent-weighted accuracy + 30% experiment coverage + 20%
        regularity (distinct active days in the last 28, target 8). It is
-       only computed once there are ≥5 attempts — before that the screen
+       only computed once there are ≥5 attempts, before that the screen
        says so instead of inventing a number. */
 function renderProgress(){
   const chart=document.getElementById("progChart");if(!chart)return;
@@ -254,11 +253,11 @@ function renderProgress(){
     let sw=0,sv=0;const m=hs.length;
     hs.forEach((h,i)=>{const w=Math.pow(.8,m-1-i)*(1+.5*lvlOf(h.n));sw+=w;sv+=w*h.sc;});
     return sw?sv/sw:0;};
-  const confOf=c=>c>=8?{t:T("ثقة عالية","High confidence"),c:"l0"}:c>=4?{t:T("ثقة متوسطة","Medium confidence"),c:"l1"}:c>=1?{t:T("بيانات قليلة — لسه بدري على الحكم","Too little data — too early to judge"),c:"l2"}:{t:T("لا محاولات بعد","No attempts yet"),c:"l2"};
+  const confOf=c=>c>=8?{t:T("ثقة عالية","High confidence"),c:"l0"}:c>=4?{t:T("ثقة متوسطة","Medium confidence"),c:"l1"}:c>=1?{t:T("بيانات قليلة: لسه بدري على الحكم","Too little data: too early to judge"),c:"l2"}:{t:T("لا محاولات بعد","No attempts yet"),c:"l2"};
   /* ---------- (4) Learning Progress Index ---------- */
   if(idxBox){
     if(hist.length<5){
-      idxBox.innerHTML=`<p class="small" style="margin:0">${T("بيانات غير كافية بعد: مؤشر تقدّم التعلّم بيتحسب بعد ٥ محاولات على الأقل — عندك ","Not enough data yet: the Learning Progress Index needs at least 5 attempts, and you have ")}<b>${AR(hist.length)}</b>${T(" لحد دلوقتي. كمّل اللعب وارجع."," so far. Run a few more experiments and check back.")}</p>`;
+      idxBox.innerHTML=`<p class="small" style="margin:0">${T("بيانات غير كافية بعد: مؤشر تقدّم التعلّم بيتحسب بعد ٥ محاولات على الأقل، عندك ","Not enough data yet: the Learning Progress Index needs at least 5 attempts, and you have ")}<b>${AR(hist.length)}</b>${T(" لحد دلوقتي. كمّل اللعب وارجع."," so far. Run a few more experiments and check back.")}</p>`;
     }else{
       const accC=Math.min(100,Math.max(0,Math.round(ewMastery(hist))));
       const vis=(typeof visibleExps==="function")?visibleExps():CATALOG;
@@ -272,13 +271,13 @@ function renderProgress(){
       idxBox.innerHTML=`<div class="row" style="align-items:center;gap:14px"><div class="ringbox"><svg width="86" height="86" viewBox="0 0 104 104"><circle cx="52" cy="52" r="44" fill="none" stroke="var(--surface2)" stroke-width="10"/><circle cx="52" cy="52" r="44" fill="none" stroke="var(--teal)" stroke-width="10" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="${(276.5*(1-index/100)).toFixed(1)}"/></svg><div class="ringnum"><b>${AR(index)}</b><span>${T("من ١٠٠","of 100")}</span></div></div>
       <div class="grow">${comp(T("الدقة المرجّحة زمنيًا (أحدث محاولاتك تزن أكتر)","Time-weighted accuracy (your latest attempts weigh more)"),accC,50)}
       ${comp(T("تغطية التجارب (أنجزت ","Experiment coverage (you completed ")+AR(doneInVis)+T(" من "," of ")+AR(vis.length)+")",covC,30)}
-      ${comp(T("الانتظام (أيام نشطة في آخر ٢٨ يوم — الهدف ٨)","Regularity (active days in the last 28 days, target 8)"),regC,20)}</div></div>
-      <p class="small" style="margin:8px 0 0">${T("المؤشر = ٥٠٪ دقة + ٣٠٪ تغطية + ٢٠٪ انتظام — كل مكوّن محسوب من سجل محاولاتك الحقيقي، ومفيش رقم بيظهر قبل ما تكون وراه بيانات كافية.","Index = 50% accuracy + 30% coverage + 20% regularity — every component is computed from your real attempt history, and no number appears before enough data backs it.")}</p>`;
+      ${comp(T("الانتظام (أيام نشطة في آخر ٢٨ يوم، الهدف ٨)","Regularity (active days in the last 28 days, target 8)"),regC,20)}</div></div>
+      <p class="small" style="margin:8px 0 0">${T("المؤشر = ٥٠٪ دقة + ٣٠٪ تغطية + ٢٠٪ انتظام، كل مكوّن محسوب من سجل محاولاتك الحقيقي، ومفيش رقم بيظهر قبل ما تكون وراه بيانات كافية.","Index = 50% accuracy + 30% coverage + 20% regularity, every component is computed from your real attempt history, and no number appears before enough data backs it.")}</p>`;
     }
   }
   /* ---------- (1) cumulative curve + moving-average overlay ---------- */
   if(!hist.length){
-    chart.innerHTML=`<div class="prog-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 15l4-5 3.5 3L19 7"/><circle cx="19" cy="7" r="1.4" fill="currentColor" stroke="none"/></svg><p>${T("لسه مفيش محاولات مسجلة — العب أول تجربة وارجع شوف منحنى تقدمك وهو بيتبني محاولة بعد محاولة.","No attempts recorded yet. Run your first experiment, then come back and watch your progress curve grow, attempt by attempt.")}</p></div>`;
+    chart.innerHTML=`<div class="prog-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 15l4-5 3.5 3L19 7"/><circle cx="19" cy="7" r="1.4" fill="currentColor" stroke="none"/></svg><p>${T("لسه مفيش محاولات مسجلة: العب أول تجربة وارجع شوف منحنى تقدمك وهو بيتبني محاولة بعد محاولة.","No attempts recorded yet. Run your first experiment, then come back and watch your progress curve grow, attempt by attempt.")}</p></div>`;
     if(delta)delta.textContent="";
   }else{
     const W=620,H=196,PL=36,PR=12,PT=14,PB=24;
@@ -291,13 +290,13 @@ function renderProgress(){
     const pts=runAvg.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ");
     const mpts=movAvg.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ");
     const dots=hist.map((h,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(h.sc).toFixed(1)}" r="3" fill="var(--amber)"/>`).join("");
-    chart.innerHTML=`<svg class="progchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("منحنى تقدم دقة القياس","Measurement accuracy progress curve")}">${grid}<polyline points="${pts}" fill="none" stroke="var(--teal)" stroke-width="2.5"/><polyline points="${mpts}" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="7 5"/>${dots}<text x="${X(0)}" y="${H-5}" text-anchor="middle" font-size="11" fill="var(--muted)">${T("قبل — أول محاولاتك","Before — your first attempts")}</text><text x="${X(hist.length-1)}" y="${H-5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--teal)">${T("الآن","Now")}</text></svg><p class="small">${T("النقاط البرتقالية = نتيجة كل محاولة، والخط الأخضر المتصل = متوسطك التراكمي منذ البداية، والخط البرتقالي المتقطع = متوسطك المتحرك لآخر ٥ محاولات — مستواك الحالي فعلًا.","Orange dots = each attempt's score; the solid teal line = your cumulative average since the start; the dashed orange line = your moving average over your last 5 attempts, which shows your current form.")}</p>`;
+    chart.innerHTML=`<svg class="progchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T("منحنى تقدم دقة القياس","Measurement accuracy progress curve")}">${grid}<polyline points="${pts}" fill="none" stroke="var(--teal)" stroke-width="2.5"/><polyline points="${mpts}" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="7 5"/>${dots}<text x="${X(0)}" y="${H-5}" text-anchor="middle" font-size="11" fill="var(--muted)">${T("قبل: أول محاولاتك","Before: your first attempts")}</text><text x="${X(hist.length-1)}" y="${H-5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--teal)">${T("الآن","Now")}</text></svg><p class="small">${T("النقاط البرتقالية = نتيجة كل محاولة، والخط الأخضر المتصل = متوسطك التراكمي منذ البداية، والخط البرتقالي المتقطع = متوسطك المتحرك لآخر ٥ محاولات، مستواك الحالي فعلًا.","Orange dots = each attempt's score; the solid teal line = your cumulative average since the start; the dashed orange line = your moving average over your last 5 attempts, which shows your current form.")}</p>`;
     if(delta){
       const k=Math.min(3,hist.length);
       const first=hist.slice(0,k).reduce((a,h)=>a+h.sc,0)/k;
       const last=hist.slice(-k).reduce((a,h)=>a+h.sc,0)/k;
       const d=Math.round(last-first);
-      delta.innerHTML=T("متوسط أول محاولاتك: ","Average of your first attempts: ")+"<b>"+AR(Math.round(first))+"٪</b>"+T(" ← متوسط آخر محاولاتك: "," → average of your latest attempts: ")+"<b>"+AR(Math.round(last))+"٪</b>"+(hist.length>1?T(" — التطور: "," — change: ")+"<b>"+(d>=0?"+":"")+AR(d)+"٪</b>":"");
+      delta.innerHTML=T("متوسط أول محاولاتك: ","Average of your first attempts: ")+"<b>"+AR(Math.round(first))+"٪</b>"+T(" ← متوسط آخر محاولاتك: "," → average of your latest attempts: ")+"<b>"+AR(Math.round(last))+"٪</b>"+(hist.length>1?T("، التطور: ",", change: ")+"<b>"+(d>=0?"+":"")+AR(d)+"٪</b>":"");
     }
   }
   /* ---------- (2)+(3) per-skill mastery + before/after delta ---------- */
@@ -307,7 +306,7 @@ function renderProgress(){
       const hs=hist.filter(h=>sd.exps.indexOf(h.n)>=0);
       const cf=confOf(hs.length);
       if(hs.length<4){
-        return `<div class="skillrow"><div class="row between"><b>${LANG==="en"?sd.en:sd.ar}</b><span class="chip ${cf.c}">${cf.t}${hs.length?" · "+AR(hs.length)+T(" محاولة"," attempts"):""}</span></div><div class="pbar"><i style="width:0%"></i></div><p class="small" style="margin:4px 0 0">${T("بيانات غير كافية بعد لحكم على الإتقان — العب ٤ محاولات على الأقل في المهارة دي وهيظهر مستواك وفرق قبل/بعد.","Not enough data to judge mastery yet. Play at least 4 attempts in this skill and your level and before-and-after change will appear here.")}</p></div>`;
+        return `<div class="skillrow"><div class="row between"><b>${LANG==="en"?sd.en:sd.ar}</b><span class="chip ${cf.c}">${cf.t}${hs.length?" · "+AR(hs.length)+T(" محاولة"," attempts"):""}</span></div><div class="pbar"><i style="width:0%"></i></div><p class="small" style="margin:4px 0 0">${T("بيانات غير كافية بعد لحكم على الإتقان، العب ٤ محاولات على الأقل في المهارة دي وهيظهر مستواك وفرق قبل/بعد.","Not enough data to judge mastery yet. Play at least 4 attempts in this skill and your level and before-and-after change will appear here.")}</p></div>`;
       }
       const mastery=Math.round(ewMastery(hs));
       const half=Math.floor(hs.length/2);
@@ -339,7 +338,7 @@ Object.assign(I18N,{
  "inv_my_d":["أي صديق يسجّل بكودك الشخصي أو من رابطك ويكمل أول تجربة له يضيف لك 100 💠. وتُحتسب الدعوة ضمن حد الدعوات الخمس لحسابك.","Any friend who registers with your personal code or link and completes their first experiment adds 100 💠 to you, and the invite counts toward your account's 5-invite limit."],
  "inv_copy_code":["نسخ الكود","Copy code"],
  "inv_share":["مشاركة الدعوة","Share invite"],
- "set_inv_d":["اضغط + واكتب إيميل صديقك — هيتولد له رابط دعوة وكود خاص بحسابك. لما يسجّل بالكود ويخلّص أول تجربة، هيوصلك 100 💠. الحد الأقصى 5 دعوات لكل حساب.","Tap + and enter your friend's email — an invite link and a code tied to your account are generated. When they register with the code and complete their first experiment, you receive 100 💠. Maximum 5 invites per account."],
+ "set_inv_d":["اضغط + واكتب إيميل صديقك، هيتولد له رابط دعوة وكود خاص بحسابك. لما يسجّل بالكود ويخلّص أول تجربة، هيوصلك 100 💠. الحد الأقصى 5 دعوات لكل حساب.","Tap + and enter your friend's email: an invite link and a code tied to your account are generated. When they register with the code and complete their first experiment, you receive 100 💠. Maximum 5 invites per account."],
  "bot_initial":["ب","B"],
  "rank_how3":["إعادة نفس التجربة: <b>5 XP</b> أساسية + <b>مكافأة تحسين</b> لو كسرت رقمك الشخصي الأفضل فيها (فرق الـXP المستحق عن أفضل نتيجة سابقة). العب وجرّب بحرية.","Replaying the same experiment: <b>5 XP</b> base + an <b>improvement bonus</b> if you beat your personal best in it (the difference in entitled completion XP over your previous best). Play and retry freely."]
 });

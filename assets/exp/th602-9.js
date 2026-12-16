@@ -1,5 +1,5 @@
 /* Experiment 9 theory document, split from s602.js for per-experiment lazy loading. */
-window.__FM_TH[9]={fig:"pressure",graph:"line0",brandAr:"أوربيتا — موائع",brandEn:"Orbita — Fluids",
+window.__FM_TH[9]={fig:"pressure",graph:"line0",brandAr:"أوربيتا: موائع",brandEn:"Orbita: Fluids",
 xAr:"عمق المجس h (m)",xEn:"Probe depth h (m)",yAr:"الضغط P (Pa)",yEn:"Pressure P (Pa)",
 ar:{aim:"قياس كثافة سائل مجهول من ضغطه عند أعماق مختلفة بمانومتر زئبقي: يُنزل مجس الضغط في الخزان إلى أعماق متباعدة ويُقرأ فرق ارتفاعي الزئبق في ذراعي المانومتر، ثم يُرسم الضغط ضد العمق لسبعة أعماق على الأقل فيخرج خط مستقيم يمر بالأصل ميله $\\rho g$، ومنه كثافة السائل. على المنصة ثلاثة سوائل مجهولة، وإكمال أي واحد يحقق الهدف.",
 tools:["خزان سائل بمجس ضغط يُسحب باليد على تدريج عمق بالمتر.","مانومتر زئبقي على شكل حرف U يقرأ فرق الارتفاع $\\Delta h$ بالمليمتر.","جدول القراءات والرسم في مساحة العمل."],

@@ -65,7 +65,7 @@ function askExam(){
     return;
   }
   var m=confirmSheet();
-  m.querySelector("#orbExamConfirmH").textContent=L("امتحان التجربة — ٣٠ دقيقة","Experiment exam — 30 minutes");
+  m.querySelector("#orbExamConfirmH").textContent=L("امتحان التجربة: ٣٠ دقيقة","Experiment exam: 30 minutes");
   m.querySelector("#orbExamConfirmP").textContent=L(
     "هتدخل المعمل في وضع امتحان مؤقت ٣٠ دقيقة بعدّاد ظاهر طول المحاولة. أوربي مقفول ومش هيساعد، اللعب الحر مقفول، العينة ثابتة، والمغادرة بتنهي المحاولة. بتخلص من جوه درج الرسم والاستخراج بزر الإنهاء قبل ما الوقت يخلص، ونتيجتك بتتحفظ على حسابك.",
     "You enter the lab in a timed 30-minute exam with a countdown visible throughout. Orbi is locked and will not help, free play is locked, the sample is fixed, and leaving ends the attempt. Finish from inside the graph and extraction drawer before time runs out; your result is saved to your account.");
@@ -197,7 +197,7 @@ function injectEntry(){
     note.className="small";note.id="orbExamNote";note.style.marginTop="6px";
     b.parentNode.insertBefore(note,b.nextSibling);
   }
-  b.textContent=L("امتحان التجربة — ٣٠ دقيقة بعدّاد وقفل أوربي","Experiment exam — 30 minutes, countdown, Orbi locked");
+  b.textContent=L("امتحان التجربة: ٣٠ دقيقة بعدّاد وقفل أوربي","Experiment exam: 30 minutes, countdown, Orbi locked");
   var note2=document.getElementById("orbExamNote");
   if(note2)note2.textContent=L(
     "وضع امتحان لنفس التجربة: ٣٠ دقيقة، أوربي واللعب الحر مقفولين، العينة ثابتة، والمغادرة بتنهي المحاولة.",

@@ -88,8 +88,8 @@ function steps81(sn){
     "افتح الجدول بضغطة من شريط الأدوات: كل صف بموضعه وتياره ومجاله وعامله المحوري وحالته، محسوبًا أو مستبعدًا وسببه بجانبه باسمه، واضغطة ثانية تقفله.",
     "Open the table with one tap from the tools rail: every row with its position, current, field, axial factor and status, counted or excluded with its cause beside it by name, a second tap closing it.")});
   steps.push({id:"extract",txt:ex.ok?G(
-    "الاستخراج مفتوح: ميل خط B/I يعطي μ₀n يساوي "+ex.slope.toFixed(4)+" mT/A ونسبة وجه الطرف إلى المركز من صفوفك "+(ex.ratio==null?"—":ex.ratio.toFixed(3))+". افتح لوحة الرسم والاستخراج لترى النقاط والخط وخطوات التعويض، ثم اضغط زر الإنهاء.",
-    "The extraction is open: the slope of the B/I line gives mu0 n of "+ex.slope.toFixed(4)+" mT/A and the end-face to centre ratio from your rows is "+(ex.ratio==null?"—":ex.ratio.toFixed(3))+". Open the graph and extraction panel to see the points, the line and the substitution steps, then press the finish button.")
+    "الاستخراج مفتوح: ميل خط B/I يعطي μ₀n يساوي "+ex.slope.toFixed(4)+" mT/A ونسبة وجه الطرف إلى المركز من صفوفك "+(ex.ratio==null?"-":ex.ratio.toFixed(3))+". افتح لوحة الرسم والاستخراج لترى النقاط والخط وخطوات التعويض، ثم اضغط زر الإنهاء.",
+    "The extraction is open: the slope of the B/I line gives mu0 n of "+ex.slope.toFixed(4)+" mT/A and the end-face to centre ratio from your rows is "+(ex.ratio==null?"-":ex.ratio.toFixed(3))+". Open the graph and extraction panel to see the points, the line and the substitution steps, then press the finish button.")
     :G("افتح لوحة الرسم والاستخراج: نقاط B/I ضد f(x) مرسومة من صفوفك، وخط الأصل يظهر مع النقاط الكافية. يفتح الاستخراج بثمانية مواضع محسوبة بمدى 55 cm بينها المركز ووجهَا الطرفين وموضع خارج الملف.",
        "Open the graph and extraction panel: the B/I points against f(x) are drawn from your rows, and the origin line appears with enough points. The extraction opens with eight counted positions spanning 55 cm among them the centre, both end faces and a position outside the solenoid.")});
   steps.push({id:"finish",txt:G(

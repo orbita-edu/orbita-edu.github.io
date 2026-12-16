@@ -131,7 +131,7 @@ var spec={
    xMin:0,xMax:290,yMin:6,yMax:10.5,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r){
-   if(r.kind==="bg")return["",T("خلفية","background"),"—","—",r.count,"—","—"];
+   if(r.kind==="bg")return["",T("خلفية","background"),"-","-",r.count,"-","-"];
    return["",T("اضمحلال","decay"),r.bin+1,r.t,r.count,
      Math.max(1,r.count-(r.bg||10)),
      Math.log(Math.max(1,r.count-(r.bg||10))).toFixed(3)];

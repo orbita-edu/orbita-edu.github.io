@@ -69,7 +69,7 @@ function scene(b,sm,st){
   s+=EK.stopwatch({p:"e16",cx:576,cy:96,r:64,value:st.t,
     label:st.t.toFixed(1)+" s"});
   s+=EK.counter({p:"e16",x:36,y:18,w:186,h:96,
-    value:st.mode==="idle"?"—":V0.toFixed(1)+" V",
+    value:st.mode==="idle"?"-":V0.toFixed(1)+" V",
     label:"CHARGE SUPPLY",sub:"Discharge resistor 10 kΩ stated"});
   s+=EK.board({p:"e16",x:238,y:196,w:452,h:118});
   s+=EK.capacitor({p:"e16",x:360,y:252,label:sm.nameEn+" · C = ?"});

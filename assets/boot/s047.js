@@ -1,9 +1,9 @@
 
 "use strict";
-/* ================= COURSE QUIZZES — teacher-built MCQ quizzes on the server =================
+/* ================= COURSE QUIZZES: teacher-built MCQ quizzes on the server =================
    Online-only feature on the server tables course_quizzes / course_quiz_results
    (the client writes/reads them through the same Supabase layer as courses):
-   - Teacher Space: each of my courses gets a «اختبارات الكورس» panel — quiz
+   - Teacher Space: each of my courses gets a «اختبارات الكورس» panel, quiz
      list (final-exam badge, question count, results count), a builder (title,
      final toggle, optional teacher-set duration in minutes, dynamic MCQ
      questions with 2–6 choices and one marked correct), delete with an
@@ -14,9 +14,9 @@
      the teacher set duration_min, a visible countdown runs and reaching zero
      auto-submits with the answers given so far. Submitting INSERTs one
      course_quiz_results row, then shows the score and a per-question review.
-     Retakes are allowed — every attempt is its own row.
+     Retakes are allowed: every attempt is its own row.
    - Quizzes award NO XP/gems. In local/guest mode (no server session) the
-     sections show a clean "online account required" note — no fake data. */
+     sections show a clean "online account required" note: no fake data. */
 let QZ_TC_KEY=null,QZ_TC_VIEW="list",QZ_TC_QUIZID=null,QZ_DEL_ARM=null;
 let QZ_TAKE=null,QZ_TAKE_TIMER=null,QZ_QSEQ=0,QZ_DUR_TOUCHED=false;
 let QZ_DATA={}; /* sid -> {quizzes, results (newest first), profiles, t} */
@@ -79,11 +79,11 @@ function qzRenderTcPanel(){
   const c=QZ_TC_KEY?czByKey(QZ_TC_KEY):null;
   setT("qzTcCourse",c?((LANG==="en"?"Course: ":"كورس: ")+(c.title||"")):"");
   if(!qzOnline()){
-    body.innerHTML=`<p class="small">${T("اختبارات الكورسات ميزة أونلاين — محتاجة حسابًا مسجلًا متصلًا بالسيرفر، عشان الاختبار يتحفظ على السيرفر ويوصل لطلابك ونتائجهم ترجع لك. وضع الزائر أو الحساب المحلي ما بيحفظش اختبارات.","Course quizzes are an online feature — they need a registered account connected to the server, so the quiz is stored on the server, reaches your students, and their results come back to you. Guest mode or a local account does not save quizzes.")}</p>`;
+    body.innerHTML=`<p class="small">${T("اختبارات الكورسات ميزة أونلاين: محتاجة حسابًا مسجلًا متصلًا بالسيرفر، عشان الاختبار يتحفظ على السيرفر ويوصل لطلابك ونتائجهم ترجع لك. وضع الزائر أو الحساب المحلي ما بيحفظش اختبارات.","Course quizzes are an online feature, they need a registered account connected to the server, so the quiz is stored on the server, reaches your students, and their results come back to you. Guest mode or a local account does not save quizzes.")}</p>`;
     return;
   }
   if(!c||!c.sid){
-    body.innerHTML=`<p class="small">${T("هذا الكورس غير محفوظ على السيرفر بعد، والاختبارات بتتخزن على السيرفر — أعد تحميل الصفحة وافتح الكورس من جديد بعد ما يتزامن مع حسابك الأونلاين.","This course is not saved on the server yet, and quizzes are stored on the server — reload the page and reopen the course once it has synced with your online account.")}</p>`;
+    body.innerHTML=`<p class="small">${T("هذا الكورس غير محفوظ على السيرفر بعد، والاختبارات بتتخزن على السيرفر، أعد تحميل الصفحة وافتح الكورس من جديد بعد ما يتزامن مع حسابك الأونلاين.","This course is not saved on the server yet, and quizzes are stored on the server, reload the page and reopen the course once it has synced with your online account.")}</p>`;
     return;
   }
   if(QZ_TC_VIEW==="build"){qzRenderBuilder(body,c);return;}
@@ -91,14 +91,14 @@ function qzRenderTcPanel(){
   body.innerHTML=`<p class="small">${T("جارٍ التحميل من السيرفر…","Loading from the server…")}</p>`;
   qzFetch(c.sid,false).then(async d=>{
     /* loaded-flag discipline: never render the «no quizzes yet» list from
-       an in-flight placeholder — force one real fetch first; a failed
+       an in-flight placeholder: force one real fetch first; a failed
        fetch shows a retry affordance instead of the empty state. */
     if(!d.loaded){try{d=await qzFetch(c.sid,true);}catch(e){}}
     if(QZ_TC_VIEW!=="list")return;
     const cc=QZ_TC_KEY?czByKey(QZ_TC_KEY):null;
     if(!cc||cc.sid!==c.sid)return;
     if(!d.loaded){
-      body.innerHTML=`<p class="small">${T("تعذّر تحميل اختبارات الكورس من السيرفر — راجع اتصالك وحاول تاني.","The course quizzes could not be loaded from the server — check your connection and try again.")}</p><button class="btn sm" id="qzTcRetry" style="margin-top:8px">${T("↻ إعادة تحميل الاختبارات","↻ Reload quizzes")}</button>`;
+      body.innerHTML=`<p class="small">${T("تعذّر تحميل اختبارات الكورس من السيرفر، راجع اتصالك وحاول تاني.","The course quizzes could not be loaded from the server, check your connection and try again.")}</p><button class="btn sm" id="qzTcRetry" style="margin-top:8px">${T("↻ إعادة تحميل الاختبارات","↻ Reload quizzes")}</button>`;
       const rb=document.getElementById("qzTcRetry");
       if(rb)rb.onclick=()=>{delete QZ_DATA[c.sid];qzRenderTcPanel();};
       return;
@@ -114,7 +114,7 @@ function qzRenderTcList(body,c,d){
     }
     return `<div class="owrow"><span class="grow"><b>${escHTML(q.title||"")}</b>${qzFinalBadge(q)}${qzDurChip(q)}<br><span class="small">${AR(qzQCount(q))} ${T("سؤال","questions")} · ${AR(st.students)} ${T("طالب أجاب","students answered")} · ${AR(st.attempts)} ${T("محاولة","attempts")}</span></span><button class="btn sm primary" data-qzres="${q.id}">${T("نتائج الطلاب","Student results")}</button><button class="btn sm" data-qzdel="${q.id}">${T("حذف","Delete")}</button></div>`;
   }).join("");
-  body.innerHTML=(rows||`<p class="small">${T("لسه ما فيش اختبارات في الكورس ده — اعمل أول اختبار لطلابك من الزر اللي تحت.","No quizzes in this course yet — create your students' first quiz with the button below.")}</p>`)
+  body.innerHTML=(rows||`<p class="small">${T("لسه ما فيش اختبارات في الكورس ده، اعمل أول اختبار لطلابك من الزر اللي تحت.","No quizzes in this course yet, create your students' first quiz with the button below.")}</p>`)
     +`<button class="btn primary block" id="qzNewBtn" style="margin-top:12px">${T("+ اختبار جديد","+ New quiz")}</button>
       <p class="small" id="qzTcMsg" style="margin-top:6px"></p>`;
   const nb=document.getElementById("qzNewBtn");
@@ -136,7 +136,7 @@ function qzRenderBuilder(body,c){
   body.innerHTML=`
     <button class="btn sm" id="qzBackList">${T("→ كل الاختبارات","← All quizzes")}</button>
     <label class="fldlbl" for="qzBTitle">${T("عنوان الاختبار","Quiz title")}</label>
-    <input class="fld" id="qzBTitle" type="text" maxlength="80" placeholder="${T("مثال: اختبار قصير — قوانين كيرشوف","Example: Short quiz — Kirchhoff's laws")}">
+    <input class="fld" id="qzBTitle" type="text" maxlength="80" placeholder="${T("مثال: اختبار قصير، قوانين كيرشوف","Example: Short quiz, Kirchhoff's laws")}">
     <label class="qzswitch"><input type="checkbox" id="qzBFinal"><span>${T("اختبار نهاية الكورس","End-of-course exam")}</span></label>
     <label class="fldlbl" for="qzBDur">${T("مدة الاختبار (بالدقائق)","Quiz duration (in minutes)")}</label>
     <input class="fld" id="qzBDur" type="number" min="1" max="600" inputmode="numeric">
@@ -164,7 +164,7 @@ function qzDurSuggest(body){
   const n=body.querySelectorAll(".qzqb").length;
   const sug=Math.max(1,n*2);
   if(dur&&!QZ_DUR_TOUCHED)dur.value=sug;
-  if(hint)hint.textContent=T("المقترح: دقيقتان لكل سؤال = "+AR(sug)+" دقيقة لعدد أسئلتك الحالي. غيّر الرقم براحتك أو امسحه خالص لو مش عايز مؤقّت — من غير مدة، الطالب بيحل من غير عدّاد.","Suggestion: 2 minutes per question = "+sug+" minutes for your current question count. Change the number freely, or clear it for no timer at all — with no duration, students answer with no countdown.");
+  if(hint)hint.textContent=T("المقترح: دقيقتان لكل سؤال = "+AR(sug)+" دقيقة لعدد أسئلتك الحالي. غيّر الرقم براحتك أو امسحه خالص لو مش عايز مؤقّت، من غير مدة، الطالب بيحل من غير عدّاد.","Suggestion: 2 minutes per question = "+sug+" minutes for your current question count. Change the number freely, or clear it for no timer at all, with no duration, students answer with no countdown.");
 }
 function qzRenumber(body){
   body.querySelectorAll(".qzqb").forEach((qb,i)=>{const n=qb.querySelector(".qzqnum");if(n)n.textContent=T("سؤال ","Question ")+AR(i+1);});
@@ -185,7 +185,7 @@ function qzAddQuestion(body){
   qb.innerHTML=`<div class="row between"><b class="qzqnum"></b><button class="btn sm" data-qdel>${T("حذف السؤال","Delete question")}</button></div>
     <label class="fldlbl">${T("نص السؤال","Question text")}</label>
     <textarea class="fld" data-qtext rows="2" maxlength="500" placeholder="${T("اكتب السؤال هنا","Write the question here")}"></textarea>
-    <p class="small" style="margin-top:10px">${T("الاختيارات (من ٢ إلى ٦) — علّم الدائرة جنب الإجابة الصحيحة الوحيدة:","Choices (2 to 6) — mark the circle next to the single correct answer:")}</p>
+    <p class="small" style="margin-top:10px">${T("الاختيارات (من ٢ إلى ٦): علّم الدائرة جنب الإجابة الصحيحة الوحيدة:","Choices (2 to 6): mark the circle next to the single correct answer:")}</p>
     <div data-qchoices></div>
     <button class="btn sm" data-qaddc style="margin-top:8px">${T("+ اختيار","+ Choice")}</button>`;
   box.appendChild(qb);
@@ -216,7 +216,7 @@ function qzBuilderValidate(body){
   if(bad)return{err:T("السؤال رقم ","Question ")+AR(bad)+T(" ناقص: لازم نص للسؤال، واختيارين مكتوبين على الأقل ومن غير تكرار، وإجابة صحيحة واحدة معلّمة."," is incomplete: it needs question text, at least two written choices with no duplicates, and exactly one marked correct answer.")};
   const durRaw=(((document.getElementById("qzBDur")||{}).value)||"").trim();
   let dur=null;
-  if(durRaw!==""){dur=parseInt(durRaw,10);if(!(dur>=1&&dur<=600))return{err:T("مدة الاختبار لازم تكون رقمًا من ١ إلى ٦٠٠ دقيقة — أو امسحها لو مش عايز مدة.","The duration must be a number from 1 to 600 minutes — or clear it for no time limit.")};}
+  if(durRaw!==""){dur=parseInt(durRaw,10);if(!(dur>=1&&dur<=600))return{err:T("مدة الاختبار لازم تكون رقمًا من ١ إلى ٦٠٠ دقيقة، أو امسحها لو مش عايز مدة.","The duration must be a number from 1 to 600 minutes, or clear it for no time limit.")};}
   const isFinal=!!(document.getElementById("qzBFinal")||{}).checked;
   return{title,questions,dur,isFinal};
 }
@@ -257,12 +257,12 @@ function qzRenderTcResults(body,c){
     const rows=order.map(uid=>{
       const g=byUser[uid],r=g.latest;
       const av=(typeof anyAvatarHTML==="function")?anyAvatarHTML(((d.profiles[uid]||{}).nickname||"")||qzName(d,uid),(d.profiles[uid]||{}).avatar_url||"",30,(typeof frameResolve==="function")?frameResolve((d.profiles[uid]||{}).frame,(d.profiles[uid]||{}).role):"",(d.profiles[uid]||{}).avatar_fx||""):"";
-      return `<div class="owrow">${av}<span class="grow"><b>${escHTML(qzName(d,uid))}</b>${g.count>1?` <span class="small">(${AR(g.count)} ${T("محاولات — المعروضة هي الأحدث","attempts — showing the latest")})</span>`:""}<br><span class="small">${qzDateStr(r.created_at)}</span></span><span class="chip l0"><b>${AR(r.score)} / ${AR(r.total)}</b></span></div>`;
+      return `<div class="owrow">${av}<span class="grow"><b>${escHTML(qzName(d,uid))}</b>${g.count>1?` <span class="small">(${AR(g.count)} ${T("محاولات: المعروضة هي الأحدث","attempts: showing the latest")})</span>`:""}<br><span class="small">${qzDateStr(r.created_at)}</span></span><span class="chip l0"><b>${AR(r.score)} / ${AR(r.total)}</b></span></div>`;
     }).join("");
     body.innerHTML=`<button class="btn sm" id="qzBackList2">${T("→ كل الاختبارات","← All quizzes")}</button>
       <h3 style="margin:12px 0 2px">${escHTML(q.title||"")}${qzFinalBadge(q)}${qzDurChip(q)}</h3>
       <p class="small">${AR(qzQCount(q))} ${T("سؤال","questions")} · ${AR(order.length)} ${T("طالب أجاب","students answered")} · ${AR(rs.length)} ${T("محاولة","attempts")}${order.length?` · ${T("متوسط أحدث الدرجات:","Average of latest scores:")} ${AR(avg)}${LANG==="en"?"%":"٪"}`:""}</p>
-      <div style="margin-top:8px">${rows||`<p class="small">${T("لسه محدش من طلابك حلّ الاختبار ده — أول ما طالب يسلّم، نتيجته هتظهر هنا باسمه ودرجته.","None of your students has taken this quiz yet — as soon as a student submits, their result appears here with their name and score.")}</p>`}</div>`;
+      <div style="margin-top:8px">${rows||`<p class="small">${T("لسه محدش من طلابك حلّ الاختبار ده، أول ما طالب يسلّم، نتيجته هتظهر هنا باسمه ودرجته.","None of your students has taken this quiz yet, as soon as a student submits, their result appears here with their name and score.")}</p>`}</div>`;
     const b2=document.getElementById("qzBackList2");
     if(b2)b2.onclick=()=>{QZ_TC_VIEW="list";qzRenderTcPanel();};
   }).catch(()=>{});
@@ -279,31 +279,31 @@ function qzRenderCourseSection(){
   sec.id="csQuizzes";sec.className="card";sec.style.marginTop="12px";
   body.appendChild(sec);
   if(!qzOnline()){
-    sec.innerHTML=`<h2 style="margin-top:0">${T("اختبارات الكورس","Course quizzes")}</h2><p class="small">${T("اختبارات الكورسات ميزة أونلاين — محتاجة حسابًا مسجلًا متصلًا بالسيرفر؛ نتائجها بتتخزن على السيرفر وبتوصل لمعلمك. وضع الزائر أو الحساب المحلي ما بيحفظش اختبارات ولا نتائج.","Course quizzes are an online feature — they need a registered account connected to the server; results are stored on the server and reach your teacher. Guest mode or a local account saves neither quizzes nor results.")}</p>`;
+    sec.innerHTML=`<h2 style="margin-top:0">${T("اختبارات الكورس","Course quizzes")}</h2><p class="small">${T("اختبارات الكورسات ميزة أونلاين: محتاجة حسابًا مسجلًا متصلًا بالسيرفر؛ نتائجها بتتخزن على السيرفر وبتوصل لمعلمك. وضع الزائر أو الحساب المحلي ما بيحفظش اختبارات ولا نتائج.","Course quizzes are an online feature, they need a registered account connected to the server; results are stored on the server and reach your teacher. Guest mode or a local account saves neither quizzes nor results.")}</p>`;
     return;
   }
   if(!c.sid){
-    sec.innerHTML=`<h2 style="margin-top:0">${T("اختبارات الكورس","Course quizzes")}</h2><p class="small">${T("هذا الكورس غير محفوظ على السيرفر بعد، والاختبارات بتتخزن على السيرفر — أعد تحميل الصفحة وافتح الكورس من جديد.","This course is not saved on the server yet, and quizzes are stored on the server — reload the page and reopen the course.")}</p>`;
+    sec.innerHTML=`<h2 style="margin-top:0">${T("اختبارات الكورس","Course quizzes")}</h2><p class="small">${T("هذا الكورس غير محفوظ على السيرفر بعد، والاختبارات بتتخزن على السيرفر، أعد تحميل الصفحة وافتح الكورس من جديد.","This course is not saved on the server yet, and quizzes are stored on the server, reload the page and reopen the course.")}</p>`;
     return;
   }
   sec.innerHTML=`<h2 style="margin-top:0">${T("اختبارات الكورس","Course quizzes")}</h2><p class="small">${T("جارٍ التحميل من السيرفر…","Loading from the server…")}</p>`;
   qzFetch(c.sid,false).then(async d=>{
     /* loaded-flag discipline: an in-flight placeholder (quizzes:[] ,
-       loaded:false) must never render as «no quizzes added yet» — force
+       loaded:false) must never render as «no quizzes added yet», force
        one real fetch, and if the data still is not loaded show only a
        failure + retry state. */
     if(!d.loaded){try{d=await qzFetch(c.sid,true);}catch(e){}}
     const cur=document.getElementById("csQuizzes");
     if(!cur||CZ_CUR!==czKey(c)||QZ_TAKE)return;
     if(!d.loaded){
-      cur.innerHTML=`<h2 style="margin-top:0">${T("اختبارات الكورس","Course quizzes")}</h2><p class="small" style="margin-top:6px">${T("تعذّر تحميل اختبارات الكورس من السيرفر — راجع اتصالك وحاول تاني.","The course quizzes could not be loaded from the server — check your connection and try again.")}</p><button class="btn sm" id="qzSecRetry" style="margin-top:8px">${T("↻ إعادة تحميل الاختبارات","↻ Reload quizzes")}</button>`;
+      cur.innerHTML=`<h2 style="margin-top:0">${T("اختبارات الكورس","Course quizzes")}</h2><p class="small" style="margin-top:6px">${T("تعذّر تحميل اختبارات الكورس من السيرفر، راجع اتصالك وحاول تاني.","The course quizzes could not be loaded from the server, check your connection and try again.")}</p><button class="btn sm" id="qzSecRetry" style="margin-top:8px">${T("↻ إعادة تحميل الاختبارات","↻ Reload quizzes")}</button>`;
       const rb=document.getElementById("qzSecRetry");
       if(rb)rb.onclick=()=>{delete QZ_DATA[c.sid];qzRenderCourseSection();};
       return;
     }
     if(mine){
       cur.innerHTML=`<h2 style="margin-top:0">${T("اختبارات الكورس","Course quizzes")}</h2>
-        <p class="small">${T("اختباراتك في الكورس ده ونتائج طلابك — التفاصيل الكاملة وإنشاء اختبار جديد من «مساحة المعلم».","Your quizzes in this course and your students' results — full details and new-quiz creation live in the Teacher Space.")}</p>`
+        <p class="small">${T("اختباراتك في الكورس ده ونتائج طلابك، التفاصيل الكاملة وإنشاء اختبار جديد من «مساحة المعلم».","Your quizzes in this course and your students' results: full details and new-quiz creation live in the Teacher Space.")}</p>`
         +(d.quizzes.length?d.quizzes.map(q=>{const st=qzQuizStats(d,q.id);
           return `<div class="qzcard"><div class="row between"><b>${escHTML(q.title||"")}</b><span>${qzFinalBadge(q)}</span></div>
             <p class="small" style="margin-top:4px">${AR(qzQCount(q))} ${T("سؤال","questions")}${q.duration_min?` · ⏱ ${AR(q.duration_min)} ${T("دقيقة","minutes")}`:""} · ${AR(st.students)} ${T("طالب أجاب","students answered")} · ${AR(st.attempts)} ${T("محاولة","attempts")}</p>
@@ -369,7 +369,7 @@ function qzRenderTake(){
     if(un>0&&!tk.armSubmit){
       tk.armSubmit=true;
       const m=document.getElementById("qzTakeMsg");
-      if(m)m.textContent=T("فيه ","There are ")+AR(un)+T(" سؤال من غير إجابة — هتتحسب غلط. دوس «تسليم» مرة كمان لو متأكد."," unanswered questions — they will count as wrong. Press Submit again if you are sure.");
+      if(m)m.textContent=T("فيه ","There are ")+AR(un)+T(" سؤال من غير إجابة: هتتحسب غلط. دوس «تسليم» مرة كمان لو متأكد."," unanswered questions: they will count as wrong. Press Submit again if you are sure.");
       sb.textContent=T("تسليم رغم الأسئلة الفاضية","Submit anyway");
       return;
     }
@@ -405,8 +405,8 @@ function qzRenderTakeResult(score,saved,saveErr){
   const tk=QZ_TAKE,q=tk.quiz;
   body.innerHTML=`<div class="card">
     <h2 style="margin-top:0">${T("نتيجة الاختبار","Quiz result")}</h2>
-    ${tk.auto?`<p><span class="chip l1">${T("انتهى الوقت — اتسلّم الاختبار تلقائيًا بإجاباتك الحالية","Time is up — the quiz was submitted automatically with your current answers")}</span></p>`:""}
-    <div class="qzscore"><b>${score==null?"—":AR(score)} / ${AR(q.questions.length)}</b><span class="small">${T("درجتك","Your score")}</span></div>
+    ${tk.auto?`<p><span class="chip l1">${T("انتهى الوقت: اتسلّم الاختبار تلقائيًا بإجاباتك الحالية","Time is up: the quiz was submitted automatically with your current answers")}</span></p>`:""}
+    <div class="qzscore"><b>${score==null?"-":AR(score)} / ${AR(q.questions.length)}</b><span class="small">${T("درجتك","Your score")}</span></div>
     ${saved?`<p class="small" style="text-align:center">${T("اتحفظت نتيجتك على السيرفر ووصلت لمعلمك.","Your result was saved on the server and sent to your teacher.")}</p>`:`<p class="small" style="text-align:center;color:var(--red);font-weight:700">${T("تعذّر حفظ النتيجة على السيرفر: ","Could not save the result on the server: ")}${escHTML(sbErrText(saveErr))}</p>`}
     ${q.questions.some(qq=>typeof qq.correct==="number")?`<h3 style="margin-top:16px">${T("مراجعة إجاباتك","Review your answers")}</h3>`:""}
     ${safeMap(q.questions,(qq,i)=>{
@@ -430,7 +430,7 @@ function qzRenderTakeResult(score,saved,saveErr){
   const ag=document.getElementById("qzAgain");
   if(ag)ag.onclick=()=>{const c=czByKey(tk.key);if(c)qzStartTake(c,q);};
 }
-/* ---------------- wiring into the existing flows (wrappers only — no existing flow changes) ---------------- */
+/* ---------------- wiring into the existing flows (wrappers only: no existing flow changes) ---------------- */
 const _rcsQz=renderCourseScreen;
 renderCourseScreen=function(){
   if(QZ_TAKE){qzRenderTake();qzTick();return;}

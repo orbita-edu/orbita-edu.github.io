@@ -128,7 +128,7 @@ var spec={
    yAr:"log₁₀ I (I بالأمبير)",yEn:"log10 I (I in amperes)",xMin:-0.5,xMax:1.2,yMin:-1.5,yMax:0,
    xFmt:function(v){return v.toFixed(1);},yFmt:function(v){return v.toFixed(1);}},
  rowCells:function(r,i){return[i+1,r.Vs.toFixed(1),r.V.toFixed(1),
-   r.I.toFixed(2),(r.V*r.I).toFixed(2),r.I>0?(r.V/r.I).toFixed(1):"—"];},
+   r.I.toFixed(2),(r.V*r.I).toFixed(2),r.I>0?(r.V/r.I).toFixed(1):"-"];},
  causeText:function(c){
    if(c==="repeat")return "repeated setting, already counted";
    return "excluded";},

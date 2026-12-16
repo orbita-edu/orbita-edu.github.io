@@ -1,7 +1,7 @@
 
 /* Service-worker hygiene: the standalone deployment ships sw.js v2, which
    never intercepts cross-origin API traffic. Register it here so every
-   visitor gets it, and purge any pre-v2 Cache Storage cache on load — the
+   visitor gets it, and purge any pre-v2 Cache Storage cache on load, the
    old v1 worker cached Supabase GET reads under a cache name that never
    changed, which froze signed-in users' server data at its first-read
    state while writes kept working. */

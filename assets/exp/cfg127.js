@@ -45,7 +45,7 @@ EXPS.push({
    for(var j=0;j<4;j++){var yy=130+j*36;s+='<path d="M420 '+yy+' h70" stroke="#ff8a5e" stroke-width="3" opacity="'+(st.on?0.9:0.2)+'"/>'
      +'<path d="M490 '+yy+' l-12 -6 v12 Z" fill="#ff8a5e" opacity="'+(st.on?0.9:0.2)+'"/>';}
    s+=H.box(p,510,110,140,150,"COLD SIDE","20 °C");
-   s+=disp(p,430,318,240,104,"HEAT RATE · Q",st.on?st.read.toFixed(1):"— —","W · LC 0.1 W");
+   s+=disp(p,430,318,240,104,"HEAT RATE · Q",st.on?st.read.toFixed(1):"- -","W · LC 0.1 W");
    s+=H.box(p,30,318,350,64,L("كل طبقة مقاومة حرارية","EACH LAYER IS A THERMAL RESISTANCE"),L("المقاومات على التوالي تجمع","series resistances add"));
    s+=psuBox(p,st.on);return s;
  },

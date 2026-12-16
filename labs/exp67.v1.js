@@ -98,7 +98,7 @@ function scene(b,sm,st){
     label:T("مؤشر قياس الانحراف","DEFLECTION GAUGE")});
   s+='<line x1="600" y1="420" x2="600" y2="452" stroke="#39414a" stroke-width="6"/>';
   s+=MK.caliper({p:"m67",x:56,y:330,
-    valueText:st.measured?("b "+st.b.toFixed(2)+" · d "+st.d.toFixed(2)):"—",
+    valueText:st.measured?("b "+st.b.toFixed(2)+" · d "+st.d.toFixed(2)):"-",
     label:T("القدمة · العرض والسمك mm","CALIPER · WIDTH AND THICKNESS mm")});
   s+=MK.counter({p:"m67",x:430,y:36,w:220,h:96,
     value:st.defl.toFixed(2),

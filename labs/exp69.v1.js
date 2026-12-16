@@ -94,13 +94,13 @@ function scene(b,sm,st){
     rings:st.n,angle:st.twisted?24:0,
     label:T(sm.nameAr+" · طول السلك 0.80 m",sm.nameEn+" · wire length 0.80 m")});
   s+=MK.caliper({p:"m69",x:36,y:170,
-    valueText:st.measured?("r "+st.r.toFixed(2)):"—",
+    valueText:st.measured?("r "+st.r.toFixed(2)):"-",
     label:T("الميكرومتر · نصف القطر mm","MICROMETER · RADIUS mm")});
   s+=MK.stopBox({p:"m69",x:500,y:120,w:190,h:104,
     valueText:st.t10==null?"0.0":st.t10.toFixed(1),unit:"s · 10 osc",
     label:T("ساعة الإيقاف · عشر ذبذبات","STOPWATCH · TEN OSCILLATIONS")});
   s+=MK.counter({p:"m69",x:500,y:280,w:190,h:96,
-    value:"—",
+    value:"-",
     label:T("الزمن الدوري T","PERIOD T"),sub:"s"});
   s+=MK.plate({p:"m69",x:150,y:430,w:260,
     label:T("الحلقات فوق القرص: "+st.n,"RINGS ON THE DISC: "+st.n)});

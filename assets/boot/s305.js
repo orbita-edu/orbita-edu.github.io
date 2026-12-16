@@ -132,7 +132,7 @@ function refreshRail18(){
         +TT("جهد المصدر المعلن: ","Stated supply: ")+"<b dir=\"ltr\">"+statedC+"</b><br>"
         +TT("المجس عند النقطة ","The probe is at point ")+"<b dir=\"ltr\">("+c.sel.x+", "+c.sel.y+")</b>"+(c.contact?TT(" وهو ملامس للورقة"," and in contact with the sheet"):TT(" وهو مرفوع عن الورقة"," and lifted off the sheet"))+"<br>"
         +TT("شاشة الفولتميتر الآن: ","The voltmeter display now: ")+"<b dir=\"ltr\">"+(c.contact?c.dispV.toFixed(1):"0.0")+" V</b><br>"
-        +TT("الهدف الذي تتعقبه: ","Target you are tracing: ")+"<b dir=\"ltr\">"+(c.target!=null?c.target.toFixed(1)+" V":"—")+"</b>"+(tgt?TT(" · نقاط أثره "," · its trace points ")+NUM(tgt.count):"")
+        +TT("الهدف الذي تتعقبه: ","Target you are tracing: ")+"<b dir=\"ltr\">"+(c.target!=null?c.target.toFixed(1)+" V":"-")+"</b>"+(tgt?TT(" · نقاط أثره "," · its trace points ")+NUM(tgt.count):"")
         +(fit.done>=2?"<br>"+TT("المسافة بين مؤشريك الآن: ","Separation of your cursors now: ")+"<b dir=\"ltr\">Δx = "+c.dx.toFixed(1)+" cm</b>":"")+"</p>";
     }
     if(railStale18){railSigCache18=railSig18;railGatesEl18=gates;railListEl18=list;}

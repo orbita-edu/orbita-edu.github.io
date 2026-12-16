@@ -230,7 +230,7 @@ var spec={
    yFmt:function(v){return v.toFixed(2);}},
  rowCells:function(r,i){return[i+1,
    r.mode==="rod"?T("قضيب","Rod"):T("مولد","Generator"),
-   r.mode==="rod"?"—":r.f+" Hz",r.span.toFixed(1),r.intervals,
+   r.mode==="rod"?"-":r.f+" Hz",r.span.toFixed(1),r.intervals,
    (r.lam/2).toFixed(2),r.lam.toFixed(1)];},
  causeText:function(c){
    if(c==="repeat")return T("تردد مكرر محسوب من قبل","repeated frequency, already counted");

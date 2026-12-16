@@ -1,6 +1,6 @@
 
 "use strict";
-/* ================= ORGANIZATIONS PLATFORM — student side: course path, lesson views, certificates ================= */
+/* ================= ORGANIZATIONS PLATFORM - student side: course path, lesson views, certificates ================= */
 /* ---------------- custom course screen (student path) ---------------- */
 function lsRenderCustomCourse(c){
   const body=document.getElementById("csBody");if(!body)return;
@@ -12,7 +12,7 @@ function lsRenderCustomCourse(c){
      ${c.org?`<p style="margin-top:6px"><b>${T("تقديم:","Presented by:")} ${escHTML(c.org)}</b></p>`:`<p class="small" style="margin-top:6px">${T("كورس من إعداد:","Course by:")} ${escHTML(c.byName||"")}</p>`}
      ${c.desc?`<p style="margin-top:6px;line-height:1.85">${escHTML(c.desc)}</p>`:""}
      <p class="small" style="margin-top:6px">${czHasPassword(c)?`<span class="chip l1">${T("مقفول بكلمة سر","Password-locked")}</span>`:`<span class="chip l0">${T("بالكود فقط","Code only")}</span>`}</p>
-     ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcoderow"><div class="czcode">${escHTML(c.code||"—")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div><button class="btn block" id="csManage2" style="margin-top:8px">${T("إدارة الكورس في مساحة المنظمات","Manage the course in the Organizations workspace")}</button><button class="btn block" id="csLessons2" style="margin-top:8px">${T("محاضرات الكورس وتقدم الطلاب","Course lectures & student progress")}</button>`:""}
+     ${mine?`<p class="small" style="margin-top:10px">${T("كود الانضمام اللي تبعته لطلابك:","The join code you send your students:")}</p><div class="czcoderow"><div class="czcode">${escHTML(c.code||"-")}</div><button class="btn sm" data-czcopy="${escHTML(c.code||"")}">${T("نسخ الكود","Copy code")}</button></div><button class="btn block" id="csManage2" style="margin-top:8px">${T("إدارة الكورس في مساحة المنظمات","Manage the course in the Organizations workspace")}</button><button class="btn block" id="csLessons2" style="margin-top:8px">${T("محاضرات الكورس وتقدم الطلاب","Course lectures & student progress")}</button>`:""}
      <div id="csCustomMain" style="margin-top:14px"><p class="small">${T("جارٍ تحميل محاضرات الكورس…","Loading the course lectures…")}</p></div>
    </div>`;
   const mg=document.getElementById("csManage2");if(mg)mg.onclick=()=>{showScreen("scr-teacher");czOpenManage(c.id);};
@@ -22,22 +22,22 @@ function lsRenderCustomCourse(c){
 async function lsFillCustomCourse(c){
   const main0=document.getElementById("csCustomMain");
   if(!c.sid){
-    if(main0)main0.innerHTML=`<p class="small">${T("هذا الكورس غير محفوظ على السيرفر بعد — محاضراته وتقدمك بيتحفظوا على السيرفر، فاستنى لما يتزامن وافتحه من جديد.","This course is not saved on the server yet — its lectures and your progress live on the server, so wait until it syncs and open it again.")}</p>`;
+    if(main0)main0.innerHTML=`<p class="small">${T("هذا الكورس غير محفوظ على السيرفر بعد، محاضراته وتقدمك بيتحفظوا على السيرفر، فاستنى لما يتزامن وافتحه من جديد.","This course is not saved on the server yet, its lectures and your progress live on the server, so wait until it syncs and open it again.")}</p>`;
     return;
   }
   let d=await lsFetch(c.sid,false);
   /* loaded-flag discipline (same as certRenderSection): lsFetch can hand
-     back its in-flight placeholder (lessons:[] , loaded:false) — trusting
-     it once rendered a false «0 of 0 lectures — 0%» header and a false
+     back its in-flight placeholder (lessons:[] , loaded:false): trusting
+     it once rendered a false «0 of 0 lectures, 0%» header and a false
      «no lectures added yet» text on a course that HAS lectures. Force one
      real fetch; if the data STILL is not loaded, render only a loading /
-     retry state — progress numbers and the empty text wait for a
+     retry state: progress numbers and the empty text wait for a
      completed fetch. */
   if(!d.loaded)d=await lsFetch(c.sid,true);
   const main=document.getElementById("csCustomMain");
   if(!main||CZ_CUR!==czKey(c)||LS_VIEW||QZ_TAKE||CERT_VIEW)return;
   if(!d.loaded){
-    main.innerHTML=`<p class="small">${T("تعذّر تحميل محاضرات الكورس من السيرفر — راجع اتصالك وحاول تاني.","The course lectures could not be loaded from the server — check your connection and try again.")}</p><button class="btn sm" id="csLsRetry" style="margin-top:8px">${T("↻ إعادة تحميل المحاضرات","↻ Reload lectures")}</button>`;
+    main.innerHTML=`<p class="small">${T("تعذّر تحميل محاضرات الكورس من السيرفر، راجع اتصالك وحاول تاني.","The course lectures could not be loaded from the server, check your connection and try again.")}</p><button class="btn sm" id="csLsRetry" style="margin-top:8px">${T("↻ إعادة تحميل المحاضرات","↻ Reload lectures")}</button>`;
     const rb=document.getElementById("csLsRetry");
     if(rb)rb.onclick=()=>{delete LS_DATA[c.sid];if(CZ_CUR===czKey(c))lsFillCustomCourse(c);};
     return;
@@ -49,8 +49,8 @@ async function lsFillCustomCourse(c){
   main.innerHTML=`
     <h3 style="margin:0">${T("تقدّمك في الكورس","Your progress in this course")}</h3>
     <div class="czbar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
-    <p class="small" style="margin-top:6px">${AR(doneN)} ${T("من","of")} ${AR(total)} ${T("محاضرات أكملتها — ","lectures completed — ")}${AR(pct)}${LANG==="en"?"%":"٪"}</p>
-    ${total?`<h3 style="margin-top:14px">${T("مسار المحاضرات — بالترتيب","Lecture path — in order")}</h3>
+    <p class="small" style="margin-top:6px">${AR(doneN)} ${T("من","of")} ${AR(total)} ${T("محاضرات أكملتها, ","lectures completed, ")}${AR(pct)}${LANG==="en"?"%":"٪"}</p>
+    ${total?`<h3 style="margin-top:14px">${T("مسار المحاضرات: بالترتيب","Lecture path: in order")}</h3>
     ${safeMap(d.lessons,(l,i)=>{
       const p=d.prog[l.id]||{};const done=!!p.completed;const isNext=nextL&&nextL.id===l.id;
       const state=done?`<span class="chip l0">${T("أكملتها ✓","Completed ✓")}</span>`:isNext?`<span class="chip l1">${T("التالية","Next")}</span>`:(l.kind==="video"&&(p.watched_pct||0)>0?`<span class="chip l0">${T("شاهدت ","Watched ")}${AR(p.watched_pct)}${LANG==="en"?"%":"٪"}</span>`:"");
@@ -300,10 +300,10 @@ function lsRenderTheoryView(ctx){
    result ({lessons, prog, cert, loaded}) and qd a qzFetch result
    ({quizzes, results, loaded}). lsFetch/qzFetch cache a placeholder object
    before their queries finish, so a caller can be handed lessons:[] while
-   the real list is still in flight — trusting that placeholder once made
+   the real list is still in flight, trusting that placeholder once made
    this card claim «شهادتك جاهزة» at 0% progress. Until BOTH datasets carry
    loaded=true the answer is {loaded:false} and the card shows a neutral
-   checking state — never the ready state, never the claim button.
+   checking state: never the ready state, never the claim button.
    ready requires: at least one lecture, every lecture completed, AND
    (no final quiz OR the student's best final-quiz score >= 50%). */
 function certEligibility(d,qd){
@@ -311,7 +311,7 @@ function certEligibility(d,qd){
   const total=d.lessons.length;
   const doneN=d.lessons.filter(l=>d.prog[l.id]&&d.prog[l.id].completed).length;
   const missing=[];
-  if(total===0)missing.push(T("الكورس لسه مفيهوش محاضرات منشورة — الشهادة بتتفتح بعد ما المنظمة تضيف محاضرات وتكملها كلها","The course has no published lectures yet — the certificate unlocks once the organization adds lectures and you complete them all"));
+  if(total===0)missing.push(T("الكورس لسه مفيهوش محاضرات منشورة، الشهادة بتتفتح بعد ما المنظمة تضيف محاضرات وتكملها كلها","The course has no published lectures yet, the certificate unlocks once the organization adds lectures and you complete them all"));
   else if(doneN<total)missing.push(T("باقي ","Still remaining: ")+AR(total-doneN)+T(" محاضرة"," lectures"));
   const finals=qd.quizzes.filter(q=>q.is_final);
   const hasFinal=finals.length>0;
@@ -321,8 +321,7 @@ function certEligibility(d,qd){
   return{loaded:true,ready:total>0&&doneN>=total&&(!hasFinal||finalPassed),hasFinal:hasFinal,finalPassed:finalPassed,total:total,doneN:doneN,missing:missing};
 }
 /* test hook (harness): feed synthetic loaded datasets for a student at 0%,
-   at partial progress, and at full progress without a passing final —
-   ready must be false and missing must name the real gaps in all three. */
+   at partial progress, and at full progress without a passing final, ready must be false and missing must name the real gaps in all three. */
 window.__certTest={eligibility:certEligibility};
 async function certRenderSection(c){
   const body=document.getElementById("csBody");if(!body)return;
@@ -332,7 +331,7 @@ async function certRenderSection(c){
   const sec=document.createElement("div");
   sec.id="csCert";sec.className="card";sec.style.marginTop="12px";
   if(!c.sid){
-    sec.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2><p class="small">${T("شهادات الكورسات المتكاملة بتتصدر من السيرفر — الكورس ده لسه مش متزامن مع السيرفر.","Integrated-course certificates are issued by the server — this course has not synced with the server yet.")}</p>`;
+    sec.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2><p class="small">${T("شهادات الكورسات المتكاملة بتتصدر من السيرفر، الكورس ده لسه مش متزامن مع السيرفر.","Integrated-course certificates are issued by the server, this course has not synced with the server yet.")}</p>`;
     body.appendChild(sec);
     return;
   }
@@ -343,12 +342,12 @@ async function certRenderSection(c){
   const cur=document.getElementById("csCert");
   if(!cur||CZ_CUR!==czKey(c)||QZ_TAKE||LS_VIEW||CERT_VIEW)return;
   if(!d.loaded){
-    cur.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2><p class="small" style="margin-top:6px">${T("جارٍ التحقق من بيانات الكورس وتقدمك من السيرفر — حالة الشهادة هتظهر هنا أول ما التحميل يخلص.","Checking the course data and your progress with the server — the certificate status will appear here as soon as loading finishes.")}</p>`;
+    cur.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2><p class="small" style="margin-top:6px">${T("جارٍ التحقق من بيانات الكورس وتقدمك من السيرفر، حالة الشهادة هتظهر هنا أول ما التحميل يخلص.","Checking the course data and your progress with the server, the certificate status will appear here as soon as loading finishes.")}</p>`;
     return;
   }
   if(d.cert){
     cur.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2>
-      <p style="margin-top:6px">${T("مبروك — أنت حاصل على شهادة إتمام الكورس ده من المنصة.","Congratulations — you hold this course's platform certificate of completion.")}</p>
+      <p style="margin-top:6px">${T("مبروك: أنت حاصل على شهادة إتمام الكورس ده من المنصة.","Congratulations: you hold this course's platform certificate of completion.")}</p>
       <p class="small" style="margin-top:4px">${T("كود التحقق:","Verification code:")} <b dir="ltr">${escHTML(d.cert.code||"")}</b>${d.cert.score!=null?` · ${T("النتيجة:","Score:")} ${AR(d.cert.score)}${LANG==="en"?"%":"٪"}`:""}</p>
       <button class="btn primary block" id="certViewBtn" style="margin-top:10px">${T("عرض الشهادة","View the certificate")}</button>`;
     const vb=document.getElementById("certViewBtn");
@@ -361,21 +360,21 @@ async function certRenderSection(c){
   if(!curEl||CZ_CUR!==czKey(c)||QZ_TAKE||LS_VIEW||CERT_VIEW)return;
   const el=certEligibility(d,qd);
   if(!el.loaded){
-    curEl.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2><p class="small" style="margin-top:6px">${T("جارٍ التحقق من بيانات الكورس وتقدمك من السيرفر — حالة الشهادة هتظهر هنا أول ما التحميل يخلص.","Checking the course data and your progress with the server — the certificate status will appear here as soon as loading finishes.")}</p>`;
+    curEl.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2><p class="small" style="margin-top:6px">${T("جارٍ التحقق من بيانات الكورس وتقدمك من السيرفر، حالة الشهادة هتظهر هنا أول ما التحميل يخلص.","Checking the course data and your progress with the server, the certificate status will appear here as soon as loading finishes.")}</p>`;
     return;
   }
   if(el.missing.length){
     curEl.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2>
-      <p style="margin-top:6px">${T("الشهادة بتتفتح لما تخلّص شروط الكورس — اللي ناقصك دلوقتي:","The certificate unlocks once you meet the course requirements — what is still missing:")}</p>
+      <p style="margin-top:6px">${T("الشهادة بتتفتح لما تخلّص شروط الكورس، اللي ناقصك دلوقتي:","The certificate unlocks once you meet the course requirements, what is still missing:")}</p>
       <ul class="thtopics" style="margin-top:6px">${el.missing.map(m=>`<li>${escHTML(m)}</li>`).join("")}</ul>`;
     return;
   }
   if(!el.ready){
-    curEl.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2><p class="small" style="margin-top:6px">${T("جارٍ التحقق من بيانات الكورس وتقدمك من السيرفر — حالة الشهادة هتظهر هنا أول ما التحميل يخلص.","Checking the course data and your progress with the server — the certificate status will appear here as soon as loading finishes.")}</p>`;
+    curEl.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2><p class="small" style="margin-top:6px">${T("جارٍ التحقق من بيانات الكورس وتقدمك من السيرفر، حالة الشهادة هتظهر هنا أول ما التحميل يخلص.","Checking the course data and your progress with the server, the certificate status will appear here as soon as loading finishes.")}</p>`;
     return;
   }
   curEl.innerHTML=`<h2 style="margin-top:0">🎓 ${T("شهادة إتمام الكورس","Course completion certificate")}</h2>
-    <p style="margin-top:6px">${T("أكملت كل محاضرات الكورس","You completed every lecture in this course")}${el.hasFinal?T(" ونجحت في اختبار نهاية الكورس"," and passed the end-of-course exam"):""}${T(" — شهادتك جاهزة."," — your certificate is ready.")}</p>
+    <p style="margin-top:6px">${T("أكملت كل محاضرات الكورس","You completed every lecture in this course")}${el.hasFinal?T(" ونجحت في اختبار نهاية الكورس"," and passed the end-of-course exam"):""}${T("، شهادتك جاهزة.",", your certificate is ready.")}</p>
     <button class="btn primary block" id="certIssueBtn" style="margin-top:10px">${T("احصل على شهادتك 🎓","Get your certificate 🎓")}</button>
     <p class="small" id="certMsg" style="margin-top:6px;color:var(--red);font-weight:700"></p>`;
   const ib=document.getElementById("certIssueBtn");
@@ -388,8 +387,8 @@ async function certIssue(c,btn){
     const r=await sbCall(SB.rpc("issue_certificate",{p_course:c.sid}));
     if(r.error){
       const m=String((r.error&&r.error.message)||r.error);
-      if(/lessons_incomplete/i.test(m))say(T("لسه ما خلصتش كل محاضرات الكورس — كمّل المحاضرات الباقية الأول.","You have not completed all the course lectures yet — finish the remaining lectures first."));
-      else if(/final_not_passed/i.test(m))say(T("لسه ما نجحتش في اختبار نهاية الكورس (محتاج ٥٠٪ على الأقل) — حلّ الاختبار النهائي وعدّيه الأول.","You have not passed the end-of-course exam yet (you need at least 50%) — take the final exam and pass it first."));
+      if(/lessons_incomplete/i.test(m))say(T("لسه ما خلصتش كل محاضرات الكورس، كمّل المحاضرات الباقية الأول.","You have not completed all the course lectures yet, finish the remaining lectures first."));
+      else if(/final_not_passed/i.test(m))say(T("لسه ما نجحتش في اختبار نهاية الكورس (محتاج ٥٠٪ على الأقل): حلّ الاختبار النهائي وعدّيه الأول.","You have not passed the end-of-course exam yet (you need at least 50%), take the final exam and pass it first."));
       else say(sbErrText(r.error));
       return;
     }
@@ -401,11 +400,11 @@ async function certIssue(c,btn){
       CERT_VIEW={cert:{user_id:SESSION.uid,course_id:c.sid,code:row.code||"",score:row.score!=null?row.score:null,issued_at:new Date().toISOString()},course:c};
       lsRenderCertView();window.scrollTo(0,0);return;
     }
-    say(T("اتعملت الشهادة — ارجع افتح الكورس من جديد عشان تعرضها.","The certificate was issued — reopen the course to view it."));
+    say(T("اتعملت الشهادة: ارجع افتح الكورس من جديد عشان تعرضها.","The certificate was issued: reopen the course to view it."));
   }catch(e){
     const m=String((e&&e.message)||e);
-    if(/lessons_incomplete/i.test(m))say(T("لسه ما خلصتش كل محاضرات الكورس — كمّل المحاضرات الباقية الأول.","You have not completed all the course lectures yet — finish the remaining lectures first."));
-    else if(/final_not_passed/i.test(m))say(T("لسه ما نجحتش في اختبار نهاية الكورس (محتاج ٥٠٪ على الأقل) — حلّ الاختبار النهائي وعدّيه الأول.","You have not passed the end-of-course exam yet (you need at least 50%) — take the final exam and pass it first."));
+    if(/lessons_incomplete/i.test(m))say(T("لسه ما خلصتش كل محاضرات الكورس، كمّل المحاضرات الباقية الأول.","You have not completed all the course lectures yet, finish the remaining lectures first."));
+    else if(/final_not_passed/i.test(m))say(T("لسه ما نجحتش في اختبار نهاية الكورس (محتاج ٥٠٪ على الأقل): حلّ الاختبار النهائي وعدّيه الأول.","You have not passed the end-of-course exam yet (you need at least 50%), take the final exam and pass it first."));
     else say(sbErrText(e));
   }
   finally{if(btn)btn.disabled=false;}
@@ -461,7 +460,7 @@ function lsRenderCertView(){
   const pf=document.getElementById("certPdf");
   if(pf&&!certRevoked)pf.onclick=()=>certDownloadPdf();
 }
-/* certificate PDF — the same stage + html2canvas + jsPDF mechanism as the theory PDFs */
+/* certificate PDF: the same stage + html2canvas + jsPDF mechanism as the theory PDFs */
 async function certDownloadPdf(){
   const el=document.getElementById("certCardEl");if(!el)return;
   try{
@@ -474,7 +473,7 @@ async function certDownloadPdf(){
       });
     }
     if(!(window.html2canvas&&window.jspdf&&window.jspdf.jsPDF)){
-      if(typeof toast==="function")toast(T("تعذّر تجهيز مكوّنات إنشاء ملف PDF — أعد تحميل الصفحة وحاول مرة أخرى.","The PDF components could not be prepared — reload the page and try again."));
+      if(typeof toast==="function")toast(T("تعذّر تجهيز مكوّنات إنشاء ملف PDF، أعد تحميل الصفحة وحاول مرة أخرى.","The PDF components could not be prepared, reload the page and try again."));
       return;
     }
     if(typeof toast==="function")toast(T("جارٍ تجهيز ملف PDF…","Preparing your PDF…"),true);
@@ -485,7 +484,7 @@ async function certDownloadPdf(){
     const sec=st.querySelector(".pdf-exp");
     /* organisation logo: it must load with CORS for the canvas capture;
        if it fails (a pasted third-party URL without CORS headers), swap
-       in the text organisation name and carry on — the PDF is never
+       in the text organisation name and carry on, the PDF is never
        blocked by a logo */
     const limgs=sec.querySelectorAll("img.certorglogo,img.orgcertlogo");
     for(const limg of limgs){
@@ -512,7 +511,7 @@ async function certDownloadPdf(){
     st.innerHTML="";
     if(typeof toast==="function")toast(T("تم تنزيل الشهادة PDF ✓","Your certificate PDF has been downloaded ✓"));
   }catch(e){
-    if(typeof toast==="function")toast(T("حدثت مشكلة أثناء توليد ملف PDF — حاول مرة أخرى.","Something went wrong while generating the PDF — please try again."));
+    if(typeof toast==="function")toast(T("حدثت مشكلة أثناء توليد ملف PDF، حاول مرة أخرى.","Something went wrong while generating the PDF, please try again."));
   }
 }
 /* «شهاداتي» in the courses home area */
@@ -582,9 +581,9 @@ showScreen=function(id){
 };
 const _rtsLs=renderTeacherSpace;
 renderTeacherSpace=function(openId){
-  /* cold-render guard: entering the workspace right after a reload — while
+  /* cold-render guard: entering the workspace right after a reload, while
      hydration (profile/role, courses list, server extras) is still in
-     flight — must NEVER throw out of this render. The chain below reads
+     flight: must NEVER throw out of this render. The chain below reads
      session/account state that may simply not exist yet; any failure is
      contained here and logged, the static workspace chrome stays up, and
      the post-hydration re-render fills the data in. */

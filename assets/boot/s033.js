@@ -2,11 +2,11 @@
 "use strict";
 /* ================= LATEX MATH RENDERING (KaTeX + MathJax fallback) =================
    Every law is stored as LaTeX source in THEORY[n].fx and rendered by a real math
-   engine into .formula[data-fx] boxes — in theories (AR/EN), the experiment intro,
+   engine into .formula[data-fx] boxes: in theories (AR/EN), the experiment intro,
    and the print/PDF sheet. No hand-drawn HTML/CSS fractions or radicals remain. */
 let _mjState=0;
 function texOf(el){const n=+el.getAttribute("data-fx");const th=(typeof THEORY!=="undefined")?THEORY[n]:null;return th?th.fx:null;}
-/* Inline LaTeX spans (.fxl[data-tex]) — used by Experiment 1's expanded study
+/* Inline LaTeX spans (.fxl[data-tex]): used by Experiment 1's expanded study
    reference for the laws inside its prose and tables. Rendered by the same
    engine pass as the display formulas, in the theory screens AND in the
    #pdfStage sheet, so the downloaded PDF carries real typeset math too. */
@@ -24,7 +24,7 @@ function typesetInlineTex(root){
    The law is first rendered exactly as it always was; fitLawbox then
    MEASURES it, and only a law that does not fit its strip is re-rendered
    as per-equation chunks (.law-eq) that wrap onto as many lines as the
-   strip needs — a law that fits keeps its original single-line render
+   strip needs: a law that fits keeps its original single-line render
    untouched. The print/PDF stage keeps its fixed page width throughout. */
 function lawFit(el){
   const box=el.closest?el.closest(".lab-lawbox"):null;
@@ -74,8 +74,8 @@ function typesetMath(root){
       const batch=_texQueue.splice(0,6);
       for(const el of batch){
         if(el.getAttribute("data-done"))continue;
-        /* per-formula containment: ANY failure in this one formula — reading
-           its TeX, the KaTeX render, or the fit pass — degrades THIS formula
+        /* per-formula containment: ANY failure in this one formula, reading
+           its TeX, the KaTeX render, or the fit pass, degrades THIS formula
            to readable plain text and can never kill the batch, wedge the
            queue (_texBusy), or propagate into the screen's render */
         let tex=null;
@@ -110,12 +110,12 @@ function mjTypeset(){
 }
 let _tsT=null;
 function queueTypeset(){if(_tsT)clearTimeout(_tsT);_tsT=setTimeout(()=>typesetMath(document),60);}
-/* ================= FORMULA FIT — no display formula ever scrolls =================
+/* ================= FORMULA FIT: no display formula ever scrolls =================
    A long law typeset at full size is wider than a phone-width card, and the
    .formula box used to answer with horizontal scrolling (the long laws of
    experiments 30, 33 and 52 were the visible cases). Instead, every rendered
    formula is MEASURED against its box and its font size scaled down (never
-   below 8px) until the whole law fits inside the card — on all theory
+   below 8px) until the whole law fits inside the card, on all theory
    screens, in both languages, whichever engine (KaTeX or MathJax) drew it.
    A formula on a hidden screen measures 0 wide and is skipped; fitting
    re-runs the moment any screen is shown and whenever the viewport changes,
@@ -141,7 +141,7 @@ function fitAllFormulas(){Array.from(document.querySelectorAll(".formula[data-do
    (a long one-equation law, or the widest equation of a multi-equation
    law). Like fitFormula, the chunk is MEASURED against the strip and its
    font scaled down (never below 8px) until the whole equation sits
-   inside — no internal scroll, no clipped glyph, in either language. */
+   inside: no internal scroll, no clipped glyph, in either language. */
 function fitLawbox(box){
   if(!box||!box.isConnected||box.closest("#pdfStage,#printSheet"))return;
   if(box.clientWidth<=0)return; /* hidden: fitted when it appears */
@@ -151,7 +151,7 @@ function fitLawbox(box){
   const fxl=box.querySelector(".fxl");if(!fxl)return;
   if(!fxl.querySelector(".law-eq")){
     /* single-line render: split into wrap-able equation chunks ONLY if
-       the whole law does not fit the strip at this width — or, for a
+       the whole law does not fit the strip at this width, or, for a
        multi-equation law, if even its trailing glyph overhang spills
        past the strip (the chunks' own margins absorb that overhang) */
     const tex=fxl.getAttribute("data-tex");
@@ -173,7 +173,7 @@ function fitLawbox(box){
 }
 /* fitSceneTexts: SVG scene captions (.ins-lc) and edge labels
    (.ins-num-sm) were authored once and clipped at the scene edges
-   whenever the rendered string outgrew the scene — long bottom captions
+   whenever the rendered string outgrew the scene, long bottom captions
    lost words on BOTH sides, and labels anchored near an edge crossed it
    (worst in the other language, whose strings run longer). Every such
    text in the bench stage is now MEASURED against its own scene: if it
@@ -237,8 +237,7 @@ function fitSceneTexts(root){
 })();
 const _ssFit=showScreen;
 showScreen=function(id){
-  /* STABILITY: the underlying screen render — the _ssFit(id) call itself —
-     runs INSIDE this try. A throwing render is caught here: the failure is
+  /* STABILITY: the underlying screen render, the _ssFit(id) call itself, runs INSIDE this try. A throwing render is caught here: the failure is
      logged, the #ilScreenErr card is rendered onto the target screen via
      window.__ilScreenError (installed by the per-screen containment block
      at the end of the page), and the error is then rethrown so the outer
@@ -256,7 +255,7 @@ document.addEventListener("toggle",e=>{if(e.target&&e.target.classList&&e.target
 let _fitRz=null;
 window.addEventListener("resize",()=>{if(_fitRz)clearTimeout(_fitRz);_fitRz=setTimeout(fitAllFormulas,180);});
 /* The observer only wakes the typesetter when a mutation actually ADDS a formula
-   node — lab play mutates the DOM constantly (timers, feedback, stage rebuilds)
+   node: lab play mutates the DOM constantly (timers, feedback, stage rebuilds)
    and must not trigger a full-document formula scan every frame. */
 if(window.MutationObserver&&document.body){new MutationObserver(muts=>{
   for(const m of muts)for(const nd of m.addedNodes){
@@ -359,7 +358,7 @@ function fillOwnerPanel(){
     `<div class="stat"><b id="owSessGems">${AR(S.gems||0)}</b><span>${T("جيمز جلستك الحالية","Your current session gems")}</span></div>`;
   const al=document.getElementById("owAccList");
   /* perf: the account list and the 60-row experiment list below are rebuilt
-     ONLY when their content signature actually changes — fillOwnerPanel runs
+     ONLY when their content signature actually changes, fillOwnerPanel runs
      on every home/experiments render, and re-creating 60+ DOM rows each time
      was the panel's main cost on mid-range phones. */
   const accSig=accs.map(a=>[a.email,a.role,(a.progress&&a.progress.xp)||0,(a.profile&&a.profile.pic)||"",(a.profile&&a.profile.frame)||"",a.name||""].join(":")).join("|")+LANG;
@@ -384,7 +383,7 @@ function wireOwnerPanel(){
   const save=document.getElementById("owAnnSave"),clear=document.getElementById("owAnnClear"),inp=document.getElementById("owAnnInput");
   if(save)save.addEventListener("click",()=>{
     ADMIN.announcement=inp.value.trim();
-    document.getElementById("owAnnMsg").textContent=ADMIN.announcement?T("تم نشر الإعلان — يظهر الآن في أعلى الرئيسية للجميع.","Announcement published — it now appears at the top of Home for everyone."):T("تم إخفاء الإعلان.","Announcement hidden.");
+    document.getElementById("owAnnMsg").textContent=ADMIN.announcement?T("تم نشر الإعلان: يظهر الآن في أعلى الرئيسية للجميع.","Announcement published: it now appears at the top of Home for everyone."):T("تم إخفاء الإعلان.","Announcement hidden.");
     renderOwnerBits();
     if(typeof sbSaveSiteConfig==="function")sbSaveSiteConfig("announcement",ADMIN.announcement);
   });
@@ -426,13 +425,13 @@ function wireOwnerPanel(){
 wireOwnerPanel();
 /* ================= OWNER: GIFT GEMS (server RPC owner_grant_gems) =================
    Lives ONLY inside #ownerPanel, which renderOwnerBits displays solely for
-   an owner session — the exact same gate as every other dashboard tool, so
+   an owner session: the exact same gate as every other dashboard tool, so
    students/teachers/guests never see it. The grant itself is performed by
    the server RPC owner_grant_gems(p_user, p_amount): with NO live server
    session the section shows an explanatory note and grants NOTHING locally
-   — a local fake grant would be a lie, since balances are ledger sums read
+  , a local fake grant would be a lie, since balances are ledger sums read
    back from the server. Recipients are the server profiles the dashboard
-   already loads into ACCOUNTS (sbLoadOwnerExtras) — only entries carrying a
+   already loads into ACCOUNTS (sbLoadOwnerExtras): only entries carrying a
    server _uid can be granted to. */
 const OW_GIFT={uid:null,name:"",email:"",amt:"",q:"",confirm:false,busy:false,err:"",recent:null,recentAt:0,builtKey:"",usersSig:"",recentSig:"",loadingRecent:false};
 function owGiftServer(){return (typeof sbServerSession==="function")&&sbServerSession();}
@@ -442,7 +441,7 @@ function owGiftUsers(){
 function owGiftValidate(){
   if(!OW_GIFT.uid)return T("اختار المستخدم اللي هتمنحه الجواهر الأول.","Choose the user to gift first.");
   const raw=String(OW_GIFT.amt).trim();
-  if(raw===""||!/^\d+$/.test(raw))return T("اكتب عدد الجواهر رقمًا صحيحًا من غير كسور ولا حروف.","Enter the gem amount as a whole number — no fractions or letters.");
+  if(raw===""||!/^\d+$/.test(raw))return T("اكتب عدد الجواهر رقمًا صحيحًا من غير كسور ولا حروف.","Enter the gem amount as a whole number, no fractions or letters.");
   const n=parseInt(raw,10);
   if(!(n>=1&&n<=10000))return T("عدد الجواهر لازم يكون من ١ لـ ١٠٠٠٠.","The gem amount must be between 1 and 10,000.");
   return "";
@@ -488,13 +487,13 @@ async function owGiftDoGrant(){
   if(OW_GIFT.busy)return;
   const err=owGiftValidate();
   if(err){OW_GIFT.err=err;OW_GIFT.confirm=false;owGiftRenderConfirm();owGiftSyncMsg();return;}
-  if(!owGiftServer()){OW_GIFT.err=T("المنح بيتم من السيرفر — سجّل الدخول بحساب المالك أونلاين الأول.","Granting runs through the server — sign in with the owner account online first.");OW_GIFT.confirm=false;owGiftRenderConfirm();owGiftSyncMsg();return;}
+  if(!owGiftServer()){OW_GIFT.err=T("المنح بيتم من السيرفر: سجّل الدخول بحساب المالك أونلاين الأول.","Granting runs through the server, sign in with the owner account online first.");OW_GIFT.confirm=false;owGiftRenderConfirm();owGiftSyncMsg();return;}
   OW_GIFT.busy=true;OW_GIFT.err="";owGiftRenderConfirm();owGiftSyncMsg();
   const uid=OW_GIFT.uid,amt=parseInt(String(OW_GIFT.amt).trim(),10),name=OW_GIFT.name;
   try{
     const r=await sbCall(SB.rpc("owner_grant_gems",{p_user:uid,p_amount:amt}));
     if(r&&r.error)throw new Error(r.error.message||String(r.error));
-    /* a self-grant lands in the owner's own balance — mirror it locally
+    /* a self-grant lands in the owner's own balance: mirror it locally
        at once so the store and the gem chips show it without a re-login */
     if(typeof SESSION!=="undefined"&&SESSION&&uid===SESSION.uid){S.gems=(S.gems||0)+amt;try{refreshGemUI();}catch(e){}}
     OW_GIFT.confirm=false;OW_GIFT.amt="";
@@ -516,7 +515,7 @@ function renderOwGift(){
   if(OW_GIFT.builtKey!==key){
     OW_GIFT.builtKey=key;OW_GIFT.usersSig="";OW_GIFT.recentSig="";
     if(!server){
-      zone.innerHTML=`<p class="small" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px">${T("منح الجواهر بيتم من السيرفر مباشرة — سجّل الدخول بحساب المالك أونلاين عشان تقدر تمنح الجواهر لأي مستخدم.","Gifting gems runs directly through the server — sign in with the owner account online to gift gems to any user.")}</p>`;
+      zone.innerHTML=`<p class="small" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px">${T("منح الجواهر بيتم من السيرفر مباشرة، سجّل الدخول بحساب المالك أونلاين عشان تقدر تمنح الجواهر لأي مستخدم.","Gifting gems runs directly through the server, sign in with the owner account online to gift gems to any user.")}</p>`;
       return;
     }
     zone.innerHTML=
@@ -551,7 +550,7 @@ function renderOwGift(){
 /* ================= OWNER: GIFT FRAMES (server RPC owner_grant_frame) =================
    The second sub-block of «هدايا من المالك», directly under the gems block:
    same owner-only gate (it lives inside #ownerPanel), the SAME recipient
-   list (owGiftUsers — the registered accounts already loaded into
+   list (owGiftUsers: the registered accounts already loaded into
    ACCOUNTS), and the same honesty rule: the grant is performed ONLY by the
    server RPC owner_grant_frame(p_user, p_frame) with p_frame 'rose',
    'crown' or '' (remove). With NO live server session the block shows the
@@ -587,7 +586,7 @@ async function owFrameDoGrant(){
   if(OW_FRAME.busy)return;
   if(!OW_FRAME.uid){OW_FRAME.err=T("اختار المستخدم اللي هتمنحه الإطار الأول.","Choose the user to gift first.");OW_FRAME.confirm=false;owFrameRenderConfirm();owFrameSyncMsg();return;}
   if(OW_FRAME.frame===null){OW_FRAME.err=T("اختار الإطار (ورد أو تاج) أو «إزالة الإطار» الأول.","Choose the frame (rose or crown) or 'Remove the frame' first.");OW_FRAME.confirm=false;owFrameRenderConfirm();owFrameSyncMsg();return;}
-  if(!owGiftServer()){OW_FRAME.err=T("منح الإطارات بيتم من السيرفر — سجّل الدخول بحساب المالك أونلاين الأول.","Frame gifting runs through the server — sign in with the owner account online first.");OW_FRAME.confirm=false;owFrameRenderConfirm();owFrameSyncMsg();return;}
+  if(!owGiftServer()){OW_FRAME.err=T("منح الإطارات بيتم من السيرفر، سجّل الدخول بحساب المالك أونلاين الأول.","Frame gifting runs through the server, sign in with the owner account online first.");OW_FRAME.confirm=false;owFrameRenderConfirm();owFrameSyncMsg();return;}
   OW_FRAME.busy=true;OW_FRAME.err="";owFrameRenderConfirm();owFrameSyncMsg();
   const uid=OW_FRAME.uid,frame=OW_FRAME.frame,name=OW_FRAME.name;
   try{
@@ -614,7 +613,7 @@ function renderOwFrame(){
   if(OW_FRAME.builtKey!==key){
     OW_FRAME.builtKey=key;OW_FRAME.usersSig="";
     if(!server){
-      zone.innerHTML=`<p class="small" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px">${T("منح الإطارات بيتم من السيرفر مباشرة — سجّل الدخول بحساب المالك أونلاين عشان تقدر تمنح إطارًا لأي مستخدم.","Gifting frames runs directly through the server — sign in with the owner account online to gift a frame to any user.")}</p>`;
+      zone.innerHTML=`<p class="small" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px">${T("منح الإطارات بيتم من السيرفر مباشرة، سجّل الدخول بحساب المالك أونلاين عشان تقدر تمنح إطارًا لأي مستخدم.","Gifting frames runs directly through the server, sign in with the owner account online to gift a frame to any user.")}</p>`;
       return;
     }
     zone.innerHTML=

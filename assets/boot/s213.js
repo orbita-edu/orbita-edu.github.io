@@ -6,7 +6,7 @@
    prep contracts: it takes the five contract sections each contract
    already builds (the Aim goal card, the Method, Learning objectives
    and Principle cards, and the theory panel) and re-homes them into
-   accordion items — a title row with a chevron that expands and
+   accordion items: a title row with a chevron that expands and
    collapses its section, one section open at a time, the Aim open by
    default. The prediction card is never wrapped: it stays fully
    visible below the accordion, and the enter-lab bar stays after it

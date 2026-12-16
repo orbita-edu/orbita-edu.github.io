@@ -87,13 +87,13 @@ var KNOB={cx:104,cy:392,r:40};
 function scene(b,sm,st){
   var s=EK.room("m56");
   s+=EK.counter({p:"m56",x:252,y:16,w:196,h:92,
-    value:st.on?st.dT.toFixed(1)+" K":"—",label:"THERMOMETER",
+    value:st.on?st.dT.toFixed(1)+" K":"-",label:"THERMOMETER",
     sub:"Cryostat temperature"});
   s+=EK.meterAnalog({p:"m56",x:472,y:16,w:196,h:146,value:st.dR,max:15,
     label:"OHMMETER",sub:"0-15 ohm · least count 0.1 ohm",
     fmt:function(v){return v.toFixed(0);}});
   s+=EK.counter({p:"m56",x:30,y:16,w:196,h:92,
-    value:st.on?st.dB.toFixed(1)+" mT":"—",label:"FIELD PROBE",
+    value:st.on?st.dB.toFixed(1)+" mT":"-",label:"FIELD PROBE",
     sub:st.cold?"Field expelled · Meissner":"Field inside sample"});
   s+=MK.cryostat({p:"m56",x:292,y:186,w:220,h:240,cold:st.cold,
     lev:st.cold?1:0,label:"CRYOSTAT · "+sm.nameEn.split(" ·")[0].toUpperCase()});

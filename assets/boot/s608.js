@@ -5,7 +5,7 @@
 function L(ar,en){return (typeof LANG!=="undefined"&&LANG==="en")?en:ar;}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function fmtSI(v,u){
-  if(!isFinite(v))return "—";
+  if(!isFinite(v))return "-";
   var a=Math.abs(v),p=[["G",1e9],["M",1e6],["k",1e3],["",1],["m",1e-3],["µ",1e-6],["n",1e-9]];
   if(a===0)return "0 "+u;
   for(var i=0;i<p.length;i++){if(a>=p[i][1]*0.9995){var x=v/p[i][1];
@@ -25,7 +25,7 @@ var DEFS={
  capacitor:{cat:"pas",ar:"مكثف",en:"Capacitor",sym:"⊣⊢",v:100,unit:"µF",min:1,max:4700,step:1},
  inductor:{cat:"pas",ar:"ملف حثي",en:"Inductor",sym:"∿∿",v:10,unit:"mH",min:1,max:1000,step:1},
  switch:{cat:"pas",ar:"مفتاح",en:"Switch",sym:"╱",v:1,unit:"",min:0,max:1,step:1},
- fuse:{cat:"pas",ar:"فيوز حماية",en:"Fuse",sym:"—□—",v:1,unit:"A",min:.1,max:5,step:.1},
+ fuse:{cat:"pas",ar:"فيوز حماية",en:"Fuse",sym:"-□-",v:1,unit:"A",min:.1,max:5,step:.1},
  diode:{cat:"semi",ar:"دايود سيليكون",en:"Silicon diode",sym:"▶|",v:.7,unit:"V",min:.3,max:1.2,step:.05},
  zener:{cat:"semi",ar:"دايود زينر",en:"Zener diode",sym:"▶⌐",v:5.1,unit:"V",min:2.4,max:15,step:.1},
  led:{cat:"semi",ar:"ليد LED",en:"LED",sym:"▶|✦",v:2,unit:"V",min:1.6,max:3.4,step:.1},
@@ -173,7 +173,7 @@ function solveCircuit(comps,wires,t,dt,prevX){
       case "resistor":case "lamp":case "motor":case "buzzer":I=dv/Math.max(c.v,.01);break;
       case "switch":I=c.on?dv*100:0;break;
       case "fuse":I=c.blown?0:dv*100;
-        if(!c.blown&&Math.abs(I)>c.v){c.blown=true;sol.warn=L("احترق الفيوز! التيار تجاوز قيمته المقننة — افحص الدائرة ثم استبدله من لوحة المكون.","Fuse blown! Current exceeded its rating — check the circuit, then replace it from its panel.");}
+        if(!c.blown&&Math.abs(I)>c.v){c.blown=true;sol.warn=L("احترق الفيوز! التيار تجاوز قيمته المقننة: افحص الدائرة ثم استبدله من لوحة المكون.","Fuse blown! Current exceeded its rating: check the circuit, then replace it from its panel.");}
         break;
       case "voltmeter":I=dv*1e-7;break;
       case "currentsrc":I=-c.v;break;
@@ -183,7 +183,7 @@ function solveCircuit(comps,wires,t,dt,prevX){
         if(c.type==="zener"&&dv<-c.v)I=(dv+c.v)/8;break;
       case "led":{var Is3=.02*Math.exp(-c.v/(2*VT));
         I=Is3*(Math.exp(Math.max(-60,Math.min(60,dv/(2*VT))))-1);
-        if(I>.06&&!sol.warn)sol.warn=L("تنبيه: تيار الليد أعلى من ٦٠ مللي أمبير — سيحترق في الحقيقة. ضع مقاومة حماية على التوالي.","Warning: LED current above 60 mA — it would burn in reality. Add a series protection resistor.");
+        if(I>.06&&!sol.warn)sol.warn=L("تنبيه: تيار الليد أعلى من ٦٠ مللي أمبير، سيحترق في الحقيقة. ضع مقاومة حماية على التوالي.","Warning: LED current above 60 mA, it would burn in reality. Add a series protection resistor.");
         break;}
       case "transistor":{
         var vbe=volt(c,0)-volt(c,2),vbc=volt(c,0)-volt(c,1);
@@ -195,7 +195,7 @@ function solveCircuit(comps,wires,t,dt,prevX){
       case "battery":case "funcgen":case "ammeter":{
         var k3=vsrc.indexOf(c);I=k3>=0?-x[N+k3]:0;
         if(c.type!=="ammeter"&&Math.abs(I)>10&&!sol.warn)
-          sol.warn=L("تنبيه: تيار المصدر عالٍ جدًا — غالبًا قصر (سلك مباشر على المصدر).","Warning: source current very high — probably a short circuit across the source.");
+          sol.warn=L("تنبيه: تيار المصدر عالٍ جدًا، غالبًا قصر (سلك مباشر على المصدر).","Warning: source current very high, probably a short circuit across the source.");
         break;}
       case "potentiometer":I=(va-volt(c,2))/Math.max(c.v,.01);sol.V[c.id]=va-volt(c,2);break;
     }

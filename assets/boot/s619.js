@@ -28,7 +28,7 @@ function bookGateRefresh(){
     });
   });
   /* lesson badges: saved bench progress is visible on the lesson
-     itself — best grade when extracted, readings count while working */
+     itself: best grade when extracted, readings count while working */
   var st=window.__ORB_BOOK_BENCH_STATE||{};
   document.querySelectorAll("[data-lesson-badge]").forEach(function(el){
     var e=st[el.dataset.lessonBadge];
@@ -69,7 +69,7 @@ function enhanceUnits(){
           +'<span class="lesson-badge" data-lesson-badge="'+scrId+":"+unitIx+":"+i+'"></span>'
           +'<span class="lesson-chev" aria-hidden="true">▾</span>';
         var detail=document.createElement("div");detail.className="lesson-detail";
-        detail.innerHTML=/* calm: no paragraph wall — bench + Orbi */""+
+        detail.innerHTML=/* calm: no paragraph wall, bench + Orbi */""+
           '<button type="button" data-book-lesson="'+scrId+":"+unitIx+":"+i+'">'+
             L("افتح تجربة الدرس","Open the lesson experiment")+'</button>'+
           '<button type="button" data-lesson-orbi="'+li.textContent.replace(/"/g,"")+'">'+
@@ -174,10 +174,10 @@ function enhanceArduino(){
   /* boards */
   function boardNote(i){
     var b=BOARDS[i];
-    sec.querySelector("#boardNote").textContent=b[0]+" — "+b[1]+" · "+
+    sec.querySelector("#boardNote").textContent=b[0]+", "+b[1]+" · "+
       L("منطق الجهد ","Logic voltage ")+b[2]+" V"+
-      (b[2]===3.3?L(" — يحتاج محول مستوى لإشارات 5V، والمحركات دائمًا عبر سائق وتغذية مناسبة."," — needs a level shifter for 5 V signals, and motors always need a driver and suitable supply.")
-                 :L(" — منطق 5V للحساسات المتوافقة، لكن المحرك لا يوصل بطرف إشارة: سائق وتغذية مناسبة دائمًا."," — 5 V logic for compatible sensors, but a motor never connects to a signal pin: driver and suitable supply always."));
+      (b[2]===3.3?L("، يحتاج محول مستوى لإشارات 5V، والمحركات دائمًا عبر سائق وتغذية مناسبة.",", needs a level shifter for 5 V signals, and motors always need a driver and suitable supply.")
+                 :L("، منطق 5V للحساسات المتوافقة، لكن المحرك لا يوصل بطرف إشارة: سائق وتغذية مناسبة دائمًا.",", 5 V logic for compatible sensors, but a motor never connects to a signal pin: driver and suitable supply always."));
   }
   sec.querySelectorAll("[data-board]").forEach(function(btn){
     btn.onclick=function(){
@@ -288,7 +288,7 @@ function enhanceArduino(){
             L("أحسنت: عرفت أجزاء اللوحة كلها.","Excellent: you know every part of the board.")
             :L("صحيح. التالي…","Correct. Next…");
           if(found>=PARTS.length){found=0;target=0;}
-        }else r.textContent=L("ليس هذا الجزء — جرّب مرة أخرى.","Not that part — try again.");
+        }else r.textContent=L("ليس هذا الجزء: جرّب مرة أخرى.","Not that part: try again.");
         drawFind();
       };});
   }
@@ -319,8 +319,8 @@ function buildChem(){
   var scr=W2.makeScreen("scr-chem");
   scr.innerHTML='<div class="w2-wrap">'+W2.head(
    L("عالم الكيمياء: الأساس","Chemistry World: the foundation"),
-   L("أساس عالم الكيمياء القادم في أوربيتا: تفاعلات بألوان حقيقية — كاشف حمض وقاعدة، إحلال معدني، اختبار لهب، وترسيب — مبني على كتاب Brown & LeMay بنفس نظام العوالم الخمسة.",
-     "The foundation of Orbita's coming chemistry world: reactions with real colours — acid–base indicator, metal displacement, flame tests and precipitation — built on Brown & LeMay in the same worlds system."),"scr-worlds")+
+   L("أساس عالم الكيمياء القادم في أوربيتا: تفاعلات بألوان حقيقية، كاشف حمض وقاعدة، إحلال معدني، اختبار لهب، وترسيب، مبني على كتاب Brown & LeMay بنفس نظام العوالم الخمسة.",
+     "The foundation of Orbita's coming chemistry world: reactions with real colours, acid-base indicator, metal displacement, flame tests and precipitation, built on Brown & LeMay in the same worlds system."),"scr-worlds")+
   '<div class="bookrow">'+W2.bookCover("bk-measure","Orbita Future World","Chemistry: The Central Science",
     L("الكيمياء: العلم المركزي","Chemistry: the central science"),"Brown · LeMay · Bursten")+
   '<div class="bookinfo"><h3>Chemistry: The Central Science</h3><p>'+
@@ -329,7 +329,7 @@ function buildChem(){
   '<div class="flowsteps"><span>'+L("وحدات كتاب","Book units")+'</span><span class="flowarrow">←</span><span>'+
    L("تفاعلات ملوّنة","Coloured reactions")+'</span><span class="flowarrow">←</span><span>'+L("تجارب وامتحانات","Experiments and exams")+'</span></div></div></div>'+
   '<div class="ms-two">'+
-  '<div class="ms-card"><h3>'+L("كاشف الحمض والقاعدة","Acid–base indicator")+'</h3>'+
+  '<div class="ms-card"><h3>'+L("كاشف الحمض والقاعدة","Acid-base indicator")+'</h3>'+
   '<p>'+L("حرّك الأس الهيدروجيني pH وشاهد لون الكاشف العام يتدرج من الأحمر الحمضي إلى البنفسجي القاعدي.",
     "Move the pH and watch universal indicator sweep from acidic red to alkaline violet.")+'</p>'+
   '<div class="chem-flask"><svg viewBox="0 0 150 190" style="width:100%;height:auto">'+
@@ -338,8 +338,8 @@ function buildChem(){
   '<label>pH <b id="chemPhV">1</b></label><input type="range" id="chemPh" min="0" max="14" step="0.5" value="1">'+
   '<p class="small" id="chemPhNote"></p></div>'+
   '<div class="ms-card"><h3>'+L("اختبار اللهب وإحلال المعادن","Flame tests and metal displacement")+'</h3>'+
-  '<p>'+L("اختر ملحًا معدنيًا لترى لون لهبه المميز، وتذكر سلسلة النشاط: المعدن الأنشط يحل محل الأقل نشاطًا في محلوله — الزنك في كبريتات النحاس الزرقاء يرسب نحاسًا أحمر ويبهت اللون.",
-    "Pick a metal salt to see its flame colour, and recall the reactivity series: a more reactive metal displaces a less reactive one — zinc in blue copper sulfate deposits red copper as the blue fades.")+'</p>'+
+  '<p>'+L("اختر ملحًا معدنيًا لترى لون لهبه المميز، وتذكر سلسلة النشاط: المعدن الأنشط يحل محل الأقل نشاطًا في محلوله، الزنك في كبريتات النحاس الزرقاء يرسب نحاسًا أحمر ويبهت اللون.",
+    "Pick a metal salt to see its flame colour, and recall the reactivity series: a more reactive metal displaces a less reactive one, zinc in blue copper sulfate deposits red copper as the blue fades.")+'</p>'+
   '<div class="ms-tabs" id="chemFlames">'+
   [["Na","#f5c542",L("صوديوم: أصفر","Sodium: yellow")],["K","#b388ff",L("بوتاسيوم: بنفسجي","Potassium: lilac")],
    ["Cu","#2fd4a7",L("نحاس: أخضر مزرق","Copper: blue-green")],["Ca","#e0655a",L("كالسيوم: أحمر قرميدي","Calcium: brick red")],
@@ -355,7 +355,7 @@ function buildChem(){
    [L("الأحماض والقواعد والاتزان","Acids, bases and equilibrium")],
    [L("الكيمياء الحرارية","Thermochemistry")],[L("الكيمياء الكهربائية","Electrochemistry")]]
    .map(function(u,i){return '<div class="w2-unit"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u[0]+
-     '</h4><div class="src">Brown & LeMay — Chemistry: The Central Science</div></div>';}).join("")+
+     '</h4><div class="src">Brown & LeMay - Chemistry: The Central Science</div></div>';}).join("")+
   '</div></div></div>';
   W2.wireBack(scr);
   var ph=scr.querySelector("#chemPh");
@@ -383,7 +383,7 @@ function buildChem(){
 function hubCards(){
   var grid=document.querySelector("#scr-worlds .w2-grid");
   if(!grid||document.getElementById("hubChemCard"))return;
-  [["hubChemCard","scr-chem",L("عالم الكيمياء — الأساس","Chemistry World — foundation"),
+  [["hubChemCard","scr-chem",L("عالم الكيمياء: الأساس","Chemistry World: foundation"),
     L("تفاعلات ملوّنة وكاشف pH واختبار لهب: بداية توسع أوربيتا لكل العلوم.",
       "Coloured reactions, pH indicator and flame tests: Orbita expanding to all sciences.")]]
   .forEach(function(c){

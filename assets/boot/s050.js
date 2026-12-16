@@ -1,8 +1,8 @@
 
 "use strict";
-/* ================= ORGANIZATIONS PLATFORM — integrated courses, lessons, certificates =================
+/* ================= ORGANIZATIONS PLATFORM: integrated courses, lessons, certificates =================
    Extends the teacher-courses system WITHOUT touching the 60 experiments:
-   - A course is either type "platform" (experiments from the 86 — the flow
+   - A course is either type "platform" (experiments from the 86: the flow
      that already existed) or type "custom": an integrated course built
      lecture by lecture (course_lessons: video via a YouTube/MP4 link, or a
      written theory lesson), with per-student watch progress
@@ -15,7 +15,7 @@
      zone lives on its own screen (scr-courses).
    Everything server-backed goes through the same sbCall/SB layer as the
    quizzes; in guest/local mode the new sections show the same honest
-   "online account required" notes as the quiz sections — nothing is faked. */
+   "online account required" notes as the quiz sections, nothing is faked. */
 let LS_TC_KEY=null,LS_EDIT_ID=null,LS_DEL_ARM=null,LS_KIND="video";
 let LS_DATA={};            /* sid -> {lessons, prog:{lessonId:row}, cert, t} */
 let LS_VIEW=null;          /* {lessonId} while a lesson sub-view is open */
@@ -85,7 +85,7 @@ function coursesChrome(){
   set("coursesHow1",T("أنشئ حسابًا وسجّل الدخول","Create an account and sign in"));
   set("coursesHow2",T("احصل على كود الكورس من معلمك أو منظمتك","Get the course code from your teacher or organization"));
   set("coursesHow3",T("أدخل الكود وانضم وابدأ التعلم العملي","Enter the code, join, and start learning hands-on"));
-  set("coursesGuestTxt",T("الكورسات وشهاداتها محتاجة حسابًا مسجلًا — الزائر ما بيتحفظلوش تقدم. سجّل دخولك أو أنشئ حسابًا عشان تنضم لكورسات المنظمات وتكمل محاضراتها وتستلم شهادتك.","Courses and their certificates need a registered account — guest progress is not saved. Sign in or create an account to join organization courses, complete their lectures and receive your certificate."));
+  set("coursesGuestTxt",T("الكورسات وشهاداتها محتاجة حسابًا مسجلًا، الزائر ما بيتحفظلوش تقدم. سجّل دخولك أو أنشئ حسابًا عشان تنضم لكورسات المنظمات وتكمل محاضراتها وتستلم شهادتك.","Courses and their certificates need a registered account, guest progress is not saved. Sign in or create an account to join organization courses, complete their lectures and receive your certificate."));
   set("coursesGuestBtn",T("تسجيل الدخول","Sign in"));
 }
 const _czoneLs=czZone;
@@ -96,7 +96,7 @@ function orgLabels(){
   const sph=(id,txt)=>{const el=document.getElementById(id);if(el)el.placeholder=txt;};
   set("tcChooseLbl",T("اختر نوع الكورس اللي عايز تبنيه:","Choose the kind of course you want to build:"));
   set("tcModePlatformT",T("🧪 كورس من تجارب المنصة","🧪 A course from the platform's experiments"));
-  set("tcModePlatformD",T("رتّب تجارب من تجارب المختبر الافتراضي الـ١٢٠ في كورس لطلابك — زي ما هو دلوقتي بالظبط.","Arrange experiments from the virtual laboratory's 120 in a course for your students — exactly as it works today."));
+  set("tcModePlatformD",T("رتّب تجارب من تجارب المختبر الافتراضي الـ١٢٠ في كورس لطلابك، زي ما هو دلوقتي بالظبط.","Arrange experiments from the virtual laboratory's 120 in a course for your students, exactly as it works today."));
   set("tcModeCustomT",T("🎓 كورس متكامل جديد","🎓 A new integrated course"));
   set("tcModeCustomD",T("كورس باسم منظمتك، بتبنيه محاضرة محاضرة: فيديوهات شرح ونظريات مكتوبة واختبار نهاية الكورس وشهادة من المنصة.","A course under your organization's name, built lecture by lecture: video lessons, written theory, an end-of-course exam and a platform certificate."));
   set("tcOrgLbl",T("اسم المنظمة","Organization name"));
@@ -151,7 +151,7 @@ function tcShowMode(mode){
     const certSign=(((document.getElementById("tcCertSign")||{}).value)||"").trim();
     if(!org){say(T("اكتب اسم المنظمة أولًا.","Write the organization name first."));return;}
     if(!title){say(T("اكتب عنوان الكورس أولًا.","Write the course title first."));return;}
-    if(pw&&pw.length<4){say(T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل — أو سيبها فاضية لكورس بالكود بس.","The course password must be at least 4 characters — or leave it empty for a code-only course."));return;}
+    if(pw&&pw.length<4){say(T("كلمة سر الكورس لازم تكون ٤ أحرف على الأقل، أو سيبها فاضية لكورس بالكود بس.","The course password must be at least 4 characters, or leave it empty for a code-only course."));return;}
     const a=curAccount();if(!a)return;
     if(cc.dataset.busy)return;cc.dataset.busy="1";
     const c={id:Date.now(),title:title,exps:[],by:a.email,byName:(LANG==="en"?(a.nameEn||a.name):a.name)||a.email,code:czGenCode(),passH:"",passSalt:"",hasPassword:!!pw,type:"custom",org:org,desc:desc,certLogo:certLogo,certTpl:tcCertTplSel,certSign:certSign};
@@ -169,12 +169,12 @@ function tcShowMode(mode){
         const cs2=myCourses();const i=cs2.indexOf(c);if(i>=0)cs2.splice(i,1);
         delete cc.dataset.busy;
         try{renderTcMine();czZone();}catch(e){}
-        say(T("ما اتعملش الكورس على السيرفر — راجع اتصالك وحاول تاني.","The course was not created on the server — check your connection and try again."));
+        say(T("ما اتعملش الكورس على السيرفر، راجع اتصالك وحاول تاني.","The course was not created on the server, check your connection and try again."));
         return;
       }
     }
     delete cc.dataset.busy;
-    say(T("اتعمل الكورس المتكامل بكود الانضمام ","Integrated course created with join code ")+(c.code||"")+T(" — منشئ المحاضرات مفتوح لك تحت على طول."," — the lesson builder is open for you below."));
+    say(T("اتعمل الكورس المتكامل بكود الانضمام ","Integrated course created with join code ")+(c.code||"")+T("، منشئ المحاضرات مفتوح لك تحت على طول.",", the lesson builder is open for you below."));
     try{renderTcMine();czZone();}catch(e){}
     lsOpenPanel(czKey(c));
   };
@@ -185,7 +185,7 @@ function lsOpenPanel(key){
   const c=key?czByKey(key):null;
   if(c&&c.sid)delete LS_DATA[c.sid];
   /* course switch: clear the student-progress panel's context
-     SYNCHRONOUSLY — the previous course's progress rows must never sit
+     SYNCHRONOUSLY: the previous course's progress rows must never sit
      under the new course's heading while its data is still loading. */
   const pb0=document.getElementById("tcProgBody");
   if(pb0)pb0.innerHTML=`<p class="small">${T("جارٍ تحميل تقدم الطلاب من السيرفر…","Loading student progress from the server…")}</p>`;
@@ -205,17 +205,16 @@ function lsRenderPanel(){
   setT("lsTcCourse",c?((LANG==="en"?"Course: ":"كورس: ")+(c.title||"")):"");
   const pb=document.getElementById("tcProgBody");
   /* same synchronous context reset on every panel render (language switch,
-     post-edit refresh…): the progress table belongs to THIS course only —
-     until lsRenderProgress fills it, it shows this course's loading state,
+     post-edit refresh…): the progress table belongs to THIS course only, until lsRenderProgress fills it, it shows this course's loading state,
      never the rows of whichever course was open before. */
   if(pb&&c&&c.sid&&lsOnline())pb.innerHTML=`<p class="small">${T("جارٍ تحميل تقدم الطلاب من السيرفر…","Loading student progress from the server…")}</p>`;
   if(!lsOnline()){
-    body.innerHTML=`<p class="small">${T("محاضرات الكورسات المتكاملة ميزة أونلاين — محتاجة حسابًا مسجلًا متصلًا بالسيرفر، عشان المحاضرات وتقدم طلابك يتحفظوا على السيرفر.","Integrated-course lectures are an online feature — they need a registered account connected to the server, so the lectures and your students' progress are stored on the server.")}</p>`;
+    body.innerHTML=`<p class="small">${T("محاضرات الكورسات المتكاملة ميزة أونلاين، محتاجة حسابًا مسجلًا متصلًا بالسيرفر، عشان المحاضرات وتقدم طلابك يتحفظوا على السيرفر.","Integrated-course lectures are an online feature, they need a registered account connected to the server, so the lectures and your students' progress are stored on the server.")}</p>`;
     if(pb)pb.innerHTML="";
     return;
   }
   if(!c||!c.sid){
-    body.innerHTML=`<p class="small">${T("هذا الكورس غير محفوظ على السيرفر بعد — أعد تحميل الصفحة وافتح الكورس من جديد بعد ما يتزامن مع حسابك الأونلاين.","This course is not saved on the server yet — reload the page and reopen the course once it has synced with your online account.")}</p>`;
+    body.innerHTML=`<p class="small">${T("هذا الكورس غير محفوظ على السيرفر بعد، أعد تحميل الصفحة وافتح الكورس من جديد بعد ما يتزامن مع حسابك الأونلاين.","This course is not saved on the server yet, reload the page and reopen the course once it has synced with your online account.")}</p>`;
     if(pb)pb.innerHTML="";
     return;
   }
@@ -224,11 +223,11 @@ function lsRenderPanel(){
     const cc=LS_TC_KEY?czByKey(LS_TC_KEY):null;
     if(!cc||cc.sid!==c.sid)return;
     /* loaded-flag discipline: a failed lessons fetch (loaded:false) must
-       not render the builder's «no lectures yet» empty state — show a
+       not render the builder's «no lectures yet» empty state, show a
        retry affordance, and keep the progress panel in its loading state
        for this course instead of filling it from a failed fetch. */
     if(!d.loaded){
-      body.innerHTML=`<p class="small">${T("تعذّر تحميل محاضرات الكورس من السيرفر — راجع اتصالك وحاول تاني.","The course lectures could not be loaded from the server — check your connection and try again.")}</p><button class="btn sm" id="lsTcRetry" style="margin-top:8px">${T("↻ إعادة تحميل المحاضرات","↻ Reload lectures")}</button>`;
+      body.innerHTML=`<p class="small">${T("تعذّر تحميل محاضرات الكورس من السيرفر، راجع اتصالك وحاول تاني.","The course lectures could not be loaded from the server, check your connection and try again.")}</p><button class="btn sm" id="lsTcRetry" style="margin-top:8px">${T("↻ إعادة تحميل المحاضرات","↻ Reload lectures")}</button>`;
       const rb=document.getElementById("lsTcRetry");
       if(rb)rb.onclick=()=>lsRenderPanel();
       return;
@@ -246,7 +245,7 @@ function lsRenderBuilder(body,c,lessons){
     }
     return `<div class="owrow"><span class="czbadge">${AR(i+1)}</span><span class="grow"><b>${l.kind==="video"?"🎥":"📖"} ${escHTML(l.title||"")}</b></span><span class="lsrowbtns"><button class="btn sm" data-lsup="${l.id}" ${i===0?"disabled":""} aria-label="up">↑</button><button class="btn sm" data-lsdn="${l.id}" ${i===lessons.length-1?"disabled":""} aria-label="down">↓</button><button class="btn sm" data-lsedit="${l.id}">${T("تعديل","Edit")}</button><button class="btn sm" data-lsdel="${l.id}">${T("حذف","Delete")}</button></span></div>`;
   }).join("");
-  body.innerHTML=(rows||`<p class="small">${T("لسه ما فيش محاضرات — ضيف أول محاضرة من النموذج اللي تحت.","No lectures yet — add the first one from the form below.")}</p>`)+`
+  body.innerHTML=(rows||`<p class="small">${T("لسه ما فيش محاضرات: ضيف أول محاضرة من النموذج اللي تحت.","No lectures yet: add the first one from the form below.")}</p>`)+`
    <div style="border-top:2px solid var(--surface2);margin-top:14px;padding-top:12px">
     <h3 style="margin:0 0 4px">${edit?T("تعديل المحاضرة","Edit lecture"):T("＋ إضافة محاضرة","+ Add a lecture")}</h3>
     <label class="fldlbl" for="lsTitle">${T("عنوان المحاضرة","Lecture title")}</label>
@@ -261,11 +260,11 @@ function lsRenderBuilder(body,c,lessons){
       <input class="fld" id="lsUrl" type="url" dir="ltr" value="${edit&&edit.kind==="video"?escHTML(edit.video_url||""):""}" placeholder="https://www.youtube.com/watch?v=…">
       <p class="small" style="margin-top:4px">${T("روابط مقبولة: فيديو يوتيوب (watch أو youtu.be أو Shorts) أو رابط مباشر لملف MP4.","Accepted links: a YouTube video (watch, youtu.be or Shorts) or a direct MP4 file link.")}</p>
       <label class="fldlbl" for="lsVideoText">${T("نص الشرح تحت الفيديو","Explanation text under the video")}</label>
-      <textarea class="fld" id="lsVideoText" rows="6" maxlength="20000" placeholder="${T("اختياري — اكتب شرح المحاضرة أو نصها هنا، وهيظهر تحت الفيديو زي ما كتبته بالظبط، معادلاته وكل حاجة. سطر فاضي بين كل فقرة والتانية.","Optional — write the lecture explanation or transcript here; it appears under the video exactly as written, equations included. Leave a blank line between paragraphs.")}">${edit&&edit.kind==="video"?escHTML(edit.theory_text||""):""}</textarea>
+      <textarea class="fld" id="lsVideoText" rows="6" maxlength="20000" placeholder="${T("اختياري: اكتب شرح المحاضرة أو نصها هنا، وهيظهر تحت الفيديو زي ما كتبته بالظبط، معادلاته وكل حاجة. سطر فاضي بين كل فقرة والتانية.","Optional: write the lecture explanation or transcript here; it appears under the video exactly as written, equations included. Leave a blank line between paragraphs.")}">${edit&&edit.kind==="video"?escHTML(edit.theory_text||""):""}</textarea>
     </div>
     <div id="lsTheoryFields" style="display:${LS_KIND==="theory"?"block":"none"}">
       <label class="fldlbl" for="lsText">${T("نص النظرية","Theory text")}</label>
-      <textarea class="fld" id="lsText" rows="8" maxlength="20000" placeholder="${T("اكتب شرح المحاضرة هنا — سطر فاضي بين كل فقرة والتانية.","Write the lecture explanation here — leave a blank line between paragraphs.")}">${edit&&edit.kind==="theory"?escHTML(edit.theory_text||""):""}</textarea>
+      <textarea class="fld" id="lsText" rows="8" maxlength="20000" placeholder="${T("اكتب شرح المحاضرة هنا: سطر فاضي بين كل فقرة والتانية.","Write the lecture explanation here, leave a blank line between paragraphs.")}">${edit&&edit.kind==="theory"?escHTML(edit.theory_text||""):""}</textarea>
     </div>
     <p class="small" id="lsErr" style="margin-top:8px;color:var(--red);font-weight:700"></p>
     <div class="row" style="gap:8px;margin-top:6px">
@@ -295,7 +294,7 @@ async function lsSaveLesson(c,lessons){
   const row={course_id:c.sid,title:title,kind:LS_KIND};
   if(LS_KIND==="video"){
     const url=(((document.getElementById("lsUrl")||{}).value)||"").trim();
-    if(!lsVideoKind(url)){say(T("الرابط ده مش مقبول — حط رابط فيديو يوتيوب (watch أو youtu.be أو Shorts) أو رابط مباشر بينتهي بـ .mp4","This link is not accepted — use a YouTube video link (watch, youtu.be or Shorts) or a direct link ending in .mp4"));return;}
+    if(!lsVideoKind(url)){say(T("الرابط ده مش مقبول: حط رابط فيديو يوتيوب (watch أو youtu.be أو Shorts) أو رابط مباشر بينتهي بـ .mp4","This link is not accepted, use a YouTube video link (watch, youtu.be or Shorts) or a direct link ending in .mp4"));return;}
     const vtxt=(((document.getElementById("lsVideoText")||{}).value)||"").trim();
     row.video_url=url;row.theory_text=vtxt?vtxt:null;
   }else{
@@ -351,7 +350,7 @@ async function lsDelete(c,id){
    membership read: any student with progress rows in this course is
    listed even if the membership read missed them. If every live read
    comes back empty, the roster falls back to the hydrated member list
-   (c._srvStudents — the same course_members rows the course management
+   (c._srvStudents: the same course_members rows the course management
    view lists), so this panel never calls a course empty while the
    management view shows its students. The course_progress RPC still
    supplies the exam best score and the certificate flag, matched to a
@@ -375,7 +374,7 @@ async function lsRenderProgress(c){
   catch(e1){
     /* one retry before trusting an empty roster: a single failed or
        raced read of course_members must not make this panel report an
-       empty course — the course management view reads these same rows
+       empty course: the course management view reads these same rows
        and keeps listing the students who joined. */
     try{memberIds=await lsLoadMembers();}
     catch(e2){console.error("[teacher-progress] course_members load failed:",e2);}
@@ -396,7 +395,7 @@ async function lsRenderProgress(c){
     else if(r.error)console.error("[teacher-progress] certificates load failed:",r.error);
   }catch(e){console.error("[teacher-progress] certificates load failed:",e);}
   /* lesson_progress rows for this course's lessons. This read runs
-     whenever the course has lessons — NOT only when the membership read
+     whenever the course has lessons, NOT only when the membership read
      above returned rows. Gating it on memberIds made the rescue below
      dead code exactly when it was needed: a joined student whose
      membership row the read missed still has progress rows here, and
@@ -412,7 +411,7 @@ async function lsRenderProgress(c){
   }
   /* a student who recorded progress but whose membership row is missing
      from the read above still belongs in the list (the teacher's own uid
-     is skipped — previewing a lesson is not enrolment) */
+     is skipped: previewing a lesson is not enrolment) */
   const myUid=(typeof SESSION!=="undefined"&&SESSION)?SESSION.uid:null;
   Object.keys(progByUser).forEach(uid=>{if(uid!==myUid&&memberIds.indexOf(uid)<0)memberIds.push(uid);});
   const pmap={};
@@ -447,7 +446,7 @@ async function lsRenderProgress(c){
   }
   /* final consistency net: the course management view lists this
      course's students from the roster hydrated at sign-in
-     (c._srvStudents — read from the same course_members rows). If every
+     (c._srvStudents: read from the same course_members rows). If every
      live read above still came back empty but that roster knows
      students, list them by name instead of telling the teacher the
      course is empty when the management view shows it is not. No
@@ -475,7 +474,7 @@ async function lsRenderProgress(c){
         :(total?`<div class="ls-tprog-break" data-tprog-break="${escHTML(key)}" style="display:${open?"grid":"none"}">${lessons.map((l,i)=>`<div class="ls-tprog-row"><span class="czbadge">${AR(i+1)}</span><span class="grow"><b>${l.kind==="video"?"🎥":"📖"} ${escHTML(l.title||"")}</b></span>${stateFor(l,st.prog[l.id])}</div>`).join("")}</div>`
           :`<p class="small" data-tprog-break="${escHTML(key)}" style="display:${open?"block":"none"};margin-top:10px">${T("الكورس لسه مفيهوش محاضرات.","This course has no lessons yet.")}</p>`);
       const metaLine=st.rosterOnly
-        ?T("انضم للكورس بالكود — تفاصيل تقدمه ما اتقرتش في المحاولة دي، جرّب زر تحديث تقدم الطلاب اللي فوق","Joined the course with the code — their progress details could not be read this time, try the Refresh student progress button above")
+        ?T("انضم للكورس بالكود: تفاصيل تقدمه ما اتقرتش في المحاولة دي، جرّب زر تحديث تقدم الطلاب اللي فوق","Joined the course with the code, their progress details could not be read this time, try the Refresh student progress button above")
         :`${AR(st.doneN)} ${T("من","of")} ${AR(st.summaryOnly?((st.rpc&&st.rpc.lessons_total)||total):total)} ${T("محاضرات مكتملة","lessons completed")}`;
       /* certificate state + teacher action for this student. The state
          chip stays the «حاصل على الشهادة» label; the action under it is

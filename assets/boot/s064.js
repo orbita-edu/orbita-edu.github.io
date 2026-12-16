@@ -490,7 +490,7 @@ function buildRgBench(session){
     if(inRect(p,G.win)){
       /* The standing diameter window is the marker's own readout:
          it is drawn with the marker's selected highlight, so a tap
-         on it must also SELECT the marker — without this hit test
+         on it must also SELECT the marker, without this hit test
          the tap fell through, b.sel kept the previously used
          control (the field knob, in the sweep's session), and the
          arrow keys then stepped that control instead of the

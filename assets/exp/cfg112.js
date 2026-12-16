@@ -27,7 +27,7 @@ function txt(x,y,s,fill,size,anchor){
 EXPS.push({
  n:112,lab:"بصريات",lvl:1,spec:"optics",bookTag:"Hecht · Spectroscopy",
  titleAr:"مطيافية الامتصاص وقانون بير-لامبرت",
- titleEn:"Absorption Spectroscopy and the Beer–Lambert Law",
+ titleEn:"Absorption Spectroscopy and the Beer-Lambert Law",
  goalAr:"تمرّر شعاعًا أحادي اللون عبر كوفيت طول مساره المعلن 1.00 cm فيه محلول صبغة، وتغيّر تركيز المحلول على درجات متباعدة وتقرأ الامتصاصية على المطياف وتكتبها بنفسك. ترسم الامتصاصية مقابل التركيز فيخرج ميل الخط بمعامل الامتصاص المولاري للصبغة، وتقارنه بالمقبول لها.",
  goalEn:"Pass a monochromatic beam through a cuvette of stated path length 1.00 cm holding a dye solution, step the concentration over well-spread values, read the absorbance on the spectrophotometer and type it yourself. Plot absorbance against concentration so the slope gives the dye molar absorptivity, compared with the accepted value for it.",
  topicsAr:["الامتصاصية والعبورية وعلاقتهما اللوغاريتمية","قانون بير-لامبرت وطول المسار","معامل الامتصاص المولاري بصمة الصبغة","استخراج المعامل من ميل خط"],
@@ -89,7 +89,7 @@ EXPS.push({
  reportCols:{x:["التركيز c (µM)","Concentration c (µM)"],read:["الامتصاصية A","Absorbance A"]},
  instr:{
   aimAr:"استخراج معامل الامتصاص المولاري لصبغة من ميل خط الامتصاصية ضد التركيز بقانون بير-لامبرت.",
-  aimEn:"To extract a dye molar absorptivity from the slope of absorbance against concentration by the Beer–Lambert law.",
+  aimEn:"To extract a dye molar absorptivity from the slope of absorbance against concentration by the Beer-Lambert law.",
   ideaAr:"كل جزيء صبغة في طريق الشعاع فرصة امتصاص، فالعبورية تنقص أسيًا مع التركيز وطول المسار، ولوغاريتمها السالب وهو الامتصاصية يتناسب خطيًا معهما معًا: A = εlc. معامل الامتصاص المولاري ε بصمة الصبغة عند هذا الطول الموجي.",
   ideaEn:"Every dye molecule in the beam path is an absorption chance, so transmittance falls exponentially with concentration and path length, and its negative logarithm, the absorbance, is linear in both together: A = epsilon l c. The molar absorptivity epsilon is the dye fingerprint at this wavelength.",
   worksAr:"طول مسار الكوفيت معلن 1.00 cm والشعاع أحادي اللون عند قمة امتصاص الصبغة. عند كل تركيز تقرأ الامتصاصية لأقرب 0.001 وتكتبها، وترى لون المحلول يعمق والعبورية تنقص في المشهد.",
@@ -114,7 +114,7 @@ EXPS.push({
   methodAr:["شغّل الطاقة واضبط تركيز المحلول.","اقرأ الامتصاصية على الشاشة واكتبها بالكيباد.","كرر عند ستة تراكيز متباعدة وارسم الامتصاصية ضد التركيز واستخرج ε من الميل."],
   methodEn:["Switch the power on and set the solution concentration.","Read the absorbance on the display and type it on the keypad.","Repeat at six spread concentrations, plot absorbance against concentration and extract epsilon from the slope."],
   objAr:["فهم قانون بير-لامبرت وخطية الامتصاصية.","التمييز بين الامتصاصية والعبورية لوغاريتميًا.","استخراج معامل امتصاص مولاري من ميل خط."],
-  objEn:["Understand the Beer–Lambert law and absorbance linearity.","Distinguish absorbance from transmittance logarithmically.","Extract a molar absorptivity from a line slope."],
+  objEn:["Understand the Beer-Lambert law and absorbance linearity.","Distinguish absorbance from transmittance logarithmically.","Extract a molar absorptivity from a line slope."],
   princAr:"الامتصاصية تساوي معامل الامتصاص المولاري في طول المسار في التركيز، فهي خط مستقيم في التركيز ميله εl عند مسار ثابت.",
   princEn:"Absorbance equals molar absorptivity times path length times concentration, a straight line in concentration of slope epsilon l at fixed path.",
   predQAr:"محلول امتصاصيته 0.30 عند تركيز معين. لو ضاعفت التركيز، الامتصاصية والعبورية؟",
@@ -133,7 +133,7 @@ EXPS.push({
   guideExEn:"Open the graph and extraction panel to see your points, the line and the substitution steps for molar absorptivity from the slope."},
  theory:{
   sAr:"حين يمر ضوء أحادي اللون بمحلول ملون، كل جزيء صبغة يقابله الشعاع قد يمتص فوتونًا ويرتفع إلكترونه إلى مستوى أعلى، فيخرج الشعاع أضعف مما دخل. العبورية هي نسبة الخارج إلى الداخل، والامتصاصية لوغاريتمها السالب، وقانون بير-لامبرت يقول إن الامتصاصية تتناسب مع تركيز المحلول وطول المسار معًا. بهذا يصبح الضوء ميزانًا كيميائيًا: تقيس الامتصاصية فتعرف التركيز، وهو أساس التحليل الكمي في مختبرات الكيمياء والطب والبيئة.",
-  sEn:"When monochromatic light passes through a coloured solution, every dye molecule the beam meets may absorb a photon and lift an electron to a higher level, so the beam leaves weaker than it entered. Transmittance is the ratio of leaving to entering, absorbance its negative logarithm, and the Beer–Lambert law says absorbance is proportional to concentration and path length together. Light thus becomes a chemical balance: measure absorbance and you know concentration, the basis of quantitative analysis in chemistry, medical and environmental laboratories.",
+  sEn:"When monochromatic light passes through a coloured solution, every dye molecule the beam meets may absorb a photon and lift an electron to a higher level, so the beam leaves weaker than it entered. Transmittance is the ratio of leaving to entering, absorbance its negative logarithm, and the Beer-Lambert law says absorbance is proportional to concentration and path length together. Light thus becomes a chemical balance: measure absorbance and you know concentration, the basis of quantitative analysis in chemistry, medical and environmental laboratories.",
   fx:"A = -\\log_{10} T = \\varepsilon\\,l\\,c",
   fpAr:"الامتصاصية سالب اللوغاريتم العشري للعبورية وتساوي معامل الامتصاص المولاري في طول المسار في التركيز",
   fpEn:"Absorbance is minus the base-ten logarithm of transmittance and equals molar absorptivity times path length times concentration",

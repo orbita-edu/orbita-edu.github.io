@@ -2,7 +2,7 @@
 "use strict";
 /* LAZY SPLIT 2026-12-12: per-experiment theory documents moved to assets/exp/th597-N.js; this shell keeps the renderer and wrapper. */
 /* ================================================================
-   THEORY CAMPAIGN batch 1 — OPTICS 23 theories in the Internal
+   THEORY CAMPAIGN batch 1: OPTICS 23 theories in the Internal
    Friction PDF method (see the style block above). This layer
    wraps theoryBlock LAST: the 23 optics experiments render the
    new document in Arabic and English, on the experiment prep

@@ -3,22 +3,22 @@
    The final showScreen wrapper: every screen navigation runs the whole
    existing chain inside a try/catch. If a screen's render throws, the user
    gets an in-app error card ON that screen («تعذّر عرض هذه الشاشة» + Retry +
-   Back to Home) instead of a blank or half-broken page — and because
+   Back to Home) instead of a blank or half-broken page, and because
    showScreen itself survives, navigation to every other screen keeps
    working afterwards. On the happy path this wrapper changes nothing: it
    calls the previous chain exactly as before and returns. */
 (function(){
   "use strict";
-  /* NOTE — boot completion is deliberately NOT inferred in this block. An
+  /* NOTE: boot completion is deliberately NOT inferred in this block. An
      earlier version wrapped bootHideSplash() so that ANY splash lift
      flagged the boot done (__ilBootDone) and retracted the recovery card;
      that was wrong, because the 12s splash fallback lifts the splash
-     unconditionally — a wedged restore (no step ever resolves) was
+     unconditionally: a wedged restore (no step ever resolves) was
      falsely marked complete at 12s, the head watchdog stopped, and the
      recovery card never surfaced (or was removed). Completion is now
      flagged only by bootComplete(), which only the genuine boot-decision
      paths call (session restored / definitively no session / recovery
-     link / accounts library missing — including the no-library path,
+     link / accounts library missing, including the no-library path,
      which calls it directly during parse, so no retroactive inference
      from BOOT_SPLASH_GONE is needed either). The fallback's plain visual
      lift leaves boot state untouched. Nothing to install here. */
@@ -34,7 +34,7 @@
       card.id="ilScreenErr";card.className="card";
       card.style.marginTop="14px";card.style.textAlign="center";
       card.innerHTML='<h2 style="margin-top:0">'+ilT("تعذّر عرض هذه الشاشة","This screen could not be displayed")+'</h2>'
-        +'<p class="small">'+ilT("حصلت مشكلة أثناء تجهيز الشاشة دي. جرّب تاني، أو ارجع للرئيسية وكمّل من هناك — بقية الموقع شغّال عادي.","Something went wrong while preparing this screen. Try again, or go back to Home and continue from there — the rest of the app is fine.")+'</p>'
+        +'<p class="small">'+ilT("حصلت مشكلة أثناء تجهيز الشاشة دي. جرّب تاني، أو ارجع للرئيسية وكمّل من هناك، بقية الموقع شغّال عادي.","Something went wrong while preparing this screen. Try again, or go back to Home and continue from there, the rest of the app is fine.")+'</p>'
         +'<div class="ctlrow" style="justify-content:center;margin-top:10px">'
         +'<button class="btn primary" id="ilScrRetry">'+ilT("إعادة المحاولة","Retry")+'</button>'
         +'<button class="btn" id="ilScrHome">'+ilT("العودة للرئيسية","Back to Home")+'</button></div>';

@@ -519,7 +519,7 @@ function buildPrBench(session){
      through it at pointerup. Both drags are tangential and
      incremental at a fixed fine gain (Round 7 fix): what moves
      the value is the pointer's travel along the tangent at the
-     pivot, not its angle around the pivot — the angle of a grab
+     pivot, not its angle around the pivot, the angle of a grab
      near the pivot changes by degrees per unit (5.7 degrees per
      unit at radius 10, so a few units of travel overshot the
      table by tens of degrees), and even at the telescope's
@@ -692,7 +692,7 @@ function paintPrData(session){
   const clrP=pT.querySelector("#prClearSmp");
   if(clrP)clrP.onclick=()=>{smp.rows=[];smp.survey={};if(session._prPaint)session._prPaint();};
   /* ----- graph and extraction below the workspace ----- */
-  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} — ${T("عينة المنشور ","Prism sample ")}${b.ix+1}${T(" : الانحراف مقابل زاوية السقوط، وقاع المنحنى هو موضع أصغر انحراف"," : deviation against incidence angle, and the bottom of the curve is the position of the minimum deviation")}</h3>`;
+  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج","Graph and extraction")} - ${T("عينة المنشور ","Prism sample ")}${b.ix+1}${T(" : الانحراف مقابل زاوية السقوط، وقاع المنحنى هو موضع أصغر انحراف"," : deviation against incidence angle, and the bottom of the curve is the position of the minimum deviation")}</h3>`;
   const ptMap={};
   sv.forEach(p=>{ptMap[p.i.toFixed(1)]={x:p.i,y:p.d};});
   rows.forEach(r=>{const k=r.i.toFixed(1);if(!ptMap[k])ptMap[k]={x:r.i,y:r.Dm};});

@@ -2,8 +2,8 @@
 "use strict";
 /* ================= ACCOUNT PROFILE =================
    One profile per registered account, stored ON the account record: picture
-   (downscaled data-URL), nickname, and a short about line. The nickname — when
-   set — replaces the real name on the standings board. Guests have
+   (downscaled data-URL), nickname, and a short about line. The nickname: when
+   set: replaces the real name on the standings board. Guests have
    no profile. Every profile string is HTML-escaped at render time. */
 Object.assign(I18N,{
  pf_edit:["تعديل الملف الشخصي","Edit profile"],
@@ -40,7 +40,7 @@ function displayName(){
 /* ================= OWNER-GIFTED PROFILE FRAMES =================
    A profile may carry a frame: 'crown' or 'rose' (empty/absent = no frame).
    The frame is granted by the owner (server RPC owner_grant_frame) and
-   hydrates from the server profile row into profile.frame — a missing
+   hydrates from the server profile row into profile.frame, a missing
    field simply means no frame, never an error. Special case: the OWNER's
    own avatar always wears the crown whenever the account role is 'owner',
    even if his frame field is empty. frameWrap returns the avatar HTML
@@ -54,22 +54,22 @@ function frameOfAccount(a){
   if(!a)return "";
   return frameResolve(a.profile&&a.profile.frame,a.role);
 }
-/* ================= FRAMES v4 — BACK TO THE ORIGINAL =================
+/* ================= FRAMES v4: BACK TO THE ORIGINAL =================
    Each frame = ONE clean premium ring (the .avwrap band: a rich
    multi-stop gradient with the double-ring finish and soft colour glow
    from the CSS) + ONE single badge glyph centred on the TOP edge of
    the ring. No wreaths, no motif scatter, no oversized hero, no extra
-   decorations — exactly one badge per frame, so all frames are uniform
+   decorations: exactly one badge per frame, so all frames are uniform
    by construction. The crown (owner) is a gold ring + 👑 ONLY, with a
-   gentle STATIC sheen baked into its gold gradient — no stars, no
+   gentle STATIC sheen baked into its gold gradient, no stars, no
    pulse, no animation.
    PHOTO SAFETY: the badge is centred on the ring's outer top edge
    (top:0 of the wrapper, translated up by half its own height), so it
-   straddles the band and the space above it — it never reaches the
+   straddles the band and the space above it, it never reaches the
    picture circle, which starts a full band-width inside. The photo
    stays 100% untouched. The badge scales with the avatar (relatively
    larger at small sizes) so ring + badge still read at 40px and 28px
-   in leaderboard rows, and it overflows only visually — zero layout
+   in leaderboard rows, and it overflows only visually, zero layout
    shift, and unframed avatars render exactly as before. */
 const FRAME_BADGE={crown:"👑",rose:"🌹",gold:"⭐",diamond:"💎",galaxy:"🪐",bolt:"⚡",flame:"🔥",leaf:"🌿"};
 function frameWrap(inner,frame,px){
@@ -91,7 +91,7 @@ function frameWrap(inner,frame,px){
    avatar via anyAvatarHTML) passes its finished HTML through it with
    THAT displayed user's own avatar_fx value, so the treatment follows
    the picture everywhere. A null/unknown value returns the HTML
-   untouched — rendering is byte-for-byte what it has always been. */
+   untouched: rendering is byte-for-byte what it has always been. */
 const AVATAR_FX_SHORTS=["breath","shine","particles","orbit","aurora"];
 function avatarFxShort(v){
   if(!v||typeof v!=="string")return "";
@@ -122,7 +122,7 @@ function syncProfileUI(){
     document.getElementById("profAvatar").innerHTML=avatarHTML(56);
     document.getElementById("profName").textContent=a.name||"";
     const nk=document.getElementById("profNick");
-    nk.textContent=p.nick?("@"+p.nick):T("من غير اسم مستعار — اسمك هو اللي بيظهر في الترتيب","No nickname — your name is what shows on the standings");
+    nk.textContent=p.nick?("@"+p.nick):T("من غير اسم مستعار: اسمك هو اللي بيظهر في الترتيب","No nickname: your name is what shows on the standings");
     document.getElementById("profAbout").textContent=p.about||"";
   }
   const ha=document.getElementById("homeAvatar");if(ha)ha.innerHTML=a?avatarHTML(42):"";
@@ -168,9 +168,9 @@ function pfFillForm(){
     const a=profAccount(),p=profOf();if(!a||!p)return;
     const nm=document.getElementById("pfName").value.trim();
     const msg=document.getElementById("pfMsg");
-    if(!nameOk(nm,2)){msg.textContent=T("الاسم لازم يكون حرفين على الأقل وبالحروف — الأرقام أو الرموز لوحدها ما تنفعش اسمًا.","The name must be at least 2 characters in letters — digits or symbols alone are not a name.");return;}
+    if(!nameOk(nm,2)){msg.textContent=T("الاسم لازم يكون حرفين على الأقل وبالحروف، الأرقام أو الرموز لوحدها ما تنفعش اسمًا.","The name must be at least 2 characters in letters, digits or symbols alone are not a name.");return;}
     const nk=document.getElementById("pfNick").value.trim();
-    if(nk&&!nameOk(nk,2)){msg.textContent=T("الاسم المستعار لازم يكون بالحروف — الأرقام أو الرموز لوحدها ما تنفعش.","The nickname must contain letters — digits or symbols alone are not a nickname.");return;}
+    if(nk&&!nameOk(nk,2)){msg.textContent=T("الاسم المستعار لازم يكون بالحروف، الأرقام أو الرموز لوحدها ما تنفعش.","The nickname must contain letters, digits or symbols alone are not a nickname.");return;}
     a.name=nm;
     if(/^[\x00-\x7F\s.'-]+$/.test(nm))a.nameEn=nm;
     p.nick=nk.slice(0,30);

@@ -103,7 +103,7 @@ function scene(b,sm,st){
     valueText:st.t==null?"0.00":st.t.toFixed(2),unit:"s",
     label:T("زمن العبور بين الحاجزين","GATE CROSSING TIME")});
   s+=FK.counter({p:"f8",x:500,y:270,w:190,h:96,
-    value:"—",
+    value:"-",
     label:T("السرعة الحدية v","TERMINAL SPEED v"),sub:"mm/s"});
   return s;}
 function pick(b,d,api){

@@ -110,7 +110,7 @@ function scene(b,sm,st){
       +(big9?'<text x="634" y="'+(y9+3.5)+'" font-size="10" font-weight="700" fill="#d7dee6" font-family="ui-monospace,Menlo,Consolas,monospace">'+dh9+'</text>':"");}
   s+='</g>'+FK.plate({p:"f9",x:612,y:138,w:104,label:"Δh (mm)"});
   s+=FK.counter({p:"f9",x:420,y:16,w:230,h:88,
-    value:"—",label:T("اقرأ فرق الزئبق على التدريج","READ Δh ON THE SCALE"),
+    value:"-",label:T("اقرأ فرق الزئبق على التدريج","READ Δh ON THE SCALE"),
     sub:"mm"});
   return s;}
 function pick(b,h,api){

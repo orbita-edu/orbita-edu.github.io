@@ -4,7 +4,7 @@
    The sign-in screen itself is wired by wireAuth() + the online layer; the only
    job left here is the Settings button that returns to it. (An earlier prepared
    entry pointed at loginName/loginEnter/loginGuest fields that the official
-   login screen never had — removed so nothing references missing elements.) */
+   login screen never had: removed so nothing references missing elements.) */
 (function(){
   const ob=document.getElementById("openLoginBtn");
   if(ob)ob.onclick=()=>showScreen("scr-login");

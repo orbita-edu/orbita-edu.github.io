@@ -10,7 +10,7 @@
    platform's existing renderHome / showScreen / applyLang /
    sbEnterWithSession hooks, and changes nothing else. Guests never see
    any of it. Boot probe: the card and the screen show only when the
-   claim_daily_task RPC answers — a returned jsonb status or the
+   claim_daily_task RPC answers: a returned jsonb status or the
    unknown_task error it raises for a bad key both prove the server
    system exists; only a missing-function answer hides them, and the
    claims-table read is display data only, never the gate. Either way
@@ -167,7 +167,7 @@ async function dtLoadCounts(){
 /* Boot probe: the claim RPC is the probe, never the claims-table read.
    The probe calls claim_daily_task with a key that is not a real task,
    so it can never pay anything; the function answering AT ALL proves the
-   server system exists — a returned jsonb status, or the unknown_task
+   server system exists: a returned jsonb status, or the unknown_task
    error it raises for a bad key. Only a missing-function answer
    (PGRST202 / could not find the function / 42883) turns the system off
    for good. A not_signed_in answer, or a role that cannot execute the

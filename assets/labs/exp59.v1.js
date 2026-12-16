@@ -107,7 +107,7 @@ function scene(b,sm,st){
   s+=NK.psu({p:"n59",x:24,y:44,w:150,h:86,on:st.shutter,
     label:T("مصدر الجهد العالي","HV SUPPLY")});
   s+=NK.counter({p:"n59",x:540,y:44,w:156,h:104,
-    value:"—",
+    value:"-",
     label:T("قطر المسار","PATH DIAMETER"),
     sub:T("cm · B = "+st.B.toFixed(1)+" mT","cm · B = "+st.B.toFixed(1)+" mT")});
   s+=NK.knob({p:"n59",cx:96,cy:300,r:26,
@@ -176,8 +176,8 @@ var spec={
    }else{
      step=T("الخطوة: ","Step: ")+id+T(": المجال B = "+st.B.toFixed(1)+" mT عند جهد ثابت "+st.V+" V، اقرأ قطر المسار على شبكة الأنبوبة وسجّل.",
        ": field B = "+st.B.toFixed(1)+" mT at fixed voltage "+st.V+" V; read the path diameter on the tube grid and record.");
-     next=T("سجّل الصف، ثم انتقل إلى المجال المقترح التالي "+(st.next!=null?st.next.toFixed(1)+" mT":"—")+".",
-       "Record the row, then move to the next suggested field "+(st.next!=null?st.next.toFixed(1)+" mT":"—")+".");
+     next=T("سجّل الصف، ثم انتقل إلى المجال المقترح التالي "+(st.next!=null?st.next.toFixed(1)+" mT":"-")+".",
+       "Record the row, then move to the next suggested field "+(st.next!=null?st.next.toFixed(1)+" mT":"-")+".");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;
  },

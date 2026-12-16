@@ -313,7 +313,7 @@ Object.assign(LAB_DEFS,{
 /* Exp 27 bench code (rlc and rlc2 helpers, buildRlc2Bench, paintRlc2Data) lives in labs/exp27.v1.js (Lab System V2 module split). The bench header note that stood here moved with it. */
 
 Object.assign(LAB_DEFS,{
-  /* Experiment 28: THE TRANSFORMER — FLAGSHIP REBUILD on the
+  /* Experiment 28: THE TRANSFORMER, FLAGSHIP REBUILD on the
      Exp 11 template. Stage A: the learner picks stated
      primary and secondary turn counts by tapping the selector
      studs on the two selector plates in the scene, sets the
@@ -350,16 +350,16 @@ Object.assign(LAB_DEFS,{
      and I1 = 1.34 A, giving an efficiency of 89.55 percent,
      a difference of 0.50 percent from the model 90 percent.
      RANGE NOTE (the Exp 12 exception): each meter keeps ONE
-     deliberate range — the voltmeters' 0.1 V resolution and
+     deliberate range: the voltmeters' 0.1 V resolution and
      15 V span are themselves part of this bench's audited
      gate calibration (the 2.4 V floor and the 15 V ceiling),
      and the stage B ammeters' 0.02 A resolution is what makes
      the displayed I1 = 1.34 A and the 0.50 percent efficiency
      difference, so no range switch is fitted.
      SAMPLES NOTE: this experiment has NO hidden measured
-     component — the turn counts are stated options the
+     component: the turn counts are stated options the
      learner selects, both voltages are read off the meters,
-     and the stage B operating point is fully stated — so the
+     and the stage B operating point is fully stated, so the
      samples rule does not apply and no artificial samples
      were invented for it.
      TOUCH: a knife switch in the secondary loop of the loaded
@@ -738,12 +738,12 @@ function paintTrData(session){
    is drawn from 0.8, 1.0, 1.2, 1.5 and 2.0 V. The counting
    method is stated on the bench: the disc marker starts
    at the reference line when the stopwatch starts, the
-   disc turns only while the watch runs — driven by the
+   disc turns only while the watch runs, driven by the
    stopwatch's own elapsed experiment time, one time base
    for disc, counter and watch (corrected 2026-12-05; the
    shipped frame-delta integrator under-rotated the disc
    below 20 fps and live sessions extracted 0.126 and
-   0.100 against 0.20) — and the learner reads the disc's
+   0.100 against 0.20): and the learner reads the disc's
    revolutions on the digital counter, to 0.01 rev, over
    10 experiment seconds (the scaled stopwatch runs at
    factor 0.5, so 1 experiment second is 2 real seconds
@@ -963,14 +963,14 @@ Object.assign(LAB_DEFS,{
 /* LAB_BENCH_BUILDERS[28] is registered by labs/exp28.v1.js on load (Magnetism Batch 1). */
 
 /* ---------- Exp 20 constants and helpers ---------- */
-/* PERFECTION PASS RE-AUDIT (2026-12-01) — SUPERSEDED IN PART
+/* PERFECTION PASS RE-AUDIT (2026-12-01): SUPERSEDED IN PART
    by the TIME-BASE FIX of 2026-12-05, recorded here so the
    history stays honest. The 2026-12-01 audit enumerated the
    generatable space (5 starting thresholds x the 25 supply
    settings, whole turns = floor of speed x time, stop times
    at the displayed tenth 9.9, 10.0 and 10.1 experiment
    seconds) and found a worst fitted slope error of 1.01
-   percent against km = 0.20 — but it modelled the disc as
+   percent against km = 0.20: but it modelled the disc as
    turning at exactly motSpeed per experiment second of the
    WATCH. The shipped animation loop did not do that: it
    integrated the disc angle from requestAnimationFrame
@@ -979,7 +979,7 @@ Object.assign(LAB_DEFS,{
    disc silently under-rotated by 0.05/frame-gap. Two full
    live visitor sessions on the published bench extracted
    0.126 and 0.100 rev/s/V against the accepted 0.20 (errors
-   36.9 and 49.9 percent, intercepts nearly intact — the
+   36.9 and 49.9 percent, intercepts nearly intact, the
    signature of a proportional, speed-scaled deficit), and
    the shipped integrator reproduced in simulation at about
    12 and 10 fps gives slopes of 0.126 and 0.097 to 0.100:
@@ -996,7 +996,7 @@ Object.assign(LAB_DEFS,{
    procedure at ANY stop time off 10.0 by more than about
    0.1 s: the floor loss is a sawtooth of the speed, nearly
    commensurate with the 0.5 V detent grid, and it wraps
-   inside ordinary five-row subsets — over every threshold,
+   inside ordinary five-row subsets: over every threshold,
    every subset of five or more recordable voltages and
    dense stop times from 9.9 to 10.5 experiment seconds the
    whole-turn worst fitted slope error is 27.45 percent
@@ -1017,7 +1017,7 @@ function motSpeed(b){return LAB_MOT.km*Math.max(0,b.Vset-b.V0);}
 function motI(b){return b.Vset<=0?0:elecRoundI(0.08+0.07*motSpeed(b));}
 
 Object.assign(LAB_DEFS,{
-  /* Experiment 20: THE SIMPLE DC MOTOR — FLAGSHIP REBUILD
+  /* Experiment 20: THE SIMPLE DC MOTOR, FLAGSHIP REBUILD
      on the Exp 11 template. A small motor on a variable
      supply with a digital VOLTMETER across it, a digital
      AMMETER in series, a reversing switch and a revolution
@@ -1050,7 +1050,7 @@ Object.assign(LAB_DEFS,{
      watch runs, with no count, with a counting time outside
      9 to 11 experiment seconds, or when the row's OWN
      counted speed (counter revolutions over watch time) is
-     below 1 rev per experiment second — the gate judges the
+     below 1 rev per experiment second, the gate judges the
      row itself, exactly as the instructions state (the
      shipped gate tested the model's true speed instead, and
      could accept a row printing below 1 rev/s); the fit,
@@ -1218,7 +1218,7 @@ Object.assign(LAB_INSTRUMENTS,{
 });
 
 /* ============================================================
-   Exp 20: DC MOTOR BENCH — FLAGSHIP REBUILD on the Exp 11
+   Exp 20: DC MOTOR BENCH, FLAGSHIP REBUILD on the Exp 11
    template. One composed apparatus scene on the dark lab
    table: a tray of three motor samples at the top left, the
    motor plate at the top centre carrying the marked rotating
@@ -1233,7 +1233,7 @@ Object.assign(LAB_INSTRUMENTS,{
    the two LCD displays (0.1 V and 0.02 A) and at the counter
    (0.01 rev). The disc turns only while the watch runs, at
    motSpeed revolutions per experiment second OF THE WATCH'S
-   OWN VALUE — the loop integrates the angle over the watch
+   OWN VALUE: the loop integrates the angle over the watch
    value's deltas, never over frame deltas, so the motion
    the learner counts, the counter and the watch share one
    time base at any frame rate (2026-12-05 time-base fix;
@@ -1595,7 +1595,7 @@ function buildMotBench(session){
        experiment time and the counter's revolutions. The
        below-1 rev/s refusal judges the ROW's own counted
        speed (turns over watch time), exactly as the bench's
-       instructions state it — the shipped gate instead
+       instructions state it: the shipped gate instead
        tested the model's true speed, so a row whose counted
        speed printed below 1 rev/s could still be accepted. */
     const c=mot2Calc(b);
@@ -1614,9 +1614,9 @@ function buildMotBench(session){
   /* One animation loop on the app-wide window.__raf slot: it
      repaints the stopwatch and turns the disc. TIME-BASE FIX
      (2026-12-05): the disc's angle is integrated over the
-     STOPWATCH'S OWN experiment-time value — each frame adds
+     STOPWATCH'S OWN experiment-time value: each frame adds
      motSpeed times the exact change in sw.value() since the
-     previous frame — so the disc, the counter and the watch
+     previous frame: so the disc, the counter and the watch
      share ONE time base (the watch's wall-clock elapsed
      time) at any frame rate. The shipped loop instead
      integrated capped frame deltas (dt = min(0.05, frame
@@ -1670,10 +1670,10 @@ function paintMotData(session){
   if(!rows.length){wrap.innerHTML=`<p class="small" style="margin:10px 0 0">${T("لا صفوف مسجلة بعد للعينة "+AR((b.sampleIx||0)+1)+": اضبط بكرة جهد المصدر، وشغّل ساعة الإيقاف وعدّ اللفات في 10 ثوانٍ تجريبية، ثم اضغط «تسجيل القراءة».","No rows recorded yet for sample "+((b.sampleIx||0)+1)+": set the supply voltage knob, run the stopwatch and count the turns over 10 experiment seconds, then press «Record reading».")}</p>`;return;}
   const head=`<th>${T("الجهد V (فولت)","Voltage V (V)")}</th><th>${T("التيار I (أمبير)","Current I (A)")}</th><th>${T("اللفات","Turns")}</th><th>${T("الزمن (ث تجريبية)","Time (exp s)")}</th><th>${T("السرعة (لفة/ث)","Speed (rev/s)")}</th><th>${T("اتجاه الدوران","Direction of rotation")}</th><th></th>`;
   const body=rows.map((r,i)=>`<tr><td dir="ltr">${(+r.V).toFixed(1)}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.turns).toFixed(2)}</td><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.speed).toFixed(2)}</td><td>${r.dir==="R"?T("عكسي","Reverse"):T("أمامي","Forward")}</td><td><button class="btn ghost sm" data-i="${i}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`).join("");
-  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")} — ${T("العينة","Sample")} ${(b.sampleIx||0)+1}</h3>
+  let html=`<h3 style="margin-top:14px">${T("جدول القراءات","Readings table")} - ${T("العينة","Sample")} ${(b.sampleIx||0)+1}</h3>
    <table class="tt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
    <p class="small" style="margin:4px 0 0">${T("كل صف موسوم باتجاه الدوران الذي أُخذ فيه، والاستخراج يعمل على مقادير السرعة في الاتجاهين معًا، كما في الطريقة المعلنة.","Each row is tagged with the direction of rotation it was taken in, and the extraction works on the speed magnitudes in both directions together, exactly as in the stated method.")}</p>
-   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")} — ${T("العينة","Sample")} ${(b.sampleIx||0)+1}</h3>`;
+   <h3 style="margin-top:14px">${T("الرسم والاستخراج","Graph and extraction")} - ${T("العينة","Sample")} ${(b.sampleIx||0)+1}</h3>`;
   const distinct=new Set(rows.map(r=>r.V)).size;
   if(distinct<5){
     html+=`<p class="small" style="margin:0">${T("سجّل صفوفًا عند خمسة جهود مختلفة على الأقل لفتح الرسم والاستخراج. عندك الآن "+AR(distinct)+" من "+AR(5)+".","Record rows at at least five different voltages to unlock the graph and extraction. You currently have "+distinct+" of 5.")}</p>`;

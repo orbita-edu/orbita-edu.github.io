@@ -107,28 +107,28 @@ var UNITS=[
 {t:L("أساسيات الكهرباء والدوائر","Electricity and circuit basics"),src:"Grob's Basic Electronics · Floyd Ch. 1",
  lessons:[L("الجهد والتيار والمقاومة","Voltage, current and resistance"),L("قانون أوم والقدرة","Ohm's law and power"),
   L("التوالي والتوازي","Series and parallel"),L("قانونا كيرشوف","Kirchhoff's laws")],exps:[11,12,17,19]},
-{t:L("تحليل الدوائر ومقسمات الجهد","Circuit analysis and dividers"),src:"Floyd — Electronic Devices, Ch. 1",
+{t:L("تحليل الدوائر ومقسمات الجهد","Circuit analysis and dividers"),src:"Floyd: Electronic Devices, Ch. 1",
  lessons:[L("مقسم الجهد ومقسم التيار","Voltage and current dividers"),L("المقاومة المتغيرة والحساسات","Potentiometers and sensors"),
   L("قنطرة ويتستون","Wheatstone bridge"),L("تحميل الفولتميتر وأثره","Voltmeter loading")],exps:[61,79,39]},
-{t:L("المكثفات والملفات والدايودات","Capacitors, inductors and diodes"),src:"Floyd — Electronic Devices, Ch. 2",
+{t:L("المكثفات والملفات والدايودات","Capacitors, inductors and diodes"),src:"Floyd: Electronic Devices, Ch. 2",
  lessons:[L("شحن وتفريغ المكثف وثابت الزمن","RC charging and time constant"),L("الملف والحث الذاتي","Inductors and self-inductance"),
   L("خاصية الدايود وجهد الركبة","Diode characteristic and knee voltage"),L("التقويم والتنعيم","Rectification and smoothing")],exps:[16,26,27,29]},
-{t:L("الترانزستور والتنظيم","Transistors and regulation"),src:"Floyd — Electronic Devices, Ch. 4–7",
+{t:L("الترانزستور والتنظيم","Transistors and regulation"),src:"Floyd: Electronic Devices, Ch. 4–7",
  lessons:[L("الترانزستور كمفتاح","Transistor as a switch"),L("الترانزستور كمضخم","Transistor as an amplifier"),
   L("الزينر ومنظمات الجهد","Zener and voltage regulators"),L("نقطة التشغيل والتشبع والقطع","Operating point, saturation and cutoff")],exps:[38,29]},
-{t:L("إلكترونيات القدرة والحماية","Power electronics and protection"),src:"Rashid — Power Electronics · Floyd",
+{t:L("إلكترونيات القدرة والحماية","Power electronics and protection"),src:"Rashid: Power Electronics · Floyd",
  lessons:[L("الفيوز وحماية الدوائر من القصر","Fuses and short-circuit protection"),L("PWM والتحكم في المحركات","PWM and motor control"),
   L("المحولات والتيار المتردد","Transformers and AC"),L("قياس القدرة والكفاءة","Power and efficiency measurement")],exps:[28,20,19,26]},
-{t:L("الإلكترونيات الرقمية","Digital electronics"),src:"Floyd — Digital Fundamentals",
+{t:L("الإلكترونيات الرقمية","Digital electronics"),src:"Floyd: Digital Fundamentals",
  lessons:[L("المنطق الثنائي وبوابات AND وOR وNOT","Binary logic and AND/OR/NOT gates"),L("جداول الحقيقة","Truth tables"),
   L("من المفاتيح إلى الترانزستورات","From switches to transistors"),L("المختبر الرقمي المتكامل","The integrated digital lab")],exps:[30,38]}
 ,
-{t:L("المضخمات والترانزستورات المتقدمة","Amplifiers and advanced transistors"),src:"Floyd — Electronic Devices, Ch. 7–12",
+{t:L("المضخمات والترانزستورات المتقدمة","Amplifiers and advanced transistors"),src:"Floyd: Electronic Devices, Ch. 7–12",
  lessons:[L("كسب مضخم الترانزستور ومقاومة المجمع","BJT amplifier gain and collector resistance"),
   L("خاصية نقل الترانزستور الحقلي FET","FET transfer characteristic"),
   L("مضخم العمليات العاكس","Inverting operational amplifier"),
   L("المرشح النشط وتردد القطع","Active filter and cutoff frequency")],exps:[38,61]},
-{t:L("المذبذبات والمؤقتات والثايرستور والتنظيم","Oscillators, timers, thyristors and regulation"),src:"Floyd — Electronic Devices, Ch. 13–16",
+{t:L("المذبذبات والمؤقتات والثايرستور والتنظيم","Oscillators, timers, thyristors and regulation"),src:"Floyd: Electronic Devices, Ch. 13–16",
  lessons:[L("مذبذب RC وجسر فين","RC oscillator and Wien bridge"),
   L("مؤقت 555 والوضع المستقر","555 timer in astable mode"),
   L("الثايرستور SCR والتحكم في الطور","SCR thyristor and phase control"),
@@ -146,12 +146,12 @@ W2.buildFloyd=function(){
  var scr=W2.makeScreen("scr-floyd");
  scr.innerHTML='<div class="w2-wrap">'+W2.head(
    L("العالم الثاني: الدوائر والإلكترونيات","World 2: Circuits and Electronics"),
-   L("منضدة بناء دوائر كاملة بمحرك فيزيائي حقيقي: مكتبة مكونات، أسلاك، أميتر وفولتميتر، وأوسيلوسكوب بقناتين — ووحدات كتاب فلويد بمختبرات موجهة تُفحص من المحرك نفسه.",
-     "A complete circuit bench with a real physics engine: component library, wiring, meters and a dual-channel oscilloscope — with Floyd book units and guided labs checked by the engine itself."))+
+   L("منضدة بناء دوائر كاملة بمحرك فيزيائي حقيقي: مكتبة مكونات، أسلاك، أميتر وفولتميتر، وأوسيلوسكوب بقناتين، ووحدات كتاب فلويد بمختبرات موجهة تُفحص من المحرك نفسه.",
+     "A complete circuit bench with a real physics engine: component library, wiring, meters and a dual-channel oscilloscope, with Floyd book units and guided labs checked by the engine itself."))+
   '<div class="bookrow">'+W2.bookCover("bk-floyd","Orbita Book World 2","Electronic Devices",
     L("الأجهزة الإلكترونية: الدايود والترانزستور والدوائر","Electronic devices: diodes, transistors and circuits"),
     "Thomas L. Floyd")+
-  '<div class="bookinfo"><h3>Electronic Devices — Thomas L. Floyd</h3><p>'+
+  '<div class="bookinfo"><h3>Electronic Devices: Thomas L. Floyd</h3><p>'+
    L("فلويد هو الكتاب الذي يتعلم منه فنيو ومهندسو الإلكترونيات حول العالم، ومعه Grob's Basic Electronics للأساسيات. هنا لا تقرأ عن الدائرة فقط: تبنيها بسلك ومكونات، وتقيسها بأدوات، وترى موجتها، ويفحص المختبر نتيجتك من فيزياء المحرك لا من إجابة محفوظة.",
      "Floyd is how electronics technicians and engineers learn worldwide, with Grob's Basic Electronics for foundations. Here you build the circuit, measure it, see its waveform, and the lab checks you from engine physics.")+'</p>'+
   '<div class="flowsteps"><span>'+L("ابنِ","Build")+'</span><span class="flowarrow">←</span><span>'+L("وصّل","Wire")+'</span><span class="flowarrow">←</span>'+
@@ -180,7 +180,7 @@ W2.buildFloyd=function(){
  scr.querySelectorAll("[data-chpdf]").forEach(function(b){
    b.onclick=function(){var i=+b.dataset.chpdf;
      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
-       if(ok)window.__ORB_BOOK_BENCH.printBook("scr-floyd",i,"Electronic Devices — Thomas L. Floyd",UNITS[i].t);});};
+       if(ok)window.__ORB_BOOK_BENCH.printBook("scr-floyd",i,"Electronic Devices: Thomas L. Floyd",UNITS[i].t);});};
  });
  scr.querySelectorAll("[data-goto]").forEach(function(b){
    b.onclick=function(){if(typeof showScreen==="function")showScreen(b.dataset.goto);};});
@@ -261,13 +261,13 @@ W2.buildFloyd=function(){
      bench.refresh();
      var ok=false;try{ok=!!currentLab.check(bench.state());}catch(e){ok=false;}
      var r=t.querySelector("#labResult");
-     if(ok){r.textContent=L("أحسنت — النتيجة صحيحة فيزيائيًا.","Excellent — physically correct.");
+     if(ok){r.textContent=L("أحسنت: النتيجة صحيحة فيزيائيًا.","Excellent: physically correct.");
        r.style.color="var(--good)";done[currentLab.id]=true;
        var unitLabs=LABS.filter(function(x){return x.unit===currentLab.unit;});
        if(unitLabs.every(function(x){return done[x.id];})){
          var badge=scr.querySelector('[data-labdone="'+currentLab.unit+'"]');
          if(badge)badge.textContent=" ✓ "+L("مكتملة","Complete");}
-     }else{r.textContent=L("لسه — ","Not yet — ")+currentLab.hint;r.style.color="var(--amber)";}
+     }else{r.textContent=L("لسه, ","Not yet, ")+currentLab.hint;r.style.color="var(--amber)";}
    };
  }
  scr.querySelectorAll("[data-lab]").forEach(function(b){

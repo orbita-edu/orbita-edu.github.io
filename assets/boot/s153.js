@@ -155,7 +155,7 @@ function instructionsSections(stage){
   /* tag the sections for the desktop two-column reading layout
      (polishStyles): the steps section takes the main column, the
      aim/idea/extract/watch sections and the start button the side
-     column. Classes only — DOM order (and mobile) is untouched. */
+     column. Classes only: DOM order (and mobile) is untouched. */
   stage.querySelectorAll(":scope > .dc-sec").forEach(function(sec){
     var head=sec.querySelector(".dc-sec-head");
     var isSteps=/خطوات|step/i.test(head?head.textContent:"");

@@ -2,7 +2,7 @@
 "use strict";
 /* LAZY SPLIT 2026-12-12: per-experiment theory documents moved to assets/exp/th600-N.js; this shell keeps the renderer and wrapper. */
 /* ================================================================
-   THEORY CAMPAIGN batch 3 — NUCLEAR 7 + WAVES 5 (Mohamed,
+   THEORY CAMPAIGN batch 3 - NUCLEAR 7 + WAVES 5 (Mohamed,
    2026-12-12): every theory rewritten in his Internal Friction
    PDF method, exactly as the optics and heat/magnetism batches:
    1 Aim, 2 Tools, 3 Steps, 4 Theory with numbered subsections

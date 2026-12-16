@@ -1053,7 +1053,7 @@ function startBenchLab(exp){
    is rebuilt from the standing session state (rows, captures and
    stage progress all live on the session object, so nothing is
    reset by the round trip). If the first rebuild somehow leaves
-   the instructions panel in place, retry once — a return button
+   the instructions panel in place, retry once, a return button
    that does nothing must never strand the learner on the panel. */
 function labReturnToBench(session){
   try{renderLabHome(session);}catch(e){}
@@ -1984,7 +1984,7 @@ function renderStation(session){
        through it at pointerup BEFORE the drop-zone verdicts in
        endDrag (Round 5 drag audit): every station drag is relative
        already, but a final segment arriving with the pointerup was
-       judged at the pre-release position — the stone snapped back
+       judged at the pre-release position, the stone snapped back
        instead of dropping, the object missed the pan. */
     const applyDrag=p=>{
       if(d.key==="rulerBar"){
@@ -7248,7 +7248,7 @@ Object.assign(LAB_DEFS,{
    the fit together with the SVG markup, or null when the
    rows cannot be fitted. */
 /* The drawn segment of a fit line, clipped geometrically to the
-   plot rectangle (Liang–Barsky). The graph renderers already wrap
+   plot rectangle (Liang-Barsky). The graph renderers already wrap
    their fit lines in a clipPath group; the endpoints are ALSO
    clamped here, so the drawn line stops exactly at the plot
    boundary in every browser, whatever its clip-path behaviour.
@@ -7361,7 +7361,7 @@ Object.assign(LAB_DEFS,{
 });
 
 /* ============================================================
-   Exp 13: TANGENT DEFLECTION BENCH — FLAGSHIP REBUILD on the
+   Exp 13: TANGENT DEFLECTION BENCH, FLAGSHIP REBUILD on the
    Exp 11 template. ONE dark-bench scene holds every device as
    a real instrument: the compass in its wooden box due north
    of the vertical wire (reading geometry unchanged: needle at
@@ -8091,7 +8091,7 @@ function paintEmagData(session){
    ${rowsB.map(r=>{const gi=rows.indexOf(r);return `<tr><td dir="ltr">${r.N}</td><td dir="ltr">${(+r.I).toFixed(2)}</td><td dir="ltr">${(+r.F).toFixed(1)}</td><td>${r.core==="out"?T("خارج","Out"):T("داخل","In")}</td><td><button class="btn ghost sm" data-i="${gi}" aria-label="${T("حذف الصف","Delete row")}">${T("حذف","Delete")}</button></td></tr>`;}).join("")}
    </tbody></table>`;
   }
-  html+=`<h3 style="margin-top:14px">${T("الرسوم والاستخراج","Graphs and extraction")} — ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
+  html+=`<h3 style="margin-top:14px">${T("الرسوم والاستخراج","Graphs and extraction")} - ${T("العينة","Sample")} ${b.sampleIx+1}</h3>`;
   if(rowsA.length<4||rowsB.length<4){
     const miss=[];
     if(rowsA.length<4)miss.push(T("السلسلة الأولى: عندك "+AR(rowsA.length)+" من "+AR(4)+" صفوف","Series A: you have "+rowsA.length+" of 4 rows"));

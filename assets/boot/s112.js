@@ -40,7 +40,7 @@ Object.assign(LAB_DEFS,{
      the centre value and the end to centre ratio.
      REBUILT to the Exp 11 pattern (2026-12-05): the bench is
      drawn as real apparatus on the dark lab table in one
-     persistent 720x540 SVG scene — a sample tray of three
+     persistent 720x540 SVG scene: a sample tray of three
      solenoids (the three generatable turns densities, in
      shuffled slots, each keeping its own runs, table, graph
      and extraction, and completing any one of them satisfies

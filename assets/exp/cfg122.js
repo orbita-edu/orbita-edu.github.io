@@ -46,7 +46,7 @@ EXPS.push({
    s+=txt(sx+13,104,"SENSOR · d = "+st.x+" cm","#f0b93e",12.5);
    s+='<line x1="160" y1="292" x2="'+sx+'" y2="292" stroke="#9fb0bd" stroke-width="2"/>'
      +txt((160+sx)/2,314,"d = "+st.x+" cm","#c9d4de",12);
-   s+=disp(p,400,318,240,104,"ILLUMINANCE · E",st.on?st.read.toFixed(1):"— —","lux · LC 0.1 lux");
+   s+=disp(p,400,318,240,104,"ILLUMINANCE · E",st.on?st.read.toFixed(1):"- -","lux · LC 0.1 lux");
    s+=H.box(p,30,318,330,64,L("الطاقة تنتشر على سطح كرة","ENERGY SPREADS OVER A SPHERE"),L("المساحة تتناسب مع d² فتسقط الاستضاءة بمقلوبه","area grows as d², illuminance falls as its reciprocal"));
    s+=psuBox(p,st.on);return s;
  },

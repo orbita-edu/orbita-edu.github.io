@@ -105,7 +105,7 @@ function scene(b,sm,st){
   if(st.immersed)
     s+='<rect x="505" y="352" width="60" height="42" rx="6" fill="'+col+'" stroke="#0b0e11" opacity=".92"/>';
   s+=FK.counter({p:"f6",x:430,y:44,w:230,h:96,
-    value:"—",
+    value:"-",
     label:T("اقرأ ارتفاع المستوى على التدريج","READ THE LEVEL ON THE SCALE"),sub:T("الحجم = المستوى − 100 cm³","V = level − 100 cm³")});
   return s;}
 function pick(b,V,api){

@@ -157,7 +157,7 @@ function ab2SceneInner(b){
    <text class="ins-num-sm" x="518" y="27" text-anchor="middle">GEIGER COUNTER</text>
    <rect x="346" y="40" width="218" height="52" rx="6" fill="#0b1a21"/>
    <rect x="346" y="40" width="218" height="52" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <text x="455" y="76" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:24px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?AB2_COUNT_TXT:"–––"}</text>
+   <text x="455" y="76" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:24px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?AB2_COUNT_TXT:"---"}</text>
    <text x="556" y="76" text-anchor="end" style="fill:#9fd8bb;font-size:9px;font-weight:700">cts</text>
    <circle cx="360" cy="108" r="5" fill="${lamp}" stroke="var(--ink)" stroke-width="1"/>
    <text class="ins-num" x="372" y="112">${!b.power?"OFF":"READY"}</text>
@@ -218,7 +218,7 @@ function ab2SceneInner(b){
    <rect x="566" y="274" width="120" height="13" rx="6" fill="#4b5563" opacity="0.65"/>
    <text x="626" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#f3f4f6">Pb</text>
    <text class="ins-num-sm" x="626" y="410" text-anchor="middle">${T("الحاجز الرصاصي مغلق (المسه لفتح المرحلة الثانية بعد الخلفية)","lead shutter closed (tap it to open stage two after the background)")}</text>`:`<text class="ins-num-sm" x="626" y="410" text-anchor="middle">${T("مصدر ","source ")}${LANG==="en"?srcS.en:srcS.ar}</text>`}
-   <text class="ins-num-sm" x="250" y="272" text-anchor="middle">${T("مسافة مصدر–أنبوبة ثابتة","fixed source–tube distance")}</text>`;
+   <text class="ins-num-sm" x="250" y="272" text-anchor="middle">${T("مسافة مصدر-أنبوبة ثابتة","fixed source-tube distance")}</text>`;
   /* ----- absorber rack ----- */
   let rack=`<text class="ins-num-sm" x="26" y="446">${T("رف الماصّات: المس صفيحة لوضعها في الفتحة (المختارة هي التي في الشعاع)","ABSORBER RACK: tap a sheet to put it in the slot (the selected sheet is the one in the beam)")}</text>`;
   LAB_ABS.ABSLIST.forEach((a,i)=>{
@@ -604,7 +604,7 @@ function rd2SceneInner(b){
    <text class="ins-num-sm" x="518" y="27" text-anchor="middle">GEIGER COUNTER</text>
    <rect x="346" y="40" width="218" height="52" rx="6" fill="#0b1a21"/>
    <rect x="346" y="40" width="218" height="52" rx="6" fill="none" stroke="rgba(125,211,252,.35)" stroke-width="1.2"/>
-   <text x="455" y="76" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:24px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?RD2_COUNT_TXT:"–––"}</text>
+   <text x="455" y="76" text-anchor="middle" dir="ltr" style="fill:#57e389;font-size:24px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace">${b.power?RD2_COUNT_TXT:"---"}</text>
    <text x="556" y="76" text-anchor="end" style="fill:#9fd8bb;font-size:9px;font-weight:700">cts</text>
    <circle cx="360" cy="101" r="5" fill="${lamp}" stroke="var(--ink)" stroke-width="1"/>
    <text class="ins-num" x="372" y="105">${!b.power?"OFF":tag}</text>

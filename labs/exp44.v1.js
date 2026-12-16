@@ -164,10 +164,10 @@ var spec={
    xMin:0,xMax:21,yMin:5.5,yMax:9.2,
    xFmt:function(v){return v.toFixed(0);},yFmt:function(v){return v.toFixed(0);}},
  rowCells:function(r){
-   if(r.kind==="bg")return["",T("خلفية","background"),"—","—",r.count,r.rate.toFixed(1)];
+   if(r.kind==="bg")return["",T("خلفية","background"),"-","-",r.count,r.rate.toFixed(1)];
    return["",T({alpha:"ألفا",beta:"بيتا",gamma:"غاما"}[r.src],r.src),
      r.mat==="none"?T("بلا ممتص","none"):r.mat,
-     r.mat==="paper"?"—":r.x,r.count,r.rate.toFixed(1)];
+     r.mat==="paper"?"-":r.x,r.count,r.rate.toFixed(1)];
  },
  causeText:function(c){
    if(c==="repeat")return T("سمك مكرر محسوب من قبل","repeated thickness, already counted");

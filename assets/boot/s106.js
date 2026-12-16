@@ -37,7 +37,7 @@ Object.assign(LAB_DEFS,{
      extracted as the slope of a line.
      REBUILT to the Exp 11 pattern (2026-12-05): the bench is
      drawn as real apparatus on the dark lab table in one
-     persistent 720x540 SVG scene — a DC supply whose current
+     persistent 720x540 SVG scene: a DC supply whose current
      knob walks the same five half-ampere detents (a tap on
      either half steps one detent at pointerdown, a circular
      drag walks them), a digital ammeter in series displaying

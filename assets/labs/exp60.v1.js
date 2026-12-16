@@ -87,7 +87,7 @@ function scene(b,sm,st){
     value:st.s.a+"° / "+st.s.b+"°",label:"ANALYSER A / B",
     sub:"Degrees · CHSH settings"});
   s+=EK.counter({p:"m60",x:472,y:16,w:196,h:92,
-    value:st.on?String(st.disp):"—",label:"COINCIDENCES · 20 s",
+    value:st.on?String(st.disp):"-",label:"COINCIDENCES · 20 s",
     sub:"Counter display"});
   s+=EK.counter({p:"m60",x:30,y:16,w:196,h:92,
     value:sm.nameEn,label:"ENTANGLED SOURCE",sub:"Visibility V = ?"});

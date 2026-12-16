@@ -198,8 +198,8 @@ var spec={
    }else{
      step=T("الخطوة: ","Step: ")+id+T(": العربة عند "+st.sym+"، اقرأ الكتلة على شاشة المطياف وسجّل.",
        ": the carriage stands at "+st.sym+"; read the mass on the spectrometer display and record.");
-     next=T("سجّل الصف، ثم انتقل إلى النواة المقترحة التالية "+(st.next||"—")+".",
-       "Record the row, then move to the next suggested nucleus "+(st.next||"—")+".");
+     next=T("سجّل الصف، ثم انتقل إلى النواة المقترحة التالية "+(st.next||"-")+".",
+       "Record the row, then move to the next suggested nucleus "+(st.next||"-")+".");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;
  },

@@ -46,7 +46,7 @@ EXPS.push({
      +txt(330,232,"MASS","#d7e6e1",12.5);
    s+='<line x1="'+(330-amp/2)+'" y1="182" x2="'+(330+amp/2)+'" y2="182" stroke="#f0b93e" stroke-width="3"/>'
      +txt(330,170,"A = "+(st.on?st.read.toFixed(1):"120.0")+" mm · n = "+st.x,"#f0b93e",13);
-   s+=disp(p,430,318,240,104,"AMPLITUDE · A",st.on?st.read.toFixed(1):"— —","mm · LC 0.5 mm");
+   s+=disp(p,430,318,240,104,"AMPLITUDE · A",st.on?st.read.toFixed(1):"- -","mm · LC 0.5 mm");
    s+=H.box(p,30,318,350,64,L("كل دورة تأخذ نسبة من السعة","EACH CYCLE TAKES A FRACTION"),L("السقوط أسي لا خطي","decay is exponential, not linear"));
    s+=psuBox(p,st.on);return s;
  },

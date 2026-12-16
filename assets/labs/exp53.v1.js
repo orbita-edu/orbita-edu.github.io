@@ -69,7 +69,7 @@ function scene(b,sm,st){
     value:"m = "+(st.m>0?"+":"")+st.m,label:"PEAK ORDER",
     sub:"d = 0.25 mm · L = 1.00 m"});
   s+=EK.counter({p:"m53",x:472,y:16,w:196,h:92,
-    value:"—",label:"PEAK POSITION",
+    value:"-",label:"PEAK POSITION",
     sub:"Read it on the screen ruler"});
   s+=EK.lampHead({p:"m53",x:86,y:250,on:st.on,shutter:!st.on});
   s+=EK.plate({p:"m53",x:30,y:322,w:150,text:sm.nameEn.toUpperCase()+" · SINGLE PHOTONS"});

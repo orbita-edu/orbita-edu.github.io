@@ -67,7 +67,7 @@ function scene(b,sm,st){
   var s=EK.room("m51");
   s+=MK.xrayUnit({p:"m51",x:30,y:24,w:170,h:150,on:st.on,label:"X-RAY TUBE · Cu K-alpha"});
   s+=EK.counter({p:"m51",x:252,y:16,w:196,h:92,
-    value:st.on?st.dArm.toFixed(1)+" deg":"—",label:"DETECTOR 2-THETA",
+    value:st.on?st.dArm.toFixed(1)+" deg":"-",label:"DETECTOR 2-THETA",
     sub:"Goniometer scale · least count 0.1 deg"});
   s+=EK.meterAnalog({p:"m51",x:472,y:16,w:196,h:146,value:st.inten,max:1100,
     label:"INTENSITY",sub:"counts/s · peak at ring centre",

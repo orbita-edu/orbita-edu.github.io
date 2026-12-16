@@ -162,8 +162,8 @@ var spec={
    }else{
      step=T("الخطوة: ","Step: ")+id+T(": الكاشف عند θ = "+st.th+"° والعدّ "+st.count+" في 120 ثانية.",
        ": the detector stands at theta = "+st.th+" degrees with a count of "+st.count+" in 120 s.");
-     next=T("سجّل الصف، ثم انتقل إلى الزاوية المقترحة التالية "+(st.next!=null?st.next+"°":"—")+".",
-       "Record the row, then move to the next suggested angle "+(st.next!=null?st.next+" degrees":"—")+".");
+     next=T("سجّل الصف، ثم انتقل إلى الزاوية المقترحة التالية "+(st.next!=null?st.next+"°":"-")+".",
+       "Record the row, then move to the next suggested angle "+(st.next!=null?st.next+" degrees":"-")+".");
    }
    return step+"\n"+rec+"\n"+T("اللي جاي: ","Next: ")+next;
  },

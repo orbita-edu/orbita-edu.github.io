@@ -1,7 +1,7 @@
 
 "use strict";
 /* ============================================================
-   WAVES ROUND W2 REBUILD — Experiments 64 and 89.
+   WAVES ROUND W2 REBUILD: Experiments 64 and 89.
    Registration proof (checked against the built page before
    this rebuild): LAB_DEFS[64] and LAB_DEFS[89] both exist,
    are method-form (init(session){...}, not a return-style

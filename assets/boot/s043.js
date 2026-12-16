@@ -1,10 +1,10 @@
 
 "use strict";
-/* ================= SITE CONFIG — owner actions with a public effect =================
+/* ================= SITE CONFIG: owner actions with a public effect =================
    The home announcement and the show/hide state of experiments
    are PUBLIC state: they live on the server in the Supabase
    `site_config` key/value table, NOT in one browser's session. Every client
-   — registered or guest — reads the table at boot and applies the values;
+  , registered or guest: reads the table at boot and applies the values;
    the owner panel writes them (upsert by key). Keys: "announcement" (text),
    "hidden_exps" (JSON array of experiment numbers)
    If the server is unreachable (or the table is not provisioned
@@ -14,7 +14,7 @@ window.__siteCfg={loaded:false};
 let CFG_LOADING=false;
 function applySiteConfig(map){
   if(!map)return;
-  /* REPLACE semantics — the server response IS the whole truth, never a
+  /* REPLACE semantics: the server response IS the whole truth, never a
      patch over whatever this session already holds. A key ABSENT from the
      response means the owner removed that row server-side, so it falls back
      to its DEFAULT (no announcement, nothing hidden) instead of
@@ -37,8 +37,8 @@ function applySiteConfig(map){
 }
 function sbRerenderCurrentScreen(){
   /* A site-config (re)resolution landing after the first render must take
-     effect on the screen the user is looking at RIGHT NOW — the announcement
-     banner, the hidden-experiments filtering — with no
+     effect on the screen the user is looking at RIGHT NOW, the announcement
+     banner, the hidden-experiments filtering: with no
      reload. renderAll() repaints every static screen; the two screens with
      their own renderers get theirs re-run too. */
   try{renderAll();}catch(e){}
@@ -66,15 +66,15 @@ async function sbLoadSiteConfig(force){
 async function sbSaveSiteConfig(key,value){
   const msg=document.getElementById("owCfgMsg");
   if(!((typeof isOwnerSession==="function")&&isOwnerSession()&&(typeof sbServerSession==="function")&&sbServerSession())){
-    if(msg)msg.textContent=T("اتطبّق في الجلسة دي بس — الحفظ الدائم للكل بيتم من حساب المالك الأونلاين.","Applied in this session only — permanent saving for everyone happens from the online owner account.");
+    if(msg)msg.textContent=T("اتطبّق في الجلسة دي بس، الحفظ الدائم للكل بيتم من حساب المالك الأونلاين.","Applied in this session only, permanent saving for everyone happens from the online owner account.");
     return;
   }
   try{
     const r=await sbCall(SB.from("site_config").upsert({key:key,value:String(value)},{onConflict:"key"}));
     if(r&&r.error)throw r.error;
-    if(msg)msg.textContent=T("اتحفظ على السيرفر ✓ — هيوصل لكل المستخدمين والزوار أول ما يفتحوا الموقع.","Saved on the server ✓ — it will reach every user and guest as soon as they open the site.");
+    if(msg)msg.textContent=T("اتحفظ على السيرفر ✓: هيوصل لكل المستخدمين والزوار أول ما يفتحوا الموقع.","Saved on the server ✓, it will reach every user and guest as soon as they open the site.");
   }catch(e){
-    if(msg)msg.textContent=T("اتطبّق في جلستك، لكن الحفظ على السيرفر ما تمش — جدول إعدادات الموقع (site_config) لسه مش جاهز على السيرفر.","Applied in your session, but the server save did not complete — the site-config table (site_config) is not ready on the server yet.");
+    if(msg)msg.textContent=T("اتطبّق في جلستك، لكن الحفظ على السيرفر ما تمش، جدول إعدادات الموقع (site_config) لسه مش جاهز على السيرفر.","Applied in your session, but the server save did not complete, the site-config table (site_config) is not ready on the server yet.");
   }
 }
 const _ssCfg=showScreen;

@@ -45,7 +45,7 @@ EXPS.push({
      +'<line x1="405" y1="128" x2="405" y2="236" stroke="#5ef2c0" stroke-width="3"/></g>';
    s+=txt(405,104,"ANALYSER θ = "+st.x+"°","#f0b93e",13);
    s+=txt(248,262,"axis 0°","#9fb0bd",11);
-   s+=disp(p,470,286,230,104,"POWER METER · I",st.on?st.read.toFixed(0):"— —","µW · LC 1 µW");
+   s+=disp(p,470,286,230,104,"POWER METER · I",st.on?st.read.toFixed(0):"- -","µW · LC 1 µW");
    s+=H.box(p,30,318,360,64,L("عند 90° تنطفئ الشدة","AT 90° THE LIGHT DIES"),L("المحور المتعامد لا يمرّر شيئًا","a crossed axis transmits nothing"));
    s+=psuBox(p,st.on);return s;
  },

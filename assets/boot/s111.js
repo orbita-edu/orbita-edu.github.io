@@ -205,7 +205,7 @@ function sma2SceneInner(b){
    ${sma2Wire("M 490 62 L 490 70 L 700 70 L 700 218 L 330 218 L 330 226",RED)}
    ${sma2Wire("M 258 228 L 258 242 L 44 242 L 44 230",BLK)}
    ${sma2Wire(`M 466 246 L 466 238 L ${px.toFixed(1)} 238 L ${px.toFixed(1)} 216`,LEAD,3)}
-   <text x="24" y="36" font-size="14" font-weight="700" fill="#e8eef4">${T("الملف اللولبي المحدود — العينة ","FINITE SOLENOID — SAMPLE ")}${b.sampleIx+1}</text>
+   <text x="24" y="36" font-size="14" font-weight="700" fill="#e8eef4">${T("الملف اللولبي المحدود: العينة ","FINITE SOLENOID: SAMPLE ")}${b.sampleIx+1}</text>
    <text x="24" y="56" font-size="10.5" fill="#9fb0bd" dir="ltr">L = 50 cm · R = 4 cm</text>
    <text x="448" y="42" text-anchor="end" font-size="11" font-weight="700" fill="#9fb0bd">${T("صينية العينات:","SAMPLE TRAY:")}</text>
    ${tray}

@@ -96,7 +96,7 @@ function scene(b,sm,st){
     s+='<line x1="374" y1="'+(338-risePx)+'" x2="520" y2="'+(338-risePx)
       +'" stroke="#f0b93e" stroke-width="1.6" stroke-dasharray="5 4"/>';
   s+=FK.counter({p:"f7",x:480,y:44,w:210,h:96,
-    value:"—",
+    value:"-",
     label:T("اقرأ ارتفاع العمود على المسطرة","READ h ON THE RULER"),sub:"mm"});
   return s;}
 function pick(b,r,api){

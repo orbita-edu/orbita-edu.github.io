@@ -71,7 +71,7 @@ function scene(b,sm,st){
     value:st.theta.toFixed(0)+" deg",label:"SCATTERING ANGLE",
     sub:"Goniometer scale"});
   s+=EK.counter({p:"m58",x:252,y:16,w:196,h:92,
-    value:st.on?st.dG.toFixed(0)+" /s":"—",label:"DECAY RATE",
+    value:st.on?st.dG.toFixed(0)+" /s":"-",label:"DECAY RATE",
     sub:"Correlator display"});
   s+=EK.counter({p:"m58",x:472,y:16,w:196,h:92,
     value:"532 nm",label:"LASER",sub:sm.nameEn+" · r = ?"});

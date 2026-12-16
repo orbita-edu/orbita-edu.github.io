@@ -6,8 +6,8 @@
    destinations (Home / Laboratory / Account); the destinations that lost
    their tab (Progress, Leaderboard, Courses) live on Home as tappable
    quick-access cards. The Progress card's ring is fed by the SAME counts
-   the Progress screen's coverage component uses — doneVisibleCount()
-   out of visibleExps().length — and guests see 0%. No physics, scoring,
+   the Progress screen's coverage component uses: doneVisibleCount()
+   out of visibleExps().length: and guests see 0%. No physics, scoring,
    XP or price logic is read for writing, only displayed. */
 function qaProgressPct(){
   try{

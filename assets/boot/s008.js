@@ -2,15 +2,14 @@
 "use strict";
 /* ================= STATE (session only) ================= */
 const S={xp:0,xpLog:[],attempts:0,accSum:0,reports:{},done:new Set(),lastExp:1,theoryRead:new Set(),dailyDay:-1,days:new Set(),streakAwardedFor:0,bookPass:{},bookBench:{},bookUnlocks:{},bookCustom:{}};
-function todayNum(){return localDayNum();} /* activity days share the ONE platform-day basis (Africa/Cairo, see localDayNum): this used to be a UTC day number, which the progress index then compared against a localDayNum window — two different day bases for the same calendar */
+function todayNum(){return localDayNum();} /* activity days share the ONE platform-day basis (Africa/Cairo, see localDayNum): this used to be a UTC day number, which the progress index then compared against a localDayNum window, two different day bases for the same calendar */
 S.days.add(todayNum());
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const ri=(a,b)=>Math.floor(rnd(a,b+1));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const AR=n=>Number(n).toLocaleString(LANG==="en"?"en-US":"ar-EG");
-function accuracy(){/* ONE population for every accuracy figure on every screen: S.hist —
-   the same records that draw the progress curve and the six skill averages. */
+function accuracy(){/* ONE population for every accuracy figure on every screen: S.hist, the same records that draw the progress curve and the six skill averages. */
   const h=(Array.isArray(S.hist)?S.hist:[]).filter(x=>x&&typeof x.sc==="number");
   if(h.length)return Math.round(h.reduce((a,x)=>a+x.sc,0)/h.length);
   return S.attempts?Math.round(S.accSum/S.attempts):null;}
@@ -25,11 +24,10 @@ function expVisible(n){if(!expHidden(n))return true;try{return (typeof isOwnerSe
 const CORE_MAX=130; /* 2026-12-13: benches 121-130 are full catalogue benches; 120 hid them from catalogue/progress */
 function isCoreExp(n){return n>=1&&n<=CORE_MAX;}
 function visibleExps(){return CATALOG.filter(e=>isCoreExp(e.n)&&expVisible(e.n));}
-/* ================= XP LEDGER — the single funnel for every XP gain =================
+/* ================= XP LEDGER: the single funnel for every XP gain =================
    EVERY XP gain in the app goes through gainXP(): it adds to the balance AND appends
    one dated entry {t, amt, why} to S.xpLog, which is saved with the progress.
-   The all-time board reads the balance; the weekly/monthly boards sum THIS ledger —
-   one definition of "earning", no parallel sources. Entries stamped t=0 are a
+   The all-time board reads the balance; the weekly/monthly boards sum THIS ledger, one definition of "earning", no parallel sources. Entries stamped t=0 are a
    pre-ledger balance of unknown age: they count in the all-time total only. */
 function gainXP(amt,why){
   if(!amt||amt<=0)return;
@@ -37,7 +35,7 @@ function gainXP(amt,why){
   if(!Array.isArray(S.xpLog))S.xpLog=[];
   S.xpLog.push({t:Date.now(),amt:amt,why:why||"lab"});
   if(S.xpLog.length>4000){const cut=Date.now()-62*86400000;S.xpLog=S.xpLog.filter(e=>e.t===0||e.t>=cut);}
-  /* every XP gain, from any source, may cross a tier boundary — the tier
+  /* every XP gain, from any source, may cross a tier boundary, the tier
      check rides the single funnel so no source can skip it */
   try{checkTierUps();}catch(e){}
 }
@@ -52,12 +50,12 @@ function gainGems(amt,why){
    lands in the player's OWN gems_ledger through the existing mirror, and
    idempotency is derived from that very ledger: at sign-in hydration the
    player's own gems rows with reason tier_up:* mark those tiers as paid
-   (S.tierPaid), so a tier can never be paid twice — and a player whose XP
+   (S.tierPaid), so a tier can never be paid twice, and a player whose XP
    already crossed tiers before this system existed is caught up exactly
    once, at hydration, by the same check. Local mode mirrors the same set
    in its own saved progress. Reaching Legendary also grants the prestige
    title «أسطورة أوربيتا» with a crown shown by the player's name on the
-   boards — display only, no powers. */
+   boards: display only, no powers. */
 const TIER_KEYS=["bronze","silver","gold","platinum","diamond","legendary"];
 const TIER_GEM_REWARD=[0,50,100,150,200,250];
 function tierIndexOf(xp){let i=0;for(let j=0;j<RANKS.length;j++){if((xp||0)>=RANKS[j][1])i=j;}return i;}
@@ -95,25 +93,25 @@ function checkTierUps(){
   return paid;
 }
 /* ================= DAILY LOGIN STREAK =================
-   A repeating 7-day cycle for REGISTERED users (guests are excluded — nothing
+   A repeating 7-day cycle for REGISTERED users (guests are excluded - nothing
    is saved for them): signing in on consecutive calendar days (Africa/Cairo
-   days — see localDayNum) pays escalating XP on cycle days 1–6 (10/15/20/25/30/40) and
+   days: see localDayNum) pays escalating XP on cycle days 1–6 (10/15/20/25/30/40) and
    50 gems on day 7, then a new weekly cycle begins while the run continues.
    Missing one full day restarts the counter at day 1. The reward is granted
    ONCE per day, at the first sign-in / session restore of that day, through
-   gainXP/gainGems — so for server accounts it lands in the xp_ledger /
+   gainXP/gainGems: so for server accounts it lands in the xp_ledger /
    gems_ledger and counts on the boards, and the streak state itself is
    rebuilt from those very ledger rows on the next sign-in (see the Supabase
    section): the ledger is the record, there is no second source to drift.
    This REPLACES the old flat "+25 XP per 7 consecutive play days" bonus that
-   used to ride inside completeExp — that bonus is gone, no double-paying. */
+   used to ride inside completeExp, that bonus is gone, no double-paying. */
 /* ===== LOGIN STREAK ENGINE (pure) ===== */
 const STREAK_XP=[10,15,20,25,30,40];
 const STREAK_GEMS=50;
 /* THE PLATFORM DAY: every day-based feature in the app (the login streak,
    the daily challenge and its extra attempts, the streak-shield bridge, the
    store's per-day counts, the activity-days window) counts days through this
-   ONE function, and a "day" here is the AFRICA/CAIRO calendar day — never
+   ONE function, and a "day" here is the AFRICA/CAIRO calendar day, never
    the viewing browser's own local day. The browser-local definition was a
    real off-by-one: a browser whose timezone sits a few hours behind Cairo
    (an automated check browser, a travelling or misconfigured device) has
@@ -203,12 +201,11 @@ function renderStreakCard(){
   const desc=document.getElementById("streakDesc");
   if(desc)desc.textContent=claimedToday
     ?T("حصلت على مكافأة اليوم بالفعل. عد غدًا لتكمل السلسلة ولا تفقد اليوم السابع.","You already claimed today's reward. Come back tomorrow to keep the streak alive toward day 7.")
-    :T("ادخل كل يوم على التوالي: الأيام ١–٦ XP متصاعد، واليوم السابع ٥٠ جيم. لو غبت يومًا كاملًا بيبدأ العدّاد من الأول.","Sign in on consecutive days: days 1–6 pay escalating XP and day 7 pays 50 gems. Miss one full day and the counter restarts.");
+    :T("ادخل كل يوم على التوالي: الأيام ١-٦ XP متصاعد، واليوم السابع ٥٠ جيم. لو غبت يومًا كاملًا بيبدأ العدّاد من الأول.","Sign in on consecutive days: days 1–6 pay escalating XP and day 7 pays 50 gems. Miss one full day and the counter restarts.");
 }
 /* Idempotency guards for the daily claim, independent of S.streak's state:
    once a local day has been claimed (or a claim is in flight) in this page
-   lifetime, no entry path — sign-in, session restore, recovery, re-entry —
-   can claim it again, even if progress state is reloaded in between. And
+   lifetime, no entry path: sign-in, session restore, recovery, re-entry, can claim it again, even if progress state is reloaded in between. And
    when the sign-in hydration could not read the server ledgers, the claim
    is BLOCKED outright (window.__sbStreakBlocked): a blind claim is exactly
    how a second streak row for the same day used to be written. */
@@ -228,7 +225,7 @@ function checkLoginStreak(){
      calendar day was missed (last attended = today-2) and the user holds a
      shield, ask the server to bridge the missed day (consume_shield with the
      missed day's local midday). On success the bridged day counts as attended
-     with NO reward — the cycle position advances and today's normal claim
+     with NO reward: the cycle position advances and today's normal claim
      then proceeds; the server's 'streak_shield' xp_ledger row is the durable
      attendance marker future derivations count. On ANY failure, fall through
      to the normal reset, silently. Two or more missed days never reach this
@@ -252,8 +249,8 @@ function checkLoginStreak(){
   }
   const adv=streakAdvance(S.streak,today);
   if(!adv.claimed){renderStreakCard();return;}
-  /* Durable synchronous claim marker, per account: written FIRST — before
-     the gain below is queued — so a second entry in this same browser can
+  /* Durable synchronous claim marker, per account: written FIRST, before
+     the gain below is queued, so a second entry in this same browser can
      never re-claim this day. Two entry paths used to derive an empty streak
      day-set from the ledgers before the first claim's debounced ledger write
      landed, and both claimed (two day-1 rows ~70 ms apart). sbEnterWithSession
@@ -267,7 +264,7 @@ function checkLoginStreak(){
   if(adv.xp)gainXP(adv.xp,"streak");
   if(adv.gems)gainGems(adv.gems,"streak");
   try{saveCurrentAccount();}catch(e){}
-  /* persist the claim to the server ledger immediately — a fast refresh must
+  /* persist the claim to the server ledger immediately, a fast refresh must
      not be able to claim the same day twice */
   if(typeof sbFlushXP==="function"){try{sbFlushXP();}catch(e){}}
   renderStreakCard();
@@ -284,8 +281,7 @@ function doneVisibleCount(){let c=0;if(S.done&&S.done.forEach)S.done.forEach(n=>
 function nextVisibleExp(exp){for(let n=exp.n+1;n<=61;n++){const e=CATALOG.find(x=>x.n===n);if(e&&expVisible(n))return e;}return null;}
 function rankOf(xp){let ri2=0;for(let i=0;i<RANKS.length;i++){if(xp>=RANKS[i][1])ri2=i;}const nx=RANKS[ri2+1]||null;return{cur:[LANG==="en"?RANK_EN[ri2]:RANKS[ri2][0],RANKS[ri2][1]],next:nx?[LANG==="en"?RANK_EN[ri2+1]:nx[0],nx[1]]:null};}
 function fmtVal(v,unit){const d=(unit==="مم"||unit==="بيكومتر"||unit==="أنجستروم"||unit==="ثانية"||unit==="درجة (2θ)")?1:0;if(d)return v.toFixed(1)+" "+unit;if(v!==0&&Math.abs(v)<1)return (Math.round(v*1000)/1000)+" "+unit;/* integers print as integers; anything else keeps the decimals the axis
-   itself shows (up to 2, trailing zeros trimmed by the number conversion) —
-   a value like 1.5 atm must never be rounded up to "2" in a result line,
+   itself shows (up to 2, trailing zeros trimmed by the number conversion), a value like 1.5 atm must never be rounded up to "2" in a result line,
    a marker label or an axis tick, or anywhere else */
 return (Number.isInteger(v)?v:Math.round(v*100)/100)+" "+unit;}
 /* THE VALUE SHOWN IS THE VALUE SCORED: every estimation readout in the app
@@ -317,12 +313,12 @@ function setRing(el,num,acc){
   el.style.strokeDashoffset=acc==null?c:c*(1-acc/100);
   num.textContent=acc==null?AR(0)+(LANG==="en"?"%":"٪"):AR(acc)+(LANG==="en"?"%":"٪");
 }
-/* ================= DAILY CHALLENGE — seeded rotation + ONE special modifier =================
+/* ================= DAILY CHALLENGE: seeded rotation + ONE special modifier =================
    The day's challenge is a pure function of the DEVICE'S LOCAL calendar
    date plus a short rolling memory: the same date seeds the same challenge
    for everyone, a different one every day. Selection rotates across the
    lab (topic) buckets; the memory of the last 7 days (kept in the saved
-   progress as S.dailyHist) excludes repeats — never the same experiment
+   progress as S.dailyHist) excludes repeats, never the same experiment
    two days running, never the same modifier two days running, and the
    7-day experiments are avoided while the pool allows it (widening only
    if the pool would otherwise empty). Exactly ONE modifier is drawn per
@@ -334,9 +330,9 @@ function setRing(el,num,acc){
    existing one, paid in completeExp. */
 const DAILY_MODS=[
  {k:"nogivens",ar:"من غير لوحة معطيات",en:"No givens panel",da:"لوحة المعطيات مخفية في الجولة دي: احسب القيمة من المشهد ومن الأجهزة نفسها.",de:"The givens panel is hidden for this run: work out the value from the scene and the apparatus itself."},
- {k:"precision",ar:"دقة مضاعفة",en:"Double precision",da:"سماحية التسجيل أنصَف من العادي — القرب بقى أصعب وأقيم.",de:"The scoring tolerance is halved — closeness is harder and worth more."},
+ {k:"precision",ar:"دقة مضاعفة",en:"Double precision",da:"سماحية التسجيل أنصَف من العادي، القرب بقى أصعب وأقيم.",de:"The scoring tolerance is halved, closeness is harder and worth more."},
  {k:"time",ar:"وقت أضيق",en:"Tighter time",da:"إيقاع الجولة أسرع: حركات الكشف والانتقالات مختصرة.",de:"A faster round pace: reveal and transition timings are shortened."},
- {k:"decisive",ar:"جولات حاسمة",en:"Decisive rounds",da:"جولات أقل (٢ بدل ٣ في تجارب الجولات) — وكل جولة وزنها أكبر في النتيجة.",de:"Fewer rounds (2 instead of 3 in round-based labs) — each round weighs more in the score."},
+ {k:"decisive",ar:"جولات حاسمة",en:"Decisive rounds",da:"جولات أقل (٢ بدل ٣ في تجارب الجولات)، وكل جولة وزنها أكبر في النتيجة.",de:"Fewer rounds (2 instead of 3 in round-based labs), each round weighs more in the score."},
  {k:"combo",ar:"كومبو القرب",en:"Closeness combo",da:"كل تقدير قريب (٨٠+) بييجي بعد تقدير قريب زيه بيضاعف نقاط جولته.",de:"Every close guess (80+) that follows another close guess multiplies its round's points."}];
 let ACTIVE_DAILY=null; /* {mod:"precision"} while today's daily run is live */
 function dailyHash(n){let h=(Math.imul(n,2654435761))>>>0;h^=h>>>15;h=(Math.imul(h,2246822519))>>>0;h^=h>>>13;return h>>>0;}
@@ -383,8 +379,8 @@ function renderHome(){
   $("#continueBtn").onclick=()=>openExp(last.n);
   const dc=dailyChallenge(),daily=dc.exp;
   const dailyDone=S.dailyDay===localDayNum();
-  $("#dailyText").textContent=T("تجربة ","Experiment ")+AR(daily.n)+"\u00A0— "+(LANG==="en"?(EN_T[daily.n]||daily.t):daily.t)+" ("+LVL[daily.lvl]+"). "
-    +T("معدِّل اليوم: ","Today's modifier: ")+dailyModName(dc.mod)+"\u00A0— "+dailyModDesc(dc.mod)
+  $("#dailyText").textContent=T("تجربة ","Experiment ")+AR(daily.n)+": "+(LANG==="en"?(EN_T[daily.n]||daily.t):daily.t)+" ("+LVL[daily.lvl]+"). "
+    +T("معدِّل اليوم: ","Today's modifier: ")+dailyModName(dc.mod)+", "+dailyModDesc(dc.mod)
     +(dailyDone?T(" أنجزت تحدي اليوم ✓. عد غدًا لتحدٍّ جديد."," You completed today's challenge ✓. Come back tomorrow for a new one."):T(" ابدأها اليوم واكسب XP إضافيًا."," Play it today and earn bonus XP."));
   $("#dailyBtn").onclick=()=>openExp(daily.n);
   $("#homeLevels").innerHTML=safeMap([0,1,2],l=>{
@@ -392,7 +388,7 @@ function renderHome(){
     const dn=CATALOG.filter(e=>e.lvl===l&&expVisible(e.n)&&S.done.has(e.n)).length;
     const names=LANG==="en"?["Basics: heat & properties of matter + electricity & magnetism","Deeper: electronics, thin films, atomic & nuclear","Rare & advanced: quantum, nano & accelerators"]:["الأساسيات: حرارة وخواص مادة + كهربية ومغناطيسية","تعمّق: إلكترونيات، أغشية رقيقة، ذرية ونووية","نادر ومتقدم: كمومية ونانو ومسرّعات"];
     return `<button class="lvlcard" data-lvl="${l}"><span class="n chip l${l}" style="border:none">${AR(tot)}</span>
-      <span class="grow"><b>${LVL[l]}</b> — ${names[l]}<span class="bar"><i style="width:${tot?dn/tot*100:0}%"></i></span>
+      <span class="grow"><b>${LVL[l]}</b> - ${names[l]}<span class="bar"><i style="width:${tot?dn/tot*100:0}%"></i></span>
       <span class="small">${T("أنجزت","Completed")} ${AR(dn)} ${T("من","of")} ${AR(tot)}</span></span><span>${LANG==="en"?"›":"‹"}</span></button>`;
   }).join("");
   $$("#homeLevels .lvlcard").forEach(b=>b.onclick=()=>{setLvlFilter(+b.dataset.lvl);showScreen("scr-exps");});
@@ -438,20 +434,20 @@ $$("#lvlFilters .fchip").forEach(c=>c.onclick=()=>setLvlFilter(c.dataset.lvl==="
 $("#expSearch").addEventListener("input",e=>{expQuery=e.target.value.trim();renderExps();});
 /* The experiment list is BUILT ONCE per (language, hidden-set) and afterwards
    updated IN PLACE: filtering/searching only toggles card visibility, and the
-   done chips refresh in their slots — no full innerHTML rebuild (and no listener
+   done chips refresh in their slots, no full innerHTML rebuild (and no listener
    re-binding) on every keystroke or state change.
    NOTE: this block runs at page load, so it must only use helpers declared in
-   this same block — a late-script const (like escHTML) would throw here, abort
+   this same block: a late-script const (like escHTML) would throw here, abort
    the whole block, and leave later declarations (activeTimers, rankPeriod)
    uninitialized, breaking every navigation. escAttr is the local equivalent. */
 function escAttr(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
 /* SEARCH NORMALIZATION (Arabic-aware): every search box matches on the
-   NORMALIZED form of BOTH the query and the indexed text — Arabic
+   NORMALIZED form of BOTH the query and the indexed text, Arabic
    diacritics/tashkeel (harakat, shadda, tanwin, superscript alef) and the
    tatweel are stripped, and letter forms are folded (إ/أ/آ/ٱ→ا, ى→ي,
    ة→ه, ؤ→و, ئ→ي), and a word-initial definite article «ال» is folded
    away on both sides, so «المسرع» finds «مسرّعات الجسيمات» and «طفو»
-   keeps finding buoyancy — in Arabic and English (case-folded) alike. */
+   keeps finding buoyancy: in Arabic and English (case-folded) alike. */
 function normSearch(s){return String(s==null?"":s).toLowerCase().replace(/[ً-ٰٟـ]/g,"").replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/(^|\s)ال(?=\S\S)/g,"$1");}
 let _expSig="";
 function renderExps(){
@@ -510,7 +506,7 @@ function renderExps(){
   });
   const em=document.getElementById("expEmpty");if(em)em.style.display=shown?"none":"";
   /* catalog header count = VISIBLE experiments (total minus owner-hidden),
-     never a fixed total — it follows the site config the moment it applies */
+     never a fixed total: it follows the site config the moment it applies */
   try{
     const visN=visibleExps().length;
     const sub=document.querySelector('#scr-exps [data-i18n="exps_sub"]');
@@ -556,7 +552,7 @@ function openPrint(list){
   ps.innerHTML=`<button class="btn noprint" onclick="document.getElementById('printSheet').style.display='none'">✕ ${T("إغلاق","Close")}</button>
   <div class="notice noprint" style="margin-top:10px">${T("دي نسخة الطباعة. من قائمة المتصفح أو زر المشاركة في جهازك اختر «طباعة» وبعدين «حفظ كـ PDF» عشان تقرأها في البيت من غير نت.","This is the print version. From your browser menu or your device share button choose Print, then Save as PDF, to read it at home offline.")}</div>
   <h1 style="margin-top:12px">${T("أوربيتا: النظرية","Orbita: Theory")}</h1>`+
-  list.map(e=>`<h2 style="margin-top:18px">${T("تجربة ","Experiment ")}${e.n}: ${LANG==="en"?(EN_T[e.n]||e.t):e.t} (${LVL[e.lvl]} — ${LANG==="en"?(LAB_EN[e.lab]||e.lab):e.lab})</h2><p><b>${T("الهدف:","Goal:")}</b> ${LANG==="en"?(EN_G[e.n]||e.goal):e.goal}</p><ul>${e.theory.map(t=>`<li>${(typeof topicL==="function")?topicL(t):t}</li>`).join("")}</ul>`).join("");
+  list.map(e=>`<h2 style="margin-top:18px">${T("تجربة ","Experiment ")}${e.n}: ${LANG==="en"?(EN_T[e.n]||e.t):e.t} (${LVL[e.lvl]} - ${LANG==="en"?(LAB_EN[e.lab]||e.lab):e.lab})</h2><p><b>${T("الهدف:","Goal:")}</b> ${LANG==="en"?(EN_G[e.n]||e.goal):e.goal}</p><ul>${e.theory.map(t=>`<li>${(typeof topicL==="function")?topicL(t):t}</li>`).join("")}</ul>`).join("");
   ps.style.display="block";ps.scrollIntoView();
 }
 
@@ -565,7 +561,7 @@ function renderRank(){
   const acc=accuracy(),rk=rankOf(S.xp);
   setRing($("#accRing2"),$("#accNum2"),acc);
   $("#xpNum").textContent=AR(S.xp);
-  $("#rankName").textContent=rk.cur[0]+(isLegendaryXP(S.xp)?" ♛ — "+T("أسطورة أوربيتا","Orbita Legend"):"");
+  $("#rankName").textContent=rk.cur[0]+(isLegendaryXP(S.xp)?" ♛, "+T("أسطورة أوربيتا","Orbita Legend"):"");
   $("#playedNum2").textContent=AR(S.attempts);
   $("#doneNum2").textContent=AR(doneVisibleCount())+" / "+AR(visibleExps().length);
   $("#lvlProgress").innerHTML=safeMap([0,1,2],l=>{
@@ -578,7 +574,7 @@ function renderRank(){
     const range=RANKS[i+1]?(LANG==="en"?`From ${AR(r[1])} to ${AR(RANKS[i+1][1]-1)} XP`:`من ${AR(r[1])} لـ${AR(RANKS[i+1][1]-1)} XP`):(LANG==="en"?`From ${AR(r[1])} XP and up`:`من ${AR(r[1])} XP وطالع`);
     return `<div class="rankrow ${isCur?"me":""}"><span class="medal" style="background:${medals[i]}22;border:2px solid ${medals[i]}">${(LANG==="en"?["B","S","G","P","D","L"]:["ب","ف","ذ","بل","م","أ"])[i]}</span>
     <span class="grow"><b>${LANG==="en"?RANK_EN[i]:r[0]}</b> <span class="small">${range}</span>${i>=1?`<span class="small"> · ${T("مكافأة الترقية:","Promotion reward:")} +${AR(TIER_GEM_REWARD[i])} ◆</span>`:""}</span>${isCur?'<span class="chip l0">'+T("رتبتك دلوقتي","Your tier now")+'</span>':(S.xp>=r[1]?'<span class="small">'+T("وصلت لها ✓","Reached ✓")+'</span>':"")}</div>`;
-  }).join("")+(rk.next?`<div style="margin-top:12px"><div class="row between"><span class="small">${T("تقدّمك لرتبة ","Progress to tier: ")}${rk.next[0]}</span><span class="small">${AR(S.xp)} / ${AR(rk.next[1])} XP</span></div><div class="pbar"><i style="width:${clamp((S.xp-rk.cur[1])/(rk.next[1]-rk.cur[1])*100,0,100)}%"></i></div><p class="small" style="margin-top:6px">${T("فاضلك ","You need ")}${AR(rk.next[1]-S.xp)} XP ${T("وتوصل لرتبة ","more to reach ")}${rk.next[0]}.</p></div>`:`<p class="small" style="margin-top:8px">${T("وصلت لأعلى رتبة: أسطوري.","You reached the top tier — Legendary.")}</p>`);
+  }).join("")+(rk.next?`<div style="margin-top:12px"><div class="row between"><span class="small">${T("تقدّمك لرتبة ","Progress to tier: ")}${rk.next[0]}</span><span class="small">${AR(S.xp)} / ${AR(rk.next[1])} XP</span></div><div class="pbar"><i style="width:${clamp((S.xp-rk.cur[1])/(rk.next[1]-rk.cur[1])*100,0,100)}%"></i></div><p class="small" style="margin-top:6px">${T("فاضلك ","You need ")}${AR(rk.next[1]-S.xp)} XP ${T("وتوصل لرتبة ","more to reach ")}${rk.next[0]}.</p></div>`:`<p class="small" style="margin-top:8px">${T("وصلت لأعلى رتبة: أسطوري.","You reached the top tier, Legendary.")}</p>`);
   renderBoard();
 }
 /* ================= STANDINGS BOARD: weekly / monthly / all-time =================
@@ -587,7 +583,7 @@ function renderRank(){
    month, all-time = the balance itself. The podium shows the top 3; the signed-in
    player's row or podium card is always highlighted. */
 let rankPeriod="week";
-/* The board shows REAL data only — never sample people or invented numbers.
+/* The board shows REAL data only, never sample people or invented numbers.
    In server mode sbPaintBoard replaces this with the get_leaderboard RPC
    rows; in every other mode the only real standing available is the current
    user's own, computed from their own dated XP ledger. When there are no
@@ -607,7 +603,7 @@ function renderBoard(){
   const myName=(typeof displayName==="function")?displayName():(LANG==="en"?CURRENT_USER.nameEn:CURRENT_USER.name);
   /* the ONLY row this local board may show is the current user's own real
      standing for the period (from their own dated ledger); with no real
-     earnings yet there are no rows — an honest empty state, not samples */
+     earnings yet there are no rows, an honest empty state, not samples */
   const rows=mine>0?[{name:myName,xp:mine,me:true}]:[];
   const medalC=["#d9a521","#9aa7ad","#b0793f"],medalN=["1","2","3"];
   const myAv=(typeof avatarHTML==="function")?avatarHTML(26):"";

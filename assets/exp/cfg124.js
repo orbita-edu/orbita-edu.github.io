@@ -45,7 +45,7 @@ EXPS.push({
    var per=st.on?Math.max(26,Math.min(120,st.x*1.4)):120,wv="M300 215";
    for(var i=0;i<4;i++){wv+=" h"+(per/2)+" v-44 h"+(per/2)+" v44";}
    s+='<path d="'+wv+'" fill="none" stroke="#5ef2c0" stroke-width="3" opacity="'+(st.on?0.95:0.25)+'"/>';
-   s+=disp(p,430,286,240,104,"FREQUENCY · f",st.on?st.read.toFixed(2):"— —","Hz · LC 0.01 Hz");
+   s+=disp(p,430,286,240,104,"FREQUENCY · f",st.on?st.read.toFixed(2):"- -","Hz · LC 0.01 Hz");
    s+=H.box(p,30,318,350,64,L("المكثف يشحن ويفرغ بين حدين","CAPACITOR CHARGES BETWEEN LIMITS"),L("بين ثلث التغذية وثلثيها","between one third and two thirds of supply"));
    s+=psuBox(p,st.on);return s;
  },

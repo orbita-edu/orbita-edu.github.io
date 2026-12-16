@@ -41,7 +41,7 @@ Object.assign(LAB_DEFS,{
      the coil itself, recovered from the half value positions.
      REBUILT to the Exp 11 pattern (2026-12-05): the bench is
      drawn as real apparatus on the dark lab table in one
-     persistent 720x540 SVG scene — a sample tray of three
+     persistent 720x540 SVG scene: a sample tray of three
      coils (the three generatable radii 4, 5 and 6 cm, each
      paired with a generatable turns count, in shuffled slots,
      each keeping its own runs, table, graph and extraction,

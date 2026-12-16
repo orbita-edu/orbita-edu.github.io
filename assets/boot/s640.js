@@ -36,7 +36,7 @@
     ren:"Immerse the bulb in the medium without touching the vessel's bottom or wall, wait for the column to settle, and read with your eye level with the liquid surface.",
     kar:"إخراج الترمومتر من الوسط قبل القراءة فتتغير حرارته في الهواء.",
     ken:"Lifting the thermometer out of the medium before reading, so it changes temperature in air."},
-   {ar:"ساعة الإيقاف",en:"Stopwatch",mar:"الفترات الزمنية",men:"Time intervals",lar:"٠٫٠١ ثانية على الشاشة، لكن زمن رد فعلك نحو ٠٫١–٠٫٢ ثانية هو الحد العملي",len:"0.01 s on the display, but your reaction time of about 0.1–0.2 s is the practical limit",
+   {ar:"ساعة الإيقاف",en:"Stopwatch",mar:"الفترات الزمنية",men:"Time intervals",lar:"٠٫٠١ ثانية على الشاشة، لكن زمن رد فعلك نحو ٠٫١-٠٫٢ ثانية هو الحد العملي",len:"0.01 s on the display, but your reaction time of about 0.1–0.2 s is the practical limit",
     rar:"ابدأ وأوقف مع الحدث نفسه لا بعده، وكرر القياس وخذ المتوسط، وقِس عدة دورات معًا ثم اقسم عندما يكون الزمن قصيرًا.",
     ren:"Start and stop with the event itself, repeat and average, and time several cycles together then divide when the interval is short.",
     kar:"قياس دورة واحدة قصيرة فيبتلع خطأ رد الفعل النتيجة كلها.",
