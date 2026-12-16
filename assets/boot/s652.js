@@ -306,7 +306,7 @@ function compSVG(dom,c,sel){
   var def=DOMAINS[dom].defs[c.type];
   var label=L(def.ar,def.en);
   var val=def.unit?num(c.v,def.step<0.1?2:def.step<1?1:0)+" "+def.unit:"";
-  return '<g class="vw-comp" data-comp="'+c.id+'" transform="translate('+c.x+','+c.y+')" tabindex="0" role="button" aria-label="'+esc(label)+'">'
+  return '<g class="vw-comp" data-comp="'+c.id+'" data-type="'+esc(c.type)+'" data-val="'+c.v+'" transform="translate('+c.x+','+c.y+')" tabindex="0" role="button" aria-label="'+esc(label)+'">'
    +'<rect x="-62" y="-44" width="124" height="88" rx="16" fill="'+(sel?"#17424a":"#12262a")+'" stroke="'+(sel?"#ffd166":"rgba(140,210,198,.55)")+'" stroke-width="'+(sel?3:1.6)+'"/>'
    +'<text y="-8" text-anchor="middle" font-size="30" fill="#2fd4a7">'+esc(def.sym)+'</text>'
    +'<text y="18" text-anchor="middle" font-size="14.5" font-weight="700" fill="#e9f3f0">'+esc(label)+'</text>'
