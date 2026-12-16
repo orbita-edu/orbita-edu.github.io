@@ -81,7 +81,7 @@ function opticsSolve(comps){
       slit=first(comps,"slit"),screen=first(comps,"screen"),
       det=first(comps,"detector"),prism=first(comps,"prism");
   var src=laser||white;
-  var lambda=laser?laser.v:550;
+  var lambda=laser?laser.v:(white?white.v:550);
   var I0=laser?2.40:1.20;
   var I=I0,orders=[],theta1=null;
   if(pol)I=I0*Math.pow(Math.cos(pol.v*Math.PI/180),2);
@@ -118,7 +118,7 @@ function thermoSolve(comps){
       cond=first(comps,"condenser"),pump=first(comps,"pump"),
       comp=first(comps,"compressor"),throttle=first(comps,"throttle");
   var Th=hot?hot.v:(boiler?boiler.v:0);
-  var Tc=cold?cold.v:(cond?300:0);
+  var Tc=cold?cold.v:(cond?cond.v:0);
   var expander=turb||piston||nozzle;
   var factor=turb?0.85:(piston?0.78:(nozzle?0.90:0));
   var carnot=(Th>0&&Tc>0&&Th>Tc)?1-Tc/Th:0;
@@ -189,6 +189,10 @@ function ensureStyle(){
   ".vw-stepper button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:1.25rem;cursor:pointer}",
   ".vw-stepper input{width:110px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:center}",
   ".vw-rec{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px}",
+  ".vw-setrow{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:10px;background:var(--chip);border-radius:13px;padding:9px 11px}",
+  ".vw-setrow .vw-stepper button{width:46px;height:46px}",
+  ".vw-setrow .vw-stepper input{width:96px;height:46px}",
+  ".vw-diagline{line-height:1.8;margin:8px 0 0}",
   ".vw-rec input{width:150px;height:52px;border-radius:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:center;font-size:1.05rem}",
   ".vw-table{width:100%;border-collapse:collapse;margin-top:10px}",
   ".vw-table th,.vw-table td{border-bottom:1px solid var(--line);padding:8px;text-align:center}",
@@ -208,8 +212,8 @@ function ensureStyle(){
 var DOMAINS={
  mech:{scr:"scr-vworld-mech",book:"scr-serway",
   t:L("منضدة الميكانيكا","Mechanics bench"),
-  d:L("مسار هواء وعربات وكتل معلقة وزنبركات وحساسات: ركّب المنظومة، شغّلها، وقِس العجلة ضد قوة الدفع لاستخراج الكتلة المتحركة.",
-      "Air track, gliders, hanging masses, springs and sensors: build the system, run it, and measure acceleration against drive force to extract the moving mass."),
+  d:L("مسار هواء وعربات وكتل معلقة وزنبركات وحساسات: ركّب المنظومة، شغّلها، وقِس العجلة ضد القوة المؤثرة لاستخراج كتلة الحمل.",
+      "Air track, gliders, hanging masses, springs and sensors: build the system, run it, and measure acceleration against the applied force to extract the load mass."),
   cats:[[L("الحمل المتحرك","Moving load"),["glider","block","flywheel"]],
         [L("الدفع","Drive"),["hangmass","spring","motor","pulley"]],
         [L("الحساسات","Sensors"),["photogate","forcesensor","encoder"]]],
@@ -226,14 +230,20 @@ var DOMAINS={
    encoder:{ar:"مشفر دوران",en:"Rotary encoder",sym:"⟳",v:0,unit:"",min:0,max:0,step:1,vlab:""}},
   starter:[["glider",330,300],["pulley",800,300],["hangmass",800,430],["photogate",560,300]],
   solve:mechSolve,
-  mission:function(s){return {ready:s.ready,
-    title:L("تجربة على بنائك: استخراج الكتلة المتحركة الكلية","Experiment on your build: extract total moving mass"),
-    how:L("غيّر قوة الدفع من قيمة مكوّن الدفع، اقرأ العجلة من الأدوات، واكتبها بنفسك. ست قراءات على الأقل، ثم ارسم العجلة ضد القوة: الميل يساوي مقلوب الكتلة الكلية.",
-          "Change the drive force from the drive component value, read acceleration from the instruments, and type it yourself. At least six readings, then plot acceleration against force: slope is one over total mass."),
+  mission:function(s,comps){var driveComp=first(comps,"hangmass")||first(comps,"spring")||first(comps,"motor");
+    return {ready:s.ready,kind:s.driveKind,target:driveComp,
+    readLab:L("العجلة a (m/s²)","Acceleration a (m/s²)"),readVal:s.a,
+    title:L("تجربة على بنائك: استخراج كتلة الحمل","Experiment on your build: extract the load mass"),
+    how:L("غيّر قيمة مكوّن الدفع من صف الضبط تحت، اقرأ العجلة من الأداة، واكتبها بنفسك. ست قراءات على الأقل. الرسم يضع القوة المؤثرة على الحمل ضد العجلة، ومع الكتلة المعلقة القوة المؤثرة هي الشد m(g-a) لا الوزن كاملًا، فميل الخط هو كتلة الحمل نفسها وتقاطعه قوة الاحتكاك.",
+          "Change the drive component value in the setting row below, read acceleration from the instrument, and type it yourself. At least six readings. The graph plots the force applied to the load against acceleration, and with a hanging mass that force is the tension m(g-a), not the full weight, so the slope is the load mass itself and the intercept is friction."),
     x:s.drive,xlab:L("قوة الدفع F (N)","Drive force F (N)"),ylab:L("العجلة a (m/s²)","Acceleration a (m/s²)"),
-    extract:function(f){return 1/f.slope;},
-    extractLab:L("الكتلة المتحركة الكلية المستخرجة","Extracted total moving mass"),unit:"kg",
-    expected:s.totalMass,tol:0.12};}},
+    gxlab:L("العجلة a (m/s²)","Acceleration a (m/s²)"),
+    gylab:L("القوة المؤثرة على الحمل (N)","Force applied to the load (N)"),
+    plot:function(rows){return rows.map(function(r){
+      return {x:r.y,y:r.k==="hang"?(r.x/9.81)*(9.81-r.y):r.x};});},
+    extract:function(f){return f.slope;},
+    extractLab:L("كتلة الحمل المستخرجة","Extracted load mass"),unit:"kg",
+    expected:s.loadMass,tol:0.12};}},
  optics:{scr:"scr-vworld-optics",book:"scr-hecht",
   t:L("سكة البصريات","Optics rail"),
   d:L("ليزر وعدسات ومستقطبات ومحزوز ومنشور وشاشة وكاشف على سكة واحدة: ترتيب العناصر هو التجربة، والنمط على الشاشة محسوب من فيزياء الحيود والاستقطاب.",
@@ -255,9 +265,10 @@ var DOMAINS={
   starter:[["laser",110,260],["polarizer",330,260],["grating",540,260],["screen",820,260],["detector",700,380]],
   solve:opticsSolve,
   mission:function(s,comps){var pol=first(comps,"polarizer");
-    return {ready:s.ready,
+    return {ready:s.ready,target:pol,
+    readLab:L("الشدة I (mW)","Intensity I (mW)"),readVal:s.I,
     title:L("تجربة على بنائك: قانون مالوس واستخراج I0","Experiment on your build: Malus law and extracting I0"),
-    how:L("دوّر زاوية المستقطب، اقرأ الشدة عند الكاشف، واكتبها بنفسك. ارسم الشدة ضد cos²θ: الميل هو شدة المصدر I0.",
+    how:L("دوّر زاوية المستقطب من صف الضبط تحت، اقرأ الشدة عند الكاشف، واكتبها بنفسك. ارسم الشدة ضد cos²θ: الميل هو شدة المصدر I0.",
           "Rotate the polarizer angle, read intensity at the detector, and type it yourself. Plot intensity against cos²θ: the slope is source intensity I0."),
     x:pol?Math.pow(Math.cos(pol.v*Math.PI/180),2):0,
     xlab:"cos²θ",ylab:L("الشدة I (mW)","Intensity I (mW)"),
@@ -283,9 +294,11 @@ var DOMAINS={
    throttle:{ar:"صمام خنق",en:"Throttling valve",sym:"⋈",v:0,unit:"",min:0,max:0,step:1,vlab:""}},
   starter:[["hotres",200,130],["turbine",700,130],["condenser",700,400],["pump",200,400]],
   solve:thermoSolve,
-  mission:function(s){return {ready:s.ready,
+  mission:function(s,comps){return {ready:s.ready,
+    target:first(comps,"hotres")||first(comps,"boiler"),
+    readLab:L("الكفاءة η","Efficiency η"),readVal:s.eta,
     title:L("تجربة على بنائك: استخراج حرارة الخزان البارد","Experiment on your build: extract the cold temperature"),
-    how:L("غيّر حرارة الخزان الساخن، اقرأ كفاءة المحطة من الأدوات، واكتبها بنفسك. ارسم الكفاءة ضد مقلوب الحرارة الساخنة: الميل يساوي سالب حرارة البارد مضروبة في معامل الجهاز، وقارن بسقف كارنو.",
+    how:L("غيّر حرارة الخزان الساخن من صف الضبط تحت، اقرأ كفاءة المحطة من الأداة، واكتبها بنفسك. ارسم الكفاءة ضد مقلوب الحرارة الساخنة: الميل يساوي سالب حرارة البارد مضروبة في معامل الجهاز، وقارن بسقف كارنو.",
           "Change the hot reservoir temperature, read plant efficiency from the instruments, and type it yourself. Plot efficiency against one over hot temperature and compare with the Carnot ceiling."),
     x:s.Th>0?1/s.Th:0,xlab:"1/Th (1/K)",ylab:L("الكفاءة η","Efficiency η"),
     extract:function(f){return -f.slope;},
@@ -411,7 +424,20 @@ function buildDomain(dom){
   var st=stateOf(dom);
   var sol=cfg.solve(st.comps);
   var mis=cfg.mission(sol,st.comps);
-  var fit=st.rows.length>=2?fitLine(st.rows):null;
+  var plotRows=mis.plot?mis.plot(st.rows):st.rows;
+  var fit=plotRows.length>=2?fitLine(plotRows):null;
+  var editComp=(selComp&&cfg.defs[selComp.type].unit)?selComp:(mis.target||null);
+  var setRow=editComp?(function(){var d=cfg.defs[editComp.type];
+    return '<div class="vw-setrow"><span>'+L("ضبط الإعداد: ","Set the setting: ")
+      +'<b>'+esc(L(d.ar,d.en))+'</b> '+esc(d.vlab)+'</span>'
+      +'<span class="vw-stepper"><button type="button" data-vw-mstep="-1" data-comp-id="'+editComp.id+'" aria-label="-">−</button>'
+      +'<input data-vw-mval data-comp-id="'+editComp.id+'" type="number" inputmode="decimal" dir="ltr" value="'+editComp.v+'" min="'+d.min+'" max="'+d.max+'" step="'+d.step+'" aria-label="'+esc(d.vlab)+'">'
+      +'<button type="button" data-vw-mstep="1" data-comp-id="'+editComp.id+'" aria-label="+">+</button></span>'
+      +'<span dir="ltr">'+esc(d.unit)+'</span></div>';})():"";
+  var diagLine=sol.diag.length?'<p class="small vw-diagline"><b>'
+    +esc(sol.diag[0][1])+'</b>'
+    +(sol.diag.length>1?L(" وملاحظات تانية في لوحة التشخيص."," More notes are in the diagnostics panel."):"")
+    +'</p>':"";
   var selComp=st.comps.filter(function(c){return c.id===st.sel;})[0]||null;
   var pal=cfg.cats.map(function(cat){
     return '<div class="vw-cat">'+esc(cat[0])+'</div><div class="vw-palgrid">'
@@ -453,13 +479,15 @@ function buildDomain(dom){
    +'<div class="vw-reads">'+sol.reads.map(function(r){
       return '<div class="vw-read"><span>'+esc(r[0])+'</span><b dir="ltr">'+num(r[1])+(r[2]?" "+esc(r[2]):"")+'</b></div>';}).join("")+'</div>'
    +'<ul class="vw-diag">'+diag+'</ul></section>'
-   +'<section class="vw-panel"><h3>'+esc(mis.title)+'</h3><p class="small" style="line-height:1.85">'+esc(mis.how)+'</p>'
+   +'<section class="vw-panel"><h3>'+esc(mis.title)+'</h3><p class="small" style="line-height:1.85">'+esc(mis.how)+'</p>'+setRow+diagLine
    +(mis.ready
-     ?'<div class="vw-rec"><span>'+L("الإعداد الحالي","Current setting")+': <b dir="ltr">'+esc(mis.xlab)+' = '+num(mis.x,4)+'</b></span>'
+     ?'<div class="vw-rec"><span>'+L("الإعداد الحالي","Current setting")+': <b dir="ltr">'+esc(mis.xlab)+' = '+num(mis.x,4)+'</b>'
+       +(mis.readLab?' · '+L("قراءة الأداة","Instrument reading")+': <b dir="ltr">'+esc(mis.readLab)+' = '+num(mis.readVal,4)+'</b>':"")
+       +'</span>'
        +'<input data-vw-typed type="number" inputmode="decimal" dir="ltr" value="'+esc(st.typed)+'" placeholder="'+esc(mis.ylab)+'" aria-label="'+esc(mis.ylab)+'">'
        +'<button type="button" class="btn primary" data-vw-record style="min-height:52px">'+L("سجّل القراءة اللي قريتها","Record the reading you read")+'</button></div>'
      :'<p class="small"><b>'+L("التجربة مقفولة لحد ما البناء يبقى سليم: صلّح التشخيص اللي فوق الأول.","The experiment stays locked until the build is sound: fix the diagnostics above first.")+'</b></p>')
-   +rowsHTML+graphSVG(st.rows,fit,mis.xlab,mis.ylab)
+   +rowsHTML+graphSVG(plotRows,fit,mis.gxlab||mis.xlab,mis.gylab||mis.ylab)
    +(fit?'<div class="vw-tools"><button type="button" class="primary" data-vw-extract>'+L("استخرج من ميل الرسم","Extract from the graph slope")+'</button>'
        +'<button type="button" data-vw-rows-clear>'+L("امسح القراءات","Clear readings")+'</button></div>':"")
    +(st.result?'<p role="status" style="line-height:1.9"><b>'+esc(st.result)+'</b></p>':"")
@@ -538,10 +566,24 @@ function wireDomain(dom,scr,st,sol,mis,fit){
     if(isFinite(v))c.v=clamp(v,d.min,d.max);
     rebuild();
   };
-  var del=scr.querySelector("[data-vw-del]");
-  if(del)del.onclick=function(){
-    st.comps=st.comps.filter(function(c){return c.id!==st.sel;});
-    st.sel=null;rebuild();
+  scr.querySelectorAll("[data-vw-del]").forEach(function(del){
+    del.onclick=function(){
+      st.comps=st.comps.filter(function(c){return c.id!==st.sel;});
+      st.sel=null;rebuild();
+    };});
+  scr.querySelectorAll("[data-vw-mstep]").forEach(function(b){
+    b.onclick=function(){
+      var c=st.comps.filter(function(x){return x.id===+b.dataset.compId;})[0];if(!c)return;
+      var d=cfg.defs[c.type];
+      c.v=clamp(+(c.v+(+b.dataset.vwMstep)*d.step).toFixed(6),d.min,d.max);
+      st.sel=c.id;rebuild();
+    };});
+  var mval=scr.querySelector("[data-vw-mval]");
+  if(mval)mval.onchange=function(){
+    var c=st.comps.filter(function(x){return x.id===+mval.dataset.compId;})[0];if(!c)return;
+    var d=cfg.defs[c.type],v=parseFloat(mval.value);
+    if(isFinite(v))c.v=clamp(v,d.min,d.max);
+    st.sel=c.id;rebuild();
   };
   var starter=scr.querySelector("[data-vw-starter]");
   if(starter)starter.onclick=function(){
@@ -568,7 +610,7 @@ function wireDomain(dom,scr,st,sol,mis,fit){
     if(!isFinite(y)){st.result=L("اكتب القراءة اللي قريتها من الأداة الأول، برقم واضح.","Type the reading you read from the instrument first, as a clear number.");rebuild();return;}
     var dup=st.rows.some(function(r){return Math.abs(r.x-mis.x)<1e-9;});
     if(dup){st.result=L("الإعداد ده متسجل قبل كده: غيّر الإعداد عشان نقطة الرسم تبقى جديدة.","This setting is already recorded: change the setting so the graph point is new.");rebuild();return;}
-    st.rows.push({x:mis.x,y:y});
+    st.rows.push({x:mis.x,y:y,k:mis.kind||""});
     st.rows.sort(function(p,q){return p.x-q.x;});
     st.typed="";
     st.result=L("اتسجلت قراءة ","Recorded reading ")+st.rows.length
@@ -585,7 +627,7 @@ function wireDomain(dom,scr,st,sol,mis,fit){
       st.result=L("لسه بدري على الاستخراج: سجّل أربع قراءات على الأقل عند إعدادات متباعدة.","Too early to extract: record at least four readings at well-spread settings.");
       rebuild();return;
     }
-    var f=fitLine(st.rows),got=mis.extract(f);
+    var f=fitLine(mis.plot?mis.plot(st.rows):st.rows),got=mis.extract(f);
     var err=mis.expected?Math.abs(got-mis.expected)/Math.abs(mis.expected):1;
     var grade=Math.max(0,Math.round(100*(1-Math.max(0,err-mis.tol/2)*2.2)));
     st.result=mis.extractLab+": "+num(got,4)+" "+mis.unit
@@ -678,7 +720,7 @@ function init(){
   var queued=false;
   new MutationObserver(function(){
     if(queued)return;queued=true;
-    requestAnimationFrame(function(){queued=false;injectEntries();});
+    setTimeout(function(){queued=false;injectEntries();},0);
   }).observe(document.body,{childList:true,subtree:true});
 }
 var W2=window.__ORB_W2;

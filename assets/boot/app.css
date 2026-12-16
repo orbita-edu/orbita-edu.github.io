@@ -5278,3 +5278,97 @@ body:has(#bookBenchOverlay) #orbiFab{display:none!important}
  #bookBenchOverlay.bb-shell .bb-entry-mini{min-height:0!important;
   flex:1 1 auto}
 }
+
+/* Virtual world repair (2026-12-16, driven inside all five
+   workshops to recording): the bench frame above matches every
+   scr-vworld-* screen, but circuits and Arduino are long
+   scrollable workshops, not one-screen benches: the frame clipped
+   their library, diagnostics, serial monitor and robot below an
+   overflow:hidden 100dvh screen with no way to scroll to them.
+   They scroll as normal pages again, clear of the bottom bar.
+   The three apparatus benches keep the one-screen frame. */
+#scr-vworld-floyd.on,#scr-vworld-arduino.on{
+ height:auto;overflow:visible;
+ padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media (max-width:767px) and (orientation:portrait){
+ /* library tray: one clean row of component buttons, no heading
+    or category labels overlapping the buttons */
+ [id^="scr-vworld-"].on .vw-pal h3,
+ [id^="scr-vworld-"].on .vw-pal .vw-cat{display:none}
+ [id^="scr-vworld-"].on .vw-palgrid{display:contents}
+ /* tools fit the row instead of scrolling sideways off screen */
+ [id^="scr-vworld-"].on .vw-tools{overflow-x:visible}
+ [id^="scr-vworld-"].on .vw-tools button{
+  flex:1 1 0;min-width:0;padding:4px 4px;font-size:.86rem;
+  white-space:normal;line-height:1.25}
+ /* mission panel scrolls its own table, graph and result while
+    the setting row, typed input and Record stay reachable */
+ [id^="scr-vworld-"].on main>.vw-panel:has([data-vw-record]){
+  max-height:34dvh;overflow-y:auto;overscroll-behavior:contain}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) .vw-rec{
+  position:sticky;bottom:0;background:var(--surface);z-index:2;
+  padding:6px 0}
+ [id^="scr-vworld-"].on .vw-setrow{margin-top:6px;padding:7px 9px}
+}
+@media (max-width:767px) and (orientation:portrait){
+ /* setting row, instrument reading, typed input and Record fit
+    the mission panel together under the stage: compact one-row
+    stepper, wrapping reading line, no clipped values */
+ [id^="scr-vworld-"].on .vw-setrow{
+  flex-wrap:nowrap;gap:6px;padding:6px 8px}
+ [id^="scr-vworld-"].on .vw-setrow>span:first-child{
+  flex:1 1 auto;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;font-size:.88rem}
+ [id^="scr-vworld-"].on .vw-setrow .vw-stepper{flex:0 0 auto}
+ [id^="scr-vworld-"].on .vw-setrow .vw-stepper button{
+  width:42px;height:42px}
+ [id^="scr-vworld-"].on .vw-setrow .vw-stepper input{
+  width:66px;height:42px}
+ [id^="scr-vworld-"].on .vw-rec>span{
+  white-space:normal;overflow:visible;text-overflow:clip;
+  font-size:.84rem;line-height:1.45}
+}
+@media (max-width:767px) and (orientation:portrait){
+ /* the frame must never exceed the phone: flex children shrink
+    below their content instead of pushing the bench sideways */
+ [id^="scr-vworld-"].on .vw-layout>*,
+ [id^="scr-vworld-"].on .vw-layout main>*{
+  min-width:0;max-width:100%}
+ [id^="scr-vworld-"].on .vw-pal{width:100%;box-sizing:border-box}
+ [id^="scr-vworld-"].on .vw-rec>span{overflow-wrap:anywhere}
+ [id^="scr-vworld-"].on main>.vw3d-bar{
+  flex-wrap:wrap;max-height:none;gap:6px}
+ [id^="scr-vworld-"].on .vw3d-bar button{
+  min-height:42px;padding:6px 10px;font-size:.86rem}
+ [id^="scr-vworld-"].on .vw3d-bar .vw3d-hint{display:none}
+ [id^="scr-vworld-"].on .vw3d-bar.vw3d-failed .vw3d-hint{
+  display:block;flex:1 1 100%;order:3}
+ /* robot controls: button full row, speed and gain side by side,
+    live output under them, nothing overlapping */
+ #scr-vworld-arduino .bench .b-tools:has(#robotRun){
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  overflow:visible}
+ #scr-vworld-arduino #robotRun{grid-column:1/3;min-height:52px}
+ #scr-vworld-arduino .b-tools:has(#robotRun)>span{
+  display:block;min-width:0;line-height:1.7}
+ #scr-vworld-arduino #robotSpeed,
+ #scr-vworld-arduino #robotGain{width:100%!important}
+ #scr-vworld-arduino #robotOut{grid-column:1/3;min-height:1.5em}
+}
+@media (max-width:767px) and (orientation:portrait){
+ /* one-row 3D bar, palette buttons keep their width in the tray,
+    and the mission how-line folds so setting, reading, typed
+    input and Record are visible together under the stage */
+ [id^="scr-vworld-"].on main>.vw3d-bar{flex-wrap:nowrap}
+ [id^="scr-vworld-"].on .vw3d-bar button{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ [id^="scr-vworld-"].on .vw3d-bar [data-vw3d-toggle]{
+  flex:1 1 auto;min-width:0}
+ [id^="scr-vworld-"].on .vw3d-bar [data-vw3d-cam],
+ [id^="scr-vworld-"].on .vw3d-bar [data-vw3d-pause]{flex:0 1 auto}
+ [id^="scr-vworld-"].on .vw-pal button{flex:0 0 auto}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record])>p.small{
+  display:none}
+ [id^="scr-vworld-"].on .vw-panel:has([data-vw-record]) .vw-diagline{
+  display:block}
+}

@@ -412,7 +412,7 @@ W2.buildArduino=function(){
  }
  (function loop(ts){
    requestAnimationFrame(loop);
-   if(!scr.classList.contains("on"))return;
+   if(!lab.classList.contains("on"))return; /* workshop screen, not the book page */
    var dt=lastFrame?Math.min(50,ts-lastFrame):16;lastFrame=ts;
    if(running&&gen){
      virtualMs+=dt;

@@ -58,7 +58,7 @@ function loadThree(){
   threePromise=new Promise(function(resolve){
     var sc=document.createElement("script");
     sc.src="assets/three.min.js?v=20261216a";
-    sc.onload=function(){resolve(!!window.THREE);};
+    sc.onload=function(){if(!window.THREE)threePromise=null;resolve(!!window.THREE);};
     sc.onerror=function(){threePromise=null;resolve(false);};
     document.head.appendChild(sc);
   });
@@ -355,7 +355,8 @@ function buildComp(T,M,c){
 }
 
 /* ---------- bench scene ---------- */
-function buildScene(T,dom,comps,sol){
+var envTex=null;
+function buildScene(T,dom,comps,sol,renderer){
   var M=mats(T);
   var scene=new T.Scene();
   scene.background=new T.Color(0x17363f);
@@ -369,9 +370,13 @@ function buildScene(T,dom,comps,sol){
   scene.add(key);
   var rim=new T.DirectionalLight(0x9fe8d4,1.0);rim.position.set(-6,4,-5);scene.add(rim);
   try{
-    if(T.RoomEnvironment&&T.PMREMGenerator){
-      var pm=new T.PMREMGenerator(new T.WebGLRenderer({antialias:false}));
-      scene.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;
+    if(renderer&&T.RoomEnvironment&&T.PMREMGenerator){
+      if(!envTex){
+        var pm=new T.PMREMGenerator(renderer);
+        envTex=pm.fromScene(new T.RoomEnvironment(),.04).texture;
+        pm.dispose();
+      }
+      scene.environment=envTex;
     }
   }catch(e){}
 
@@ -612,6 +617,8 @@ function mount(dom,scr){
   var M=mounts[dom];
   if(M&&M.scr===scr&&M.stage===stage&&scr.contains(M.bar)){
     if(M.state.on&&!M.state.ready&&!M.state.failed)startMount(M);
+    if(M.state.ready&&!M.state.raf&&scr.classList.contains("on"))
+      M.state.raf=requestAnimationFrame(function(n){loopMount(M,n);});
     return;
   }
   if(!M){
@@ -640,12 +647,14 @@ function mount(dom,scr){
   var queued=false;
   M.observer=new MutationObserver(function(){
     if(queued)return;queued=true;
-    requestAnimationFrame(function(){queued=false;rebuildMount(M);});
+    setTimeout(function(){queued=false;rebuildMount(M);},0);
   });
   M.observer.observe(stage,{childList:true,subtree:true,attributes:true});
   syncMount(M);
   rebuildMount(M);
   if(M.state.on&&!M.state.ready&&!M.state.failed)startMount(M);
+  if(M.state.ready&&!M.state.raf&&scr.classList.contains("on"))
+    M.state.raf=requestAnimationFrame(function(n){loopMount(M,n);});
 }
 function syncMount(M){
   var st=M.state,showBox=st.on&&st.ready;
@@ -653,6 +662,7 @@ function syncMount(M){
   var pauseBtn=M.bar.querySelector("[data-vw3d-pause]");
   var hint=M.bar.querySelector(".vw3d-hint");
   toggle.classList.toggle("on",showBox);
+  M.bar.classList.toggle("vw3d-failed",!!(st.failed&&!st.ready));
   toggle.setAttribute("aria-pressed",st.on?"true":"false");
   toggle.textContent=st.failed&&!st.ready
     ?L("جرّب ثلاثي الأبعاد تاني","Try the 3D bench again")
@@ -697,15 +707,15 @@ function rebuildMount(M){
   st.sig=sig;
   if(st.built)disposeScene(st.built.scene);
   var sol=solve(M.dom,comps);
-  st.built=buildScene(window.THREE,M.dom,comps,sol);
+  st.built=buildScene(window.THREE,M.dom,comps,sol,st.renderer);
   st.sim=makeSim(M.dom,sol);
   frameMountCamera(M);
 }
 function loopMount(M,now){
   var st=M.state;
+  if(!M.scr.classList.contains("on")||st.failed){st.raf=0;return;}
   st.raf=requestAnimationFrame(function(n){loopMount(M,n);});
   if(!st.on||!st.ready||!st.renderer||!st.built)return;
-  if(!M.scr.classList.contains("on"))return;
   var dt=Math.min((now-(st.last||now))/1000,.05);st.last=now;
   if(!st.paused)stepSim(st.sim,dt);
   applySim(window.THREE,st.built,st.sim,st.paused?0:now);
@@ -722,7 +732,19 @@ function loopMount(M,now){
     st.camera.aspect=w/h;st.camera.updateProjectionMatrix();
     st.dist=w<560?13.6:9.4;frameMountCamera(M);
   }
-  st.renderer.render(st.built.scene,st.camera);
+  try{st.renderer.render(st.built.scene,st.camera);}
+  catch(e){failMount(M);}
+}
+function failMount(M){
+  var st=M.state;
+  st.ready=false;st.failed=true;st.loading=false;st.built=null;st.sig="";
+  if(st.renderer){
+    try{st.renderer.dispose();}catch(e){}
+    if(st.renderer.domElement&&st.renderer.domElement.parentNode)
+      st.renderer.domElement.parentNode.removeChild(st.renderer.domElement);
+    st.renderer=null;
+  }
+  syncMount(M);
 }
 function startMount(M){
   var st=M.state;
@@ -746,6 +768,9 @@ function startMount(M){
         st.failed=true;syncMount(M);return;
       }
       st.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,window.innerWidth<640?1.5:2));
+      st.renderer.domElement.addEventListener("webglcontextlost",function(ev){
+        ev.preventDefault();failMount(M);
+      });
       st.renderer.shadowMap.enabled=true;
       st.renderer.shadowMap.type=window.THREE.PCFShadowMap;
       st.renderer.outputColorSpace=window.THREE.SRGBColorSpace;
@@ -756,7 +781,8 @@ function startMount(M){
       wireCamera(st,M.box,function(){frameMountCamera(M);});
     }
     st.ready=true;st.failed=false;st.sig="";
-    rebuildMount(M);syncMount(M);
+    try{rebuildMount(M);}catch(e){failMount(M);return;}
+    syncMount(M);
     if(!st.raf)st.raf=requestAnimationFrame(function(n){loopMount(M,n);});
   });
 }
@@ -765,7 +791,8 @@ function wireMount(M){
   M.bar.querySelector("[data-vw3d-toggle]").onclick=function(){
     if(st.failed&&!st.ready){st.on=true;startMount(M);syncMount(M);return;}
     st.on=!st.on;syncMount(M);
-    if(st.on){rebuildMount(M);startMount(M);}
+    if(st.on){rebuildMount(M);startMount(M);
+      if(st.ready&&!st.raf)st.raf=requestAnimationFrame(function(n){loopMount(M,n);});}
   };
   M.bar.querySelector("[data-vw3d-cam]").onclick=function(){
     st.az=.52;st.el=.44;
@@ -825,7 +852,7 @@ function init(){
   ensureStyle();scan();
   new MutationObserver(function(){
     if(queued)return;queued=true;
-    requestAnimationFrame(function(){queued=false;scan();});
+    setTimeout(function(){queued=false;scan();},0);
   }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
 }
 window.__ORB_VW3D={scan:scan,version:"2026-12-16"};
