@@ -180,17 +180,23 @@ function visProgressPaint(){
             <circle class="vis-ringbg" cx="46" cy="46" r="38"/>
             <circle class="vis-ringfg" id="visRingFg" cx="46" cy="46" r="38"/>
           </svg>
-          <div class="vis-ringtxt"><b id="visRingPct">٠٪</b><span>${T("من التجارب","of experiments")}</span></div>
+          <div class="vis-ringtxt"><b id="visRingPct">٠٪</b><span id="visRingOf">${T("من التجارب","of experiments")}</span></div>
         </div>
         <div class="grow" style="min-width:0">
-          <b>${T("رحلة مستواك","Your level journey")}</b>
+          <b id="visJourneyTitle">${T("رحلة مستواك","Your level journey")}</b>
           <div class="vis-journey" id="visJourney"></div>
           <p class="small" id="visJourneySub" style="margin-top:6px"></p>
         </div>
       </div>`;
       host.insertBefore(wrap,host.firstChild);
     }
-    const total=(typeof CATALOG!=="undefined"&&CATALOG.length)?CATALOG.filter(e=>e.n<=120).length:74;
+    /* the wrap is built once, so repaint its two static labels on
+       every paint or a language switch leaves them in the old tongue */
+    const jt=document.getElementById("visJourneyTitle");
+    if(jt)jt.textContent=T("رحلة مستواك","Your level journey");
+    const ro=document.getElementById("visRingOf");
+    if(ro)ro.textContent=T("من التجارب","of experiments");
+    const total=(typeof CATALOG!=="undefined"&&CATALOG.length)?CATALOG.length:130;
     const doneN=(typeof S!=="undefined"&&S.done)?S.done.size:0;
     const pct=total?Math.round(100*doneN/total):0;
     const C=2*Math.PI*38,fg=document.getElementById("visRingFg");

@@ -106,20 +106,20 @@ EXPS.forEach(function(cfg){
 }
 window.__orb101Register=register101;
 register101();
-/* catalogue counts: 100 -> 120 in the visible doors */
+/* catalogue counts: the visible doors say 130 (120 core + 10 extra) */
 try{
   if(typeof I18N!=="undefined"){
-    if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">120 تجربة عملية</span>",
-      "Virtual laboratory<br><span class=\"small\">120 hands-on experiments</span>"];
-    if(I18N.exps_sub)I18N.exps_sub=["120 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
-      "120 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
-    if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٢٠ تجربة تنفّذها بنفسك.","120 experiments you run yourself."];
+    if(I18N.quick_exps)I18N.quick_exps=["المختبر الافتراضي<br><span class=\"small\">130 تجربة عملية</span>",
+      "Virtual laboratory<br><span class=\"small\">130 hands-on experiments</span>"];
+    if(I18N.exps_sub)I18N.exps_sub=["130 تجربة عملية، تفتح كل واحدة على خطوتين: أولًا الهدف والنظرية كاملة، ثم منصة التجربة في شاشة مستقلة تنفّذ فيها القياس بنفسك.",
+      "130 hands-on experiments in the Orbita virtual laboratory: each opens in two steps, first the goal and the complete theory, then the experiment bench on its own screen, where you take the measurements yourself."];
+    if(I18N.pillar_lab_d)I18N.pillar_lab_d=["١٣٠ تجربة تنفّذها بنفسك.","130 experiments you run yourself."];
   }
   document.querySelectorAll('[data-i18n="quick_exps"],[data-i18n="exps_sub"],[data-i18n="pillar_lab_d"]')
     .forEach(function(el){
-      el.innerHTML=el.innerHTML.replace("100 تجربة","120 تجربة")
-        .replace("100 hands-on","120 hands-on").replace("١٠٠ تجربة","١٢٠ تجربة")
-        .replace("100 experiments","120 experiments");
+      el.innerHTML=el.innerHTML.replace("100 تجربة","130 تجربة").replace("120 تجربة","130 تجربة")
+        .replace("100 hands-on","130 hands-on").replace("120 hands-on","130 hands-on").replace("١٠٠ تجربة","١٣٠ تجربة").replace("١٢٠ تجربة","١٣٠ تجربة")
+        .replace("100 experiments","130 experiments").replace("120 experiments","130 experiments");
     });
 }catch(e){console.error("counts120",e);}
 })();

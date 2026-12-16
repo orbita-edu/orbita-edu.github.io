@@ -393,7 +393,7 @@ function decorateHome(){
   var facts=p.querySelector(":scope > .hc-facts");
   var items=isLab
    ?[num(130)+" "+L("تجربة","experiments"),num(12)+" "+L("تخصصًا","specialties"),num(6)+" "+L("مراحل مقفولة ببوابات","gated stages")]
-   :[num(5)+" "+L("كورسات كتب","book courses"),num(154)+" "+L("درسًا","lessons"),num(158)+" "+L("تجربة داخل الكتب","book benches"),num(500)+" "+L("جوهرة للكتاب","gems per book")];
+   :[num(5)+" "+L("كورسات كتب","book courses"),num(154)+" "+L("درسًا","lessons"),num(159)+" "+L("تجربة داخل الكتب","book benches"),num(500)+" "+L("جوهرة للكتاب","gems per book")];
   if(!facts){facts=factsRow("hc-facts",items);p.appendChild(facts);}
   else fillFacts(facts,items);
  });
