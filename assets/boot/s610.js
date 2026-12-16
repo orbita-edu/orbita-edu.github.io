@@ -21,5 +21,19 @@ function bookCover(cls,kicker,title,sub,author){
    '<ellipse cx="50" cy="50" rx="46" ry="17" transform="rotate(120 50 50)"/><circle cx="50" cy="50" r="5" fill="#fff"/></svg>'+
    '<div class="bk-t">'+title+'</div><div class="bk-s">'+sub+'</div><div class="bk-a">'+author+'</div></div>';
 }
+
+/* Virtual World gateway (2026-12-16, Mohamed): a book page only
+   offers entry. The workspace itself opens on its own screen,
+   never embedded in the book page. */
+function vwGate(dom,title,desc,freeId,freeMsgId){
+  return '<div class="vw-gate"><h3>'+L("العالم الافتراضي: ","The Virtual World: ")+title+'</h3>'
+   +'<p>'+desc+' '+L("الورشة بتفتح لوحدها في شاشتها بمكتبة مكونات ومنضدة كاملة، مش مفتوحة جوه صفحة الكتاب.",
+       "The workspace opens on its own screen with a component library and a full bench, never embedded in the book page.")+'</p>'
+   +'<div class="vw-gate-btns">'
+   +'<button type="button" class="go" data-vw-gate="'+dom+'">'+L("ادخل العالم الافتراضي","Enter the Virtual World")+'</button>'
+   +(freeId?'<button type="button" class="alt" id="'+freeId+'">'+L("ورشة القياس الختامية ودرجتها","Final measurement workspace and its grade")+'</button>':"")
+   +'</div>'+(freeMsgId?'<p class="small" id="'+freeMsgId+'" role="status"></p>':"")+'</div>';
+}
+W2.vwGate=vwGate;
 W2.makeScreen=makeScreen;W2.head=head;W2.wireBack=wireBack;W2.bookCover=bookCover;W2.L=L;
 })();

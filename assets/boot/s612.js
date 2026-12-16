@@ -143,23 +143,10 @@ var SERWAY=[
    why:L("عمران نصفيان: 640 ثم 320 ثم 160.","Two half-lives: 640 then 320 then 160.")}]}
 ];
 function serwaySim(){
- return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
-  L("منضدة ميكانيكا مفتوحة: ابنِ وقِس بنفسك","Open mechanics bench: build and measure yourself")+'</h3>'+
-  '<p>'+L("ركّب دفعًا وحملًا وحساسًا من خانات المنضدة داخل النطاق المعلن، وقِس العجلة ضد قوة الدفع واستخرج الكتلة المتحركة الكلية. البناء غير المتوافق بيترفض بصوت واضح ومش بيتلعب بيه.",
-          "Build a drive, load and sensor from the bench slots inside the published domain, measure acceleration against drive force, and extract total moving mass. Incompatible builds are refused visibly, never faked.")+'</p>'+
-  '<button type="button" class="btn primary" id="swFreeBench" style="min-height:52px">'+
-  L("افتح العالم الحر: منضدة الميكانيكا","Open the free world: mechanics bench")+'</button>'+
-  '<p class="small" id="swFreeMsg" role="status"></p></div>'+
-  '<div class="ms-card" style="margin-bottom:20px"><h3>'+
-  L("مختبر الوحدة التفاعلي: البندول والمقذوف","Interactive lab: pendulum and projectile")+'</h3>'+
-  '<p>'+L("غيّر طول البندول وزاوية إطلاق المقذوف (سرعته ثابتة)، ولاحظ أن زمن البندول يعتمد على الطول لا على الكتلة، وأن مدى المقذوف أقصى عند ٤٥ درجة.",
-          "Change the pendulum length and the projectile launch angle (its speed is fixed): period depends on length, not mass; projectile range peaks at 45°.")+'</p>'+
-  '<canvas id="swCanvas" width="920" height="320" style="width:100%;height:auto;background:#071114;border-radius:14px"></canvas>'+
-  '<div class="ms-two" style="margin-top:12px"><div><label>'+L("طول البندول (م)","Pendulum length (m)")+
-  ' <b id="swLv">1.00</b></label><input type="range" id="swL" min="0.3" max="2" step="0.05" value="1"></div>'+
-  '<div><label>'+L("زاوية المقذوف (درجة)","Projectile angle (°)")+' <b id="swAv">45</b></label>'+
-  '<input type="range" id="swA" min="10" max="80" step="1" value="45"></div></div>'+
-  '<p class="small" id="swOut" dir="ltr" style="text-align:left"></p></div>';
+ return W2.vwGate("mech",L("منضدة الميكانيكا","Mechanics bench"),
+  L("ركّب عربة أو كتلة احتكاك أو عجلة طيارة مع دفع وحساس من مكتبة المكونات، شغّل المنظومة، واعمل تجربة قياس على بنائك لاستخراج الكتلة المتحركة الكلية.",
+    "Mount a glider, friction block or flywheel with a drive and a sensor from the component library, run the system, and measure on your build to extract total moving mass."),
+  "swFreeBench","swFreeMsg");
 }
 W2.buildSerway=function(){
  W2.bookWorld("scr-serway",{
@@ -191,42 +178,6 @@ W2.buildSerway=function(){
         }
       });
     };
-    var cv=scr.querySelector("#swCanvas"),ctx=cv.getContext("2d");
-    var sL=scr.querySelector("#swL"),sA=scr.querySelector("#swA");
-    var t0=performance.now();
-    function draw(now){
-      var t=(now-t0)/1000,Lv=parseFloat(sL.value),ang=parseFloat(sA.value);
-      scr.querySelector("#swLv").textContent=Lv.toFixed(2);
-      scr.querySelector("#swAv").textContent=ang;
-      var T=2*Math.PI*Math.sqrt(Lv/9.8);
-      var v0=26,th=ang*Math.PI/180,R=v0*v0*Math.sin(2*th)/9.8,H=(v0*Math.sin(th))**2/(2*9.8);
-      scr.querySelector("#swOut").textContent="T = "+T.toFixed(2)+" s · Range = "+R.toFixed(1)+" m · Max height = "+H.toFixed(1)+" m";
-      ctx.fillStyle="#071114";ctx.fillRect(0,0,920,320);
-      ctx.strokeStyle="rgba(140,210,198,.18)";
-      for(var i=0;i<10;i++){ctx.beginPath();ctx.moveTo(i*92,0);ctx.lineTo(i*92,320);ctx.stroke();}
-      /* pendulum */
-      var px=180,py=30,plen=Lv*110,phi=0.55*Math.cos(2*Math.PI*t/T);
-      var bx=px+plen*Math.sin(phi),by=py+plen*Math.cos(phi);
-      ctx.strokeStyle="#2fd4a7";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(bx,by);ctx.stroke();
-      ctx.fillStyle="#f5c542";ctx.beginPath();ctx.arc(bx,by,17,0,7);ctx.fill();
-      ctx.fillStyle="#9fc4ba";ctx.font="700 15px sans-serif";ctx.textAlign="center";
-      ctx.fillText(L("البندول  T=","Pendulum  T=")+T.toFixed(2)+" s",180,300);
-      /* projectile */
-      var ox=420,oy=280,scale=Math.min(7,440/Math.max(R,1));
-      ctx.strokeStyle="#7d99a3";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(900,oy);ctx.stroke();
-      ctx.strokeStyle="#6db3f2";ctx.lineWidth=3;ctx.beginPath();
-      for(var k=0;k<=60;k++){var tt=k/60*(2*v0*Math.sin(th)/9.8);
-        var x=ox+v0*Math.cos(th)*tt*scale,y=oy-(v0*Math.sin(th)*tt-4.9*tt*tt)*scale;
-        if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
-      ctx.stroke();
-      var tf=(t%(2*v0*Math.sin(th)/9.8+0.6));
-      var cx=ox+v0*Math.cos(th)*tf*scale,cy=oy-Math.max(0,(v0*Math.sin(th)*tf-4.9*tf*tf))*scale;
-      ctx.fillStyle="#f0ad4e";ctx.beginPath();ctx.arc(Math.min(cx,900),cy,9,0,7);ctx.fill();
-      ctx.fillStyle="#9fc4ba";ctx.fillText(L("المقذوف  ","Projectile  ")+ang+"°",660,300);
-      if(scr.classList.contains("on"))requestAnimationFrame(draw);
-      else setTimeout(function(){requestAnimationFrame(draw);},600);
-    }
-    requestAnimationFrame(draw);
   }});
 };
 })();

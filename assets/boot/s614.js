@@ -162,8 +162,6 @@ W2.buildFloyd=function(){
   '<div class="expchips"><button type="button" data-goto="scr-measure">'+
    L("أكاديمية أدوات القياس ومعايرة الأوسيلوسكوب","Measurement academy and oscilloscope calibration")+'</button></div>'+
   '</div></div>'+
-  '<div class="bench" id="floydBench"></div>'+
-  '<div class="b-task" id="floydTask"></div>'+
   '<div class="w2-sec"><h3>'+L("وحدات الكتاب ومختبراتها","Book units and their labs")+'</h3>'+
   '<p>'+L("افتح مختبر الوحدة على المنضدة، نفّذ المهمة بيدك، ثم اضغط فحص: النتيجة تُحسب من قراءات دائرتك الحقيقية.",
           "Open the unit lab on the bench, do the task with your hands, then check: the result is computed from your real circuit readings.")+'</p>'+
@@ -186,36 +184,79 @@ W2.buildFloyd=function(){
  });
  scr.querySelectorAll("[data-goto]").forEach(function(b){
    b.onclick=function(){if(typeof showScreen==="function")showScreen(b.dataset.goto);};});
- var bench=W2.createBench(scr.querySelector("#floydBench"),{id:"floyd"});
+ /* The circuit bench lives in its own Virtual World workspace
+    screen (2026-12-16, Mohamed): entered alone, never embedded
+    in the book page. Guided labs open there too. */
+ var lab=W2.makeScreen("scr-vworld-floyd");
+ lab.innerHTML='<div class="w2-wrap">'+W2.head(
+   L("العالم الافتراضي: منضدة الدوائر والإلكترونيات","The Virtual World: circuits and electronics bench"),
+   L("ركّب أي دائرة من مكتبة المكونات، وصّلها بالأسلاك، قِس بالأميتر والفولتميتر ومجسات الأوسيلوسكوب، واقرأ التشخيص لحظيًا. المختبرات الموجهة من وحدات الكتاب بتفتح هنا وتتفحص من محرك الفيزياء نفسه.",
+     "Build any circuit from the component library, wire it, measure with ammeter, voltmeter and scope probes, and read diagnostics live. Guided unit labs open here and are checked by the physics engine itself."),"scr-vworld")+
+  '<div class="bench" id="floydBench"></div>'+
+  '<div class="b-task" id="floydTask"></div>'+
+  '<div class="b-task show" id="floydDiag"><b>'+L("فحص المنضدة قبل وأثناء التشغيل","Bench check before and during power")+'</b>'+
+  '<div id="floydDiagBody" style="margin-top:8px;line-height:1.85"></div></div></div>';
+ W2.wireBack(lab);
+ var bench=W2.createBench(lab.querySelector("#floydBench"),{id:"floyd"});
  W2.floydBench=bench;
+ function floydDiagnose(){
+   if(!lab.classList.contains("on"))return;
+   var st=bench.state(),issues=[];
+   if(!st.comps.length)issues.push(L("اللوحة فارغة: أضف مكونات من المكتبة.","Board is empty: add components from the library."));
+   var hasSrc=st.comps.some(function(c){return c.type==="battery"||c.type==="funcgen"||c.type==="currentsrc";});
+   if(st.comps.length&&!hasSrc)issues.push(L("لا يوجد مصدر طاقة في الدائرة.","No power source in the circuit."));
+   if(st.comps.length&&!st.comps.some(function(c){return c.type==="ground";}))
+     issues.push(L("لا يوجد أرضي: أضف أرضيًا حتى تكون جهود العقد مرجعية واضحة على الأوسيلوسكوب.","No ground: add one so node voltages have a clear reference on the scope."));
+   st.comps.forEach(function(c){
+     var I=Math.abs(st.sol?st.sol.I[c.id]||0:0);
+     if(c.type==="led"&&I>0.06)issues.push(L("ليد بتيار أعلى من 60 مللي أمبير: أضف مقاومة حماية على التوالي.","LED above 60 mA: add a series protection resistor."));
+     if(c.type==="fuse"&&c.blown)issues.push(L("فيوز محترق: أصلح سبب التيار الزائد ثم استبدله.","Blown fuse: fix the overcurrent cause, then replace it."));
+     if((c.type==="battery"||c.type==="funcgen")&&I>10)
+       issues.push(L("قصر محتمل على المصدر: التيار أعلى من 10 أمبير.","Possible short across the source: current above 10 A."));
+     if(c.type==="resistor"&&st.sol&&Math.abs((st.sol.V[c.id]||0)*I)>2)
+       issues.push(L("مقاومة تتبدد فيها قدرة أعلى من 2 واط: ستسخن بشدة في الحقيقة.","A resistor dissipating over 2 W: it would overheat in reality."));
+   });
+   var wired={};
+   st.wires.forEach(function(w){wired[w.a]=1;wired[w.b]=1;});
+   var floating=st.comps.filter(function(c){return !wired[c.id];});
+   if(floating.length)issues.push(L("مكونات غير موصلة: ","Unconnected components: ")+floating.length);
+   var body=lab.querySelector("#floydDiagBody");
+   if(body)body.innerHTML=issues.length?issues.map(function(x){return "• "+x;}).join("<br>")
+     :"<span class='unitdone'>✓ "+L("لا أخطاء: الدائرة سليمة فيزيائيًا. غيّر القيم وراقب الموجة.","No errors: the circuit is physically sound. Change values and watch the waveform.")+"</span>";
+ }
+ setInterval(floydDiagnose,900);
  /* free world at the very end of the book: units and exams first,
     then the open bench where the learner designs anything */
  (function(){var wrap=scr.querySelector(".w2-wrap");if(!wrap)return;
    var fh=document.createElement("div");fh.className="w2-sec";
-   fh.innerHTML="<h3>"+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+"</h3><p>"+
-     L("بعد وحدات الكتاب ومختبراتها الموجهة، هذه منضدتك الحرة: صمّم أي دائرة، وصّل الأوسيلوسكوب، واقرأ الخطأ لحظيًا من محرك الفيزياء نفسه. وبعد ما توصل دائرتك، ادخل ورشة القياس الختامية وقِس مقاومتها الكلية بنفسك وخذ درجتك من 100.",
-       "After the book units and their guided labs, this is your free bench: design any circuit, attach the oscilloscope, and read errors live from the physics engine itself. Then enter the final measurement workspace, measure your circuit total resistance yourself, and take your grade out of 100.")+"</p>"+
-     '<button type="button" class="btn primary" data-floyd-freebench style="min-height:54px;margin:6px 0 12px">'+
-     L("افتح ورشة العالم الحر: منضدة إلكترونيات مفتوحة","Open the free-world workspace: open electronics bench")+"</button>";
+   fh.innerHTML='<div class="vw-gate"><h3>'+L("العالم الافتراضي: منضدة الدوائر والإلكترونيات","The Virtual World: circuits and electronics bench")+'</h3><p>'+
+     L("صمّم أي دائرة من مكتبة المكونات، وصّل الأوسيلوسكوب، واقرأ الخطأ لحظيًا من محرك الفيزياء نفسه. الورشة بتفتح لوحدها في شاشتها، مش مفتوحة جوه صفحة الكتاب. وبعد ما توصل دائرتك، ادخل ورشة القياس الختامية وقِس مقاومتها الكلية بنفسك وخذ درجتك من 100.",
+       "Design any circuit from the component library, attach the oscilloscope, and read errors live from the physics engine itself. The workspace opens on its own screen, never embedded in the book page. Then enter the final measurement workspace, measure your circuit total resistance yourself, and take your grade out of 100.")+'</p>'+
+     '<div class="vw-gate-btns"><button type="button" class="go" data-vw-gate-extra="scr-vworld-floyd" data-vw-book="scr-floyd">'+
+     L("ادخل العالم الافتراضي","Enter the Virtual World")+'</button>'+
+     '<button type="button" class="alt" data-floyd-freebench>'+
+     L("ورشة القياس الختامية ودرجتها","Final measurement workspace and its grade")+'</button></div></div>';
    var fb=fh.querySelector("[data-floyd-freebench]");
    if(fb)fb.onclick=function(){
      if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-floyd")){
        window.__ORB_BOOK_GATE.openGate("scr-floyd","");return;}
      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
        if(ok)window.__ORB_BOOK_BENCH.open("scr-floyd",9,0);});};
-   wrap.appendChild(fh);
-   wrap.appendChild(scr.querySelector("#floydBench"));
-   wrap.appendChild(scr.querySelector("#floydTask"));})();
+   wrap.appendChild(fh);})();
  var currentLab=null,done={};
  function openLab(id){
+   if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-floyd")){
+     window.__ORB_BOOK_GATE.openGate("scr-floyd","");return;}
    currentLab=LABS.find(function(x){return x.id===id;});
+   if(!currentLab)return;
    bench.load(currentLab.build);
-   var t=scr.querySelector("#floydTask");
+   if(typeof showScreen==="function")showScreen("scr-vworld-floyd");
+   var t=lab.querySelector("#floydTask");
    t.innerHTML='<b>'+L("مهمة المختبر: ","Lab task: ")+currentLab.t+'</b><br>'+currentLab.task+
      '<br><button type="button" id="labCheck">'+L("افحص نتيجتي","Check my result")+'</button>'+
      ' <span id="labResult" style="font-weight:800"></span>';
    t.classList.add("show");
-   scr.querySelector("#floydBench").scrollIntoView({behavior:"smooth",block:"start"});
+   lab.querySelector("#floydBench").scrollIntoView({behavior:"smooth",block:"start"});
    t.querySelector("#labCheck").onclick=function(){
      bench.refresh();
      var ok=false;try{ok=!!currentLab.check(bench.state());}catch(e){ok=false;}

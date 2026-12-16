@@ -75,7 +75,25 @@ W2.buildArduino=function(){
  '<span>'+L("شغّل","Run")+'</span><span class="flowarrow">←</span><span>'+L("لاحظ وصحّح","Observe and fix")+'</span></div>'+
  '<p class="small">'+L("الكتاب كاملًا في ٦ وحدات · ١٨ تجربة قياس وعالم حر ختامي · ٧ أمثلة جاهزة · ٨ أنواع مكونات · روبوت متتبع خط تفاعلي.",
     "The whole book in 6 units · 18 measurement benches plus a final free world · 7 ready examples · 8 component types · interactive line-follower robot.")+'</p></div></div>'+
- '<div class="bench"><div class="b-tools">'+
+ '<div class="w2-sec"><h3>'+L("وحدات الكتاب","Book units")+'</h3><div class="b-labs">'+
+ UNITS.map(function(u,i){
+   return '<div class="b-lab" data-unit-card="1" data-book-screen="scr-arduino" data-unit-index="'+i+'" data-quiz-uid="ar'+i+'"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+'</h4><div class="src">'+u.src+'</div>'+
+    '<ul class="lessons">'+u.lessons.map(function(x){return "<li>"+x+"</li>";}).join("")+'</ul>'+
+    '<button type="button" data-ex="'+u.ex+'">'+L("افتح مثال الوحدة","Open unit example")+'</button>'+
+    '<button type="button" class="btn" data-chpdf="'+i+'" style="min-height:44px;margin:8px 0">'+
+    L("نزّل PDF نظريات دروس الوحدة (بدون الأسئلة)","Download unit lesson-theories PDF (no questions)")+'</button>'+
+    W2.quizHTML("ar"+i,u.quiz)+'</div>';
+ }).join("")+'</div></div></div>';
+ W2.wireBack(scr);W2.wireQuiz(scr,UNITS,"ar");
+ /* The Arduino board, code editor and robot live in their own
+    Virtual World workspace screen (2026-12-16, Mohamed): entered
+    alone, never embedded in the book page. */
+ var lab=W2.makeScreen("scr-vworld-arduino");
+ lab.innerHTML='<div class="w2-wrap">'+W2.head(
+   L("العالم الافتراضي: منضدة أردوينو والروبوتات","The Virtual World: Arduino and robotics bench"),
+   L("وصّل أي مكون على طرفه، افحص التوصيل قبل التشغيل، اكتب أي اسكتش وشغّله بمفسر حقيقي، وشاهد النتيجة تعمل أو تخطئ أمامك على اللوحة والشاشة التسلسلية والروبوت.",
+     "Connect any component to its pin, check wiring before power, write any sketch and run it on a real interpreter, and watch it work or fail in front of you on the board, serial monitor and robot."),"scr-vworld")+
+  '<div class="bench"><div class="b-tools">'+
  '<button type="button" class="run" id="ardRun">'+L("تشغيل الكود","Run code")+'</button>'+
  '<button type="button" id="ardStop">'+L("إيقاف","Stop")+'</button>'+
  EXAMPLES.map(function(e){return '<button type="button" data-ex="'+e.id+'">'+e.t+'</button>';}).join("")+
@@ -97,17 +115,8 @@ W2.buildArduino=function(){
  '<button type="button" id="robotRun" class="run">'+L("تشغيل الروبوت","Run robot")+'</button>'+
  '<span class="small">'+L("السرعة: اسحب بالإيد","Speed: drag by hand")+' <span id="robotSpeed" role="slider" tabindex="0" aria-label="Robot speed" aria-valuemin="20" aria-valuemax="140" aria-valuenow="70" data-value="70" style="display:inline-block;width:130px;height:34px;vertical-align:middle;border:1px solid #2fd4a7;border-radius:17px;background:linear-gradient(90deg,#2fd4a7 42%,#12262a 42%);cursor:ew-resize;touch-action:none"></span> <b id="robotSpeedVal" dir="ltr">70</b></span>'+
  '<span class="small">'+L("قوة التصحيح: اسحب بالإيد","Correction gain: drag by hand")+' <span id="robotGain" role="slider" tabindex="0" aria-label="Correction gain" aria-valuemin="0" aria-valuemax="300" aria-valuenow="130" data-value="130" style="display:inline-block;width:130px;height:34px;vertical-align:middle;border:1px solid #e8a33d;border-radius:17px;background:linear-gradient(90deg,#e8a33d 43%,#12262a 43%);cursor:ew-resize;touch-action:none"></span> <b id="robotGainVal" dir="ltr">1.30</b></span>'+
- '<span class="small" id="robotOut" dir="ltr"></span></div></div>'+
- '<div class="w2-sec"><h3>'+L("وحدات الكتاب","Book units")+'</h3><div class="b-labs">'+
- UNITS.map(function(u,i){
-   return '<div class="b-lab" data-unit-card="1" data-book-screen="scr-arduino" data-unit-index="'+i+'" data-quiz-uid="ar'+i+'"><h4>'+L("الوحدة ","Unit ")+(i+1)+": "+u.t+'</h4><div class="src">'+u.src+'</div>'+
-    '<ul class="lessons">'+u.lessons.map(function(x){return "<li>"+x+"</li>";}).join("")+'</ul>'+
-    '<button type="button" data-ex="'+u.ex+'">'+L("افتح مثال الوحدة","Open unit example")+'</button>'+
-    '<button type="button" class="btn" data-chpdf="'+i+'" style="min-height:44px;margin:8px 0">'+
-    L("نزّل PDF نظريات دروس الوحدة (بدون الأسئلة)","Download unit lesson-theories PDF (no questions)")+'</button>'+
-    W2.quizHTML("ar"+i,u.quiz)+'</div>';
- }).join("")+'</div></div></div>';
- W2.wireBack(scr);W2.wireQuiz(scr,UNITS,"ar");
+ '<span class="small" id="robotOut" dir="ltr"></span></div></div>'+'</div>';
+ W2.wireBack(lab);
  scr.querySelectorAll("[data-chpdf]").forEach(function(b){
    b.onclick=function(){var i=+b.dataset.chpdf;
      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
@@ -116,21 +125,21 @@ W2.buildArduino=function(){
  /* free world at the very end of the book: units first, then the
     open board, code editor and robot */
  (function(){var wrap=scr.querySelector(".w2-wrap");if(!wrap)return;
-   var units=wrap.querySelector(".w2-sec"),bench=wrap.querySelector(".bench");
-   if(units&&bench)wrap.insertBefore(units,bench);
-   var fh=document.createElement("div");fh.className="w2-sec";
-   fh.innerHTML="<h3>"+L("العالم الحر في نهاية الكتاب","The free world at the end of the book")+"</h3><p>"+
-     L("بعد وحدات الكتاب، اللوحة والكود والروبوت لك: وصّل أي مكون على طرفه، افحص التوصيل قبل التشغيل، اكتب أي اسكتش، وشاهد النتيجة تعمل أو تخطئ أمامك. وبعد ما توصل منظومتك، ادخل ورشة القياس الختامية وقِس ثابت محرك الروبوت وسرعته القصوى بنفسك وخذ درجتك من 100.",
-       "After the book units, the board, code and robot are yours: connect any component to its pin, check wiring before power, write any sketch, and watch it work or fail in front of you. Then enter the final measurement workspace, measure the robot motor constant and full speed yourself, and take your grade out of 100.")+"</p>"+
-     '<button type="button" class="btn primary" data-arduino-freebench style="min-height:54px;margin:6px 0 12px">'+
-     L("افتح ورشة العالم الحر: منضدة أردوينو مفتوحة موصولة","Open the free-world workspace: open wired Arduino bench")+"</button>";
+   var fh=document.createElement("div");
+   fh.innerHTML='<div class="vw-gate"><h3>'+L("العالم الافتراضي: منضدة أردوينو والروبوتات","The Virtual World: Arduino and robotics bench")+'</h3><p>'+
+     L("اللوحة والكود والروبوت لك: وصّل أي مكون على طرفه، افحص التوصيل قبل التشغيل، اكتب أي اسكتش، وشاهد النتيجة تعمل أو تخطئ أمامك. الورشة بتفتح لوحدها في شاشتها، مش مفتوحة جوه صفحة الكتاب. وبعد ما توصل منظومتك، ادخل ورشة القياس الختامية وقِس ثابت محرك الروبوت وسرعته القصوى بنفسك وخذ درجتك من 100.",
+       "The board, code and robot are yours: connect any component to its pin, check wiring before power, write any sketch, and watch it work or fail in front of you. The workspace opens on its own screen, never embedded in the book page. Then enter the final measurement workspace, measure the robot motor constant and full speed yourself, and take your grade out of 100.")+'</p>'+
+     '<div class="vw-gate-btns"><button type="button" class="go" data-vw-gate-extra="scr-vworld-arduino" data-vw-book="scr-arduino">'+
+     L("ادخل العالم الافتراضي","Enter the Virtual World")+'</button>'+
+     '<button type="button" class="alt" data-arduino-freebench>'+
+     L("ورشة القياس الختامية ودرجتها","Final measurement workspace and its grade")+'</button></div></div>';
    var fb=fh.querySelector("[data-arduino-freebench]");
    if(fb)fb.onclick=function(){
      if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-arduino")){
        window.__ORB_BOOK_GATE.openGate("scr-arduino","");return;}
      window.__ORB_LOAD_BOOK_BENCH().then(function(ok){
        if(ok)window.__ORB_BOOK_BENCH.open("scr-arduino",9,0);});};
-   if(bench)wrap.insertBefore(fh,bench);})();
+   wrap.appendChild(fh);})();
  /* ----- state ----- */
  var comps=[],pinState={},pinModes={},running=false,gen=null,virtualMs=0,waitUntil=0,lastFrame=0;
  var serialBegun=false,serialBaud=0,eepromCells={},wireRx=[],wireTx=[],interruptReg=null,pendingInterrupt=false;
@@ -172,7 +181,7 @@ W2.buildArduino=function(){
    return Number.isInteger(v)?String(v):v.toFixed(2);
  }
  function serialPrint(s){
-   var el=scr.querySelector("#ardSerial");
+   var el=lab.querySelector("#ardSerial");
    el.textContent=(el.textContent+s).slice(-3000);
    el.scrollTop=el.scrollHeight;
  }
@@ -381,19 +390,19 @@ W2.buildArduino=function(){
    }
  }
  function stopRun(){running=false;gen=null;
-   scr.querySelector("#ardRun").textContent=L("تشغيل الكود","Run code");}
+   lab.querySelector("#ardRun").textContent=L("تشغيل الكود","Run code");}
  function startRun(){
-   var msg=scr.querySelector("#ardMsg");
+   var msg=lab.querySelector("#ardMsg");
    try{
-     var prog=W2.parseSketch(scr.querySelector("#ardCode").value);
+     var prog=W2.parseSketch(lab.querySelector("#ardCode").value);
      if(!prog.fns.setup&&!prog.fns.loop)throw new Error("setup() / loop() not found");
-     scr.querySelector("#ardSerial").textContent="";
+     lab.querySelector("#ardSerial").textContent="";
      pinState={};pinModes={};serialBegun=false;serialBaud=0;wireRx=[];wireTx=[];
      interruptReg=null;pendingInterrupt=false;virtualMs=0;waitUntil=0;
      comps.forEach(function(c){c.level=0;c.freq=0;});
      gen=programGen(prog);running=true;
      msg.className="b-msg";msg.textContent="";
-     scr.querySelector("#ardRun").textContent=L("الكود يعمل…","Running…");
+     lab.querySelector("#ardRun").textContent=L("الكود يعمل…","Running…");
      renderComps();drawBoard();
    }catch(err){
      running=false;
@@ -414,7 +423,7 @@ W2.buildArduino=function(){
          if(hfn){var hg=execBlock(hfn.body,interruptReg.env),hs=0;
            while(hs++<2000&&!hg.next().done){}}
        }catch(err2){
-         var msg2=scr.querySelector("#ardMsg");
+         var msg2=lab.querySelector("#ardMsg");
          msg2.textContent=L("خطأ أثناء التشغيل: ","Runtime error: ")+err2.message;
          msg2.className="b-msg show warn";stopRun();
        }
@@ -427,7 +436,7 @@ W2.buildArduino=function(){
          waitUntil=virtualMs+(r.value||0);
          if(r.value>0)break;
        }catch(err){
-         var msg=scr.querySelector("#ardMsg");
+         var msg=lab.querySelector("#ardMsg");
          msg.textContent=L("خطأ أثناء التشغيل: ","Runtime error: ")+err.message;
          msg.className="b-msg show warn";stopRun();break;
        }
@@ -438,7 +447,7 @@ W2.buildArduino=function(){
  })(0);
  /* ----- board + components UI ----- */
  function drawBoard(){
-   var svg=scr.querySelector("#ardBoard");if(!svg)return;
+   var svg=lab.querySelector("#ardBoard");if(!svg)return;
    var h='<rect x="30" y="40" width="580" height="220" rx="18" fill="#0a6d74" stroke="#2fd4a7" stroke-width="2"/>'+
     '<rect x="250" y="110" width="140" height="80" rx="8" fill="#12262a" stroke="#9fc4ba"/>'+
     '<text x="320" y="145" text-anchor="middle" fill="#eafff6" font-weight="800" font-size="17">ORBita Uno</text>'+
@@ -466,7 +475,7 @@ W2.buildArduino=function(){
      (typeof p==="number"?"D"+p:p)+'</option>';}).join("");
  }
  function renderComps(){
-   var box=scr.querySelector("#ardComps");if(!box)return;
+   var box=lab.querySelector("#ardComps");if(!box)return;
    box.innerHTML=comps.map(function(c,i){
      var visual="";
      if(c.type==="led")visual='<span class="ard-led" style="background:rgba(255,215,94,'+(0.08+0.92*(c.level||0))+');box-shadow:0 0 '+(34*(c.level||0))+'px rgba(245,197,66,.9)"></span>';
@@ -528,26 +537,32 @@ W2.buildArduino=function(){
  function loadExample(id){
    var ex=EXAMPLES.find(function(e){return e.id===id;});if(!ex)return;
    stopRun();
-   scr.querySelector("#ardCode").value=ex.code;
+   lab.querySelector("#ardCode").value=ex.code;
    comps=ex.comps.map(function(pair){
      return{type:pair[0],pin:pair[1],level:0,angle:0,freq:0,pressed:false,
        slider:pair[0]==="ultrasonic"?80:50};});
    pinState={};renderComps();drawBoard();
-   scr.querySelector("#ardSerial").textContent="";
+   lab.querySelector("#ardSerial").textContent="";
  }
- scr.querySelectorAll("[data-ex]").forEach(function(b){
+ lab.querySelectorAll("[data-ex]").forEach(function(b){
    b.onclick=function(){loadExample(b.dataset.ex);
-     scr.querySelector("#ardCode").scrollIntoView({behavior:"smooth",block:"center"});};});
- scr.querySelectorAll("[data-addcomp]").forEach(function(b){
+     lab.querySelector("#ardCode").scrollIntoView({behavior:"smooth",block:"center"});};});
+ scr.querySelectorAll("[data-ex]").forEach(function(b){
+   b.onclick=function(){
+     if(window.__ORB_BOOK_GATE&&!window.__ORB_BOOK_GATE.isUnlocked("scr-arduino")){
+       window.__ORB_BOOK_GATE.openGate("scr-arduino","");return;}
+     loadExample(b.dataset.ex);
+     if(typeof showScreen==="function")showScreen("scr-vworld-arduino");};});
+ lab.querySelectorAll("[data-addcomp]").forEach(function(b){
    b.onclick=function(){var type=b.dataset.addcomp;
      comps.push({type:type,pin:COMPDEF[type].pins==="a"?"A0":9,level:0,angle:0,freq:0,
        pressed:false,slider:type==="ultrasonic"?80:50});
      renderComps();};});
- scr.querySelector("#ardRun").onclick=startRun;
- scr.querySelector("#ardStop").onclick=stopRun;
+ lab.querySelector("#ardRun").onclick=startRun;
+ lab.querySelector("#ardStop").onclick=stopRun;
  /* ----- robot ----- */
  var robot={x:460,y:120,th:0,on:false,trail:[]};
- scr.querySelector("#robotRun").onclick=function(){
+ lab.querySelector("#robotRun").onclick=function(){
    robot.on=!robot.on;
    this.textContent=robot.on?L("إيقاف الروبوت","Stop robot"):L("تشغيل الروبوت","Run robot");
    if(robot.on&&Math.hypot(robot.x-460,robot.y-120)>400){robot.x=460;robot.y=120;robot.th=0;}
@@ -559,7 +574,7 @@ W2.buildArduino=function(){
    return Math.abs(r-1)*150;
  }
  function drawRobot(dt){
-   var cv=scr.querySelector("#robotCanvas");if(!cv)return;
+   var cv=lab.querySelector("#robotCanvas");if(!cv)return;
    var ctx=cv.getContext("2d");
    ctx.fillStyle="#0a1a1e";ctx.fillRect(0,0,920,420);
    ctx.strokeStyle="#e9f3f0";ctx.lineWidth=26;
@@ -567,8 +582,8 @@ W2.buildArduino=function(){
    ctx.strokeStyle="rgba(47,212,167,.5)";ctx.lineWidth=2;ctx.setLineDash([8,8]);
    ctx.beginPath();ctx.ellipse(460,210,330,130,0,0,7);ctx.stroke();ctx.setLineDash([]);
    if(robot.on&&dt>0&&dt<0.1){
-     var speed=+scr.querySelector("#robotSpeed").dataset.value;
-     var gain=+scr.querySelector("#robotGain").dataset.value/100;
+     var speed=+lab.querySelector("#robotSpeed").dataset.value;
+     var gain=+lab.querySelector("#robotGain").dataset.value/100;
      var fx=Math.cos(robot.th),fy=Math.sin(robot.th);
      var lx=robot.x+fx*26-fy*16,ly=robot.y+fy*26+fx*16;
      var rx=robot.x+fx*26+fy*16,ry=robot.y+fy*26-fx*16;
@@ -578,7 +593,7 @@ W2.buildArduino=function(){
      var vl=speed*(1-gain*err),vr=speed*(1+gain*err);
      var v=(vl+vr)/2,om=(vr-vl)/44;
      robot.th+=om*dt;robot.x+=Math.cos(robot.th)*v*dt;robot.y+=Math.sin(robot.th)*v*dt;
-     scr.querySelector("#robotOut").textContent=
+     lab.querySelector("#robotOut").textContent=
        "L="+sl.toFixed(2)+" R="+sr.toFixed(2)+" · vL="+Math.round(vl)+" vR="+Math.round(vr);
    }
    ctx.save();ctx.translate(robot.x,robot.y);ctx.rotate(robot.th);
@@ -591,7 +606,7 @@ W2.buildArduino=function(){
    ctx.restore();
  }
  function wireRobotDrag(id,valId,min,max,format){
-   var el=scr.querySelector(id),out=scr.querySelector(valId);if(!el)return;
+   var el=lab.querySelector(id),out=lab.querySelector(valId);if(!el)return;
    function setV(v){
      v=Math.max(min,Math.min(max,Math.round(v)));el.dataset.value=v;
      el.setAttribute("aria-valuenow",v);

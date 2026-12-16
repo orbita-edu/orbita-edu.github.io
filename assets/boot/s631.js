@@ -6053,6 +6053,7 @@ function open(scr,unit,lesson){
  var rotateDismissed=false,rotateMsg="",magOn=false,zoom=1,sigOpen=scr==="scr-hecht"||scr==="scr-cengel"||scr==="scr-serway"||window.innerWidth>=window.innerHeight;
  var zeroDone=rows.length>0,secondDone=rows.length>0,precDone=rows.length>0;
  var setupDone=rows.length>0;
+ var buildPlaced=[],buildMsg="",buildDone=rows.length>0;
  var prediction=null,predCorrect=false;
  var deletedRows=[],graphOpened=false,tableOpened=false;
  var derivedVals={},derivedOk={},derivedApplied=false;
@@ -6431,6 +6432,68 @@ function open(scr,unit,lesson){
    +'<button type="button" class="btn" data-bb-exam '+(prediction?"":"disabled")+'>'+L("وضع الامتحان: من غير أوربي ولا شرح","Exam mode: no Orbi, no theory")+'</button>'
    +'</div></div></article></div>';
  }
+
+ /* Component assembly (2026-12-16, Mohamed): every book experiment
+    now starts by building the apparatus from components, in
+    functional order, before any measuring. Wrong components and
+    wrong order are refused visibly, never faked. A resumed bench
+    with recorded rows already built its apparatus. */
+ function buildKit(){
+  var kits={
+   "scr-serway":{req:[[L("منضدة ومسار","Bench and track")],[L("حمل متحرك","Moving load")],
+     [L("مصدر دفع","Drive source")],[L("حساس قياس","Measuring sensor")]],
+    bad:[L("مرآة بصرية","Optical mirror"),L("مكثف كهربائي","Electric capacitor")]},
+   "scr-floyd":{req:[[L("مصدر تغذية","Power supply")],[L("مكوّن الدائرة","Circuit component")],
+     [L("أميتر على التوالي","Ammeter in series")],[L("فولتميتر على التوازي","Voltmeter in parallel")]],
+    bad:[L("عدسة مجمعة","Converging lens"),L("خزان ساخن","Hot reservoir")]},
+   "scr-arduino":{req:[[L("لوحة أردوينو","Arduino board")],[L("مكوّن على طرفه","Component on its pin")],
+     [L("أرضي مشترك GND","Common ground GND")],[L("كود مرفوع","Uploaded sketch")]],
+    bad:[L("محزوز حيود","Diffraction grating"),L("بكرة مسار","Track pulley")]},
+   "scr-hecht":{req:[[L("مصدر ضوء","Light source")],[L("عنصر بصري","Optical element")],
+     [L("شاشة أو كاشف","Screen or detector")],[L("مقياس زاوية أو مسطرة","Angle scale or ruler")]],
+    bad:[L("محرك دفع","Drive motor"),L("مضخة حرارية","Heat pump")]},
+   "scr-cengel":{req:[[L("خزان ساخن","Hot reservoir")],[L("جهاز تمدد","Expansion device")],
+     [L("مكثف وخزان بارد","Condenser and cold reservoir")],[L("ترمومتر ومقياس ضغط","Thermometer and pressure gauge")]],
+    bad:[L("مستقطب ضوئي","Optical polarizer"),L("ليد بمقاومة","LED with resistor")]}
+  };
+  return kits[scr]||{req:[[L("قاعدة الجهاز","Apparatus base")],[L("مصدر الطاقة","Energy source")],
+    [L("أداة القياس","Measuring instrument")],[L("مسجل القراءات","Reading recorder")]],
+   bad:[L("مكوّن غريب","Foreign component")]};
+ }
+ function buildHTML(){
+  if(buildDone)return '<p class="small bb-build-done">✓ '
+   +L("الجهاز اتركّب من مكوناته بالترتيب الصحيح.","Apparatus assembled from its components in the right order.")+'</p>';
+  if(!document.getElementById("bbBuildStyle")){
+   var st=document.createElement("style");st.id="bbBuildStyle";
+   st.textContent=".bb-build{margin:10px 0}.bb-build-slots{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}"
+    +".bb-build-slot{flex:1 1 120px;min-height:54px;border:1.5px dashed rgba(140,210,198,.6);border-radius:13px;"
+    +"display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-weight:700}"
+    +".bb-build-slot.filled{border-style:solid;background:rgba(47,212,167,.16)}"
+    +".bb-build-tray{display:flex;gap:7px;flex-wrap:wrap}"
+    +".bb-build-tray button{min-height:52px;padding:8px 14px;border-radius:13px;border:1px solid rgba(140,210,198,.6);"
+    +"background:rgba(18,38,42,.85);color:#e9f3f0;font:inherit;font-weight:700;cursor:pointer}"
+    +".bb-build-tray button:disabled{opacity:.38}"
+    +".bb-build-msg{line-height:1.8;margin:8px 0 0}";
+   document.head.appendChild(st);
+  }
+  var kit=buildKit();
+  var tray=kit.req.map(function(r,i){return {id:"r"+i,label:r[0]};})
+    .concat(kit.bad.map(function(b,i){return {id:"x"+i,label:b};}));
+  /* deterministic shuffle so the tray is not already in order */
+  tray.sort(function(a,b){return (a.label.length*7+a.id.charCodeAt(1))-(b.label.length*7+b.id.charCodeAt(1));});
+  return '<div class="bb-build"><b>'
+   +L("ركّب الجهاز من المكونات بالترتيب الوظيفي","Assemble the apparatus from components in functional order")+'</b>'
+   +'<div class="bb-build-slots">'+kit.req.map(function(r,i){
+      var filled=i<buildPlaced.length;
+      return '<span class="bb-build-slot'+(filled?" filled":"")+'">'
+       +(filled?"✓ "+esc(r[0]):(i+1)+". "+esc(r[0]))+'</span>';}).join("")+'</div>'
+   +'<div class="bb-build-tray">'+tray.map(function(t){
+      var used=buildPlaced.indexOf(t.id)>=0;
+      return '<button type="button" data-bb-build="'+t.id+'"'+(used?" disabled":"")+'>'+esc(t.label)+'</button>';}).join("")
+   +'<button type="button" data-bb-build-clear>'+L("فكّ البناء","Dismantle")+'</button></div>'
+   +(buildMsg?'<p class="small bb-build-msg" role="status">'+esc(buildMsg)+'</p>':"")
+   +'</div>';
+ }
  function setupHTML(){
   if(mode!=="bench"||setupDone)return "";
   var second=bbSecond(scr,d),zero=bbZero(scr,d);
@@ -6440,6 +6503,7 @@ function open(scr,unit,lesson){
   }
   return '<section class="bb-setup" aria-label="'+esc(L("مرحلة الإعداد","Set-up stage"))+'">'
    +'<b>'+L("١ · جهّز البنش قبل القياس","1 · Set up the bench before measuring")+'</b>'
+   +buildHTML()
    +'<div class="bb-setup-acts">'
    +act("zero",zeroDone,esc(EN()?zero.actEn:zero.actAr))
    +act("second",secondDone,esc(EN()?second.en:second.ar))
@@ -6466,12 +6530,15 @@ function open(scr,unit,lesson){
    +(scr==="scr-cengel"&&unit>=9&&!cengelFreeValid?'<p class="small bb-ard-gate">'
      +L("قبل القياس: افتح خانات المحطة، ابنِ داخل النطاق المعلن، وافحص البناء. البناء بره النطاق بيترفض ومش بيتلعب بيه.",
         "Before measuring: open Plant slots, build inside the published domain, and check the build. Out-of-domain builds are refused, never faked.")+'</p>':"")
-   +'<button type="button" class="btn primary" data-bb-setup-done '+((zeroDone&&secondDone&&precDone&&(scr!=="scr-arduino"||ardMismatchFixed)&&(scr!=="scr-hecht"||unit<9||hechtFreeValid)&&(scr!=="scr-cengel"||unit<9||cengelFreeValid)&&(scr!=="scr-serway"||!isFreeBench||serwayFreeValid))?"":"disabled")+'>'
+   +'<button type="button" class="btn primary" data-bb-setup-done '+((buildDone&&zeroDone&&secondDone&&precDone&&(scr!=="scr-arduino"||ardMismatchFixed)&&(scr!=="scr-hecht"||unit<9||hechtFreeValid)&&(scr!=="scr-cengel"||unit<9||cengelFreeValid)&&(scr!=="scr-serway"||!isFreeBench||serwayFreeValid))?"":"disabled")+'>'
    +L("ابدأ القياس","Start measuring")+'</button></section>';
  }
  function orbiStep(){
   var nd=distinctCount();
   if(!setupDone){
+   if(!buildDone)return {n:1,key:"build",
+    t:L("ركّب الجهاز من صينية المكونات بالترتيب الوظيفي: اضغط كل مكوّن في دوره.","Assemble the apparatus from the component tray in functional order: tap each component in its turn."),
+    why:L("القياس على جهاز مش متركّب صح بيدي قراءة شكلها حلو ومعناها غلط.","Measuring on a wrongly assembled apparatus gives a reading that looks fine and means nothing."),gate:true};
    if(!zeroDone)return {n:1,key:"zero",
     t:scr==="scr-arduino"?L("راجع GND المشترك وكل وصلة قبل الطاقة.","Check common GND and every wire before power.")
       :L("صفّر العداد من زر التجهيز.","Zero the instrument from the set-up switch."),
@@ -6828,6 +6895,23 @@ function open(scr,unit,lesson){
   else h+=chip(m.pin,on?"READY":"FAULT",on?"high":"bad");
   return h+'</div>';
  }
+
+ /* Free-world component tray (2026-12-16): slots show the mounted
+    component, the tray mounts by tap. No dropdown building. */
+ function freeTray(attr,opts,names,slotNames,state){
+  var h='<div class="bb-build-slots">'+Object.keys(opts).map(function(k){
+    return '<span class="bb-build-slot filled">'+esc(slotNames[k])+': '
+     +esc(names[state[k]]||state[k])+'</span>';}).join("")+'</div>';
+  Object.keys(opts).forEach(function(k){
+   h+='<div class="bb-build"><b>'+esc(slotNames[k])+'</b><div class="bb-build-tray">'
+    +opts[k].map(function(v){
+       return '<button type="button" data-'+attr+'="'+k+'" data-val="'+v+'"'
+        +(state[k]===v?' aria-pressed="true" style="border-color:#ffd166"':' aria-pressed="false"')
+        +'>'+esc(names[v]||v)+'</button>';}).join("")
+    +'</div></div>';
+  });
+  return h;
+ }
  function ardFreeHTML(){
   var opts={
    led:["D13","D12","D9","A0"],servo:["D10","D11","D9","D13"],
@@ -6836,13 +6920,7 @@ function open(scr,unit,lesson){
    motor:L("محرك عبر سائق","Motor via driver"),buzzer:L("بازر (اختياري)","Buzzer (optional)")};
   var h='<div class="bb-ard-free"><h4>'+L("العالم الحر: وصّل على خريطة الأطراف","Free world: wire to the pin map")+'</h4>'
    +'<p class="small" dir="ltr">LED D12/D13 · Servo D10/D11 · Motor driver D5/D9 · Buzzer D7/D8/off</p>';
-  Object.keys(opts).forEach(function(k){
-   h+='<label class="bb-ard-wire"><span>'+names[k]+'</span>'
-    +'<select data-bb-ard-free="'+k+'" dir="ltr">'
-    +opts[k].map(function(v){
-       return '<option value="'+v+'"'+(ardFree[k]===v?" selected":"")+'>'+v+'</option>';
-      }).join("")+'</select></label>';
-  });
+  h+=freeTray("bb-ard-free",opts,{},names,ardFree);
   h+='<button type="button" class="btn primary bb-wide" data-bb-ard-free-check>'
    +L("افحص التوصيل وشغّل الطاقة","Check wiring and apply power")+'</button>';
   if(ardFreeMsg)h+='<p class="bb-ard-msg '+ardFreeKind+'" role="status">'+esc(ardFreeMsg)+'</p>';
@@ -6862,13 +6940,7 @@ function open(scr,unit,lesson){
   var h='<div class="bb-ard-free"><h4>'+L("العالم الحر: ابنِ على سكة البصريات","Free world: build on the optics rail")+'</h4>'
    +'<p class="small">'+L("النطاق المعلن: خانة ١ فاضية أو مستقطب أو عدسة، خانة ٢ محزوز، خانة ٣ شاشة أو كاشف. أي بناء تاني بيترفض بصوت واضح.",
      "Published domain: slot 1 empty, polarizer or lens; slot 2 grating; slot 3 screen or detector. Anything else is refused visibly.")+'</p>';
-  Object.keys(opts).forEach(function(k){
-   h+='<label class="bb-ard-wire"><span>'+slotNames[k]+'</span>'
-    +'<select data-bb-hecht-free="'+k+'">'
-    +opts[k].map(function(v){
-       return '<option value="'+v+'"'+(hechtFree[k]===v?" selected":"")+'>'+names[v]+'</option>';
-      }).join("")+'</select></label>';
-  });
+  h+=freeTray("bb-hecht-free",opts,names,slotNames,hechtFree);
   h+='<button type="button" class="btn primary bb-wide" data-bb-hecht-free-check>'
    +L("افحص البناء وشغّل الشعاع","Check the build and fire the beam")+'</button>';
   if(hechtFreeMsg)h+='<p class="bb-ard-msg '+hechtFreeKind+'" role="status">'+esc(hechtFreeMsg)+'</p>';
@@ -6890,13 +6962,7 @@ function open(scr,unit,lesson){
   var h='<div class="bb-ard-free"><h4>'+L("العالم الحر: ابنِ المحطة الحرارية","Free world: build the thermal plant")+'</h4>'
    +'<p class="small">'+L("النطاق المعلن: خانة ١ خزان ساخن، خانة ٢ توربين أو مكبس أو فوهة، خانة ٣ مكثف وخزان بارد عند 300 K. أي بناء تاني بيترفض بصوت واضح.",
      "Published domain: slot 1 hot reservoir; slot 2 turbine, piston or nozzle; slot 3 condenser and cold reservoir at 300 K. Anything else is refused visibly.")+'</p>';
-  Object.keys(opts).forEach(function(k){
-   h+='<label class="bb-ard-wire"><span>'+slotNames[k]+'</span>'
-    +'<select data-bb-cengel-free="'+k+'">'
-    +opts[k].map(function(v){
-       return '<option value="'+v+'"'+(cengelFree[k]===v?" selected":"")+'>'+names[v]+'</option>';
-      }).join("")+'</select></label>';
-  });
+  h+=freeTray("bb-cengel-free",opts,names,slotNames,cengelFree);
   h+='<button type="button" class="btn primary bb-wide" data-bb-cengel-free-check>'
    +L("افحص البناء وشغّل المحطة","Check the build and run the plant")+'</button>';
   if(cengelFreeMsg)h+='<p class="bb-ard-msg '+cengelFreeKind+'" role="status">'+esc(cengelFreeMsg)+'</p>';
@@ -6919,13 +6985,7 @@ function open(scr,unit,lesson){
   var h='<div class="bb-ard-free"><h4>'+L("العالم الحر: ابنِ منضدة الميكانيكا","Free world: build the mechanics bench")+'</h4>'
    +'<p class="small">'+L("النطاق المعلن: خانة ١ كتلة معلقة أو زنبرك أو محرك، خانة ٢ عربة أو كتلة احتكاك أو عجلة طيارة، خانة ٣ بوابات ضوئية أو حساس قوة للعربة والكتلة ومشفر للعجلة الطيارة. أي بناء تاني بيترفض بصوت واضح.",
      "Published domain: slot 1 hanging mass, spring or motor; slot 2 glider, friction block or flywheel; slot 3 photogates or force sensor for glider and block, encoder for the flywheel. Anything else is refused visibly.")+'</p>';
-  Object.keys(opts).forEach(function(k){
-   h+='<label class="bb-ard-wire"><span>'+slotNames[k]+'</span>'
-    +'<select data-bb-serway-free="'+k+'">'
-    +opts[k].map(function(v){
-       return '<option value="'+v+'"'+(serwayFree[k]===v?" selected":"")+'>'+names[v]+'</option>';
-      }).join("")+'</select></label>';
-  });
+  h+=freeTray("bb-serway-free",opts,names,slotNames,serwayFree);
   h+='<button type="button" class="btn primary bb-wide" data-bb-serway-free-check>'
    +L("افحص البناء وشغّل المنضدة","Check the build and run the bench")+'</button>';
   if(serwayFreeMsg)h+='<p class="bb-ard-msg '+serwayFreeKind+'" role="status">'+esc(serwayFreeMsg)+'</p>';
@@ -7335,7 +7395,7 @@ function open(scr,unit,lesson){
    render();
   };
   overlay.querySelectorAll("[data-bb-ard-free]").forEach(function(sel){
-   sel.onchange=function(){ardFree[sel.dataset.bbArdFree]=sel.value;};});
+   sel.onclick=function(){ardFree[sel.dataset.bbArdFree]=sel.dataset.val;render();};});
   var ardFreeBtn=overlay.querySelector("[data-bb-ard-free-check]");
   if(ardFreeBtn)ardFreeBtn.onclick=function(){
    var allow={led:["D12","D13"],servo:["D10","D11"],motor:["D5","D9"],buzzer:["off","D7","D8"]};
@@ -7358,7 +7418,7 @@ function open(scr,unit,lesson){
    dispCache=null;render();
   };
   overlay.querySelectorAll("[data-bb-hecht-free]").forEach(function(sel){
-   sel.onchange=function(){hechtFree[sel.dataset.bbHechtFree]=sel.value;hechtFreeValid=false;};});
+   sel.onclick=function(){hechtFree[sel.dataset.bbHechtFree]=sel.dataset.val;hechtFreeValid=false;render();};});
   var hechtFreeBtn=overlay.querySelector("[data-bb-hecht-free-check]");
   if(hechtFreeBtn)hechtFreeBtn.onclick=function(){
    var f=hechtFree,refuse="";
@@ -7392,7 +7452,7 @@ function open(scr,unit,lesson){
    dispCache=null;render();
   };
   overlay.querySelectorAll("[data-bb-cengel-free]").forEach(function(sel){
-   sel.onchange=function(){cengelFree[sel.dataset.bbCengelFree]=sel.value;cengelFreeValid=false;};});
+   sel.onclick=function(){cengelFree[sel.dataset.bbCengelFree]=sel.dataset.val;cengelFreeValid=false;render();};});
   var cengelFreeBtn=overlay.querySelector("[data-bb-cengel-free-check]");
   if(cengelFreeBtn)cengelFreeBtn.onclick=function(){
    var f=cengelFree,refuse="";
@@ -7432,7 +7492,7 @@ function open(scr,unit,lesson){
    dispCache=null;render();
   };
   overlay.querySelectorAll("[data-bb-serway-free]").forEach(function(sel){
-   sel.onchange=function(){serwayFree[sel.dataset.bbSerwayFree]=sel.value;serwayFreeValid=false;};});
+   sel.onclick=function(){serwayFree[sel.dataset.bbSerwayFree]=sel.dataset.val;serwayFreeValid=false;render();};});
   var serwayFreeBtn=overlay.querySelector("[data-bb-serway-free-check]");
   if(serwayFreeBtn)serwayFreeBtn.onclick=function(){
    var f=serwayFree,refuse="";
@@ -7477,9 +7537,35 @@ function open(scr,unit,lesson){
     else if(id==="prec")precDone=!precDone;
     dispCache=null;render();
    };});
+
+  overlay.querySelectorAll("[data-bb-build]").forEach(function(b){
+   b.onclick=function(){
+    var kit=buildKit(),id=b.dataset.bbBuild;
+    var want="r"+buildPlaced.length;
+    if(id===want){
+     buildPlaced.push(id);
+     if(buildPlaced.length>=kit.req.length){
+      buildDone=true;
+      buildMsg=L("الجهاز اكتمل. كمّل التجهيز وبعدين قِس.","Apparatus complete. Finish set-up, then measure.");
+     }else{
+      buildMsg=L("اتركّب صح. اللي بعده: ","Mounted correctly. Next: ")+kit.req[buildPlaced.length][0]+".";
+     }
+    }else if(id.charAt(0)==="x"){
+     buildMsg=L("المكوّن ده مش من جهاز التجربة دي، واترفض ومتركّبش. بص على خانات البناء واختار مكوّنها.","That component is not part of this experiment apparatus; it was refused and not mounted. Look at the build slots and pick theirs.");
+    }else{
+     buildMsg=L("الترتيب الوظيفي غلط: قبل المكوّن ده لازم ","Wrong functional order: before that component you need ")
+      +kit.req[buildPlaced.length][0]+L(" الأول، والبناء ما اتغيّرش."," first, and the build is unchanged.");
+    }
+    render();
+   };});
+  var buildClear=overlay.querySelector("[data-bb-build-clear]");
+  if(buildClear)buildClear.onclick=function(){
+   buildPlaced=[];buildDone=false;
+   buildMsg=L("اتفكّ البناء. ركّب من الأول بالترتيب الوظيفي.","Build dismantled. Assemble again in functional order.");
+   render();};
   var setupDoneBtn=overlay.querySelector("[data-bb-setup-done]");
   if(setupDoneBtn)setupDoneBtn.onclick=function(){
-   if(zeroDone&&secondDone&&precDone&&(scr!=="scr-arduino"||ardMismatchFixed)&&(scr!=="scr-hecht"||unit<9||hechtFreeValid)&&(scr!=="scr-cengel"||unit<9||cengelFreeValid)&&(scr!=="scr-serway"||!isFreeBench||serwayFreeValid)){setupDone=true;render();}
+   if(buildDone&&zeroDone&&secondDone&&precDone&&(scr!=="scr-arduino"||ardMismatchFixed)&&(scr!=="scr-hecht"||unit<9||hechtFreeValid)&&(scr!=="scr-cengel"||unit<9||cengelFreeValid)&&(scr!=="scr-serway"||!isFreeBench||serwayFreeValid)){setupDone=true;render();}
   };
   var magBtn=overlay.querySelector("[data-bb-mag]");
   if(magBtn)magBtn.onclick=function(){magOn=!magOn;render();};

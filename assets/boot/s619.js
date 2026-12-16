@@ -116,48 +116,19 @@ function buildFree(){
   if(document.getElementById("scr-free"))return;
   var scr=W2.makeScreen("scr-free");
   scr.innerHTML='<div class="w2-wrap">'+W2.head(
-   L("العالم الحر: صمّم أي دائرة","Free World: design any circuit"),
-   L("منضدة حرة بلا مهمة مفروضة: ابنِ أي دائرة تخطر ببالك، والمنضدة تفحص أخطاءك لحظيًا — قصر، ليد بلا حماية، فيوز محترق، عقدة عائمة — وتريك إشارة أي عقدة على الأوسيلوسكوب.",
-     "A free bench with no imposed task: build any circuit you imagine; the bench checks your errors live — shorts, unprotected LEDs, blown fuses, floating nodes — and shows any node's signal on the oscilloscope."),"scr-worlds")+
-  '<div class="bench" id="freeBench"></div>'+
-  '<div class="b-task show" id="freeDiag"><b>'+L("فحص المنضدة قبل وأثناء التشغيل","Bench check before and during power")+'</b>'+
-  '<div id="freeDiagBody" style="margin-top:8px"></div></div></div>';
+   L("العالم الافتراضي","The Virtual World"),
+   L("العالم الحر القديم بقى جزء من عالم افتراضي كامل: خمس ورش مكونات، كل ورشة في شاشتها لوحدها.",
+     "The old free bench is now part of a complete virtual world: five component workspaces, each on its own screen."),"scr-worlds")+
+  '<div class="vw-gate"><h3>'+L("ادخل العالم الافتراضي","Enter the Virtual World")+'</h3><p>'+
+  L("ميكانيكا وبصريات وحرارة ودوائر وأردوينو: ركّب المكونات بيدك واعمل تجارب على بنائك.",
+    "Mechanics, optics, thermo, circuits and Arduino: mount components by hand and run experiments on your build.")+'</p>'+
+  '<div class="vw-gate-btns"><button type="button" class="go" data-vw-enter>'+
+  L("ادخل العالم الافتراضي","Enter the Virtual World")+'</button></div></div></div>';
   W2.wireBack(scr);
-  var bench=W2.createBench(scr.querySelector("#freeBench"),{id:"free"});
-  bench.load(function(a){
-    var b=a.add("battery",170,320,9,90),r=a.add("resistor",470,140,220),
-        led=a.add("led",740,140),am=a.add("ammeter",740,380,0,90),g=a.add("ground",170,500);
-    a.wire(b.id,0,r.id,0);a.wire(r.id,1,led.id,0);a.wire(led.id,1,am.id,0);
-    a.wire(am.id,1,b.id,1);a.wire(b.id,1,g.id,0);a.probe(led.id,0,1);
-  });
-  function diagnose(){
-    var st=bench.state(),issues=[];
-    if(!st.comps.length)issues.push(L("اللوحة فارغة: أضف مكونات من المكتبة.","Board is empty: add components from the library."));
-    var hasSrc=st.comps.some(function(c){return c.type==="battery"||c.type==="funcgen"||c.type==="currentsrc";});
-    if(st.comps.length&&!hasSrc)issues.push(L("لا يوجد مصدر طاقة في الدائرة.","No power source in the circuit."));
-    if(st.comps.length&&!st.comps.some(function(c){return c.type==="ground";}))
-      issues.push(L("لا يوجد أرضي: أضف أرضيًا حتى تكون جهود العقد مرجعية واضحة على الأوسيلوسكوب.","No ground: add one so node voltages have a clear reference on the scope."));
-    st.comps.forEach(function(c){
-      var I=Math.abs(st.sol?st.sol.I[c.id]||0:0);
-      if(c.type==="led"&&I>0.06)issues.push(L("ليد بتيار أعلى من ٦٠ مللي أمبير: أضف مقاومة حماية على التوالي.","LED above 60 mA: add a series protection resistor."));
-      if(c.type==="fuse"&&c.blown)issues.push(L("فيوز محترق: أصلح سبب التيار الزائد ثم استبدله.","Blown fuse: fix the overcurrent cause, then replace it."));
-      if((c.type==="battery"||c.type==="funcgen")&&I>10)
-        issues.push(L("قصر محتمل على المصدر: التيار أعلى من ١٠ أمبير.","Possible short across the source: current above 10 A."));
-      if(c.type==="resistor"&&st.sol&&Math.abs((st.sol.V[c.id]||0)*I)>2)
-        issues.push(L("مقاومة تتبدد فيها قدرة أعلى من ٢ واط: ستسخن بشدة في الحقيقة.","A resistor dissipating over 2 W: it would overheat in reality."));
-    });
-    var wired={};
-    st.wires.forEach(function(w){wired[w.a]=1;wired[w.b]=1;});
-    var floating=st.comps.filter(function(c){return !wired[c.id];});
-    if(floating.length)issues.push(L("مكونات غير موصلة: ","Unconnected components: ")+floating.length);
-    var body=scr.querySelector("#freeDiagBody");
-    body.innerHTML=issues.length?issues.map(function(x){return "• "+x;}).join("<br>")
-      :"<span class='unitdone'>✓ "+L("لا أخطاء: الدائرة سليمة فيزيائيًا. جرّب تغيير القيم وراقب الموجة.",
-        "No errors: the circuit is physically sound. Change values and watch the waveform.")+"</span>";
-  }
-  setInterval(function(){if(scr.classList.contains("on"))diagnose();},900);
-  diagnose();
-  W2.freeBench=bench;
+  var b=scr.querySelector("[data-vw-enter]");
+  if(b)b.onclick=function(){
+    if(window.__ORB_VWORLD)window.__ORB_VWORLD.open();
+    else if(typeof showScreen==="function")showScreen("scr-vworld");};
 }
 /* ===== 3) Arduino: boards gallery, missions with pre-power check, find-the-part, assembly tray ===== */
 var BOARDS=[
@@ -171,9 +142,10 @@ var BOARDS=[
 ["Raspberry Pi 4","Quad-core Linux computer · 3.3 V GPIO",3.3]
 ];
 function enhanceArduino(){
-  var scr=document.getElementById("scr-arduino");
+  var scr=document.getElementById("scr-vworld-arduino");
   if(!scr||document.getElementById("ardBoards"))return;
   var bench=scr.querySelector(".bench");
+  if(!bench)return;
   var sec=document.createElement("div");
   sec.className="bench";sec.id="ardBoards";sec.style.marginTop="16px";
   sec.innerHTML='<h3>'+L("معرض اللوحات الثماني","The eight boards gallery")+'</h3>'+
@@ -432,7 +404,7 @@ function wireLangRebuild(){
     prev(l);
     if(l===last)return;
     last=l;
-    ["scr-serway","scr-floyd","scr-arduino","scr-hecht","scr-cengel","scr-measure","scr-worlds","scr-free","scr-chem"]
+    ["scr-serway","scr-floyd","scr-arduino","scr-hecht","scr-cengel","scr-measure","scr-worlds","scr-free","scr-chem","scr-vworld","scr-vworld-mech","scr-vworld-optics","scr-vworld-thermo","scr-vworld-floyd","scr-vworld-arduino"]
       .forEach(function(id){var el=document.getElementById(id);if(el)el.remove();});
     var bc=document.getElementById("bookCourses");if(bc)bc.remove();
     var ln=document.getElementById("launchNote");if(ln)ln.remove();
@@ -442,6 +414,7 @@ function wireLangRebuild(){
     try{W2.buildSerway();W2.buildFloyd();W2.buildArduino();W2.buildHecht();
         W2.buildCengel();W2.buildMeasure();if(W2.buildHub)W2.buildHub();}catch(e){console.error(e);}
     enhanceAll();
+    if(W2.buildVWorld)W2.buildVWorld();
     if(W2.injectBookCourses)W2.injectBookCourses();
     var cur=(typeof currentScreen!=="undefined")?currentScreen:"scr-home";
     if(document.getElementById(cur)&&typeof showScreen==="function")showScreen(cur);

@@ -120,22 +120,10 @@ var HECHT=[
    why:L("P₂ω تتناسب مع مربع القدرة الأساسية.","P₂ω is proportional to fundamental power squared.")}]}
 ];
 function hechtSim(){
- return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
-  L("العالم الحر: منضدة بصريات مفتوحة","Free world: open optics bench")+'</h3>'+
-  '<p class="small" style="line-height:1.9">'+L("ادخل نفس ورشة التجارب العادية: بدّل عناصر البصريات، اضبط الطول الموجي بإيدك، اقرأ مقياس الجهاز واكتب قراءتك، وبعدين جدول ورسم واستخراج ودرجة. وتحت الورشة استكشاف سريع للعدسة والشق المزدوج ومالوس.","Enter the same workspace as the core experiments: swap optics elements, set wavelength by hand, read the instrument scale and type your reading, then table, graph, extraction and grade. Below the workspace is a quick lens, double-slit and Malus exploration.")+'</p>'+
-  '<button type="button" class="btn primary" id="hcFreeBench" style="min-height:56px;width:100%;font-weight:800">'+L("افتح ورشة العالم الحر","Open the free-world workspace")+'</button>'+
-  '<p class="small" id="hcFreeMsg" role="status" style="line-height:1.85"></p>'+
-  '<h4>'+L("استكشاف سريع: العدسة والشق المزدوج ومالوس","Quick exploration: lens, double slit and Malus")+'</h4>'+
-  '<canvas id="hcCanvas" width="920" height="360" style="width:100%;height:auto;background:#071114;border-radius:14px"></canvas>'+
-  '<div class="ms-two" style="margin-top:12px">'+
-  '<div><label>'+L("البعد البؤري (سم)","Focal length (cm)")+' <b id="hcFv">15</b></label><input type="range" id="hcF" min="8" max="30" step="1" value="15"></div>'+
-  '<div><label>'+L("مسافة الجسم (سم)","Object distance (cm)")+' <b id="hcOv">40</b></label><input type="range" id="hcO" min="12" max="80" step="1" value="40"></div>'+
-  '<div><label>'+L("الطول الموجي (نانومتر)","Wavelength (nm)")+' <b id="hcWv">550</b></label><input type="range" id="hcW" min="400" max="700" step="5" value="550"></div>'+
-  '<div><label>'+L("زاوية المستقطب (درجة)","Polarizer angle (°)")+' <b id="hcPv">30</b></label><input type="range" id="hcP" min="0" max="90" step="1" value="30"></div>'+
-  '<div><label>'+L("مسافة الشقين d (مم)","Slit separation d (mm)")+' <b id="hcDv">0.25</b></label><input type="range" id="hcD" min="0.10" max="0.60" step="0.01" value="0.25"></div>'+
-  '<div><label>'+L("عرض الشق a (مم)","Slit width a (mm)")+' <b id="hcAv">0.05</b></label><input type="range" id="hcA" min="0.02" max="0.15" step="0.01" value="0.05"></div>'+
-  '<div><label>'+L("مسافة الشاشة D (م)","Screen distance D (m)")+' <b id="hcLv">1.0</b></label><input type="range" id="hcL" min="0.4" max="2.0" step="0.1" value="1.0"></div></div>'+
-  '<p class="small" id="hcOut" dir="ltr" style="text-align:left"></p></div>';
+ return W2.vwGate("optics",L("سكة البصريات","Optics rail"),
+  L("ركّب ليزر ومستقطب وعدسة ومحزوز وشاشة وكاشف على السكة بالترتيب اللي تختاره، شوف النمط محسوبًا من الحيود والاستقطاب، واعمل تجربة مالوس على بنائك لاستخراج شدة المصدر.",
+    "Mount laser, polarizer, lens, grating, screen and detector on the rail in your order, see the pattern computed from diffraction and polarization, and run a Malus experiment on your build to extract source intensity."),
+  "hcFreeBench","hcFreeMsg");
 }
 W2.buildHecht=function(){
  W2.bookWorld("scr-hecht",{
@@ -171,117 +159,6 @@ W2.buildHecht=function(){
         if(freeMsg)freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني.","The workspace could not load just now. Check the connection and retry.");
       });
     };
-    var cv=scr.querySelector("#hcCanvas"),ctx=cv.getContext("2d");
-    var sF=scr.querySelector("#hcF"),sO=scr.querySelector("#hcO"),
-        sW=scr.querySelector("#hcW"),sP=scr.querySelector("#hcP"),
-        sD=scr.querySelector("#hcD"),sA=scr.querySelector("#hcA"),sL=scr.querySelector("#hcL");
-    function draw(){
-      var f=+sF.value,so=+sO.value,lam=+sW.value,pol=+sP.value;
-      var dmm=+sD.value,amm=+sA.value,Dm=+sL.value;
-      scr.querySelector("#hcFv").textContent=f;scr.querySelector("#hcOv").textContent=so;
-      scr.querySelector("#hcWv").textContent=lam;scr.querySelector("#hcPv").textContent=pol;
-      scr.querySelector("#hcDv").textContent=dmm.toFixed(2);
-      scr.querySelector("#hcAv").textContent=amm.toFixed(2);
-      scr.querySelector("#hcLv").textContent=Dm.toFixed(1);
-      var di=1/(1/f-1/so),m=-di/so;
-      var malus=Math.pow(Math.cos(pol*Math.PI/180),2);
-      var lamMm=lam*1e-6,fringe=lamMm*(Dm*1000)/dmm,env=lamMm*(Dm*1000)/amm;
-      scr.querySelector("#hcOut").textContent=
-        "di = "+(isFinite(di)?di.toFixed(1):"∞")+" cm · m = "+(isFinite(m)?m.toFixed(2):"—")+
-        " · "+(!isFinite(di)?L("صورة عند اللانهاية","image at infinity"):di>0?L("صورة حقيقية مقلوبة","real inverted image"):L("صورة افتراضية معتدلة","virtual upright image"))+
-        " · Malus I/I0 = "+malus.toFixed(3)+
-        " · fringe width Δx = λD/d = "+fringe.toFixed(2)+" mm"+
-        " · first diffraction minimum x = λD/a = "+env.toFixed(1)+" mm";
-      ctx.direction="ltr";ctx.fillStyle="#071114";ctx.fillRect(0,0,920,360);
-      /* lens diagram */
-      var cx=460,cy=150,sc=4.2;
-      ctx.strokeStyle="rgba(140,210,198,.35)";ctx.lineWidth=1;
-      ctx.beginPath();ctx.moveTo(40,cy);ctx.lineTo(880,cy);ctx.stroke();
-      ctx.strokeStyle="#7dd3fc";ctx.lineWidth=3;
-      ctx.beginPath();ctx.ellipse(cx,cy,10,86,0,0,7);ctx.stroke();
-      var ox=cx-so*sc,oh=64;
-      ctx.strokeStyle="#f5c542";ctx.lineWidth=4;
-      ctx.beginPath();ctx.moveTo(ox,cy);ctx.lineTo(ox,cy-oh);ctx.stroke();
-      ctx.fillStyle="#f5c542";ctx.beginPath();
-      ctx.moveTo(ox,cy-oh-10);ctx.lineTo(ox-6,cy-oh+4);ctx.lineTo(ox+6,cy-oh+4);ctx.fill();
-      [-1,1].forEach(function(sgn){
-        ctx.fillStyle="#2fd4a7";ctx.beginPath();ctx.arc(cx+sgn*f*sc,cy,4,0,7);ctx.fill();});
-      ctx.fillStyle="#f5c542";ctx.font="700 14px sans-serif";ctx.textAlign="center";
-      ctx.fillText(L("جسم","object"),ox,cy+28);
-      ctx.fillStyle="#2fd4a7";ctx.fillText("F",cx-f*sc,cy+28);ctx.fillText("F",cx+f*sc,cy+28);
-      if(isFinite(di)&&Math.abs(di)<140){
-        var ix=Math.max(55,Math.min(875,cx+di*sc)),tipY=cy-m*oh;
-        ctx.strokeStyle="#f0ad4e";ctx.lineWidth=4;
-        ctx.setLineDash(di<0?[7,6]:[]);
-        ctx.beginPath();ctx.moveTo(ix,cy);ctx.lineTo(ix,tipY);ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle="#f0ad4e";ctx.font="700 14px sans-serif";
-        ctx.fillText(di>0?L("صورة حقيقية","real image"):L("صورة افتراضية","virtual image"),ix,cy+50);
-        ctx.strokeStyle="rgba(245,197,66,.80)";ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(cx,cy-oh);
-        if(di>0)ctx.lineTo(ix,tipY);else ctx.lineTo(cx+180,cy-oh+(tipY-(cy-oh))*180/Math.max(1,cx-ix));
-        ctx.stroke();
-        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(cx,cy);
-        if(di>0)ctx.lineTo(ix,tipY);else ctx.lineTo(cx+180,cy+(tipY-cy)*180/Math.max(1,cx-ix));
-        ctx.stroke();
-        ctx.beginPath();ctx.moveTo(ox,cy-oh);ctx.lineTo(cx-f*sc,cy);ctx.lineTo(cx,tipY);
-        if(di>0)ctx.lineTo(ix,tipY);else ctx.lineTo(cx+180,tipY);
-        ctx.stroke();
-        if(di<0){
-          ctx.strokeStyle="rgba(240,173,78,.75)";ctx.setLineDash([6,6]);
-          ctx.beginPath();ctx.moveTo(cx,cy-oh);ctx.lineTo(ix,tipY);ctx.stroke();
-          ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(ix,tipY);ctx.stroke();
-          ctx.beginPath();ctx.moveTo(cx,tipY);ctx.lineTo(ix,tipY);ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      }else{
-        ctx.fillStyle="#9fc4ba";ctx.font="700 14px sans-serif";ctx.textAlign="center";
-        ctx.fillText(L("الصورة عند اللانهاية تقريبًا","image near infinity"),cx+190,cy-72);
-      }
-      /* analyzer visual for Malus value */
-      var pa=pol*Math.PI/180,px0=812,py0=78;
-      ctx.strokeStyle="#2fd4a7";ctx.lineWidth=3;
-      ctx.beginPath();ctx.arc(px0,py0,42,0,7);ctx.stroke();
-      ctx.strokeStyle="rgba(167,194,187,.85)";ctx.lineWidth=2;
-      for(var pj=-2;pj<=2;pj++){
-        ctx.beginPath();
-        ctx.moveTo(px0-34*Math.cos(pa)-pj*13*Math.sin(pa),py0-34*Math.sin(pa)+pj*13*Math.cos(pa));
-        ctx.lineTo(px0+34*Math.cos(pa)-pj*13*Math.sin(pa),py0+34*Math.sin(pa)+pj*13*Math.cos(pa));
-        ctx.stroke();
-      }
-      ctx.fillStyle="rgba(255,209,102,"+(0.15+0.85*malus)+")";
-      ctx.beginPath();ctx.arc(px0,py0,10+16*malus,0,7);ctx.fill();
-      ctx.fillStyle="#9fc4ba";ctx.font="700 13px sans-serif";ctx.textAlign="center";
-      ctx.fillText(L("محلل مالوس","Malus analyzer"),px0,py0+62);
-      ctx.fillStyle="#9fc4ba";ctx.font="700 15px sans-serif";ctx.textAlign="center";
-      ctx.fillText(L("عدسة رقيقة","Thin lens")+"  f="+f+" cm",cx,232);
-      /* screen pattern: I(x)=cos^2(pi d x/(lambda D)) * sinc^2(pi a x/(lambda D)), x in mm */
-      var hue=270-(lam-400)/300*270;
-      var halfMm=Math.max(6*fringe,1.6*env),pxMm=400/halfMm;
-      function intenAt(xmm){
-        var ph=Math.PI*dmm*xmm/(lamMm*Dm*1000),be=Math.PI*amm*xmm/(lamMm*Dm*1000);
-        var sinc=be===0?1:Math.sin(be)/be;
-        return Math.pow(Math.cos(ph),2)*sinc*sinc;
-      }
-      for(var x=60;x<860;x++){
-        var xmm=(x-460)/pxMm,inten=intenAt(xmm);
-        ctx.fillStyle="hsla("+hue+",95%,"+(6+64*inten)+"%,1)";
-        ctx.fillRect(x,300,1,34);
-      }
-      ctx.strokeStyle="rgba(245,197,66,.9)";ctx.lineWidth=2;ctx.beginPath();
-      for(var x2=60;x2<860;x2+=2){
-        var y2=298-44*intenAt((x2-460)/pxMm);
-        if(x2===60)ctx.moveTo(x2,y2);else ctx.lineTo(x2,y2);
-      }
-      ctx.stroke();
-      ctx.fillStyle="#9fc4ba";ctx.font="700 13px sans-serif";
-      ctx.fillText("-"+halfMm.toFixed(1)+" mm",92,352);
-      ctx.fillText("0",460,352);
-      ctx.fillText("+"+halfMm.toFixed(1)+" mm",828,352);
-      ctx.fillText(L("نمط الشاشة","Screen pattern")+"  λ="+lam+" nm · d="+dmm.toFixed(2)+" mm · a="+amm.toFixed(2)+" mm · D="+Dm.toFixed(1)+" m",460,248);
-    }
-    [sF,sO,sW,sP,sD,sA,sL].forEach(function(s){s.addEventListener("input",draw);});
-    draw();
   }});
 };
 /* ============ WORLD 5: Cengel — Thermodynamics ============ */
@@ -400,33 +277,10 @@ var CENGEL=[
    why:L("كل كيلوغرام بنزين يحتاج نحو 14.7 kg هواء للاحتراق الكامل.","Each kilogram of gasoline needs about 14.7 kg air for complete combustion.")}]}
 ];
 function cengelSim(){
- return '<div class="ms-card" style="margin-bottom:20px"><h3>'+
-  L("العالم الحر: محطة حرارية مفتوحة","Free world: open thermal plant")+'</h3>'
-  +'<p class="small" style="line-height:1.9">'+L("ادخل نفس ورشة التجارب العادية: وصّل الخزان الساخن والمكبس والتوربين والخزان البارد، اضبط حرارة الخزان الساخن بإيدك، اقرأ مقياس الكفاءة واكتب قراءتك، وبعدين جدول ورسم واستخراج ودرجة. وتحت الورشة استكشاف سريع للغاز المثالي وكارنو والترمومتر.","Enter the same workspace as the core experiments: connect the hot reservoir, piston, turbine and cold reservoir, set hot-reservoir temperature by hand, read the efficiency scale and type your reading, then table, graph, extraction and grade. Below is a quick ideal-gas, Carnot and thermometer exploration.")+'</p>'
-  +'<button type="button" class="btn primary" id="cgFreeBench" style="min-height:56px;width:100%;font-weight:800">'+L("افتح ورشة العالم الحر","Open the free-world workspace")+'</button>'
-  +'<p class="small" id="cgFreeMsg" role="status" style="line-height:1.85"></p>'
-  +'<h4>'+L("استكشاف سريع: الغاز المثالي وكارنو","Quick exploration: ideal gas and Carnot")+'</h4>'+
-  '<canvas id="cgCanvas" width="920" height="340" style="width:100%;height:auto;background:#071114;border-radius:14px"></canvas>'+
-  '<div class="ms-two" style="margin-top:12px">'+
-  '<div><label>'+L("حرارة الغاز (كلفن)","Gas temperature (K)")+' <b id="cgTv">300</b></label><input type="range" id="cgT" min="200" max="600" step="5" value="300"></div>'+
-  '<div><label>'+L("حجم الغاز (لتر)","Gas volume (L)")+' <b id="cgVv">10</b></label><input type="range" id="cgV" min="2" max="24" step="0.5" value="10"></div>'+
-  '<div><label>'+L("الخزان الساخن Th (كلفن)","Hot reservoir Th (K)")+' <b id="cgHv">600</b></label><input type="range" id="cgH" min="350" max="900" step="10" value="600"></div>'+
-  '<div><label>'+L("الخزان البارد Tc (كلفن)","Cold reservoir Tc (K)")+' <b id="cgCv">300</b></label><input type="range" id="cgC" min="200" max="340" step="5" value="300"></div></div>'+
-  '<p class="small" id="cgOut" dir="ltr" style="text-align:left"></p>'+
-  '<h3 style="margin-top:18px">'+L("لعبة الترمومتر: الاتزان الحراري والقراءة الصحيحة","Thermometer game: thermal equilibrium and correct reading")+'</h3>'+
-  '<p>'+L("اخلط كتلتين من الماء بدرجتي حرارة مختلفتين، واقرأ الترمومتر بنفسك (أقل تدريج 1°م) ثم اكتب قراءتك وافحصها. الحرارة المفقودة من الساخن تساوي المكتسبة للبارد: T=(m₁T₁+m₂T₂)/(m₁+m₂).",
-          "Mix two masses of water at different temperatures, read the thermometer yourself (least count 1 °C), type your reading and check it. Heat lost by the hot equals heat gained by the cold: T=(m₁T₁+m₂T₂)/(m₁+m₂).")+'</p>'+
-  '<canvas id="cgThermo" width="920" height="300" style="width:100%;height:auto;background:#071114;border-radius:14px"></canvas>'+
-  '<div class="ms-two" style="margin-top:12px">'+
-  '<div><label>'+L("كتلة الماء الأول (كجم)","First water mass (kg)")+' <b id="cgM1v">0.50</b></label><input type="range" id="cgM1" min="0.1" max="2" step="0.05" value="0.5"></div>'+
-  '<div><label>'+L("حرارة الماء الأول (°م)","First water temperature (°C)")+' <b id="cgT1v">80</b></label><input type="range" id="cgT1" min="0" max="100" step="1" value="80"></div>'+
-  '<div><label>'+L("كتلة الماء الثاني (كجم)","Second water mass (kg)")+' <b id="cgM2v">0.50</b></label><input type="range" id="cgM2" min="0.1" max="2" step="0.05" value="0.5"></div>'+
-  '<div><label>'+L("حرارة الماء الثاني (°م)","Second water temperature (°C)")+' <b id="cgT2v">20</b></label><input type="range" id="cgT2" min="0" max="100" step="1" value="20"></div></div>'+
-  '<div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap;align-items:center">'+
-  '<input type="number" id="cgGuess" step="0.5" placeholder="°C" style="min-height:48px;min-width:130px;font-size:18px">'+
-  '<button type="button" class="btn" id="cgCheck" style="min-height:48px">'+L("افحص قراءتي","Check my reading")+'</button>'+
-  '<span class="small" id="cgVerdict"></span></div>'+
-  '<p class="small" id="cgThermoOut" dir="ltr" style="text-align:left"></p></div>';
+ return W2.vwGate("thermo",L("المحطة الحرارية","Thermal plant"),
+  L("ركّب خزانًا ساخنًا وتوربين أو مكبس أو فوهة ومكثفًا ومضخة في دورة مقفولة، واجه سقف كارنو، واعمل تجربة كفاءة على بنائك لاستخراج حرارة الخزان البارد.",
+    "Mount a hot reservoir, turbine, piston or nozzle, condenser and pump in a closed cycle, face the Carnot ceiling, and run an efficiency experiment on your build to extract the cold temperature."),
+  "cgFreeBench","cgFreeMsg");
 }
 W2.buildCengel=function(){
  W2.bookWorld("scr-cengel",{
@@ -463,101 +317,6 @@ W2.buildCengel=function(){
         if(freeMsg)freeMsg.textContent=L("تعذّر تحميل الورشة دلوقتي. راجع الاتصال وحاول تاني.","The workspace could not load just now. Check the connection and retry.");
       });
     };
-    var cv=scr.querySelector("#cgCanvas"),ctx=cv.getContext("2d");
-    var sT=scr.querySelector("#cgT"),sV=scr.querySelector("#cgV"),
-        sH=scr.querySelector("#cgH"),sC=scr.querySelector("#cgC");
-    var parts=[];for(var i=0;i<46;i++)parts.push({x:Math.random(),y:Math.random(),a:Math.random()*6.28});
-    function draw(){
-      var T=+sT.value,V=+sV.value,Th=+sH.value,Tc=+sC.value;
-      scr.querySelector("#cgTv").textContent=T;scr.querySelector("#cgVv").textContent=V;
-      scr.querySelector("#cgHv").textContent=Th;scr.querySelector("#cgCv").textContent=Tc;
-      var n=1,R=8.314,P=n*R*T/(V/1000)/1000; /* kPa */
-      var eta=1-Tc/Th,cop=Tc/(Th-Tc);
-      scr.querySelector("#cgOut").textContent=
-        "P = "+P.toFixed(1)+" kPa (1 mol) · Carnot η = "+(eta*100).toFixed(1)+"% · Refrigerator COP = "+cop.toFixed(2);
-      ctx.fillStyle="#071114";ctx.fillRect(0,0,920,340);
-      /* piston cylinder */
-      var x0=70,y0=60,w=360,h=210,pw=w*(V/24);
-      ctx.strokeStyle="#7dd3fc";ctx.lineWidth=3;ctx.strokeRect(x0,y0,w,h);
-      ctx.fillStyle="rgba(240,173,78,.16)";ctx.fillRect(x0,y0,pw,h);
-      ctx.fillStyle="#f0ad4e";ctx.fillRect(x0+pw-8,y0,16,h);
-      var sp=Math.sqrt(T/300)*1.6;
-      ctx.fillStyle="#ffd75e";
-      parts.forEach(function(p){
-        p.x+=Math.cos(p.a)*sp/360;p.y+=Math.sin(p.a)*sp/210;
-        if(p.x<0||p.x>1){p.a=Math.PI-p.a;p.x=Math.max(0,Math.min(1,p.x));}
-        if(p.y<0||p.y>1){p.a=-p.a;p.y=Math.max(0,Math.min(1,p.y));}
-        ctx.beginPath();ctx.arc(x0+p.x*pw,y0+p.y*h,3.4,0,7);ctx.fill();
-      });
-      ctx.fillStyle="#9fc4ba";ctx.font="700 15px sans-serif";ctx.textAlign="center";
-      ctx.fillText("Ideal gas  T="+T+" K · V="+V+" L · P="+P.toFixed(0)+" kPa",250,306);
-      /* Carnot bars */
-      var bx=540,bw=300;
-      ctx.fillStyle="#e0655a";ctx.fillRect(bx,70,bw,44);
-      ctx.fillStyle="#071114";ctx.fillText("Th = "+Th+" K",bx+bw/2,98);
-      ctx.fillStyle="#2fd4a7";ctx.fillRect(bx+bw*(1-eta)/2,150,bw*eta,44);
-      ctx.fillStyle="#071114";ctx.fillText("Work η="+(eta*100).toFixed(0)+"%",bx+bw/2,178);
-      ctx.fillStyle="#6db3f2";ctx.fillRect(bx+bw*(1-eta)/2,230,bw*(1-eta),44);
-      ctx.fillStyle="#071114";ctx.fillText("Tc = "+Tc+" K",bx+bw/2,258);
-      ctx.fillStyle="#9fc4ba";ctx.fillText("Carnot engine",bx+bw/2,306);
-      if(scr.classList.contains("on"))requestAnimationFrame(draw);
-      else setTimeout(function(){requestAnimationFrame(draw);},600);
-    }
-    [sT,sV,sH,sC].forEach(function(s){s.addEventListener("input",draw);});
-    requestAnimationFrame(draw);
-    /* thermometer game: equilibrium of two water masses, read to 1 °C */
-    var tc=scr.querySelector("#cgThermo"),tx=tc.getContext("2d");
-    var gM1=scr.querySelector("#cgM1"),gT1=scr.querySelector("#cgT1"),
-        gM2=scr.querySelector("#cgM2"),gT2=scr.querySelector("#cgT2");
-    function thermo(){
-      var m1=+gM1.value,t1=+gT1.value,m2=+gM2.value,t2=+gT2.value;
-      scr.querySelector("#cgM1v").textContent=m1.toFixed(2);
-      scr.querySelector("#cgT1v").textContent=t1;
-      scr.querySelector("#cgM2v").textContent=m2.toFixed(2);
-      scr.querySelector("#cgT2v").textContent=t2;
-      var Teq=(m1*t1+m2*t2)/(m1+m2);
-      tx.fillStyle="#071114";tx.fillRect(0,0,920,300);
-      var x=430,yTop=36,yBot=252,h=yBot-yTop;
-      function yOf(t){return yBot-(t/100)*h;}
-      tx.strokeStyle="#9fc4ba";tx.lineWidth=3;
-      tx.beginPath();tx.moveTo(x-14,yTop);tx.lineTo(x-14,yBot);tx.lineTo(x+14,yBot);tx.lineTo(x+14,yTop);tx.stroke();
-      tx.fillStyle="#e0655a";
-      tx.fillRect(x-10,yOf(Teq),20,yBot-yOf(Teq));
-      tx.beginPath();tx.arc(x,yBot+18,24,0,7);tx.fill();
-      tx.font="700 14px sans-serif";tx.textAlign="left";
-      for(var t=0;t<=100;t+=5){
-        var y=yOf(t),len=(t%10===0)?26:14;
-        tx.strokeStyle="#9fc4ba";tx.lineWidth=(t%10===0)?2:1;
-        tx.beginPath();tx.moveTo(x+16,y);tx.lineTo(x+16+len,y);tx.stroke();
-        if(t%10===0){tx.fillStyle="#cfe8df";tx.fillText(t+" °C",x+50,y+5);
-          tx.fillText((t*9/5+32).toFixed(0)+" °F",x+128,y+5);
-          tx.fillText((t+273.15).toFixed(0)+" K",x+206,y+5);}
-      }
-      tx.fillStyle="#cfe8df";tx.textAlign="center";
-      tx.fillText("m1="+m1.toFixed(2)+" kg · "+t1+" °C",250,150);
-      tx.fillText("m2="+m2.toFixed(2)+" kg · "+t2+" °C",798,150);
-      tx.fillText("Read the column: least count 1 °C",460,292);
-      scr.querySelector("#cgThermoOut").textContent=
-        L("اقرأ مستوى العمود بنفسك واكتب قراءتك، وبعد الفحص تظهر قيمة الاتزان وطريقة حسابها.",
-          "Read the column yourself and type your reading; after checking, the equilibrium value and its calculation appear.");
-      return Teq;
-    }
-    [gM1,gT1,gM2,gT2].forEach(function(s){s.addEventListener("input",function(){
-      thermo();scr.querySelector("#cgVerdict").textContent="";});});
-    scr.querySelector("#cgCheck").onclick=function(){
-      var Teq=thermo(),g=parseFloat(scr.querySelector("#cgGuess").value);
-      var v=scr.querySelector("#cgVerdict");
-      if(!isFinite(g)){v.textContent=L("اكتب قراءتك أولًا","Type your reading first");return;}
-      var m1=+gM1.value,t1=+gT1.value,m2=+gM2.value,t2=+gT2.value;
-      v.textContent=(Math.abs(g-Teq)<=1)
-        ?L("قراءة صحيحة ضمن أقل تدريج: ","Correct within one least count: ")+Teq.toFixed(1)+" °C"
-        :L("ليست بعد. القيمة الصحيحة ","Not yet. The correct value is ")+Teq.toFixed(1)+
-          L(" °م، قارنها بمستوى العمود والتدريج الأقرب (1°م)."," °C; compare it with the column level and nearest 1 °C mark.");
-      scr.querySelector("#cgThermoOut").textContent=
-        "T_eq = ("+m1.toFixed(2)+"×"+t1+" + "+m2.toFixed(2)+"×"+t2+") / "+(m1+m2).toFixed(2)+
-        " = "+Teq.toFixed(1)+" °C = "+(Teq*9/5+32).toFixed(1)+" °F = "+(Teq+273.15).toFixed(1)+" K";
-    };
-    thermo();
   }});
 };
 })();
