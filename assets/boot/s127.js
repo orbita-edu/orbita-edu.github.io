@@ -37,7 +37,7 @@
       };
       document.head.appendChild(el);
     }
-    var lv=(n===2||n===11||n===41||n===63)?"20261216t":"20261216e"; /* core-specialty tour: meter label, typed Geiger count */
+    var lv=(n===2)?"20261219a":(n===11||n===41||n===63)?"20261216t":"20261216e"; /* core-specialty tour: meter label, typed Geiger count */
     attempt("assets/labs/exp"+n+".v1.js?v="+lv,"labs/exp"+n+".v1.js?v="+lv);
   }
   window.__orbEnsureLab=ensureLab;

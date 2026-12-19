@@ -1,537 +1,1330 @@
 /* =====================================================================
-   ORBITA - Lab System V2 module: Experiment 2 (Newton's law of
-   cooling, the heat specialty opener. A vessel of hot liquid of
-   stated initial temperature T0 cools in surroundings of stated
-   ambient temperature Ta, and the temperature excess decays
-   exponentially. The three vessels on the drawn sample shelf
-   (bare metal, insulated, double-walled) are the samples: each
-   keeps its own rows, clock and extraction, its cooling
-   constant k stays hidden until the extraction, and completing
-   one vessel is enough. The learner lowers the drawn
-   thermometer into the liquid, runs the drawn stopwatch (the
-   stated x8 experiment-time scale), records rows stamped from
-   the standing watch time and thermometer reading, and extracts
-   k from the slope of the ln(T minus Ta) against time line).
-   This file is the bench code that used to live inline in
-   index.html, MOVED here unchanged (same constants, model,
-   generators, gates, tolerances, scoring and extraction) and
-   loaded on demand by the small loader in index.html the first
-   time a learner enters Experiment 2; it is cached by the
-   browser after that first load. The one deliberate difference
-   from the inline original is text composition only: the bench
-   state line (#cl2State) is composed as the batch standard
-   three short lines (Step / Recorded / Next) by the new
-   cl2StageText, every value still read from the same bench
-   Heat Batch 1 retrofit (2026-12-11): the in-scene vessel
-   shelf is removed (samples live in the dock popover and
-   glass menu only), the sensed temperature carries
-   per-session seeded scatter at instrument granularity, both
-   graph axes and the table headers stand from empty, and
-   menu controls mirror the thermometer and stopwatch.
-   Registration: loading this file registers the bench with the
-   platform exactly as the inline code did
-   (LAB_BENCH_BUILDERS[2] = buildCool2Bench) and publishes
-   window.ORB_LAB_2 = { meta: { id: 2, engine: "1.0" }, mount,
-   paintData, extract, calc, gateKey } for the loader and for
-   tests.
-   What stays in index.html on purpose, mirroring the Exp 60
-   split: the LAB_DEFS[2] descriptor, with its init and
-   instructions (platform registry data; its init runs only
-   through startBenchLab, which the loader wraps, so this
-   module's functions exist by the time the bench is built),
-   the theory, quiz and numeric content for experiment 2, the
-   vessel table LAB_COOL_VESSELS (shared shell data named
-   below), and the fs2 workspace shell, prep contract and
-   prediction, free play, sound and Orbi guidance blocks, which
-   read this module's functions at run time behind their
-   existing typeof guards. Shared primitives that stay in the
-   shell and are named here: the platform helpers T, LANG,
-   feedbackBox, typesetInlineTex, renderLabInstructions and
-   completeExp, the vessel table LAB_COOL_VESSELS and the kit
-   helpers labFit and labPlot12. No cl2 helper is called
-   directly by any other experiment's bench (grep proof at
-   build time: zero references to CL2, buildCool2Bench,
-   paintCool2Data or any cl2 function outside this module
-   across index.html and labs/*.js).
+   ORBITA Lab System V2 module: Experiment 2, Newton's law of cooling.
+   The Honest Calorimeter (Arena winner C01, 2026-12-19) built on the
+   Real Bench System, with the binding amendments of the final match
+   and the completed numeric specification in
+   arena/2026-12-19-exp2-newton-cooling/spec-completed.md.
+   Fan branch closed: fixed gentle fan at detent II, 25 cm from the
+   vessel axis, named on the aim card. Bench time 6x. Marks every
+   3 bench minutes, run ends at the first mark with at least 9 rows
+   and typed excess at most 20 C, capped at 11 rows.
+   One pure physics model (hc2Model) computes every physical quantity;
+   the scene only draws the indication the model computed. No slider,
+   no set-value button, no automatic recording: temperature and lap
+   time are read by the student from the engraved scale and the
+   stopwatch face and typed by the student. The lap press freezes the
+   scale image (named automatic capture of the indication); at most
+   one frozen indication is pending and the next lap is locked until
+   it is typed.
    ===================================================================== */
-/* Typed readings (keypad campaign, heat and magnetism batch):
-   Record opens the Orbita keypad; the student reads the scale,
-   thermometer, meter or display and types the value, recorded
-   exactly as typed into table, graph, extraction and the
-   score out of 100 by deviation bands. Only impossible
-   entries outside the instrument range are rejected, named
-   by the pad. _true is only the no-keypad fallback. Timer
-   marks and set stations remain instrument capture, named. */
-var orbGradeB=function(e){e=Math.abs(+e||0);
-  return typeof orbGrade==="function"?orbGrade(e):
-    e<=1.5?100:e<=2.5?95:e<=3.5?90:e<=5?80:e<=7.5?65:
-    e<=10?50:e<=15?35:e<=25?20:10;};
-var orbGradeTextB=function(e){
-  return typeof orbGradeText==="function"?orbGradeText(e):
-    "Deviation "+Math.abs(+e||0).toFixed(2)+"% · Marks "+
-    orbGradeB(e)+"/100";};
-var typeRec=function(fields,fn){
-  if(typeof orbKeypad==="function")
-    orbKeypad({fields:fields,onDone:fn});
-  else fn(fields.map(function(f){return f._true;}));};
-/* ---------------- Experiment 2: Newton's law of cooling ---------------- */
-const CL2={
-  TS:8, /* experiment seconds per real second (def.model.timeScale) */
-  GEO:{W:720,H:470,
-    THX_IN:150,THX_OUT:300, /* thermometer tube centre, immersed / in stand */
-    TH_TOP:56,TH_BOT:296,TH_TMIN:-10,TH_TMAX:110, /* scale plate: y of TMAX / TMIN */
-    STRIP:{x:384,y:56,w:44,h:240,win:6}, /* magnified scale strip, +-win deg */
-    WATCH:{x:444,y:64,w:264,h:150}, /* drawn stopwatch unit */
-    WBTN:{x:460,y:158,w:118,h:40}, /* start / pause drawn button */
-    RBTN:{x:590,y:158,w:102,h:40}, /* reset drawn button */
-    SHELF:{x:16,y:372,w:216,h:64,gap:12} /* vessel sample shelf cells */
+"use strict";
+var HC2={
+  TS:6,                 /* bench seconds per wall second */
+  MARK_MIN:3,           /* bench minutes between marks */
+  MIN_ROWS:9, MAX_ROWS:11, END_EXCESS:20,
+  START_T:80, START_WIN:1.5,
+  VOL_NOM:120, VOL_MIN:112, VOL_MAX:128,
+  LAP_EARLY:45, LAP_LATE:75,        /* bench seconds around a mark */
+  ROOM_SETTLE:90,                   /* bench seconds before final room typing */
+  VESSELS:{
+    bare:{hA:0.513,Cv:69, still:0.39, ar:"نحاس مكشوف",en:"Bare copper"},
+    felt:{hA:0.399,Cv:69, still:0.40, ar:"نحاس بغلاف لباد",en:"Copper, felt jacket"},
+    glass:{hA:0.521,Cv:210,still:0.69, ar:"زجاج بوروسيليكات",en:"Borosilicate glass"},
+    coded:{hA:0.46, Cv:69, still:0.40, ar:"وعاء مرمّز",en:"Coded vessel"}
   }
 };
-function cl2YOfT(t){const G=CL2.GEO;return G.TH_BOT-(t-G.TH_TMIN)*(G.TH_BOT-G.TH_TOP)/(G.TH_TMAX-G.TH_TMIN);}
-function cl2TempAt(b,tExp){return b.Tamb+(b.T0-b.Tamb)*Math.exp(-LAB_COOL_VESSELS[b.vessel].k*tExp);}
-function cl2DispT(b){
-  const t=b.tExp||0;
-  const off=(typeof orbScatter==="function")
-    ?orbScatter("cl2:"+b.vessel+":"+Math.round(t/5),0.25):0;
-  return cl2TempAt(b,t)+off;
+function hc2Rand(a,b){return a+Math.random()*(b-a);}
+function hc2NewState(){
+  var exam=false; try{exam=!!(window.ORB_EXAM_LOCKED&&window.ORB_EXAM_LOCKED());}catch(e){}
+  return {
+    exam:exam,
+    room0:hc2Rand(23.5,26.5), drift:hc2Rand(-0.0125,0.0125),
+    mult:hc2Rand(0.88,1.12), examHA:hc2Rand(0.36,0.56),
+    zero:hc2Rand(-0.25,0.25), gain:hc2Rand(-0.002,0.002),
+    tauStir:hc2Rand(8,14),
+    vessel:null, jacketOn:false, vesselPos:"rest", lidOn:false,
+    volume:0, power:0, fanOn:false,
+    thermoPos:"room", bulbFrac:0.5, stirY:0, stirDir:0, stirTravel:0,
+    Tliq:null, Tth:null, tau:12, S:0, ou:0,
+    totalBenchMin:0, lastStrokeBench:-999, strokes:[],
+    roomI:null, roomF:null, roomMean:null, roomMeanTries:0,
+    phase:"room", timed:false, tRun:0, nextMark:0, startInd:null,
+    rows:[], pending:null, missed:0, struckUsed:false,
+    finalRoomAt:null, runEnded:false, endReason:null,
+    lineY0:null, lineY1:null, submitted:null, fitShown:false,
+    grade:null, finishedSaved:false, boiled:false,
+    confirm:null, msg:"", drawer:null, readingOpen:false, nextMarkMin:0, roomSkipped:false,
+    jugTilt:0, jugPos:null, dragVessel:null, swirl:0, flashMark:-1,
+    lapFrozen:null, corrections:0
+  };
 }
-function cl2Sensed(b){return b.immersed?cl2DispT(b):b.Tamb;}
-function cl2WatchText(tExp){
-  const t10=Math.max(0,Math.round(tExp*10)),m=Math.floor(t10/600),st=t10-m*600;
-  return String(m).padStart(2,"0")+":"+String(Math.floor(st/10)).padStart(2,"0")+"."+(st%10);
+function hc2RoomNow(h){return h.room0+h.drift*h.totalBenchMin;}
+function hc2VesselDef(h){return HC2.VESSELS[h.vessel||"bare"];}
+function hc2HA(h){
+  var v=hc2VesselDef(h);
+  var base=h.exam?h.examHA:v.hA*h.mult;
+  var volF=1+0.0024*((h.volume||HC2.VOL_NOM)-HC2.VOL_NOM);
+  return base*volF*(h.fanOn?1:v.still);
 }
-function cl2Rows(b){return b.rowsBy[b.vessel];}
-function cl2Extract(rows){
-  if(!rows||rows.length<6)return {ok:false};
-  const fit=labFit(rows,"t","lnV");
-  if(!fit||!(fit.slope<0))return {ok:false,fit:fit};
-  return {ok:true,fit:fit,slope:fit.slope,inter:fit.inter,k:-fit.slope};
+function hc2C(h){
+  var v=hc2VesselDef(h);
+  return (h.volume||0)*0.998e-3*4182+v.Cv;
 }
-function cl2Gate(b,rows){
-  let mxT=-Infinity,mnT=Infinity;rows.forEach(r=>{mxT=Math.max(mxT,r.T);mnT=Math.min(mnT,r.T);});
-  const range=rows.length?mxT-mnT:0;
-  const firstOk=rows.length?rows[0].T>=b.T0-4:false;
-  const minDiff=rows.length?mnT-b.Tamb:0;
-  return {n:rows.length,range:range,firstOk:firstOk,minDiff:minDiff,
-    ok:rows.length>=6&&range>=40&&firstOk&&minDiff>=12};
+function hc2KTrue(h){ /* fan-on k in /min, the graded constant */
+  var v=hc2VesselDef(h);
+  var base=h.exam?h.examHA:v.hA*h.mult;
+  var volF=1+0.0024*((h.volume||HC2.VOL_NOM)-HC2.VOL_NOM);
+  return 60*base*volF/hc2C(h);
 }
-function cl2SceneInner(b){
-  const G=CL2.GEO,dispT=cl2DispT(b),sensed=cl2Sensed(b);
-  const f=Math.max(0,Math.min(1,(dispT-b.Tamb)/Math.max(1,(b.T0-b.Tamb))));
-  const r=Math.round(80+140*f),g=Math.round(130-45*f),bl=Math.round(205-150*f);
-  const rt=Math.min(255,r+34),gt=Math.min(255,g+28),bt=Math.min(255,bl+24);
-  const ph=performance.now()/1000;
-  let steam="";
-  if(f>0.22){
-    const base=0.25+0.5*f;
-    steam=[86,140,194].map((x,i)=>{
-      const oy=(Math.sin(ph*1.3+i*2.1)*3.5).toFixed(1);
-      const op=(base*(0.65+0.35*Math.sin(ph*1.3+i*2.1))).toFixed(2);
-      return `<path d="M${x} 84 q9 -15 0 -30 q-9 -15 0 -28" fill="none" stroke="var(--muted)" stroke-width="3.5" stroke-linecap="round" opacity="${op}" transform="translate(0 ${oy})"/>`;
-    }).join("");
-  }
-  const liq=`<rect x="62" y="146" width="156" height="178" rx="8" fill="url(#cl2LiqG)"/>
-   <ellipse cx="140" cy="146" rx="78" ry="6" fill="rgb(${rt},${gt},${bt})" opacity=".85"/>`;
-  let body="";
-  if(b.vessel==="insulated"){
-    body=`<rect x="48" y="96" width="184" height="238" rx="14" fill="url(#cl2JacketG)" stroke="var(--ink)" stroke-width="1.5"/>
-   <rect x="62" y="112" width="156" height="212" rx="9" fill="var(--surface)" opacity=".92"/>${liq}
-   <rect x="48" y="92" width="184" height="13" rx="6" fill="url(#cl2RimG)" stroke="var(--ink)" stroke-width="1.2"/>`;
-  }else if(b.vessel==="double"){
-    body=`<rect x="48" y="94" width="184" height="240" rx="13" fill="url(#cl2GlassG)" stroke="var(--muted)" stroke-width="2"/>
-   <rect x="62" y="106" width="156" height="216" rx="10" fill="var(--surface)" opacity=".55" stroke="var(--muted)" stroke-width="1.5"/>${liq}
-   <rect x="48" y="90" width="184" height="13" rx="6" fill="url(#cl2RimG)" stroke="var(--ink)" stroke-width="1.2"/>`;
+function hc2Indicated(h){
+  if(h.Tth==null)return hc2RoomNow(h);
+  return (h.Tth+h.ou)*(1+h.gain)+h.zero;
+}
+/* Pure model step. dtBench = bench seconds elapsed. */
+function hc2Model(h,dtBench){
+  if(h.Tliq==null){h.Tliq=hc2RoomNow(h);h.Tth=h.Tliq;h.tau=h.tauStir;}
+  var dtMin=dtBench/60;
+  h.totalBenchMin+=dtMin;
+  var room=hc2RoomNow(h);
+  if(h.volume>0&&h.vesselPos!=="rest"){
+    var C=hc2C(h),hA=hc2HA(h);
+    var heatIn=(h.vesselPos==="hotplate")?0.55*h.power:0;
+    /* exact exponential update for constant heat input over the step */
+    var Teq=room+heatIn/hA;
+    h.Tliq=Teq+(h.Tliq-Teq)*Math.exp(-hA/C*dtBench);
+    if(h.Tliq>=100){h.Tliq=100;h.boiled=true;
+      if(heatIn>hA*(100-room))h.volume=Math.max(60,h.volume-0.004*dtBench);}
+    if(h.Tliq<room&&heatIn===0)h.Tliq=Math.max(h.Tliq,room-0.001);
   }else{
-    body=`<rect x="56" y="100" width="168" height="232" rx="10" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1.5"/>${liq}
-   <rect x="48" y="92" width="184" height="14" rx="7" fill="url(#cl2RimG)" stroke="var(--ink)" stroke-width="1.2"/>`;
+    h.Tliq=room;
   }
-  /* thermometer: one drawn instrument, two standing places */
-  const tx=b.immersed?G.THX_IN:G.THX_OUT;
-  let ticks="";
-  for(let t=G.TH_TMIN;t<=G.TH_TMAX;t++){
-    const y=cl2YOfT(t),len=t%10===0?12:(t%5===0?9:6);
-    ticks+=`<line class="${t%10===0?"ins-tick-l":"ins-tick"}" x1="${tx+11}" y1="${y.toFixed(1)}" x2="${tx+11+len}" y2="${y.toFixed(1)}"/>`;
-    if(t%10===0)ticks+=`<text class="ins-num" x="${tx+27}" y="${(y+3.5).toFixed(1)}">${t}</text>`;
-  }
-  const cTop=cl2YOfT(sensed);
-  const bulbY=G.TH_BOT+16;
-  const thermo=`<g id="cl2Thermo">
-   <rect x="${tx-22}" y="30" width="56" height="300" fill="#ffffff" opacity="0"/>
-   <rect x="${tx-16}" y="36" width="70" height="${G.TH_BOT-G.TH_TOP+34}" rx="8" class="ins-plate"/>
-   <rect x="${tx-6}" y="42" width="12" height="${G.TH_BOT-42+8}" rx="6" class="ins-glass"/>
-   <rect x="${tx-2.6}" y="${cTop.toFixed(1)}" width="5.2" height="${(bulbY-cTop).toFixed(1)}" class="ins-liquid"/>
-   <circle cx="${tx}" cy="${bulbY}" r="11" class="ins-glass"/><circle cx="${tx}" cy="${bulbY}" r="6.5" class="ins-liquid"/>
-   ${ticks}
-   <text class="ins-unit" x="${tx+6}" y="28" text-anchor="middle">°C</text>
-  </g>
-  ${b.immersed?"":`<rect x="${G.THX_OUT-26}" y="330" width="52" height="10" rx="3" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1.2"/><rect x="${G.THX_OUT-3}" y="300" width="6" height="32" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1"/>`}`;
-  /* magnified scale strip: the +-win degrees around the sensed value */
-  const S=G.STRIP,sY=v=>S.y+S.h/2-(v-sensed)*(S.h/(2*S.win));
-  let stripTicks="";
-  for(let d=-S.win;d<=S.win;d++){
-    const v=Math.round(sensed)+d,y=sY(v);if(y<S.y+2||y>S.y+S.h-2)continue;
-    stripTicks+=`<line class="ins-tick-l" x1="${S.x+S.w-14}" y1="${y.toFixed(1)}" x2="${S.x+S.w-2}" y2="${y.toFixed(1)}"/><text class="ins-num" x="${S.x+3}" y="${(y+3.5).toFixed(1)}" style="paint-order:stroke;stroke:var(--surface);stroke-width:3.5">${v}</text>`;
-  }
-  const strip=`<g id="cl2Strip">
-   <rect x="${S.x}" y="${S.y}" width="${S.w}" height="${S.h}" rx="6" class="ins-plate"/>
-   ${stripTicks}
-   <line x1="${S.x+2}" y1="${sY(sensed).toFixed(1)}" x2="${S.x+S.w-2}" y2="${sY(sensed).toFixed(1)}" stroke="#d43a2f" stroke-width="2.4"/>
-   <text class="ins-lc" x="${S.x+S.w/2}" y="${S.y+S.h+16}" text-anchor="middle">${T("مقياس مكبّر","Magnified")}</text>
-  </g>`;
-  /* drawn stopwatch unit: one clock for the model and the display */
-  const W=G.WATCH,wb=G.WBTN,rb=G.RBTN;
-  const watch=`<g id="cl2Watch">
-   <rect x="${W.x}" y="${W.y}" width="${W.w}" height="${W.h}" rx="12" fill="url(#cl2PsuG)" stroke="var(--ink)" stroke-width="1.5"/>
-   <rect x="${W.x+16}" y="${W.y+14}" width="${W.w-32}" height="52" rx="6" fill="#171f24"/>
-   <text x="${W.x+W.w/2}" y="${W.y+52}" text-anchor="middle" fill="#dfe7ea" font-size="30" font-weight="700" font-family="monospace" dir="ltr">${cl2WatchText(b.tExp||0)}</text>
-   <text x="${W.x+W.w/2}" y="${W.y+82}" text-anchor="middle" fill="${b.running?"#7fb069":"#9fb2ba"}" font-size="11" font-weight="700">${b.running?T("يمرّ زمن التجربة","EXPERIMENT TIME RUNNING"):T("زمن التجربة متوقف","EXPERIMENT TIME HELD")}</text>
-   <rect x="${wb.x}" y="${wb.y}" width="${wb.w}" height="${wb.h}" fill="#ffffff" opacity="0"/>
-   <rect x="${wb.x}" y="${wb.y}" width="${wb.w}" height="${wb.h}" rx="8" fill="${b.running?"#8a5f06":"var(--teal)"}"/>
-   <text x="${wb.x+wb.w/2}" y="${wb.y+26}" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">${b.running?T("إيقاف مؤقت","Pause"):((b.tExp||0)>0?T("استئناف","Resume"):T("بدء التشغيل","Start"))}</text>
-   <rect x="${rb.x}" y="${rb.y}" width="${rb.w}" height="${rb.h}" fill="#ffffff" opacity="0"/>
-   <rect x="${rb.x}" y="${rb.y}" width="${rb.w}" height="${rb.h}" rx="8" fill="#46525b"/>
-   <text x="${rb.x+rb.w/2}" y="${rb.y+26}" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">${T("تصفير","Reset")}</text>
-   <text class="ins-lc" x="${W.x+W.w/2}" y="${W.y+W.h+18}" text-anchor="middle">${T("ساعة إيقاف زمن التجربة (×٨)","Experiment-time stopwatch (x8)")}</text>
-  </g>`;
-  const selFrame=(()=> {
-    if(b.sel==="W")return `<rect x="${W.x-5}" y="${W.y-5}" width="${W.w+10}" height="${W.h+10}" rx="14" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
-    if(b.sel==="H")return `<rect x="${(b.immersed?G.THX_IN:G.THX_OUT)-20}" y="26" width="64" height="308" rx="10" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
-    return `<rect x="${W.x-5}" y="${W.y-5}" width="${W.w+10}" height="${W.h+10}" rx="14" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="6 4"/>`;
-  })();
-  return `
-   <defs>
-    <linearGradient id="cl2LiqG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgb(${rt},${gt},${bt})"/><stop offset="1" stop-color="rgb(${r},${g},${bl})"/></linearGradient>
-    <linearGradient id="cl2MetalG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa7ad"/><stop offset=".28" stop-color="#d7dee2"/><stop offset=".55" stop-color="#aeb9bf"/><stop offset="1" stop-color="#828f96"/></linearGradient>
-    <linearGradient id="cl2JacketG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3d5a56"/><stop offset=".3" stop-color="#5d7d77"/><stop offset=".6" stop-color="#46655f"/><stop offset="1" stop-color="#2f4742"/></linearGradient>
-    <linearGradient id="cl2GlassG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe4ea" stop-opacity=".55"/><stop offset=".5" stop-color="#eef7fa" stop-opacity=".30"/><stop offset="1" stop-color="#b9d2dc" stop-opacity=".55"/></linearGradient>
-    <linearGradient id="cl2RimG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8edef"/><stop offset="1" stop-color="#98a4aa"/></linearGradient>
-    <linearGradient id="cl2PsuG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c4850"/><stop offset="1" stop-color="#232d34"/></linearGradient>
-   </defs>
-   <ellipse cx="180" cy="352" rx="130" ry="7" fill="#000" opacity=".10"/>
-   <rect class="pp-bench" x="16" y="346" width="688" height="9"/>
-   <rect class="pp-benchfront" x="16" y="355" width="688" height="11"/>
-   ${steam}${body}
-   <rect x="64" y="334" width="152" height="10" rx="3" fill="url(#cl2MetalG)" stroke="var(--ink)" stroke-width="1.2"/>
-   ${thermo}${strip}${watch}
-   ${selFrame}`;
+  /* stratification */
+  var E=Math.max(0,h.Tliq-room);
+  var Starget=(h.volume>0&&h.lidOn)?0.75*Math.sqrt(E/55):0;
+  h.S+=(Starget-h.S)*(dtMin/4);
+  /* thermometer lag with stated tau transition */
+  var sinceStroke=(h.totalBenchMin*60)-h.lastStrokeBench;
+  var tauTarget=(h.thermoPos==="vessel"&&sinceStroke<30)?h.tauStir:25;
+  if(h.thermoPos==="room")tauTarget=h.tauStir;
+  h.tau+=(tauTarget-h.tau)*(1-Math.exp(-dtBench/20));
+  var Tbulb;
+  if(h.thermoPos==="room")Tbulb=room;
+  else if(h.bulbFrac<0.05)Tbulb=h.Tliq*0.35+room*0.65;      /* bulb above surface */
+  else if(h.bulbFrac>0.95)Tbulb=h.Tliq-0.3;                  /* bulb on the bottom */
+  else Tbulb=h.Tliq+h.S;
+  h.Tth+=(Tbulb-h.Tth)*(1-Math.exp(-dtBench/Math.max(1,h.tau)));
+  /* column fluctuation, Ornstein-Uhlenbeck sigma 0.04 C, corr 40 bench s */
+  var a=Math.exp(-dtBench/40);
+  h.ou=h.ou*a+0.04*Math.sqrt(1-a*a)*(Math.random()*2-1)*1.4;
+  if(h.swirl>0)h.swirl=Math.max(0,h.swirl-dtBench/8);
+}
+function hc2ParseNum(s){
+  if(s==null)return NaN;
+  s=(""+s).replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-1632);})
+           .replace(/٫/g,".").replace(/,/g,".").trim();
+  if(!s)return NaN;
+  var v=parseFloat(s);
+  return isFinite(v)?v:NaN;
+}
+function hc2Decimals(s){
+  s=(""+s).replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-1632);}).replace(/٫/g,".");
+  var i=s.indexOf("."); if(i<0)return 0;
+  return s.slice(i+1).replace(/[^0-9]/g,"").length;
+}
+function hc2FmtClock(benchSec){
+  var s=Math.max(0,Math.floor(benchSec));
+  return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 }
 
-/* cl2StageText: the batch standard stage card, exactly three
-   short lines (Step / Recorded / Next), composed from the
-   same bench state the builder paints. It names procedure and
-   the learner's own rows only: the stated Ta and T0 and the
-   vessel name are stated on the bench, and no cooling
-   constant is ever stated before the extraction. */
-function cl2StageText(session,b){
-  const rows=cl2Rows(b),gate=cl2Gate(b,rows);
-  const vn=LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar;
-  const miss=[];
-  if(gate.n<6)miss.push(T("صفوف ","rows ")+gate.n+T(" من 6"," of 6"));
-  if(gate.n&&!gate.firstOk)miss.push(T("صف أول خلال 4 درجات من T0","a first row within 4 degrees of T0"));
-  if(gate.range<40)miss.push(T("مدى حرارة ","a temperature range of ")+Math.round(gate.range)+T(" من 40 درجة"," of 40 degrees"));
-  if(gate.n&&gate.minDiff<12)miss.push(T("حذف أي صف أقرب إلى الوسط من 12 درجة","deleting any row closer than 12 degrees to ambient"));
-  const step=session.finished?T("انتهت التجربة وحُفظت نتيجتها","the experiment is finished and its result is saved")
-    :gate.ok?T("اكتملت بوابات وعاء ","the gates are complete for the ")+vn+T(" والاستخراج والإنهاء من لوحتهما"," vessel, the extraction and finishing are in their panel")
-    :!b.immersed?T("الترمومتر في حامله خارج السائل وإنزاله بلمسه","the thermometer stands out of the liquid, lower it by tapping it")
-    :!(b.tExp>0.05)?T("تشغيل ساعة الإيقاف المرسومة لبدء التبريد","starting the drawn stopwatch to begin the cooling")
-    :T("تبريد وعاء ","cooling the ")+vn+T(" وتسجيل صفوف متباعدة على مدى واسع"," vessel and recording well separated rows over a wide range");
-  const rec=T("سجّلت: صفوف هذا الوعاء ","Recorded: rows of this vessel ")+rows.length
-    +T(" · مدى الحرارة "," · temperature range ")+Math.round(gate.range)+" °C"
-    +T(" · زمن التجربة الواقف "," · standing experiment time ")+cl2WatchText(b.tExp||0)
-    +T(" · Ta = "," · Ta = ")+b.Tamb+" °C · T0 = "+b.T0+" °C";
-  const next=session.finished?T("راجع جدولك ورسمك واستخراجك من لوحتيهما","review your table, graph and extraction from their panels")
-    :gate.ok?T("افتح لوحة الرسم والاستخراج واقرأ ثابت التبريد k من ميل خطك واضغط زر الإنهاء فيها","open the graph and extraction panel, read the cooling constant k from the slope of your line, and press the finish button in it")
-    :!b.immersed?T("المس الترمومتر لإنزاله في السائل، فما دام خارجًا يقرأ حرارة الوسط والتسجيل مرفوض","tap the thermometer to lower it into the liquid, for while it is out it reads the ambient temperature and recording is refused")
-    :T("اترك السائل يبرد وسجّل صفًا آخر في لحظة متباعدة، ولا تسجّل دون ","let the liquid cool and record another row at a well separated moment, and do not record below ")+(b.Tamb+12)+T(" درجة حتى لا يقترب الصف من حرارة الوسط. الناقص: "," degrees so no row nears ambient. Still missing: ")+miss.join(T(" · "," · "));
-  return T("الخطوة: ","Step: ")+step+"\n"+rec+"\n"+T("التالي: ","Next: ")+next;
+/* ---------- scene geometry ---------- */
+var HC2G={W:1000,H:600,BENCH:500,MATX:655,HOTX:150,ROOMX:825,
+  VESW:112,VESH:150,SCALE_BOT:455,SCALE_PX:3.6};
+function hc2VesselCentre(h){
+  if(h.dragVessel)return h.dragVessel;
+  if(h.vesselPos==="hotplate")return {x:HC2G.HOTX,y:428};
+  if(h.vesselPos==="mat")return {x:HC2G.MATX,y:500};
+  return {x:385,y:500};
+}
+function hc2LiquidSurfY(h,baseY){
+  var depth=57*Math.min(1.6,(h.volume||0)/120);
+  return baseY-6-depth;
+}
+function hc2ThermoXY(h){
+  var vc=hc2VesselCentre(h);
+  if(h.thermoPos==="room")return {x:HC2G.ROOMX,y:455};
+  var surf=hc2LiquidSurfY(h,vc.y);
+  var bulbY=surf+h.bulbFrac*(vc.y-10-surf);
+  return {x:vc.x,y:bulbY};
+}
+function hc2ScaleTicks(x,yBot,pxPerC,tMin,tMax,minor){
+  var s="";
+  for(var t=Math.ceil(tMin/minor)*minor;t<=tMax+1e-9;t+=minor){
+    var y=yBot-(t-tMin)*pxPerC;
+    var major=Math.abs(t%5)<1e-9, mid=Math.abs(t%1)<1e-9;
+    var len=major?16:(mid?11:7);
+    s+='<line x1="'+(x-len)+'" y1="'+y.toFixed(1)+'" x2="'+x+'" y2="'+y.toFixed(1)+'" stroke="#222" stroke-width="'+(major?1.6:1)+'"/>';
+    if(major)s+='<text x="'+(x-len-4)+'" y="'+(y+4).toFixed(1)+'" font-size="13" font-weight="700" fill="#222" text-anchor="end">'+Math.round(t)+'</text>';
+  }
+  return s;
+}
+function hc2VesselSVG(h,cx,baseY,type,opts){
+  opts=opts||{};
+  var w=HC2G.VESW,hh=HC2G.VESH,x=cx-w/2,y=baseY-hh;
+  var s='<g '+(opts.id?'id="'+opts.id+'"':"")+'>';
+  var liqY=hc2LiquidSurfY(h,baseY);
+  var showLiq=opts.liquid&&(h.volume>0);
+  if(type==="glass"){
+    s+='<path d="M'+x+' '+y+' L'+(x+6)+' '+(baseY-8)+' Q'+(x+8)+' '+baseY+' '+(x+20)+' '+baseY+' L'+(x+w-20)+' '+baseY+' Q'+(x+w-8)+' '+baseY+' '+(x+w-6)+' '+(baseY-8)+' L'+(x+w)+' '+y+'" fill="rgba(170,210,225,.18)" stroke="#7fa8b8" stroke-width="3"/>';
+    if(showLiq)s+='<path d="M'+(x+7)+' '+liqY+' Q'+cx+' '+(liqY+5)+' '+(x+w-7)+' '+liqY+' L'+(x+w-9)+' '+(baseY-6)+' L'+(x+9)+' '+(baseY-6)+' Z" fill="rgba(90,160,200,.45)"/>';
+    s+='<ellipse cx="'+cx+'" cy="'+y+'" rx="'+(w/2)+'" ry="8" fill="none" stroke="#7fa8b8" stroke-width="3"/>';
+  }else{
+    var felt=(type==="felt"||type==="coded");
+    s+='<defs><linearGradient id="hc2Cu'+(opts.uid||"")+'" x1="0" y1="0" x2="1" y2="0">'
+      +'<stop offset="0" stop-color="#8a4b26"/><stop offset=".35" stop-color="#d98d54"/><stop offset=".55" stop-color="#f0b27e"/><stop offset="1" stop-color="#7c3f1f"/></linearGradient></defs>';
+    s+='<path d="M'+x+' '+y+' L'+(x+5)+' '+(baseY-6)+' Q'+(x+7)+' '+baseY+' '+(x+18)+' '+baseY+' L'+(x+w-18)+' '+baseY+' Q'+(x+w-7)+' '+baseY+' '+(x+w-5)+' '+(baseY-6)+' L'+(x+w)+' '+y+' Z" fill="url(#hc2Cu'+(opts.uid||"")+')" stroke="#5f3319" stroke-width="2"/>';
+    if(showLiq){ /* section window so level and bulb depth can be judged */
+      s+='<rect x="'+(x+16)+'" y="'+(y+18)+'" width="'+(w-32)+'" height="'+(hh-26)+'" rx="6" fill="rgba(40,26,18,.55)"/>';
+      s+='<path d="M'+(x+16)+' '+liqY+' Q'+cx+' '+(liqY+4)+' '+(x+w-16)+' '+liqY+' L'+(x+w-16)+' '+(baseY-8)+' L'+(x+16)+' '+(baseY-8)+' Z" fill="rgba(110,180,220,.75)"/>';
+    }
+    if(felt){
+      s+='<path d="M'+(x-3)+' '+(y+16)+' L'+(x+2)+' '+(baseY-4)+' Q'+(x+4)+' '+(baseY+2)+' '+(x+18)+' '+(baseY+2)+' L'+(x+w-18)+' '+(baseY+2)+' Q'+(x+w-4)+' '+(baseY+2)+' '+(x+w-2)+' '+(baseY-4)+' L'+(x+w+3)+' '+(y+16)+' Q'+cx+' '+(y+30)+' '+(x-3)+' '+(y+16)+' Z" fill="#6d6a63" opacity=".92"/>';
+      s+='<path d="M'+(x+10)+' '+(y+34)+' Q'+cx+' '+(y+46)+' '+(x+w-10)+' '+(y+34)+'" fill="none" stroke="#4c4a44" stroke-width="2" stroke-dasharray="5 4"/>';
+      s+='<path d="M'+(x+10)+' '+(baseY-26)+' Q'+cx+' '+(baseY-14)+' '+(x+w-10)+' '+(baseY-26)+'" fill="none" stroke="#4c4a44" stroke-width="2" stroke-dasharray="5 4"/>';
+      if(showLiq)s+='<rect x="'+(x+22)+'" y="'+(y+34)+'" width="'+(w-44)+'" height="'+(hh-48)+'" rx="6" fill="rgba(40,26,18,.45)"/>'
+        +'<path d="M'+(x+22)+' '+liqY+' Q'+cx+' '+(liqY+4)+' '+(x+w-22)+' '+liqY+' L'+(x+w-22)+' '+(baseY-14)+' L'+(x+22)+' '+(baseY-14)+' Z" fill="rgba(110,180,220,.7)"/>';
+      if(type==="coded")s+='<g><rect x="'+(cx-26)+'" y="'+(y+58)+'" width="52" height="24" rx="4" fill="#f4ecd8" stroke="#8a7a52"/><text x="'+cx+'" y="'+(y+75)+'" font-size="14" font-weight="800" fill="#5a4c28" text-anchor="middle">K-2</text></g>';
+    }
+    s+='<ellipse cx="'+cx+'" cy="'+y+'" rx="'+(w/2)+'" ry="8" fill="#a86438" stroke="#5f3319" stroke-width="2"/>';
+    s+='<ellipse cx="'+cx+'" cy="'+y+'" rx="'+(w/2-10)+'" ry="5.5" fill="#4a2c16"/>';
+  }
+  /* etched fill line at 120 mL */
+  var fillY=baseY-6-57;
+  s+='<line x1="'+(x+8)+'" y1="'+fillY+'" x2="'+(x+30)+'" y2="'+fillY+'" stroke="#fff" stroke-width="2" opacity=".85"/>'
+    +'<text x="'+(x+34)+'" y="'+(fillY+4)+'" font-size="11" font-weight="700" fill="#fff" opacity=".9">120 mL</text>';
+  s+='</g>';
+  return s;
+}
+function hc2SceneSVG(h){
+  var vc=hc2VesselCentre(h), tp=hc2ThermoXY(h);
+  var ind=hc2Indicated(h);
+  var colY=HC2G.SCALE_BOT-ind*HC2G.SCALE_PX;
+  var s='';
+  s+='<defs><linearGradient id="hc2Wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe7ec"/><stop offset="1" stop-color="#c3d0d8"/></linearGradient>'
+    +'<linearGradient id="hc2Bench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8e2d4"/><stop offset="1" stop-color="#cfc4ab"/></linearGradient></defs>';
+  s+='<rect x="0" y="0" width="1000" height="500" fill="url(#hc2Wall)"/>';
+  s+='<rect x="0" y="500" width="1000" height="100" fill="url(#hc2Bench)"/>';
+  s+='<rect x="0" y="496" width="1000" height="7" fill="#a99a7c"/>';
+  /* fan behind the mat position */
+  s+='<g id="hc2Fan"><circle cx="655" cy="278" r="122" fill="#b9c6ce" stroke="#7d8f99" stroke-width="4"/>'
+    +'<g id="hc2FanBlades">';
+  for(var i=0;i<5;i++){
+    s+='<path d="M655 278 Q'+(655+34)+' '+(278-78)+' '+(655+88)+' '+(278-52)+' Q'+(655+52)+' '+(278-6)+' 655 278" fill="#8fa5b1" opacity=".85" transform="rotate('+(i*72)+' 655 278)"/>';
+  }
+  s+='</g>';
+  [38,66,94,116].forEach(function(r){s+='<circle cx="655" cy="278" r="'+r+'" fill="none" stroke="#6e828d" stroke-width="2" opacity=".7"/>';});
+  for(var a=0;a<12;a++){var rad=a*Math.PI/6;
+    s+='<line x1="'+(655+30*Math.cos(rad))+'" y1="'+(278+30*Math.sin(rad))+'" x2="'+(655+118*Math.cos(rad))+'" y2="'+(278+118*Math.sin(rad))+'" stroke="#6e828d" stroke-width="1.4" opacity=".55"/>';}
+  s+='<circle cx="655" cy="278" r="27" fill="#5d707b"/><text x="655" y="274" font-size="12" font-weight="800" fill="#eaf2f6" text-anchor="middle">FAN</text>'
+    +'<text x="655" y="290" font-size="11" font-weight="700" fill="#eaf2f6" text-anchor="middle">II</text>'
+    +'<rect x="640" y="392" width="30" height="108" fill="#7d8f99"/><ellipse cx="655" cy="502" rx="62" ry="9" fill="#667985"/>'
+    +'<g data-act="fan" style="cursor:pointer"><rect x="632" y="516" width="46" height="58" rx="8" fill="'+(h.fanOn?"#1d7a3a":"#54646e")+'" stroke="#33424b" stroke-width="2"/>'
+    +'<circle cx="655" cy="'+(h.fanOn?534:556)+'" r="11" fill="#f2f6f8"/>'
+    +'<text x="655" y="592" font-size="11" font-weight="700" fill="#33424b" text-anchor="middle">'+(h.fanOn?"ON":"OFF")+'</text></g></g>';
+  /* hotplate */
+  s+='<g><rect x="55" y="428" width="190" height="72" rx="10" fill="#3c4147" stroke="#22262b" stroke-width="2"/>'
+    +'<ellipse cx="150" cy="428" rx="82" ry="13" fill="#191c1f"/><ellipse cx="150" cy="426" rx="66" ry="10" fill="#26292e"/>'
+    +'<circle id="hc2Pilot" cx="205" cy="468" r="8" fill="'+(h.power>0?"#e23b2e":"#5a3a36")+'" stroke="#222" stroke-width="1.5"/>'
+    +'<text x="205" y="492" font-size="10" font-weight="700" fill="#cfd6dc" text-anchor="middle">POWER</text>';
+  for(var p=0;p<=6;p++){var ang=(-225+p*45)*Math.PI/180;
+    s+='<line x1="'+(105+31*Math.cos(ang))+'" y1="'+(468+31*Math.sin(ang))+'" x2="'+(105+37*Math.cos(ang))+'" y2="'+(468+37*Math.sin(ang))+'" stroke="#cfd6dc" stroke-width="2"/>'
+      +'<text x="'+(105+43*Math.cos(ang))+'" y="'+(471+43*Math.sin(ang))+'" font-size="9" font-weight="700" fill="#cfd6dc" text-anchor="middle">'+(p*100)+'</text>';}
+  var kang=(-225+h.power/600*270)*Math.PI/180;
+  s+='<g data-drag="knob" style="cursor:grab"><circle cx="105" cy="468" r="25" fill="#22262b" stroke="#9fb0ba" stroke-width="3"/>'
+    +'<line id="hc2KnobPtr" x1="105" y1="468" x2="'+(105+20*Math.cos(kang))+'" y2="'+(468+20*Math.sin(kang))+'" stroke="#f4f7f9" stroke-width="4" stroke-linecap="round"/></g>'
+    +'<text x="150" y="420" font-size="11" font-weight="700" fill="#54646e" text-anchor="middle">0-600 W</text></g>';
+  /* insulating mat */
+  s+='<ellipse cx="655" cy="503" rx="92" ry="12" fill="#4a3b2c"/><ellipse cx="655" cy="500" rx="92" ry="12" fill="#6b563e"/>';
+  /* resting vessels and jacket */
+  if(!h.exam){
+    if(!(h.vesselPos!=="rest"&&(h.vessel==="bare"||h.vessel==="felt")))
+      s+=hc2VesselSVG(h,385,500,h.jacketOn?"felt":"bare",{uid:"a",liquid:false});
+    if(!(h.vesselPos!=="rest"&&h.vessel==="glass"))
+      s+=hc2VesselSVG(h,480,500,"glass",{uid:"b",liquid:false});
+    if(!h.jacketOn&&h.vessel!=="felt")
+      s+='<g data-drag="jacket" style="cursor:grab"><path d="M545 372 L552 486 Q553 498 566 498 L592 498 Q605 498 606 486 L613 372 Q579 388 545 372 Z" fill="#6d6a63" stroke="#4c4a44" stroke-width="2"/>'
+        +'<path d="M552 400 Q579 412 606 400" fill="none" stroke="#4c4a44" stroke-width="2" stroke-dasharray="5 4"/>'
+        +'<text x="579" y="450" font-size="11" font-weight="700" fill="#f0eee8" text-anchor="middle">FELT</text></g>';
+  }
+  /* chosen vessel */
+  if(h.vesselPos!=="rest"||h.exam){
+    s+=hc2VesselSVG(h,vc.x,vc.y,h.exam?"coded":h.vessel,{uid:"c",liquid:true,id:"hc2VesselG"});
+    if((h.vessel==="felt")&&h.volume===0&&!h.timed)
+      s+='<rect data-drag="jacketOff" x="'+(vc.x-56)+'" y="'+(vc.y-120)+'" width="112" height="110" fill="rgba(0,0,0,0)" style="cursor:grab"/>';
+    /* steam */
+    var steamOp=(!h.lidOn&&h.Tliq>70)?Math.min(.75,(h.Tliq-70)/35):0;
+    s+='<g id="hc2Steam" opacity="'+steamOp+'" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round">'
+      +'<path d="M'+(vc.x-26)+' '+(vc.y-158)+' q-12 -26 0 -48 q12 -22 2 -44"/>'
+      +'<path d="M'+(vc.x+4)+' '+(vc.y-160)+' q-12 -28 0 -52 q12 -24 2 -46"/>'
+      +'<path d="M'+(vc.x+32)+' '+(vc.y-158)+' q-10 -24 0 -44 q10 -20 2 -40"/></g>';
+    /* swirl */
+    if(h.swirl>0)s+='<ellipse cx="'+vc.x+'" cy="'+hc2LiquidSurfY(h,vc.y)+'" rx="40" ry="6" fill="none" stroke="#dff2ff" stroke-width="3" opacity="'+(0.7*h.swirl)+'"/>';
+    /* lid */
+    if(h.lidOn){
+      s+='<rect data-drag="lidOff" x="'+(vc.x-60)+'" y="'+(vc.y-166)+'" width="120" height="28" fill="rgba(0,0,0,0)" style="cursor:grab"/>';
+      s+='<g id="hc2LidG"><ellipse cx="'+vc.x+'" cy="'+(vc.y-152)+'" rx="60" ry="10" fill="#8a939b" stroke="#59636b" stroke-width="2"/>'
+        +'<circle cx="'+vc.x+'" cy="'+(vc.y-152)+'" r="7" fill="#59636b"/>'
+        +'<circle cx="'+(vc.x+34)+'" cy="'+(vc.y-152)+'" r="6" fill="#59636b"/></g>';
+    }else{
+      s+='<g data-drag="lid" style="cursor:grab"><ellipse cx="565" cy="490" rx="52" ry="10" fill="#8a939b" stroke="#59636b" stroke-width="2"/>'
+        +'<circle cx="565" cy="490" r="6" fill="#59636b"/><circle cx="595" cy="490" r="5" fill="#59636b"/>'
+        +'<text x="565" y="516" font-size="11" font-weight="700" fill="#54646e" text-anchor="middle">LID</text></g>';
+    }
+    /* stirrer */
+    if(h.lidOn){
+      var sy=h.stirY;
+      s+='<g data-drag="stirrer" style="cursor:ns-resize"><rect x="'+(vc.x+30)+'" y="'+(vc.y-238+sy)+'" width="8" height="196" rx="4" fill="#9fb0ba" stroke="#59636b"/>'
+        +'<circle cx="'+(vc.x+34)+'" cy="'+(vc.y-244+sy)+'" r="11" fill="#54646e"/>'
+        +'<ellipse cx="'+(vc.x+34)+'" cy="'+(vc.y-40+sy)+'" rx="15" ry="6" fill="none" stroke="#9fb0ba" stroke-width="4"/></g>';
+    }
+  }
+  /* jug */
+  var jp=h.jugPos||{x:292,y:500,tilt:0};
+  s+='<g id="hc2Stream"></g>';
+  s+='<g data-drag="jug" style="cursor:grab" transform="translate('+jp.x+' '+jp.y+') rotate('+(-jp.tilt*62)+')">'
+    +'<path d="M-34 -104 L30 -104 L38 -18 Q39 0 20 0 L-20 0 Q-39 0 -38 -18 Z" fill="rgba(170,210,225,.25)" stroke="#7fa8b8" stroke-width="3"/>'
+    +'<path d="M-34 -104 L-52 -92 L-34 -84" fill="none" stroke="#7fa8b8" stroke-width="4"/>'
+    +'<path d="M34 -92 Q66 -78 58 -40 Q52 -14 36 -16" fill="none" stroke="#7fa8b8" stroke-width="6"/>'
+    +'<path d="M-35 -66 L35 -66 L37 -20 Q38 -4 20 -4 L-20 -4 Q-38 -4 -37 -20 Z" fill="rgba(90,160,200,.4)"/>'
+    +'<text x="0" y="-112" font-size="11" font-weight="700" fill="#54646e" text-anchor="middle">500 mL</text></g>';
+  /* room water beaker */
+  s+='<g><path d="M782 382 L788 492 Q789 500 800 500 L850 500 Q861 500 862 492 L868 382" fill="rgba(170,210,225,.18)" stroke="#7fa8b8" stroke-width="3"/>'
+    +'<path d="M786 424 L864 424 L860 494 L790 494 Z" fill="rgba(90,160,200,.4)"/>'
+    +'<text x="825" y="408" font-size="12" font-weight="800" fill="#33586b" text-anchor="middle">Room water</text></g>';
+  /* clamp stand */
+  s+='<g><rect x="716" y="492" width="66" height="12" rx="4" fill="#3c4147"/>'
+    +'<rect x="744" y="120" width="8" height="376" fill="#7d8f99"/>'
+    +'<rect x="'+Math.min(tp.x,748)+'" y="196" width="'+Math.abs(748-tp.x)+'" height="9" fill="#59636b"/>'
+    +'<rect x="736" y="188" width="24" height="26" rx="4" fill="#3c4147"/></g>';
+  /* thermometer */
+  var dy=tp.y-455;
+  s+='<g id="hc2ThermoG" transform="translate('+(tp.x-655)+' '+dy+')">'
+    +'<rect x="637" y="66" width="36" height="398" rx="15" fill="#fdfdf8" stroke="#8a939b" stroke-width="2"/>'
+    +hc2ScaleTicks(655,HC2G.SCALE_BOT,HC2G.SCALE_PX,0,100,1)
+    +'<rect id="hc2Col" x="651" y="'+colY.toFixed(1)+'" width="8" height="'+(455-colY+14).toFixed(1)+'" rx="4" fill="#d8261c"/>'
+    +'<ellipse cx="655" cy="462" rx="13" ry="17" fill="#d8261c" stroke="#8f130c" stroke-width="2"/>'
+    +'<text x="655" y="58" font-size="13" font-weight="800" fill="#33424b" text-anchor="middle">°C</text>'
+    +'<rect data-drag="thermo" x="622" y="60" width="66" height="420" fill="rgba(0,0,0,0)" style="cursor:grab"/></g>';
+  /* stopwatch */
+  var flash=(h.flashMark>=0);
+  s+='<g><circle cx="930" cy="442" r="56" fill="#2e343a" stroke="'+(flash?"#ffb300":"#9fb0ba")+'" stroke-width="'+(flash?6:4)+'"/>'
+    +'<circle cx="930" cy="442" r="45" fill="#10181d"/>'
+    +'<text id="hc2WatchTxt" x="930" y="438" font-size="27" font-weight="800" fill="#b8ffd0" text-anchor="middle" font-family="monospace">'+hc2FmtClock(h.timed||h.runEnded?h.tRun:0)+'</text>'
+    +'<text id="hc2LapTxt" x="930" y="462" font-size="15" font-weight="700" fill="#ffd98a" text-anchor="middle" font-family="monospace">'+(h.lapFrozen!=null?"LAP "+hc2FmtClock(h.lapFrozen):"")+'</text>'
+    +'<text x="930" y="482" font-size="10" font-weight="700" fill="#9fb0ba" text-anchor="middle">Bench time 6x</text>'
+    +'<g data-act="watch" style="cursor:pointer"><rect x="900" y="368" width="60" height="24" rx="8" fill="#c62828" stroke="#7f1414" stroke-width="2"/>'
+    +'<text x="930" y="385" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">'+(h.timed?"LAP":"START")+'</text></g></g>';
+  /* drag hit areas for vessels */
+  if(!h.exam&&h.vesselPos==="rest"){
+    s+='<rect data-drag="copper" x="322" y="342" width="126" height="162" fill="rgba(0,0,0,0)" style="cursor:grab"/>';
+    s+='<rect data-drag="glass" x="417" y="342" width="126" height="162" fill="rgba(0,0,0,0)" style="cursor:grab"/>';
+  }
+  if(h.vesselPos!=="rest"){
+    s+='<rect data-drag="vessel" x="'+(vc.x-58)+'" y="'+(vc.y-158)+'" width="116" height="34" fill="rgba(0,0,0,0)" style="cursor:grab"/>';
+  }
+  return s;
+}
+function hc2ScalePanelSVG(value,title){
+  var lo=Math.max(0,Math.floor((value-8)*2)/2), hi=Math.min(100,lo+16);
+  if(hi-lo<16)lo=hi-16;
+  var px=26, yBot=440;
+  var colY=yBot-(value-lo)*px;
+  var s='<svg viewBox="0 0 240 470" style="width:min(240px,62vw);height:auto;display:block;margin:0 auto" role="img" aria-label="'+title+'">';
+  s+='<rect x="86" y="14" width="72" height="442" rx="30" fill="#fdfdf8" stroke="#8a939b" stroke-width="2"/>';
+  s+=hc2ScaleTicks(122,yBot,px,lo,hi,0.5);
+  s+='<rect x="116" y="'+colY.toFixed(1)+'" width="12" height="'+(yBot-colY+16).toFixed(1)+'" rx="6" fill="#d8261c"/>';
+  s+='<ellipse cx="122" cy="448" rx="17" ry="13" fill="#d8261c" stroke="#8f130c" stroke-width="2"/>';
+  s+='<text x="122" y="34" font-size="15" font-weight="800" fill="#33424b" text-anchor="middle">°C</text>';
+  s+='</svg>';
+  return s;
 }
 
+/* ---------- grading (spec section 6) ---------- */
+function hc2DeviationMarks(devPct){
+  var A=[[1.5,70],[2.5,64],[4,56],[6,46],[9,34],[14,20],[20,10],[30,0]];
+  if(devPct<=1.5)return 70;
+  for(var i=1;i<A.length;i++){
+    if(devPct<=A[i][0]){
+      var x0=A[i-1][0],y0=A[i-1][1],x1=A[i][0],y1=A[i][1];
+      return y0+(y1-y0)*(devPct-x0)/(x1-x0);
+    }
+  }
+  return 0;
+}
+function hc2ValidRows(h){return h.rows.filter(function(r){return !r.missed&&!r.struck;});}
+function hc2Points(h){
+  return hc2ValidRows(h).map(function(r){
+    return {t:r.tMin,T:r.T,E:r.T-h.roomMean,y:Math.log(r.T-h.roomMean),row:r};
+  });
+}
+function hc2Fit(pts){
+  var n=pts.length,sx=0,sy=0,sxx=0,sxy=0;
+  pts.forEach(function(p){sx+=p.t;sy+=p.y;sxx+=p.t*p.t;sxy+=p.t*p.y;});
+  var d=n*sxx-sx*sx; if(!d)return null;
+  var m=(n*sxy-sx*sy)/d, b=(sy-m*sx)/n;
+  return {m:m,b:b};
+}
+function hc2Grade(h){
+  var pts=hc2Points(h), fit=hc2Fit(pts);
+  var kTrue=hc2KTrue(h)/60, kSub=h.submitted.k;
+  var dev=Math.abs(kSub-kTrue)/kTrue*100;
+  var devMarks=hc2DeviationMarks(dev);
+  var protocolRows=h.rows.length;
+  var valid=hc2ValidRows(h).length;
+  var rowMarks=6*(protocolRows?valid/protocolRows:0);
+  var roomMarks=(h.roomI!=null?1:0)+(h.roomF!=null?1:0)
+    +((h.roomMean!=null&&h.roomF!=null&&Math.abs(h.roomMean-(h.roomI+h.roomF)/2)<=0.05)?1:0);
+  var lapOk=0,lapN=0;
+  h.rows.forEach(function(r){if(!r.missed){lapN++;if(Math.abs(r.lapSec-r.markMin*60)<=30)lapOk++;}});
+  var lapMarks=lapN?3*lapOk/lapN:0;
+  var startOff=Math.abs((h.startInd==null?80:h.startInd)-80);
+  var startMarks=3*Math.max(0,1-Math.max(0,startOff-0.5)/1.0);
+  var protocol=rowMarks+roomMarks+lapMarks+startMarks;
+  /* line balance, worst residual excluded from both */
+  var span=pts.length?pts[pts.length-1].t-pts[0].t:0;
+  var lineAt=function(t){return h.lineY0+(h.lineY1-h.lineY0)*(span?t/ (h.spanEnd||span):0);};
+  var resS=pts.map(function(p){return Math.abs(p.y-lineAt(p.t));});
+  var resF=fit?pts.map(function(p){return Math.abs(p.y-(fit.m*p.t+fit.b));}):resS.slice();
+  var worst=resS.indexOf(Math.max.apply(null,resS));
+  var rms=function(a){var v=a.filter(function(_,i){return i!==worst;});
+    return Math.sqrt(v.reduce(function(s,x){return s+x*x;},0)/Math.max(1,v.length));};
+  var ratio=rms(resS)/Math.max(0.004,rms(resF));
+  var lineMarks=ratio<=1.15?6:Math.max(0,6*(2.5-ratio)/(2.5-1.15));
+  var extractMarks=4+5; /* points and arithmetic were validated at submission */
+  var graph=lineMarks+extractMarks;
+  var total=Math.round(devMarks+protocol+graph);
+  return {dev:dev,devMarks:devMarks,protocol:protocol,graph:graph,total:total,
+    kTrue:kTrue,fit:fit,ratio:ratio,
+    parts:{rows:rowMarks,room:roomMarks,lap:lapMarks,start:startMarks,line:lineMarks}};
+}
+function hc2Remark(h,g){
+  var valid=hc2ValidRows(h);
+  var unstirred=valid.filter(function(r){return r.strokes<2;}).length;
+  if(h.roomF==null)return T("أكبر مصدر خطأ ظاهر: تخطيت قراءة حرارة الغرفة بعد التشغيل، فالمتوسط الذي استخدمته لا يمثل منتصف زمن التشغيل.",
+    "Largest visible error source: you skipped the room reading after the run, so the mean you used does not estimate the run midpoint.");
+  if(valid.length&&unstirred>=Math.ceil(valid.length/2))
+    return T("أكبر مصدر خطأ ظاهر: قراءات كثيرة أُخذت من غير تقليب كافٍ قبلها، فبقيت الطبقة العليا أبرد من موضع البصيلة وانحنى رسم اللوغاريتم.",
+    "Largest visible error source: many readings were taken without enough stirring before them, so the upper layer stayed cooler than the bulb position and bent the logarithm plot.");
+  if(h.missed>0)return T("أكبر مصدر خطأ ظاهر: صفوف فاتت علاماتها، فقصُر مدى الخط الذي قست ميله.",
+    "Largest visible error source: rows missed their marks, shortening the line whose slope you measured.");
+  if(g.ratio>1.4)return T("أكبر مصدر خطأ ظاهر: خطك لا يوازن النقاط، فابعد عن مجموعة منها أكثر مما يلزم.",
+    "Largest visible error source: your line does not balance the points, sitting farther from a group of them than it needs to.");
+  if(Math.abs((h.startInd||80)-80)>1)return T("أكبر مصدر خطأ ظاهر: بدأت التوقيت بعيدًا عن 80 درجة، فقصُر فائض الحرارة الذي قسته.",
+    "Largest visible error source: you started timing far from 80 C, shortening the temperature excess you measured.");
+  return T("قراءاتك وخطك متوازنة: الخطأ الباقي في حدود تشتت قراءة التدريج نفسه.",
+    "Your readings and line are balanced: the remaining error is within the scatter of reading the scale itself.");
+}
+
+/* ---------- builder ---------- */
 function buildCool2Bench(session){
   session.view="bench";
-  const def=session.def,b=session.bench;
-  if(!b.rowsBy)b.rowsBy={bare:[],insulated:[],double:[]};
-  if(!b.tExpBy)b.tExpBy={bare:0,insulated:0,double:0};
-  if(b.tExp==null)b.tExp=b.tExpBy[b.vessel]||0;
-  if(b.running===undefined)b.running=false;
-  if(b.immersed===undefined)b.immersed=false;
-  if(b.tblOpen===undefined)b.tblOpen=false;
-  if(!b.sel)b.sel="W";
-  session.rows=b.rowsBy[b.vessel];
-  const stage=document.getElementById("expStage");if(!stage)return;
-  stage.innerHTML=`
-   <div class="lab-top">
-     <div class="lab-lawbox"><span class="fxl" data-tex="${def.formula}"></span></div>
-     <button class="btn ghost sm" id="labInstrBtn">${T("التعليمات","Instructions")}</button>
-   </div>
-   <p class="small" id="cl2State" style="margin:0 0 8px"></p>
-   <div class="lab-scene" id="cl2Scene" dir="ltr" tabindex="0" style="margin-top:6px" aria-label="${T("مساحة عمل تجربة التبريد: بدّل الأوعية من قائمة العينات في الدوك، والمس الترمومتر لإنزاله في السائل أو رفعه، والمس زر بدء أو إيقاف أو تصفير ساعة الإيقاف المرسومة، والأسهم تنقّل الاختيار بين التحكمات","The cooling workspace: switch vessels from the dock sample popover, tap the thermometer to lower it into the liquid or lift it out, tap the Start, Pause or Reset button of the drawn stopwatch, and the arrow keys move the selection between the controls")}"><svg id="cl2Svg" viewBox="0 0 ${CL2.GEO.W} ${CL2.GEO.H}" role="img" aria-label="${T("منصة تبريد واقعية: وعاء سائل ساخن وترمومتر مرسوم بمقياس مكبر وساعة إيقاف مرسومة تعرض زمن التجربة ","A realistic cooling bench: a vessel of hot liquid, a drawn thermometer with a magnified scale, a drawn stopwatch displaying experiment time")}"></svg></div>
-   <div id="cl2Read" style="margin-top:6px"></div>
-   <div style="display:flex;gap:8px;margin-top:10px">
-     <button type="button" class="btn ghost" id="cl2TblBtn" style="min-height:52px"></button>
-     <button type="button" class="btn amber" id="cl2Rec" style="flex:1;min-height:52px">${T("تسجيل الصف","Record row")}</button>
-     <button type="button" class="btn ghost" id="cl2New" style="min-height:52px">${T("تشغيل جديد","New run")}</button>
-   </div>
-   <p class="small lab-hint" id="cl2Hint"></p>
-   <div id="cl2TblPanel" style="display:none"></div>
-   <div id="cl2Data"></div>
-   ${feedbackBox()}`;
-  try{typesetInlineTex(stage);}catch(e){}
-  const q=s=>stage.querySelector(s);
-  const hint=q("#cl2Hint");
-  const svg=q("#cl2Svg");
-  const paintScene=()=>{
-    if(svg)svg.innerHTML=cl2SceneInner(b);
-    const rows=cl2Rows(b),gate=cl2Gate(b,rows);
-    const st=q("#cl2State");
-    if(st)st.textContent=cl2StageText(session,b);
-    const rd=q("#cl2Read");
-    if(rd){
-      if(!b.immersed)rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الترمومتر في حامله خارج السائل: عموده يقرأ حرارة الوسط على مقياسه المرسوم وعلى شريطه المكبر، والتسجيل مرفوض ما دام خارجًا. المس الترمومتر نفسه لإنزاله في السائل عبر الغطاء.","The thermometer stands out of the liquid in its stand: its column reads the ambient temperature on its drawn scale and on its magnified strip, and recording is refused while it is out. Tap the thermometer itself to lower it into the liquid through the lid.")}</p>`;
-      else rd.innerHTML=`<p class="small" style="text-align:center;margin:0">${T("الترمومتر مغمور: اقرأ قمة عموده الأحمر على مقياسه المرسوم، ودقّق في الشريط المكبر بجانبه (تدريجه درجة واحدة)، ثم اضغط «تسجيل الصف» فتكتب قراءتك بنفسك على لوحة مفاتيح أوربيتا وتتسجل كما كتبتها.","The thermometer is immersed: read the top of its red column on its drawn scale, checking on the magnified strip beside it (its graduations are one degree), then press Record row and type your reading yourself on the Orbita keypad, recorded exactly as typed.")}</p>`;
-    }
-    const tb=q("#cl2TblBtn");if(tb)tb.textContent=T("جدول القراءات","Readings table")+" ("+rows.length+")";
-  };
-  const paint=()=>{paintScene();paintCool2Data(session);};
-  session._cl2Paint=paint;
-  const setVessel=k=>{
-    if(k===b.vessel)return;
-    b.tExpBy[b.vessel]=b.tExp;b.vessel=k;b.tExp=b.tExpBy[k]||0;b.running=false;
-    session.rows=b.rowsBy[k];
-    paint();
-    hint.textContent=T("انتقلت إلى عينة الوعاء «","You moved to the vessel sample «")+(LANG==="en"?LAB_COOL_VESSELS[k].en:LAB_COOL_VESSELS[k].ar)+T("»: صفوفه وساعته واستخراجه محفوظة كما تركتها، وصفوف كل وعاء تبقى في جدوله.","»: its rows, its clock and its extraction are kept exactly as you left them, and every vessel's rows stay in its own table.");
-  };
-  session._orbFitSample=ix=>{
-    const keys=Object.keys(LAB_COOL_VESSELS);
-    if(keys[ix])setVessel(keys[ix]);
-  };
-  session._orbMenuControls=()=>{
-    const rows=cl2Rows(b),gate=cl2Gate(b,rows);
-    return [
-      {title:T("مفاتيح المنصة","Bench switches"),
-       options:[
-         {label:T("الترمومتر في السائل","Thermometer immersed"),
-          sub:b.immersed?T("مغمور","Immersed"):T("في حامله","In its stand"),on:!!b.immersed},
-         {label:T("ساعة الإيقاف","Stopwatch"),
-          sub:b.running?T("تعمل","Running"):T("متوقفة","Held"),on:!!b.running}],
-       pick:i=>{
-         if(session.finished)return;
-         if(i===0){b.immersed=!b.immersed;paintScene();}
-         else toggleWatch();
-       }},
-      {title:T("الوعاء قيد القياس","Vessel in use"),
-       lines:[(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar),
-         "Ta = "+b.Tamb+" °C · T0 = "+b.T0+" °C",
-         T("صفوف ","Rows ")+rows.length+"/6 · "+T("مدى ","range ")+Math.round(gate.range)+" °C"]}
-    ];
-  };
-  q("#labInstrBtn").onclick=()=>renderLabInstructions(session,true);
-  q("#cl2TblBtn").onclick=()=>{b.tblOpen=!b.tblOpen;const p=q("#cl2TblPanel");if(p)p.style.display=b.tblOpen?"":"none";};
-  /* Direct manipulation only: pointer handlers live on the
-     persistent SVG root and hit test by coordinates through the
-     letterbox aware transform. Every tap acts at pointerdown
-     itself. Hit areas cover the whole drawing of each control:
-     the whole thermometer with its scale plate, the whole drawn
-     start and reset buttons of the stopwatch, and each whole
-     shelf cell. There is no drag control on this bench, so no
-     drag can be cancelled here; taps are tracked per pointer
-     down and never depend on a later pointerup. */
-  const svgPt=e=>{
-    const r=svg.getBoundingClientRect();
-    const sc=Math.min(r.width/CL2.GEO.W,r.height/CL2.GEO.H);
-    const ox=(r.width-CL2.GEO.W*sc)/2,oy=(r.height-CL2.GEO.H*sc)/2;
-    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
-  };
-  const toggleWatch=()=>{b.running=!b.running;b._lastTs=null;paintScene();};
-  if(svg){
-    svg.addEventListener("pointerdown",e=>{
-      if(session.finished)return;
-      const p=svgPt(e),G=CL2.GEO;
-      const wb=G.WBTN,rb=G.RBTN;
-      if(p.x>=wb.x&&p.x<=wb.x+wb.w&&p.y>=wb.y&&p.y<=wb.y+wb.h){b.sel="W";toggleWatch();return;}
-      if(p.x>=rb.x&&p.x<=rb.x+rb.w&&p.y>=rb.y&&p.y<=rb.y+rb.h){b.sel="W";b.running=false;b.tExp=0;b._lastTs=null;paintScene();hint.textContent=T("صُفّرت ساعة الإيقاف: زمن التجربة عاد إلى الصفر والتبريد عاد إلى بدايته لهذا الوعاء، وصفوفه المسجلة باقية في جدوله.","The stopwatch is reset: experiment time is back to zero and the cooling is back at its start for this vessel, and its recorded rows stay in its table.");return;}
-      const tx=b.immersed?G.THX_IN:G.THX_OUT;
-      if(p.x>=tx-22&&p.x<=tx+34&&p.y>=30&&p.y<=330){
-        b.sel="H";b.immersed=!b.immersed;paintScene();
-        hint.textContent=b.immersed?T("أُنزل الترمومتر في السائل: عموده يعرض الآن حرارة السائل الحقيقية، ويمكنك تسجيل الصفوف.","The thermometer is lowered into the liquid: its column now shows the true liquid temperature, and you can record rows."):T("رُفع الترمومتر إلى حامله: عموده يعرض الآن حرارة الوسط، والتسجيل متوقف حتى تغمره من جديد.","The thermometer is lifted back into its stand: its column now shows the ambient temperature, and recording is paused until you immerse it again.");
-        return;
-      }
-    });
+  var def=session.def;
+  if(!session.bench||!session.bench.hc)session.bench={hc:hc2NewState()};
+  var h=session.bench.hc;
+  if(h.exam&&h.vesselPos==="rest"){h.vessel="coded";h.vesselPos="mat";h.jacketOn=true;}
+  var stage=document.getElementById("expStage");if(!stage)return;
+  if(!document.getElementById("hc2Style")){
+    var st=document.createElement("style");st.id="hc2Style";
+    st.textContent=".hc2 .hc2-steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}"
+      +".hc2 .hc2-step{padding:5px 10px;border-radius:999px;background:var(--card2,#e8eef2);font-size:.85rem;font-weight:700;opacity:.65}"
+      +".hc2 .hc2-step.on{opacity:1;background:#17762e;color:#fff}"
+      +".hc2 .hc2-scene{border-radius:14px;overflow:hidden;border:1px solid rgba(0,0,0,.18);background:#dfe7ec;max-width:1020px;margin:0 auto}"
+      +".hc2 .hc2-scene svg{width:100%;height:auto;display:block;touch-action:none}"
+      +".hc2 .hc2-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}"
+      +".hc2 .hc2-bar .btn{flex:1;min-height:52px;min-width:104px}"
+      +".hc2 .hc2-panel{margin-top:10px;padding:12px;border-radius:14px;background:var(--card,#fff);border:1px solid rgba(0,0,0,.14)}"
+      +".hc2 input[type=text]{font-size:1.15rem;padding:10px;border-radius:10px;border:2px solid #8a939b;width:110px;text-align:center;direction:ltr}"
+      +".hc2 .hc2-fields{display:flex;gap:14px;flex-wrap:wrap;align-items:end;justify-content:center}"
+      +".hc2 .hc2-fields label{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:.92rem}"
+      +".hc2 table.tt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}"
+      +".hc2 table.tt th,.hc2 table.tt td{padding:7px 6px;border-bottom:1px solid rgba(0,0,0,.12);text-align:center}"
+      +".hc2 .hc2-err{color:#b3261e;font-weight:700}"
+      +".hc2 .hc2-aim{padding:8px 12px;border-radius:12px;background:var(--card2,#eef4ee);font-weight:700;margin:6px 0;font-size:.96rem}";
+    document.head.appendChild(st);
   }
-  const sceneBox=q("#cl2Scene");
-  if(sceneBox)sceneBox.addEventListener("keydown",e=>{
-    if(session.finished)return;
-    const order=["W","H"];
-    let ix=order.indexOf(b.sel);if(ix<0)ix=1;
-    if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();b.sel=order[(ix+(e.key==="ArrowDown"?1:-1)+order.length)%order.length];paintScene();return;}
-    if(e.key==="Enter"||e.key===" "){
-      e.preventDefault();
-      if(b.sel==="W")toggleWatch();
-      else if(b.sel==="H"){b.immersed=!b.immersed;paintScene();}
-      else toggleWatch();
+  var steps=[["إعداد","Set up"],["قياس وتسجيل","Measure"],["جدول","Table"],["رسم","Graph"],["استخراج","Extract"],["نتيجة","Result"]];
+  stage.innerHTML='<div class="hc2">'
+    +'<div class="lab-top"><div class="lab-lawbox"><span class="fxl" data-tex="'+def.formula+'"></span></div>'
+    +'<button class="btn ghost sm" id="labInstrBtn">'+T("التعليمات","Instructions")+'</button></div>'
+    +'<p class="hc2-aim">'+T("الهدف: تعيين ثابت التبريد k لنظام سائل ووعاء يبرد في تيار مروحة هادئ، من منحنى التبريد. زمن البنش 6 أضعاف الزمن الحقيقي، وقراءة كل 3 دقائق بنش.",
+      "Aim: to determine the cooling constant k of a liquid and vessel system cooling in a gentle fan draught, from the cooling curve. Bench time runs at 6x, one reading every 3 bench minutes.")+'</p>'
+    +'<div class="hc2-steps" id="hc2Steps">'+steps.map(function(s,i){
+        return '<span class="hc2-step" data-step="'+i+'">'+T(s[0],s[1])+'</span>';}).join("")+'</div>'
+    +'<p class="small" id="hc2State" style="margin:0 0 8px"></p>'
+    +'<div class="hc2-scene" id="hc2Scene" dir="ltr" tabindex="0" aria-label="'
+    +T("بنش تبريد نيوتن: سخان وإبريق وأوعية ومروحة وترمومتر وساعة إيقاف. اسحب الأشياء بيدك، وF للمروحة وL للبدء أو اللفة وR لموضع القراءة.",
+       "Newton cooling bench: hotplate, jug, vessels, fan, thermometer and stopwatch. Drag the apparatus by hand; F for the fan, L for start or lap, R for the reading position.")
+    +'"><svg id="hc2Svg" viewBox="0 0 1000 600" role="img"></svg></div>'
+    +'<p class="small lab-hint" id="hc2Hint" aria-live="polite"></p>'
+    +'<div id="hc2Confirm"></div>'
+    +'<div id="hc2Pending"></div>'
+    +'<div class="hc2-bar">'
+    +'<button type="button" class="btn ghost" id="hc2ReadBtn">'+T("موضع القراءة","Reading position")+'</button>'
+    +'<button type="button" class="btn ghost" id="hc2TblBtn">'+T("الجدول","Table")+'</button>'
+    +'<button type="button" class="btn ghost" id="hc2GraphBtn">'+T("الرسم والاستخراج","Graph and extraction")+'</button>'
+    +'<button type="button" class="btn ghost" id="hc2NewBtn">'+T("تشغيل جديد","New run")+'</button>'
+    +'</div>'
+    +'<div id="hc2Drawer"></div>'
+    +'<div id="hc2Result"></div>'
+    +feedbackBox()+'</div>';
+  try{typesetInlineTex(stage);}catch(e){}
+  var q=function(s){return stage.querySelector(s);};
+  var svg=q("#hc2Svg");
+  session._orbMenuControls=function(){
+    return [{title:T("تجربة تبريد نيوتن","Newton cooling experiment"),
+      lines:[T("الخطوة الحالية: ","Current step: ")+hc2StepName(h),
+             T("صفوف مسجلة: ","Rows recorded: ")+hc2ValidRows(h).length]}];
+  };
+
+  function stepIndex(){
+    if(h.grade)return 5;
+    if(h.submitted)return 4;
+    if(h.runEnded&&h.roomMean!=null)return 3;
+    if(h.runEnded)return 2;
+    if(h.timed)return 1;
+    return 0;
+  }
+  function hc2StepName(hh){
+    var names=[["إعداد","Set up"],["قياس وتسجيل","Measure"],["جدول","Table"],["رسم","Graph"],["استخراج","Extract"],["نتيجة","Result"]];
+    var s=names[stepIndex()];return T(s[0],s[1]);
+  }
+  function guidance(){
+    if(h.grade)return T("انتهت التجربة وحُفظت نتيجتها. تقدر تبدأ تشغيلًا جديدًا من الزر أسفل البنش.",
+      "The experiment is finished and saved. You can start a new run from the button below the bench.");
+    if(h.pending)return T("اكتب قراءة الحرارة وزمن اللفة كما قرأتهما من الصورة المجمدة وساعة الإيقاف. اللفة التالية مقفولة حتى تكتب هذا الصف.",
+      "Type the temperature and the lap time as you read them from the frozen scale and the stopwatch. The next lap is locked until this row is typed.");
+    if(h.timed){
+      var next=h.nextMarkMin*60;
+      return T("قلّب ثلاث ضربات كاملة قبل العلامة، واقرأ العمود في موضع القراءة، واضغط LAP عند العلامة. العلامة التالية عند ",
+        "Stir three full strokes before the mark, read the column in the reading position, and press LAP at the mark. Next mark at ")
+        +hc2FmtClock(next)+T(" من زمن البنش."," bench time.");
+    }
+    if(h.runEnded&&h.roomF==null&&!h.roomSkipped){
+      if(h.thermoPos!=="room")return T("انتهى التشغيل. اسحب الترمومتر إلى كأس ماء الغرفة وانتظر استقرار العمود، ثم اقرأ حرارة الغرفة مرة ثانية بنفس الترمومتر.",
+        "The run has ended. Drag the thermometer into the room water beaker and wait for the column to settle, then read room temperature again with the same thermometer.");
+      var left=h.finalRoomAt==null?HC2.ROOM_SETTLE:Math.max(0,HC2.ROOM_SETTLE-(h.totalBenchMin*60-h.finalRoomAt));
+      if(left>0)return T("العمود يستقر في ماء الغرفة: الكتابة تُفتح بعد ","The column is settling in the room water: typing unlocks in ")
+        +Math.ceil(left)+T(" ثانية بنش."," bench seconds.");
+      return T("اكتب حرارة الغرفة الثانية كما قرأتها، ثم اكتب متوسط القراءتين بنفسك في درج الجدول.",
+        "Type the second room temperature as you read it, then type the mean of the two readings yourself in the table drawer.");
+    }
+    if(h.runEnded&&h.roomMean==null)return T("افتح درج الجدول واكتب متوسط قراءتي حرارة الغرفة بنفسك.",
+      "Open the table drawer and type the mean of the two room readings yourself.");
+    if(h.runEnded)return T("افتح الرسم والاستخراج: وازِن خطك على النقاط بيدك، واكتب نقطتين على خطك ثم الميل ثم k.",
+      "Open graph and extraction: balance your line on the points by hand, type two points on your line, then the slope, then k.");
+    if(h.roomI==null)return T("الترمومتر في ماء الغرفة. افتح موضع القراءة، واقرأ العمود بين تدريجات نصف الدرجة، واكتب حرارة الغرفة في درج الجدول. نفس الترمومتر سيقيس السائل، فيلغي صفره نفسه من فرق الحرارة.",
+      "The thermometer is in the room water. Open the reading position, read the column between the half-degree divisions, and type the room temperature in the table drawer. The same thermometer will measure the liquid, so its zero cancels in the excess.");
+    if(h.vesselPos==="rest")return h.exam
+      ?T("الوعاء المرمّز موضوع على الحصيرة العازلة. اسحب الإبريق فوقه وأمِله لتصب حتى خط 120 mL.",
+        "The coded vessel stands on the insulating mat. Drag the jug over it and tilt to pour to the 120 mL line.")
+      :T("اسحب وعاءً إلى الحصيرة العازلة: النحاس، أو النحاس بعد لف غلاف اللباد حوله بسحبه إليه، أو الزجاج.",
+        "Drag a vessel onto the insulating mat: the copper, the copper after wrapping the felt jacket round it by dragging the jacket to it, or the glass.");
+    if(h.volume<HC2.VOL_MIN)return T("اسحب الإبريق فوق الوعاء وأمِله بسحبه لأسفل لتصب الماء حتى خط 120 mL المحفور. الحجم الحالي لا يكفي لغمر البصيلة كما يجب.",
+      "Drag the jug over the vessel and pull down to tilt it, pouring to the etched 120 mL line. The present volume would not immerse the bulb properly.");
+    if(h.volume>HC2.VOL_MAX)return T("الماء فوق حد الغطاء: اسحب الوعاء من حافته نحو الإبريق لتصب الفائض راجعًا حتى تقترب من خط 120 mL.",
+      "The water is above what the lid allows: drag the vessel by its rim toward the jug to pour the excess back, near the 120 mL line.");
+    if(!h.lidOn)return T("اسحب الغطاء إلى فوهة الوعاء حتى يستقر، واسحب الترمومتر إلى الوعاء واضبط عمق بصيلته في الثلث الأوسط من الماء بسحب المشبك رأسيًا.",
+      "Drag the lid onto the vessel mouth until it seats, drag the thermometer to the vessel, and set its bulb in the middle third of the water by dragging the clamp vertically.");
+    if(h.thermoPos!=="vessel")return T("اسحب الترمومتر إلى الوعاء عبر فتحة الغطاء، واضبط بصيلته في الثلث الأوسط من الماء.",
+      "Drag the thermometer into the vessel through the lid hole, with its bulb in the middle third of the water.");
+    if(h.vesselPos==="mat"&&h.Tliq<76)return T("اسحب الوعاء من حافته إلى السخان، وأدر مقبض القدرة بسحبه دائريًا، وسخّن حتى يقترب العمود من 84 درجة. التسخين السريع يجعل السائل أسخن من العمود، فخفف القدرة قرب الهدف.",
+      "Drag the vessel by its rim onto the hotplate, turn the power knob by circular drag, and heat until the column nears 84 C. Fast heating leaves the liquid hotter than the column, so ease the power near the target.");
+    if(h.vesselPos==="hotplate")return T("سخّن حتى يقترب العمود من 84 درجة، ثم أدر المقبض إلى الصفر واسحب الوعاء راجعًا إلى الحصيرة العازلة. فوق 90 درجة يهتز الغطاء ويتصاعد البخار من حافته.",
+      "Heat until the column nears 84 C, then turn the knob to zero and drag the vessel back onto the insulating mat. Above 90 C the lid rattles and steam jets at its rim.");
+    if(!h.fanOn)return T("شغّل المروحة بلمس مفتاحها، وانتظر نزول العمود، واضغط START على ساعة الإيقاف لحظة مروره بـ80 درجة.",
+      "Switch the fan on by tapping its switch, watch the column fall, and press START on the stopwatch as it crosses 80 C.");
+    return T("انتظر نزول العمود واضغط START على ساعة الإيقاف لحظة مروره بـ80 درجة. البدء داخل 78.5 إلى 81.5 درجة مقبول، والأقرب إلى 80 أفضل.",
+      "Watch the column fall and press START on the stopwatch as it crosses 80 C. Starting between 78.5 and 81.5 C is accepted; closer to 80 is better.");
+  }
+  function paintScene(){
+    svg.innerHTML=hc2SceneSVG(h);
+    q("#hc2State").textContent=guidance();
+    var si=stepIndex();
+    stage.querySelectorAll(".hc2-step").forEach(function(el,i){
+      el.classList.toggle("on",i===si);});
+    if(h.msg)q("#hc2Hint").textContent=h.msg;
+    paintConfirm(); paintPending();
+  }
+  function say(ar,en){h.msg=T(ar,en);var el=q("#hc2Hint");if(el)el.textContent=h.msg;}
+  function paintConfirm(){
+    var box=q("#hc2Confirm");
+    if(!h.confirm){box.innerHTML="";return;}
+    box.innerHTML='<div class="hc2-panel"><p style="margin:0 0 8px;font-weight:700">'+h.confirm.text+'</p>'
+      +'<div class="hc2-bar"><button type="button" class="btn amber" id="hc2ConfYes">'
+      +T("نعم، أنهِ التشغيل","Yes, end the run")+'</button>'
+      +'<button type="button" class="btn ghost" id="hc2ConfNo">'
+      +T("لا، أكمل التشغيل","No, keep the run")+'</button></div></div>';
+    q("#hc2ConfYes").onclick=function(){var f=h.confirm.onYes;h.confirm=null;f();};
+    q("#hc2ConfNo").onclick=function(){h.confirm=null;paintScene();};
+  }
+  function paintPending(){
+    var box=q("#hc2Pending");
+    if(!h.pending){box.innerHTML="";return;}
+    if(box.dataset.mark==String(h.pending.markMin)&&box.innerHTML)return;
+    box.dataset.mark=String(h.pending.markMin);
+    box.innerHTML='<div class="hc2-panel"><h3 style="margin:0 0 6px">'
+      +T("الصورة المجمدة عند اللفة، علامة ","Frozen scale at the lap, mark ")
+      +h.pending.markMin+T(" دقيقة بنش"," bench minutes")+'</h3>'
+      +'<p class="small" style="margin:0 0 8px">'+T("اقرأ قمة العمود الأحمر بين تدريجات نصف الدرجة واكتبها لعشر درجة، واكتب زمن اللفة كما ظهر على وجه ساعة الإيقاف.",
+        "Read the top of the red column between the half-degree divisions to a tenth of a degree, and type the lap time as it stood on the stopwatch face.")+'</p>'
+      +hc2ScalePanelSVG(h.pending.ind,T("مقياس الترمومتر المجمد عند اللفة","Frozen thermometer scale at the lap"))
+      +'<div class="hc2-fields">'
+      +'<label>T (°C)<input type="text" inputmode="decimal" id="hc2InT" autocomplete="off"></label>'
+      +'<label>'+T("زمن اللفة، دقائق","Lap time, minutes")+'<input type="text" inputmode="numeric" id="hc2InMin" autocomplete="off"></label>'
+      +'<label>'+T("ثوانٍ","Seconds")+'<input type="text" inputmode="numeric" id="hc2InSec" autocomplete="off"></label>'
+      +'<button type="button" class="btn primary" id="hc2RecBtn" style="min-height:52px">'
+      +T("تسجيل الصف","Record row")+'</button></div>'
+      +'<p class="hc2-err" id="hc2PendErr"></p></div>';
+    if(h.exam){["hc2InT","hc2InMin","hc2InSec"].forEach(function(id){
+      var el=q("#"+id); if(el)el.onpaste=function(){return false;};});}
+    q("#hc2RecBtn").onclick=recordPending;
+    var first=q("#hc2InT"); if(first&&window.innerWidth>700)first.focus();
+  }
+  function recordPending(){
+    var err=q("#hc2PendErr");
+    var tRaw=q("#hc2InT").value, minRaw=q("#hc2InMin").value, secRaw=q("#hc2InSec").value;
+    var Tv=hc2ParseNum(tRaw), mn=hc2ParseNum(minRaw), sc=hc2ParseNum(secRaw);
+    function reject(ar,en){err.textContent=T(ar,en);}
+    if(isNaN(Tv))return reject("اكتب حرارة مقروءة من المقياس.","Type a temperature read from the scale.");
+    if(hc2Decimals(tRaw)>1)return reject("المقياس لا يُقرأ لأجزاء المئة من الدرجة: اكتب لعشر درجة واحدة.",
+      "The scale cannot be read to hundredths of a degree: type to one tenth.");
+    if(Tv>100)return reject("فوق قمة مقياس الترمومتر.","Above the top of the thermometer scale.");
+    if(Tv<0)return reject("تحت قاع مقياس الترمومتر.","Below the bottom of the thermometer scale.");
+    if(h.roomI!=null&&Tv<=h.roomI)return reject("عند حرارة الغرفة أو دونها: فرق الحرارة لن يكون موجبًا ولوغاريتمه غير معرف.",
+      "At or below room temperature: the excess would not be positive and its logarithm is undefined.");
+    if(Tv>82.5)return reject("أسخن من حرارة البدء: السخان مطفأ والسائل لا يكتسب حرارة.",
+      "Hotter than the starting temperature: the heater is off and the liquid cannot gain heat.");
+    if(isNaN(mn)||isNaN(sc)||mn<0||sc<0||sc>=60||mn>32)
+      return reject("هذا ليس زمنًا أظهرته ساعة الإيقاف في هذا التشغيل.",
+        "That is not a time this stopwatch showed during the run.");
+    var tMin=mn+sc/60;
+    var prev=hc2ValidRows(h);
+    if(prev.length&&tMin<=prev[prev.length-1].tMin)
+      return reject("الأزمنة يجب أن تزيد نزولًا في الجدول.","Times must increase down the table.");
+    var row={markMin:h.pending.markMin,tMin:tMin,T:Tv,lapSec:h.pending.lapSec,
+      ind:h.pending.ind,strokes:h.pending.strokes};
+    h.rows.push(row); h.pending=null;
+    q("#hc2Pending").dataset.mark="";
+    var valid=hc2ValidRows(h).length;
+    var excess=Tv-(h.roomI||0);
+    if(row.markMin>=30||(valid>=HC2.MIN_ROWS&&excess<=HC2.END_EXCESS)){
+      endRun("protocol");
+      say("اكتمل التشغيل: "+valid+" صفوف صالحة. انقل الترمومتر إلى ماء الغرفة لقراءة حرارة الغرفة الثانية.",
+        "Run complete: "+valid+" valid rows. Move the thermometer to the room water for the second room reading.");
+    }else{
+      say("سُجّل الصف كما كتبته. العلامة التالية عند "+hc2FmtClock(h.nextMarkMin*60)+" من زمن البنش: قلّب قبلها واقرأ العمود.",
+        "Row recorded as typed. Next mark at "+hc2FmtClock(h.nextMarkMin*60)+" bench time: stir before it and read the column.");
+    }
+    paintScene(); paintDrawer();
+  }
+  function endRun(reason){
+    h.timed=false; h.runEnded=true; h.endReason=reason; h.pending=null;
+    h.drawer="table";
+  }
+  function paintDrawer(){
+    var box=q("#hc2Drawer");
+    if(h.drawer==="table")box.innerHTML=tableHTML();
+    else if(h.drawer==="graph")box.innerHTML=graphHTML();
+    else if(h.drawer==="reading")box.innerHTML=readingHTML();
+    else {box.innerHTML="";return;}
+    wireDrawer();
+  }
+  function readingHTML(){
+    return '<div class="hc2-panel"><h3 style="margin:0 0 6px">'
+      +T("موضع القراءة: عينك عمودية على المقياس","Reading position: eye square to the scale")+'</h3>'
+      +'<p class="small" style="margin:0 0 8px">'+T("التدريج الصغير نصف درجة. قدّر قمة العمود بين تدريجين لعشر درجة، ولا توجد قراءة رقمية جاهزة.",
+        "The minor division is half a degree. Estimate the column top between divisions to a tenth; there is no ready-made digital value.")+'</p>'
+      +'<div id="hc2ReadScale">'+hc2ScalePanelSVG(hc2Indicated(h),T("مقياس الترمومتر في موضع القراءة","Thermometer scale in the reading position"))+'</div></div>';
+  }
+  function tableHTML(){
+    var roomMean=h.roomMean;
+    var rows=h.rows.map(function(r,i){
+      if(r.missed)return '<tr><td>'+(i+1)+'</td><td colspan="4">'
+        +T("فاتت العلامة","Missed mark")+' '+r.markMin+' min</td><td></td></tr>';
+      if(r.struck)return '<tr><td>'+(i+1)+'</td><td colspan="4">'
+        +T("صف مشطوب","Struck row")+' '+r.markMin+' min</td><td></td></tr>';
+      var E=roomMean!=null?r.T-roomMean:null;
+      return '<tr><td>'+(i+1)+'</td><td dir="ltr">'+r.tMin.toFixed(2)+'</td>'
+        +'<td dir="ltr">'+r.T.toFixed(1)+'</td>'
+        +'<td dir="ltr">'+(E!=null?E.toFixed(1):"—")+'</td>'
+        +'<td dir="ltr">'+(E!=null&&E>0?Math.log(E).toFixed(3):"—")+'</td>'
+        +'<td>'+(!h.exam&&!h.struckUsed&&!h.submitted
+          ?'<button type="button" class="btn ghost sm" data-strike="'+i+'">'+T("اشطب","Strike")+'</button>':"")
+        +'</td></tr>';
+    }).join("");
+    var settleLeft=0;
+    if(h.runEnded&&h.roomF==null&&h.thermoPos==="room"&&h.finalRoomAt!=null)
+      settleLeft=Math.max(0,HC2.ROOM_SETTLE-(h.totalBenchMin*60-h.finalRoomAt));
+    return '<div class="hc2-panel"><h3 style="margin:0 0 6px">'+T("جدول القياسات","Measurements table")+'</h3>'
+      +'<p class="small" style="margin:0 0 8px">'+T("ساعة البنش الآن ","Bench stopwatch now ")
+      +'<b dir="ltr" id="hc2MiniWatch">'+hc2FmtClock(h.tRun)+'</b>'
+      +(h.timed?T("، العلامة التالية "," · next mark ")+'<b dir="ltr">'+hc2FmtClock(h.nextMarkMin*60)+'</b>':"")
+      +'</p>'
+      +'<div class="hc2-fields">'
+      +'<label>'+T("حرارة الغرفة قبل (°C)","Room before (°C)")
+      +'<input type="text" inputmode="decimal" id="hc2RoomI" value="'+(h.roomI!=null?h.roomI:"")+'" '+(h.timed||h.runEnded?"disabled":"")+'></label>'
+      +'<label>'+T("حرارة الغرفة بعد (°C)","Room after (°C)")
+      +'<input type="text" inputmode="decimal" id="hc2RoomF" value="'+(h.roomF!=null?h.roomF:"")+'" '
+      +((h.runEnded&&settleLeft<=0&&h.thermoPos==="room")?"":"disabled")+'>'
+      +(settleLeft>0?'<span class="small">'+T("يُفتح بعد ","unlocks in ")+Math.ceil(settleLeft)+T(" ثانية بنش"," bench s")+'</span>':"")
+      +'</label>'
+      +'<label>'+T("متوسط حرارة الغرفة (°C)","Mean room (°C)")
+      +'<input type="text" inputmode="decimal" id="hc2RoomMean" value="'+(h.roomMean!=null?h.roomMean:"")+'" '
+      +((h.roomF!=null||h.roomSkipped)?"":"disabled")+'></label>'
+      +'<button type="button" class="btn primary" id="hc2RoomSave" style="min-height:52px">'
+      +T("حفظ قراءات الغرفة","Save room readings")+'</button>'
+      +(h.runEnded&&h.roomF==null&&!h.roomSkipped
+        ?'<button type="button" class="btn ghost" id="hc2RoomSkip" style="min-height:52px">'
+          +T("تخطي القراءة الثانية","Skip second reading")+'</button>':"")
+      +'</div><p class="hc2-err" id="hc2RoomErr"></p>'
+      +'<div style="overflow-x:auto"><table class="tt"><thead><tr><th>#</th>'
+      +'<th dir="ltr">t / min</th><th dir="ltr">T / °C</th>'
+      +'<th dir="ltr">(T − T<sub>room</sub>) / °C</th>'
+      +'<th dir="ltr">ln[(T − T<sub>room</sub>)/1 °C]</th><th></th></tr></thead>'
+      +'<tbody>'+(rows||'<tr><td colspan="6">'+T("لا صفوف بعد","No rows yet")+'</td></tr>')+'</tbody></table></div>'
+      +'<p class="small">'+T("العمودان الأخيران محسوبان من قراءاتك أنت ومتوسط حرارة الغرفة الذي كتبته.",
+        "The last two columns are calculated from your own typed readings and your typed room mean.")+'</p></div>';
+  }
+  function graphGeom(){return {W:720,H:460,L:78,R:24,Tp:26,B:58,xMax:30,yMin:2.3,yMax:4.2};}
+  function graphHTML(){
+    var G=graphGeom();
+    var X=function(t){return G.L+(G.W-G.L-G.R)*t/G.xMax;};
+    var Y=function(y){return G.Tp+(G.H-G.Tp-G.B)*(G.yMax-y)/(G.yMax-G.yMin);};
+    var s='<div class="hc2-panel"><h3 style="margin:0 0 6px">'
+      +T("الرسم والاستخراج","Graph and extraction")+'</h3>';
+    var valid=hc2ValidRows(h);
+    var span=valid.length>1?valid[valid.length-1].tMin-valid[0].tMin:0;
+    if(h.roomMean==null){
+      s+='<p class="small">'+T("اكتب متوسط حرارة الغرفة في درج الجدول أولًا، فالنقاط تُرسم من قراءاتك ومتوسطك أنت.",
+        "Type the mean room temperature in the table drawer first: points are plotted from your readings and your mean.")+'</p>';
+    }
+    s+='<svg id="hc2Graph" viewBox="0 0 '+G.W+' '+G.H+'" dir="ltr" style="width:100%;height:auto;display:block;touch-action:none" role="img" aria-label="'
+      +T("رسم لوغاريتم فرق الحرارة مقابل الزمن","Graph of logarithm of temperature excess against time")+'">';
+    s+='<rect x="'+G.L+'" y="'+G.Tp+'" width="'+(G.W-G.L-G.R)+'" height="'+(G.H-G.Tp-G.B)+'" fill="#fdfdf8" stroke="#8a939b"/>';
+    for(var gy=2.3;gy<=4.201;gy+=0.02){
+      var major=Math.abs(gy*10-Math.round(gy*10))<1e-6;
+      s+='<line x1="'+G.L+'" y1="'+Y(gy)+'" x2="'+(G.W-G.R)+'" y2="'+Y(gy)+'" stroke="'+(major?"#b9c6ce":"#e3eaee")+'" stroke-width="1"/>';
+      if(major)s+='<text x="'+(G.L-8)+'" y="'+(Y(gy)+4)+'" font-size="13" text-anchor="end" fill="#33424b">'+gy.toFixed(1)+'</text>';
+    }
+    for(var gx=0;gx<=30;gx+=0.5){
+      var gm=gx%3===0;
+      s+='<line x1="'+X(gx)+'" y1="'+G.Tp+'" x2="'+X(gx)+'" y2="'+(G.H-G.B)+'" stroke="'+(gm?"#b9c6ce":"#e3eaee")+'" stroke-width="1"/>';
+      if(gm)s+='<text x="'+X(gx)+'" y="'+(G.H-G.B+20)+'" font-size="13" text-anchor="middle" fill="#33424b">'+gx+'</text>';
+    }
+    s+='<text x="'+((G.L+G.W-G.R)/2)+'" y="'+(G.H-8)+'" font-size="15" font-weight="700" text-anchor="middle" fill="#33424b">t / min</text>';
+    s+='<text x="20" y="'+((G.Tp+G.H-G.B)/2)+'" font-size="15" font-weight="700" text-anchor="middle" fill="#33424b" transform="rotate(-90 20 '+((G.Tp+G.H-G.B)/2)+')">ln[(T − T_room)/1 °C]</text>';
+    if(h.roomMean!=null){
+      var pts=hc2Points(h);
+      if(h.lineY0==null&&pts.length){
+        var meanY=pts.reduce(function(a,p){return a+p.y;},0)/pts.length;
+        h.lineY0=meanY;h.lineY1=meanY;h.spanEnd=pts[pts.length-1].t;
+      }
+      if(h.lineY0!=null){
+        s+='<line id="hc2Line" x1="'+X(0)+'" y1="'+Y(h.lineY0)+'" x2="'+X(h.spanEnd||30)+'" y2="'+Y(h.lineY1)+'" stroke="#17762e" stroke-width="3"/>';
+        s+='<circle data-handle="0" cx="'+X(0)+'" cy="'+Y(h.lineY0)+'" r="18" fill="#17762e" stroke="#fff" stroke-width="3" style="cursor:ns-resize"/>';
+        s+='<circle data-handle="1" cx="'+X(h.spanEnd||30)+'" cy="'+Y(h.lineY1)+'" r="18" fill="#17762e" stroke="#fff" stroke-width="3" style="cursor:ns-resize"/>';
+        s+='<text id="hc2HandleTxt" x="'+(G.L+8)+'" y="'+(G.Tp+20)+'" font-size="14" font-weight="700" fill="#17762e"></text>';
+      }
+      if(h.fitShown){
+        var fit=hc2Fit(pts);
+        if(fit)s+='<line x1="'+X(0)+'" y1="'+Y(fit.b)+'" x2="'+X(h.spanEnd||30)+'" y2="'+Y(fit.m*(h.spanEnd||30)+fit.b)+'" stroke="#7b1fa2" stroke-width="2.5" stroke-dasharray="8 5"/>';
+      }
+      pts.forEach(function(p){
+        var dy=0.1/Math.max(1,p.E);
+        s+='<line x1="'+X(p.t)+'" y1="'+Y(p.y-dy)+'" x2="'+X(p.t)+'" y2="'+Y(p.y+dy)+'" stroke="#90a4ae" stroke-width="2"/>'
+          +'<circle cx="'+X(p.t)+'" cy="'+Y(p.y)+'" r="6" fill="#1565c0" stroke="#fff" stroke-width="2"/>';
+      });
+    }
+    s+='</svg>';
+    if(!h.runEnded){
+      s+='<p class="small">'+T("المحاور مرسومة من أول لحظة. النقاط تظهر من جدولك فقط، وخطك ترسمه بيدك بعد اكتمال التشغيل.",
+        "The axes are drawn from the first second. Points appear only from your table, and you draw your line by hand after the run.")+'</p>';
+    }else if(valid.length<HC2.MIN_ROWS||span<21){
+      s+='<p class="hc2-err">'+T("لا استخراج بعد: عندك ","No extraction yet: you have ")+valid.length
+        +T(" صفوف صالحة على مدى "," valid rows spanning ")+span.toFixed(1)
+        +T(" دقيقة، والمطلوب 9 صفوف على مدى 21 دقيقة على الأقل. ابدأ تشغيلًا جديدًا.",
+          " minutes; 9 rows spanning at least 21 minutes are required. Start a new run.")+'</p>';
+    }else if(!h.submitted){
+      s+='<p class="small">'+T("اسحب مقبضي الخط الأخضر رأسيًا حتى يوازن خطك النقاط، ثم اقرأ نقطتين متباعدتين على خطك نفسه واكتبهما، ثم الميل، ثم k بوحدة لكل ثانية.",
+        "Drag the two green line handles vertically until your line balances the points, then read two well separated points on your own line and type them, then the slope, then k in per second.")+'</p>'
+        +'<div class="hc2-fields" dir="ltr">'
+        +'<label>t1 / min<input type="text" inputmode="decimal" id="hc2T1"></label>'
+        +'<label>y1<input type="text" inputmode="decimal" id="hc2Y1"></label>'
+        +'<label>t2 / min<input type="text" inputmode="decimal" id="hc2T2"></label>'
+        +'<label>y2<input type="text" inputmode="decimal" id="hc2Y2"></label>'
+        +'<label>m / min⁻¹<input type="text" inputmode="decimal" id="hc2M"></label>'
+        +'<label>k / s⁻¹<input type="text" inputmode="decimal" id="hc2K" placeholder="8.3e-4"></label>'
+        +'<button type="button" class="btn primary" id="hc2SubmitK" style="min-height:52px">'
+        +T("تسليم k","Submit k")+'</button></div>'
+        +'<p class="hc2-err" id="hc2ExtErr"></p>';
+    }else{
+      s+='<p class="small">'+T("سلّمت k. تقدر الآن تطلب خط المربعات الصغرى للمقارنة، وقيمتك المسلمة لا تتغير بعده.",
+        "You have submitted k. You may now request the least squares line for comparison; your submitted value cannot change after it.")+'</p>'
+        +(!h.fitShown?'<button type="button" class="btn ghost" id="hc2FitBtn" style="min-height:52px">'
+          +T("إظهار خط المربعات الصغرى","Show least squares line")+'</button>':"");
+    }
+    s+='</div>';
+    return s;
+  }
+  function parseSci(s){
+    s=(""+s).replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-1632);})
+      .replace(/٫/g,".").replace(/[×x]\s*10\^?(-?\d+)/i,"e$1").trim();
+    var v=parseFloat(s); return isFinite(v)?v:NaN;
+  }
+  function submitExtraction(){
+    var err=q("#hc2ExtErr");
+    var t1=hc2ParseNum(q("#hc2T1").value),y1=hc2ParseNum(q("#hc2Y1").value),
+        t2=hc2ParseNum(q("#hc2T2").value),y2=hc2ParseNum(q("#hc2Y2").value),
+        m=parseSci(q("#hc2M").value),k=parseSci(q("#hc2K").value);
+    function reject(ar,en){err.textContent=T(ar,en);h.corrections++;}
+    if([t1,y1,t2,y2,m,k].some(isNaN))
+      return reject("اكتب النقطتين والميل وk كلها بأرقام.","Type both points, the slope and k as numbers.");
+    var valid=hc2ValidRows(h);
+    var span=valid[valid.length-1].tMin-valid[0].tMin;
+    if(t2-t1<0.8*span)
+      return reject("النقطتان أقرب مما يجب: الفاصل بينهما "+(t2-t1).toFixed(1)
+        +" دقيقة، والمطلوب 80٪ على الأقل من مدى قراءاتك ("+(0.8*span).toFixed(1)+" دقيقة).",
+        "The points are too close: their separation is "+(t2-t1).toFixed(1)
+        +" min, and at least 80 percent of your span ("+(0.8*span).toFixed(1)+" min) is required.");
+    var lineAt=function(t){return h.lineY0+(h.lineY1-h.lineY0)*t/(h.spanEnd||30);};
+    if(Math.abs(y1-lineAt(t1))>0.003||Math.abs(y2-lineAt(t2))>0.003)
+      return reject("إحدى النقطتين ليست على خطك: اقرأها من الخط الأخضر نفسه.",
+        "One of the points is not on your line: read it from the green line itself.");
+    if(m>=0||k<=0)
+      return reject("لوغاريتم فرق الحرارة ينخفض مع تبريد السائل، فالميل سالب وk موجب.",
+        "The logarithm of the excess falls as the liquid cools, so the slope is negative and k is positive.");
+    var mCalc=(y2-y1)/(t2-t1);
+    if(Math.abs(m-mCalc)/Math.abs(mCalc)>0.005)
+      return reject("الميل لا يطابق نقطتيك: m يساوي (y2 ناقص y1) على (t2 ناقص t1). راجع الحساب.",
+        "The slope does not match your two points: m equals (y2 minus y1) over (t2 minus t1). Check the arithmetic.");
+    var kCalc=-m/60;
+    if(Math.abs(k-kCalc)/kCalc>0.005)
+      return reject("تحويل الوحدة لا يطابق: k بوحدة لكل ثانية يساوي سالب الميل مقسومًا على 60.",
+        "The unit conversion does not match: k in per second equals minus the slope divided by 60.");
+    h.submitted={t1:t1,y1:y1,t2:t2,y2:y2,m:m,k:k};
+    h.grade=hc2Grade(h);
+    paintScene(); paintDrawer(); paintResult();
+  }
+  function paintResult(){
+    var box=q("#hc2Result");
+    if(!h.grade){box.innerHTML="";return;}
+    var g=h.grade;
+    var band=g.dev<=1.5?T("شريط العلامات الكاملة للانحراف","Full deviation band")
+      :g.dev<=4?T("شريط قريب","Near band"):g.dev<=9?T("شريط متوسط","Middle band")
+      :T("شريط بعيد","Far band");
+    box.innerHTML='<div class="hc2-panel"><h3 style="margin:0 0 8px">'+T("النتيجة","Result")+'</h3>'
+      +'<div class="lab-extract">'
+      +'<div class="lab-xrow" style="gap:14px"><span>'+T("ثابت التبريد الذي استخرجته","Your extracted cooling constant")
+      +'</span><b dir="ltr">k = '+h.submitted.k.toExponential(3)+' s⁻¹</b></div>'
+      +'<div class="lab-xrow" style="gap:14px"><span>'+T("القيمة الحقيقية لنظامك","True value for your system")
+      +'</span><b dir="ltr">k = '+g.kTrue.toExponential(3)+' s⁻¹</b></div>'
+      +'<div class="lab-xrow" style="gap:14px"><span>'+T("الانحراف","Deviation")+'</span><b dir="ltr">'
+      +g.dev.toFixed(2)+'% · '+band+'</b></div>'
+      +'<div class="lab-xrow" style="gap:14px"><span>'+T("درجة الانحراف","Deviation marks")+'</span><b dir="ltr">'
+      +g.devMarks.toFixed(1)+' / 70</b></div>'
+      +'<div class="lab-xrow" style="gap:14px"><span>'+T("الجدول والبروتوكول","Table and protocol")+'</span><b dir="ltr">'
+      +g.protocol.toFixed(1)+' / 15</b></div>'
+      +'<div class="lab-xrow" style="gap:14px"><span>'+T("الرسم والاستخراج","Graph and extraction")+'</span><b dir="ltr">'
+      +g.graph.toFixed(1)+' / 15</b></div>'
+      +'<div class="lab-xrow" style="gap:14px"><span>'+T("الدرجة الكلية","Total grade")+'</span><b dir="ltr">'
+      +g.total+' / 100</b></div></div>'
+      +'<p class="small">'+hc2Remark(h,g)+'</p>'
+      +'<button type="button" class="btn primary block" id="hc2Finish" style="min-height:52px" '
+      +(h.finishedSaved?"disabled":"")+'>'
+      +T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")+'</button></div>';
+    var fb=q("#hc2Finish");
+    if(fb)fb.onclick=function(){
+      if(h.finishedSaved)return;
+      h.finishedSaved=true; session.finished=true; fb.disabled=true;
+      try{window.LAB_REPORT={n:2,
+        rows:hc2ValidRows(h).map(function(r){return [r.tMin,r.T,+(r.T-h.roomMean).toFixed(1),
+          +Math.log(r.T-h.roomMean).toFixed(3)];}),
+        meta:{vessel:h.vessel,roomMean:h.roomMean,slope:h.submitted.m,
+          kExt:h.submitted.k,kTrue:g.kTrue,grade:g.total},
+        result:{sym:"k",value:h.submitted.k,unit:"/s",accepted:g.kTrue,errPct:g.dev}};}catch(e){}
+      var explain=T("رسمت لوغاريتم فرق الحرارة مقابل الزمن من قراءاتك أنت على الترمومتر المرسوم وساعة الإيقاف، ووازنت خطك على النقاط بيدك، فخرج الميل "
+        +h.submitted.m.toFixed(4)+" لكل دقيقة، ومنه k يساوي "+h.submitted.k.toExponential(3)
+        +" لكل ثانية، مقابل القيمة الحقيقية "+g.kTrue.toExponential(3)
+        +" لكل ثانية، بانحراف "+g.dev.toFixed(2)+"٪ ودرجة "+g.total+" من 100. اللوغاريتم حوّل منحنى التبريد الأسي إلى خط مستقيم ميله سالب k، وقراءاتك الموزعة على مدى واسع هي ما جعلت الميل دقيقًا.",
+        "You plotted the logarithm of the temperature excess against time from your own thermometer and stopwatch readings, balanced your line on the points by hand, and got a slope of "
+        +h.submitted.m.toFixed(4)+" per minute, giving k = "+h.submitted.k.toExponential(3)
+        +" per second against the true value "+g.kTrue.toExponential(3)
+        +" per second, a deviation of "+g.dev.toFixed(2)+" percent and a grade of "+g.total
+        +" out of 100. The logarithm turned the exponential cooling curve into a straight line of slope minus k, and your readings spread over a wide span are what made that slope accurate.");
+      completeExp(session.exp,g.total,explain);
+      paintScene();
+    };
+  }
+  function wireDrawer(){
+    var save=q("#hc2RoomSave");
+    if(save)save.onclick=function(){
+      var err=q("#hc2RoomErr");
+      function reject(ar,en){err.textContent=T(ar,en);}
+      if(h.roomI==null&&!h.timed&&!h.runEnded){
+        var v=hc2ParseNum(q("#hc2RoomI").value);
+        if(isNaN(v)||v<10||v>40)
+          return reject("هذه لا يمكن أن تكون حرارة ماء الغرفة.","That cannot be the temperature of the room water.");
+        if(hc2Decimals(q("#hc2RoomI").value)>1)
+          return reject("المقياس لا يُقرأ لأجزاء المئة: اكتب لعشر درجة.","The scale cannot be read to hundredths: type to one tenth.");
+        h.roomI=v;
+        say("سُجلت حرارة الغرفة قبل التشغيل كما كتبتها. اختر الوعاء الآن.",
+          "Room temperature before the run recorded as typed. Choose the vessel now.");
+      }
+      if(h.runEnded&&h.roomF==null&&!h.roomSkipped){
+        var vf=hc2ParseNum(q("#hc2RoomF").value);
+        if(isNaN(vf)||vf<10||vf>40)
+          return reject("هذه لا يمكن أن تكون حرارة ماء الغرفة.","That cannot be the temperature of the room water.");
+        h.roomF=vf;
+        say("سُجلت حرارة الغرفة بعد التشغيل. اكتب متوسط القراءتين بنفسك.",
+          "Room temperature after the run recorded. Type the mean of the two readings yourself.");
+        paintScene();paintDrawer();return;
+      }
+      if(h.roomF!=null||h.roomSkipped){
+        var vm=hc2ParseNum(q("#hc2RoomMean").value);
+        if(isNaN(vm))return reject("اكتب متوسط قراءتي حرارة الغرفة.","Type the mean of the two room readings.");
+        var expected=h.roomSkipped?h.roomI:(h.roomI+h.roomF)/2;
+        if(Math.abs(vm-expected)>0.05){
+          h.roomMeanTries++;
+          return reject("المتوسط لا يطابق قراءتيك: المتوسط هو مجموع القراءتين مقسومًا على 2. راجع الحساب، بلا عقوبة.",
+            "The mean does not match your two readings: the mean is their sum divided by 2. Check the arithmetic, without penalty.");
+        }
+        h.roomMean=vm; h.drawer="graph";
+        say("المتوسط صحيح. افتح الرسم ووازِن خطك على النقاط.",
+          "Mean correct. Open the graph and balance your line on the points.");
+      }
+      paintScene();paintDrawer();
+    };
+    var skip=q("#hc2RoomSkip");
+    if(skip)skip.onclick=function(){
+      h.roomSkipped=true;
+      say("تخطيت قراءة الغرفة الثانية: سيُستخدم متوسطك من القراءة الأولى وحدها، وتخسر علاماتها في البروتوكول.",
+        "Second room reading skipped: your mean will use the first reading alone, and its protocol marks are lost.");
+      paintScene();paintDrawer();
+    };
+    stage.querySelectorAll("[data-strike]").forEach(function(bt){
+      bt.onclick=function(){
+        if(h.exam||h.struckUsed)return;
+        var r=h.rows[+bt.dataset.strike];
+        if(r){r.struck=true;h.struckUsed=true;
+          say("شُطب الصف وسُجل الشطب. الشطب مرة واحدة في التدريب فقط.",
+            "Row struck and the strike recorded. One strike only, in practice.");
+          paintScene();paintDrawer();}
+      };
+    });
+    var sub=q("#hc2SubmitK"); if(sub)sub.onclick=submitExtraction;
+    var fit=q("#hc2FitBtn");
+    if(fit)fit.onclick=function(){h.fitShown=true;paintDrawer();};
+    var graph=q("#hc2Graph");
+    if(graph&&h.lineY0!=null&&!h.submitted){
+      var G=graphGeom(),dragH=null;
+      var pt=function(e){var r=graph.getBoundingClientRect();
+        return {x:(e.clientX-r.left)*G.W/r.width,y:(e.clientY-r.top)*G.H/r.height};};
+      graph.addEventListener("pointerdown",function(e){
+        var hd=e.target.getAttribute&&e.target.getAttribute("data-handle");
+        if(hd!=null){dragH=+hd;graph.setPointerCapture(e.pointerId);}
+      });
+      graph.addEventListener("pointermove",function(e){
+        if(dragH==null)return;
+        var p=pt(e);
+        var y=G.yMax-(p.y-G.Tp)/(G.H-G.Tp-G.B)*(G.yMax-G.yMin);
+        y=Math.max(G.yMin,Math.min(G.yMax,y));
+        if(dragH===0)h.lineY0=y;else h.lineY1=y;
+        var line=q("#hc2Line");
+        var Y=function(v){return G.Tp+(G.H-G.Tp-G.B)*(G.yMax-v)/(G.yMax-G.yMin);};
+        if(line){line.setAttribute("y1",Y(h.lineY0));line.setAttribute("y2",Y(h.lineY1));}
+        var handles=graph.querySelectorAll("[data-handle]");
+        if(handles[0])handles[0].setAttribute("cy",Y(h.lineY0));
+        if(handles[1])handles[1].setAttribute("cy",Y(h.lineY1));
+        var txt=q("#hc2HandleTxt");
+        if(txt)txt.textContent="("+(dragH===0?0:(h.spanEnd||30).toFixed(1))+" min, "+y.toFixed(3)+")";
+      });
+      graph.addEventListener("pointerup",function(){dragH=null;});
+    }
+  }
+  /* ---------- bench actions ---------- */
+  var audioCtx=null;
+  function chime(){
+    try{
+      audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended")audioCtx.resume();
+      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.frequency.value=880;g.gain.value=0.06;
+      o.connect(g);g.connect(audioCtx.destination);
+      o.start();g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.35);
+      o.stop(audioCtx.currentTime+0.4);
+    }catch(e){}
+  }
+  function disturb(ar,en,onYes){
+    h.confirm={text:T(ar,en),onYes:onYes};paintScene();
+  }
+  function toggleFan(){
+    if(h.timed&&h.fanOn){
+      disturb("إطفاء المروحة يغير نظام التبريد الذي ينتمي إليه الثابت وينهي هذا التشغيل. هل تنهيه؟",
+        "Switching the fan off changes the cooling system the constant belongs to and ends this run. End it?",
+        function(){h.fanOn=false;endRun("disturbed");paintScene();paintDrawer();});
       return;
     }
+    h.fanOn=!h.fanOn;
+    say(h.fanOn?"المروحة تعمل على الدرجة II، على بعد 25 سم من الوعاء.":"المروحة مطفأة.",
+      h.fanOn?"Fan running at detent II, 25 cm from the vessel.":"Fan off.");
+    paintScene();
+  }
+  function startPress(){
+    var ind=hc2Indicated(h);
+    function refuse(ar,en){say(ar,en);paintScene();}
+    if(h.roomI==null)return refuse("اقرأ حرارة الغرفة واكتبها أولًا بنفس الترمومتر.",
+      "Read and type the room temperature first, with the same thermometer.");
+    if(h.vesselPos!=="mat")return refuse("الوعاء ليس على الحصيرة العازلة: التوقيت يبدأ وهو على الحصيرة لا على السخان.",
+      "The vessel is not on the insulating mat: timing starts on the mat, not on the hotplate.");
+    if(h.power>0)return refuse("السخان ما زال يعمل: أدر المقبض إلى الصفر أولًا.",
+      "The heater is still on: turn the knob to zero first.");
+    if(!h.lidOn)return refuse("الغطاء غير مستقر على الوعاء: من دونه لا ثابت تبريد واحد يصف النظام.",
+      "The lid is not seated: without it no single cooling constant describes the system.");
+    if(!h.fanOn)return refuse("المروحة مطفأة: الثابت الذي تقيسه هو ثابت نظام المروحة الهادئة.",
+      "The fan is off: the constant you measure belongs to the gentle fan system.");
+    if(h.thermoPos!=="vessel")return refuse("الترمومتر ليس في السائل.","The thermometer is not in the liquid.");
+    if(h.bulbFrac<0.3)return refuse("بصيلة الترمومتر فوق سطح الماء أو قريبة منه: أنزل المشبك حتى تصير في الثلث الأوسط.",
+      "The thermometer bulb is above or near the surface: lower the clamp into the middle third.");
+    if(h.bulbFrac>0.75)return refuse("بصيلة الترمومتر تلامس قاع الوعاء: ارفع المشبك حتى تصير في الثلث الأوسط.",
+      "The thermometer bulb touches the vessel bottom: raise the clamp into the middle third.");
+    if(ind<80-HC2.START_WIN||ind>80+HC2.START_WIN)
+      return refuse("العمود عند "+ind.toFixed(1)+" درجة تقريبًا، وخارج نافذة البدء 78.5 إلى 81.5. سخّن أو انتظر النزول حتى يعبر 80.",
+        "The column is near "+ind.toFixed(1)+" C, outside the 78.5 to 81.5 start window. Heat, or wait for the fall through 80.");
+    h.timed=true;h.tRun=0;h.nextMarkMin=0;h.startInd=ind;h.rows=[];h.missed=0;
+    captureLap(0);
+    say("بدأ التوقيت عند عبور 80 درجة. اكتب صف الصفر من الصورة المجمدة، ثم قلّب واقرأ واضغط LAP عند كل علامة 3 دقائق.",
+      "Timing started at the 80 C crossing. Type row zero from the frozen scale, then stir, read and press LAP at every 3 minute mark.");
+    paintScene();
+  }
+  function captureLap(markMin){
+    var strokes=h.strokes.filter(function(t){return h.totalBenchMin*60-t<=75;}).length;
+    h.pending={markMin:markMin,ind:hc2Indicated(h),lapSec:h.tRun,strokes:strokes};
+    h.lapFrozen=h.tRun;
+    h.nextMarkMin=markMin+HC2.MARK_MIN;
+    var box=q("#hc2Pending"); if(box)box.dataset.mark="";
+  }
+  function lapPress(){
+    if(!h.timed){startPress();return;}
+    if(h.pending){
+      say("صف مجمد لم يُكتب بعد: اكتبه أولًا، فاللفة التالية مقفولة حتى يُكتب.",
+        "A frozen row is still untyped: type it first; the next lap is locked until it is typed.");
+      paintScene();return;
+    }
+    var markSec=h.nextMarkMin*60;
+    if(h.tRun<markSec-HC2.LAP_EARLY){
+      say("مبكر جدًا على علامة "+h.nextMarkMin+" دقيقة: اللفة تُقبل من 45 ثانية بنش قبل العلامة.",
+        "Too early for the "+h.nextMarkMin+" minute mark: a lap is accepted from 45 bench seconds before the mark.");
+      paintScene();return;
+    }
+    captureLap(h.nextMarkMin);
+    chime();
+    say("التُقطت اللفة وتجمدت صورة المقياس. اكتب الحرارة وزمن اللفة كما قرأتهما.",
+      "Lap captured and the scale image frozen. Type the temperature and lap time as you read them.");
+    paintScene();
+  }
+  /* ---------- direct manipulation ---------- */
+  var drag=null;
+  function svgPt(e){
+    var r=svg.getBoundingClientRect();
+    var sc=Math.min(r.width/1000,r.height/600);
+    var ox=(r.width-1000*sc)/2,oy=(r.height-600*sc)/2;
+    return {x:(e.clientX-r.left-ox)/sc,y:(e.clientY-r.top-oy)/sc};
+  }
+  svg.addEventListener("pointerdown",function(e){
+    if(session.finished&&h.finishedSaved)return;
+    var t=e.target,act=null,kind=null,node=t;
+    while(node&&node!==svg){
+      if(node.getAttribute){
+        if(!act)act=node.getAttribute("data-act");
+        if(!kind)kind=node.getAttribute("data-drag");
+      }
+      node=node.parentNode;
+    }
+    if(act==="fan"){toggleFan();return;}
+    if(act==="watch"){lapPress();return;}
+    if(!kind)return;
+    var p=svgPt(e);
+    drag={kind:kind,x0:p.x,y0:p.y,moved:false,
+      stirY0:h.stirY,bulb0:h.bulbFrac};
+    try{svg.setPointerCapture(e.pointerId);}catch(err){}
+    e.preventDefault();
   });
-  q("#cl2New").onclick=()=>{
-    if(session.finished)return;
-    b.rowsBy[b.vessel]=[];session.rows=b.rowsBy[b.vessel];
-    b.tExpBy[b.vessel]=0;b.tExp=0;b.running=false;b._lastTs=null;
-    paint();
-    hint.textContent=T("بدأ تشغيل جديد لوعاء «","A new run has started for the vessel «")+(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar)+T("» ومُسحت صفوفه وحدها؛ صفوف الوعاءين الآخرين محفوظة.","» and its rows alone were cleared; the other two vessels' rows are kept.");
+  svg.addEventListener("pointermove",function(e){
+    if(!drag)return;
+    var p=svgPt(e);drag.moved=true;
+    if(drag.kind==="knob"){
+      var ang=Math.atan2(p.y-468,p.x-105)*180/Math.PI;
+      var rel=((ang+225)%360+360)%360;
+      h.power=Math.max(0,Math.min(600,Math.round(rel/270*600/10)*10));
+      if(rel>300)h.power=0;
+      paintScene();return;
+    }
+    if(drag.kind==="stirrer"){
+      var ny=Math.max(-20,Math.min(20,drag.stirY0+(p.y-drag.y0)));
+      var dir=Math.sign(ny-h.stirY);
+      if(dir!==0&&h.stirDir!==0&&dir!==h.stirDir){
+        if(h.stirTravel>=26){
+          h.strokes.push(h.totalBenchMin*60);
+          h.lastStrokeBench=h.totalBenchMin*60;
+          h.S*=0.35;h.swirl=1;
+        }
+        h.stirTravel=0;
+      }
+      if(dir!==0)h.stirDir=dir;
+      h.stirTravel+=Math.abs(ny-h.stirY);
+      h.stirY=ny;paintScene();return;
+    }
+    if(drag.kind==="thermo"){
+      if(p.x>745){h.thermoPos="room";}
+      else{
+        h.thermoPos="vessel";
+        var vc=hc2VesselCentre(h),surf=hc2LiquidSurfY(h,vc.y);
+        h.bulbFrac=Math.max(0,Math.min(1,(p.y-surf)/Math.max(20,vc.y-10-surf)));
+      }
+      paintScene();return;
+    }
+    if(drag.kind==="jug"){
+      var vc2=hc2VesselCentre(h);
+      var over=h.vesselPos!=="rest"&&Math.abs(p.x-vc2.x)<120&&p.y<vc2.y-40;
+      if(over&&drag.overY==null)drag.overY=p.y;
+      if(!over)drag.overY=null;
+      var tilt=over?Math.max(0,Math.min(1,(p.y-drag.overY)/85)):0;
+      h.jugPos={x:p.x,y:over?Math.min(500,drag.overY+80+tilt*24):Math.min(500,p.y+70),
+        tilt:tilt};
+      paintScene();return;
+    }
+    if(drag.kind==="copper"||drag.kind==="glass"||drag.kind==="vessel"){
+      h.dragVessel={x:p.x,y:Math.min(500,p.y+150)};
+      paintScene();return;
+    }
+    if(drag.kind==="jacket"||drag.kind==="lid"){
+      drag.x=p.x;drag.y=p.y;return;
+    }
+  });
+  svg.addEventListener("pointerup",function(e){
+    if(!drag)return;
+    var p=svgPt(e),kind=drag.kind;drag=null;
+    if(kind==="jug"){
+      h.jugPos=null;paintScene();return;
+    }
+    if(kind==="copper"||kind==="glass"){
+      h.dragVessel=null;
+      if(p.x>545&&p.x<770&&p.y>280){
+        h.vessel=kind==="glass"?"glass":(h.jacketOn?"felt":"bare");
+        h.vesselPos="mat";h.volume=0;h.lidOn=false;
+        say("الوعاء على الحصيرة العازلة. صب الماء بالإبريق حتى خط 120 mL.",
+          "Vessel on the insulating mat. Pour water with the jug to the 120 mL line.");
+      }
+      paintScene();return;
+    }
+    if(kind==="jacket"){
+      var onCopper=(p.x>300&&p.x<480&&p.y>320)||(h.vesselPos==="mat"&&Math.abs(p.x-655)<100&&p.y>300);
+      if(onCopper&&h.volume===0&&!h.timed){
+        h.jacketOn=true;
+        if(h.vesselPos==="mat"&&h.vessel==="bare")h.vessel="felt";
+        say("لُف غلاف اللباد حول الوعاء النحاسي ورُبط. العزل على الجدار الجانبي فقط، ففقد الغطاء والقاعدة باقٍ.",
+          "Felt jacket wrapped and tied round the copper vessel. Insulation covers the side wall only; lid and base losses remain.");
+      }
+      paintScene();return;
+    }
+    if(kind==="lid"){
+      var vc=hc2VesselCentre(h);
+      if(h.vesselPos!=="rest"&&Math.abs(p.x-vc.x)<110&&p.y<vc.y-90){
+        if(h.volume<HC2.VOL_MIN||h.volume>HC2.VOL_MAX){
+          say("الحجم خارج 112 إلى 128 mL: الغطاء لا يستقر كما يجب. عدّل الصب أولًا.",
+            "Volume outside 112 to 128 mL: the lid will not seat properly. Adjust the pour first.");
+        }else{
+          h.lidOn=true;
+          say("استقر الغطاء، وفتحتاه فوق الترمومتر والمقلّب.","Lid seated, its holes over thermometer and stirrer.");
+        }
+      }
+      paintScene();return;
+    }
+    if(kind==="vessel"){
+      var drop=h.dragVessel;h.dragVessel=null;
+      if(h.timed){
+        disturb("نقل الوعاء أثناء التشغيل يغير نظام التبريد وينهي هذا التشغيل. هل تنهيه؟",
+          "Moving the vessel during the run changes the cooling system and ends this run. End it?",
+          function(){endRun("disturbed");paintScene();paintDrawer();});
+        paintScene();return;
+      }
+      if(drop&&drop.x>545&&drop.x<770){h.vesselPos="mat";}
+      else if(drop&&drop.x>40&&drop.x<270){h.vesselPos="hotplate";}
+      else if(drop&&drop.x>=270&&drop.x<=545&&h.volume>HC2.VOL_MAX&&!h.lidOn){
+        h.volume=Math.max(HC2.VOL_NOM,h.volume-14);
+        say("صُب الفائض راجعًا إلى الإبريق. الحجم يقترب من خط 120 mL.",
+          "Excess poured back into the jug. Volume nears the 120 mL line.");
+      }
+      paintScene();return;
+    }
+    if(kind==="lidOff"){
+      if(h.timed){
+        disturb("رفع الغطاء يغير نظام التبريد الذي ينتمي إليه الثابت وينهي هذا التشغيل. هل تنهيه؟",
+          "Lifting the lid changes the cooling system the constant belongs to and ends this run. End it?",
+          function(){h.lidOn=false;endRun("disturbed");paintScene();paintDrawer();});
+      }else{h.lidOn=false;say("رُفع الغطاء.","Lid lifted.");}
+      paintScene();return;
+    }
+    if(kind==="jacketOff"){
+      h.jacketOn=false;if(h.vessel==="felt")h.vessel="bare";
+      say("خُلع غلاف اللباد عن الوعاء النحاسي.","Felt jacket removed from the copper vessel.");
+      paintScene();return;
+    }
+    if(kind==="thermo"){
+      if(h.timed&&h.thermoPos==="room"){
+        disturb("نقل الترمومتر من السائل أثناء التشغيل ينهي هذا التشغيل. هل تنهيه؟",
+          "Moving the thermometer out of the liquid during the run ends this run. End it?",
+          function(){endRun("disturbed");paintScene();paintDrawer();});
+        paintScene();return;
+      }
+      if(h.runEnded&&h.thermoPos==="room"&&h.finalRoomAt==null){
+        h.finalRoomAt=h.totalBenchMin*60;h.drawer="table";
+      }
+      paintScene();paintDrawer();return;
+    }
+    paintScene();
+  });
+  q("#hc2Scene").addEventListener("keydown",function(e){
+    if(e.key==="f"||e.key==="F"){toggleFan();}
+    else if(e.key==="l"||e.key==="L"){lapPress();}
+    else if(e.key==="r"||e.key==="R"){
+      h.drawer=h.drawer==="reading"?null:"reading";paintDrawer();}
+  });
+  q("#labInstrBtn").onclick=function(){renderLabInstructions(session,true);};
+  q("#hc2ReadBtn").onclick=function(){
+    h.drawer=h.drawer==="reading"?null:"reading";paintDrawer();};
+  q("#hc2TblBtn").onclick=function(){
+    h.drawer=h.drawer==="table"?null:"table";paintDrawer();};
+  q("#hc2GraphBtn").onclick=function(){
+    h.drawer=h.drawer==="graph"?null:"graph";paintDrawer();};
+  q("#hc2NewBtn").onclick=function(){
+    if(h.exam&&h.timed){
+      say("في الامتحان لا تشغيل جديد أثناء التشغيل الموقوت.",
+        "In the exam there is no new run during the timed run.");return;
+    }
+    session.bench={hc:hc2NewState()};h=session.bench.hc;
+    if(h.exam){h.vessel="coded";h.vesselPos="mat";h.jacketOn=true;}
+    session.finished=false;
+    q("#hc2Result").innerHTML="";q("#hc2Pending").dataset.mark="";
+    say("بدأ تشغيل جديد بسحب جديد لثابت النظام وحرارة الغرفة وشخصية الترمومتر.",
+      "New run started with a fresh draw of the system constant, room temperature and thermometer character.");
+    paintScene();paintDrawer();
   };
-  q("#cl2Rec").onclick=()=>{
-    if(session.finished){hint.textContent=T("انتهت التجربة وحُفظت نتيجتها.","The experiment is finished and its result is saved.");return;}
-    if(!b.immersed){hint.textContent=T("الترمومتر خارج السائل: أنزله بلمسه أولًا، فما دام في حامله فهو يقرأ حرارة الهواء لا حرارة السائل، ولا يمكن تسجيل أي صف.","The thermometer is out of the liquid: lower it by tapping it first, because while it rests in its stand it reads the air temperature, not the liquid, and no row can be recorded.");return;}
-    const t=Math.round((b.tExp||0)*10)/10;
-    if(!(t>0.05)){hint.textContent=T("ابدأ التشغيل أولًا من زر ساعة الإيقاف المرسوم واترك السائل يبرد قليلًا، ثم سجّل الصف.","Start the run first from the drawn stopwatch button and let the liquid cool a little, then record the row.");return;}
-    const rows=cl2Rows(b);
-    if(rows.length&&t<=rows[rows.length-1].t+0.05){hint.textContent=T("زمن هذا الصف يجب أن يكون بعد زمن الصف السابق: اترك التبريد يتقدم ثم سجّل.","This row's time must be later than the previous row's time: let the cooling advance, then record.");return;}
-    const TvTrue=Math.round(cl2DispT(b));
-    if(TvTrue<=b.Tamb+0.5){hint.textContent=T("حرارة السائل وصلت إلى حرارة الوسط: لا صفوف جديدة ممكنة في هذا التشغيل.","The liquid has reached the ambient temperature: no new rows are possible in this run.");return;}
-    typeRec([{title:"Temperature T",unit:"°C",min:0,max:110,_true:TvTrue,
-      hint:T("اقرأ قمة عمود الترمومتر على الشريط المكبر لأقرب درجة واحدة واكتب الحرارة بنفسك؛ تتسجل كما كتبتها، وزمن ساعة الإيقاف يُلتقط من الساعة.","Read the top of the thermometer column on the magnified strip to the nearest one degree and type the temperature yourself; it is recorded as typed, and the stopwatch time is captured from the watch.")}],
-    function(vals){
-    const Tv=vals[0];
-    if(Tv<=b.Tamb){hint.textContent=T("قراءة مستحيلة لهذا السائل: كتبت حرارة عند حرارة الوسط أو دونها والسائل ما زال أسخن منها، فلا لوغاريتم لفرق صفر أو سالب. اقرأ الترمومتر واكتب قيمته الحقيقية.","Impossible reading for this liquid: you typed a temperature at or below ambient while the liquid is still hotter, and the logarithm of a zero or negative excess does not exist. Read the thermometer and type its true value.");return;}
-    rows.push({t:t,T:Tv,lnV:Math.log(Tv-b.Tamb)});
-    paint();
-    hint.textContent=T("سُجّل الصف في جدول وعاء «","Row recorded in the table of the vessel «")+(LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar)+T("»: الزمن ","»: time ")+t.toFixed(1)+" s"+T(" والحرارة "," and temperature ")+Tv+" °C"+T(" كما وقفا على الساعة والترمومتر لحظة التسجيل. اترك السائل يبرد أكثر ثم سجّل صفًا آخر."," as you typed it from the thermometer. Let the liquid cool further, then record another row.");
-    });
-  };
-  paint();
-  /* One time base: this loop advances the bench clock, and the
-     cooling model and the drawn stopwatch display both read that
-     same clock, so what the learner reads is always the model. */
-  const loop=now=>{
+  /* ---------- one time base ---------- */
+  var lastTs=null,fanAngle=0,lastMarkChime=-1;
+  function tick(now){
     if(!session.alive||LAB_SESSION!==session||session.view!=="bench")return;
-    if(b.running){
-      if(b._lastTs==null)b._lastTs=now;
-      const dt=Math.min(0.1,(now-b._lastTs)/1000);b._lastTs=now;
-      b.tExp=(b.tExp||0)+dt*CL2.TS;b.tExpBy[b.vessel]=b.tExp;
-      paintScene();
-    }else b._lastTs=null;
-    window.__raf=requestAnimationFrame(loop);
+    if(lastTs==null)lastTs=now;
+    var dtWall=Math.min(0.1,(now-lastTs)/1000);lastTs=now;
+    var dtBench=dtWall*HC2.TS;
+    if(!h.exam&&window.ORB_EXAM_LOCKED&&window.ORB_EXAM_LOCKED()&&!h.timed&&h.rows.length===0){
+      h.exam=true;
+      if(h.vesselPos==="rest"){h.vessel="coded";h.vesselPos="mat";h.jacketOn=true;paintScene();}
+    }
+    hc2Model(h,dtBench);
+    /* pouring */
+    if(h.jugPos&&h.jugPos.tilt>0.15&&!h.lidOn&&h.vesselPos!=="rest"){
+      h.volume=Math.min(165,h.volume+h.jugPos.tilt*12*dtWall);
+      if(h.volume>=165)say("الماء يفيض عن الوعاء: أعد الإبريق إلى وضعه.",
+        "Water is spilling over the vessel: level the jug.");
+    }
+    if(h.timed){
+      h.tRun+=dtBench;
+      var markSec=h.nextMarkMin*60;
+      if(!h.pending&&h.tRun>=markSec&&lastMarkChime!==h.nextMarkMin){
+        lastMarkChime=h.nextMarkMin;h.flashMark=h.nextMarkMin;chime();
+        setTimeout(function(){h.flashMark=-1;if(session.view==="bench")paintScene();},900);
+        paintScene();
+      }
+      if(!h.pending&&h.nextMarkMin<=30&&h.tRun>markSec+HC2.LAP_LATE){
+        h.rows.push({markMin:h.nextMarkMin,missed:true});h.missed++;
+        var missedMark=h.nextMarkMin;
+        h.nextMarkMin+=HC2.MARK_MIN;
+        say("فاتت علامة "+missedMark+" دقيقة وسُجلت فائتة، ولا تُملأ بأثر رجعي.",
+          "The "+missedMark+" minute mark was missed and recorded as missed; it is never backfilled.");
+        if(missedMark>=30||h.nextMarkMin>30){endRun("cap");}
+        paintScene();paintDrawer();
+      }
+      if(h.pending&&h.tRun>(h.pending.markMin+HC2.MARK_MIN)*60+HC2.LAP_LATE){
+        h.rows.push({markMin:h.pending.markMin,struck:true,byRule:true});
+        h.pending=null;q("#hc2Pending").dataset.mark="";
+        say("بقي الصف المجمد بلا كتابة بعد الحد المعلن، فشُطب بالقاعدة وتابع التشغيل.",
+          "The frozen row stayed untyped past the stated bound, so it was struck by rule and the run continues.");
+        paintScene();paintDrawer();
+      }
+    }
+    /* dynamic scene updates without rebuilding */
+    var col=svg.querySelector("#hc2Col");
+    if(col){
+      var ind=hc2Indicated(h),colY=HC2G.SCALE_BOT-ind*HC2G.SCALE_PX;
+      col.setAttribute("y",colY.toFixed(1));
+      col.setAttribute("height",(455-colY+14).toFixed(1));
+    }
+    var wt=svg.querySelector("#hc2WatchTxt");
+    if(wt)wt.textContent=hc2FmtClock(h.timed||h.runEnded?h.tRun:0);
+    var mw=q("#hc2MiniWatch"); if(mw)mw.textContent=hc2FmtClock(h.tRun);
+    var stateEl=q("#hc2State");
+    if(stateEl){var gTxt=guidance();if(stateEl.textContent!==gTxt)stateEl.textContent=gTxt;}
+    if(h.fanOn){
+      fanAngle=(fanAngle+dtWall*540)%360;
+      var blades=svg.querySelector("#hc2FanBlades");
+      if(blades)blades.setAttribute("transform","rotate("+fanAngle.toFixed(1)+" 655 278)");
+    }
+    var steam=svg.querySelector("#hc2Steam");
+    if(steam)steam.setAttribute("opacity",
+      (!h.lidOn&&h.Tliq>70)?Math.min(.75,(h.Tliq-70)/35).toFixed(2):0);
+    var stream=svg.querySelector("#hc2Stream");
+    if(stream){
+      if(h.jugPos&&h.jugPos.tilt>0.15&&h.vesselPos!=="rest"){
+        var vc=hc2VesselCentre(h);
+        stream.innerHTML='<path d="M'+(h.jugPos.x-40)+' '+(h.jugPos.y-88)
+          +' Q'+(vc.x-30)+' '+(vc.y-190)+' '+vc.x+' '+hc2LiquidSurfY(h,vc.y)
+          +'" fill="none" stroke="#7fc4e8" stroke-width="'+(2+h.jugPos.tilt*4)+'" stroke-linecap="round" opacity=".85"/>';
+      }else stream.innerHTML="";
+    }
+    if(h.pending&&!q("#hc2InT"))paintPending();
+    if(h.drawer==="reading"){
+      var rs=q("#hc2ReadScale");
+      if(rs&&!drag)rs.innerHTML=hc2ScalePanelSVG(hc2Indicated(h),
+        T("مقياس الترمومتر في موضع القراءة","Thermometer scale in the reading position"));
+    }
+    if(h.runEnded&&h.roomF==null&&h.drawer==="table"&&h.thermoPos==="room"){
+      /* refresh settle countdown once a second of wall time */
+      if(!tick._lastTable||now-tick._lastTable>1000){
+        tick._lastTable=now;
+        var ae=document.activeElement;
+        if(!ae||ae.tagName!=="INPUT")paintDrawer();
+      }
+    }
+    window.__raf=requestAnimationFrame(tick);
+  }
+  paintScene();
+  if(h.drawer)paintDrawer();
+  if(h.grade)paintResult();
+  window.__raf=requestAnimationFrame(tick);
+}
+/* The generic desktop workspace would shrink this scene into a side box;
+   the Real Bench System requires the apparatus dominant, so this bench
+   keeps the full stage width. Other experiments keep the workspace. */
+if(typeof applyWorkspace==="function"&&!window.__hc2WsWrapped){
+  window.__hc2WsWrapped=true;
+  var __hc2OrigWs=applyWorkspace;
+  applyWorkspace=function(session){
+    if(session&&session.def&&session.def.n===2)return;
+    return __hc2OrigWs(session);
   };
-  window.__raf=requestAnimationFrame(loop);
 }
-function paintCool2Data(session){
-  const stage=document.getElementById("expStage");if(!stage)return;
-  const pT=stage.querySelector("#cl2TblPanel"),pD=stage.querySelector("#cl2Data");
-  if(!pT||!pD)return;
-  const b=session.bench,rows=cl2Rows(b);
-  const vn=LANG==="en"?LAB_COOL_VESSELS[b.vessel].en:LAB_COOL_VESSELS[b.vessel].ar;
-  const gate=cl2Gate(b,rows);
-  let th=`<p class="small" style="margin:8px 0 0">${T("جدول عينة الوعاء «","Table of the vessel sample «")}${vn}${T("» وحدها: لكل وعاء جدوله وساعته واستخراجه المحفوظة، وإكمال وعاء واحد يكفي لإنهاء التجربة. كل صف يختم زمن ساعة الإيقاف المرسومة وقراءة الترمومتر المرسوم كما وقفا لحظة التسجيل، وln(T ناقص Ta) محسوب من قراءتك أنت. بوابات الاستخراج المعلنة: ٦ صفوف على الأقل، وصف أول خلال ٤ درجات من T0، ومدى حرارة ٤٠ درجة على الأقل، ولا صف أقرب إلى حرارة الوسط من ١٢ درجة.","» alone: every vessel keeps its own table, clock and extraction, and completing one vessel is enough to finish the experiment. Every row stamps the drawn stopwatch time and the drawn thermometer reading exactly as they stood at the moment of recording, and ln(T minus Ta) is computed from your own reading. The stated extraction gates: at least 6 rows, a first row within 4 degrees of T0, a temperature range of at least 40 degrees, and no row closer than 12 degrees to the ambient temperature.")}</p>`;
-  {
-    th+=`<table class="tt"><thead><tr><th>${T("زمن التجربة t (ث)","Experiment time t (s)")}</th><th>${T("الحرارة T (°م)","Temperature T (°C)")}</th><th>${T("فرق الحرارة T − Ta (°م)","Temperature excess T − Ta (°C)")}</th><th dir="ltr">ln(T − Ta)</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td dir="ltr">${(+r.t).toFixed(1)}</td><td dir="ltr">${(+r.T).toFixed(1)}</td><td dir="ltr">${(r.T-b.Tamb).toFixed(1)}</td><td dir="ltr">${(+r.lnV).toFixed(3)}</td><td>${!session.finished?`<button type="button" class="btn ghost sm" data-delcl2="${i}">${T("حذف","Delete")}</button>`:""}</td></tr>`).join("")}</tbody></table>`;
-  }
-  pT.innerHTML=th;
-  pT.querySelectorAll("button[data-delcl2]").forEach(bt=>bt.onclick=()=>{rows.splice(+bt.dataset.delcl2,1);if(session._cl2Paint)session._cl2Paint();});
-  let out=`<h3 style="margin:14px 0 4px">${T("الرسم والاستخراج: ثابت التبريد من ميل خط اللوغاريتم","Graph and extraction: the cooling constant from the slope of the logarithm line")}</h3>`;
-  out+=labPlot12(rows.map(r=>({x:r.t,y:r.T-b.Tamb})),{prefix:"cl2C",aria:T("منحنى التبريد من قراءاتك: فرق الحرارة مقابل زمن التجربة","Your cooling curve from your readings: temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"T − Ta (°C)",xMin:0,yMin:0,xMax:1000,yMax:70,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(0)});
-  out+=`<p class="small" style="margin:6px 0 0">${T("منحنى التبريد من قراءاتك أنت: فرق الحرارة ينخفض أسيًا، سريعًا في البداية ثم أبطأ كلما اقترب السائل من حرارة الوسط.","Your cooling curve, from your own readings: the temperature excess falls exponentially, fast at first, then more slowly as the liquid nears the ambient temperature.")}</p>`;
-  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة","Graph of the logarithm of the temperature excess against experiment time"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:1000,yMin:2.4,yMax:4.3,xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
-  if(!gate.ok){
-    const needAr=[],needEn=[];
-    if(gate.n<6){needAr.push("صفوف لا تقل عن ٦ (عندك "+gate.n+")");needEn.push("at least 6 rows (you have "+gate.n+")");}
-    if(!gate.firstOk&&gate.n){needAr.push("صف أول قريب من البداية، خلال ٤ درجات من الحرارة الابتدائية");needEn.push("a first row near the start, within 4 degrees of the initial temperature");}
-    if(gate.range<40){needAr.push("مدى حرارة لا يقل عن ٤٠ درجة (عندك "+Math.round(gate.range)+")");needEn.push("a temperature range of at least 40 degrees (yours is "+Math.round(gate.range)+")");}
-    if(gate.n&&gate.minDiff<12){needAr.push("ألا يقترب أي صف من حرارة الوسط بأقل من ١٢ درجة، فاحذف أي صف أقرب من ذلك");needEn.push("no row closer than 12 degrees to the ambient temperature, so delete any row closer than that");}
-    out+=`<p class="small" style="margin:8px 0 0">${T("لفتح الاستخراج لوعاء «","To unlock the extraction for the vessel «")}${vn}${T("» تحتاج: ","» you need: ")}${LANG==="en"?needEn.join(", "):needAr.join("، ")}.</p>`;
-    pD.innerHTML=out;return;
-  }
-  const ex=cl2Extract(rows);
-  if(!ex.ok){
-    out+=`<p class="small" style="margin:8px 0 0">${T("القراءات الحالية لا تعطي خطًا صالحًا للاستخراج. راجع الجدول واحذف أي قراءة غير منطقية ثم قِس من جديد.","The current readings do not give a usable fit line. Review the table, delete any reading that looks wrong, and measure again.")}</p>`;
-    pD.innerHTML=out;return;
-  }
-  const kAcc=LAB_COOL_VESSELS[b.vessel].k;
-  const pctErr=Math.abs(ex.k-kAcc)/kAcc*100;
-  const score=orbGradeB(pctErr);
-  out+=labPlot12(rows.map(r=>({x:r.t,y:r.lnV})),{prefix:"cl2G",aria:T("رسم لوغاريتم فرق الحرارة مقابل زمن التجربة مع خط أفضل مطابقة","Scatter graph of the logarithm of the temperature excess against experiment time with the best fit line"),xTitle:T("زمن التجربة t (ث)","Experiment time t (s)"),yTitle:"ln(T − Ta)",xMin:0,xMax:1000,yMin:2.4,yMax:4.3,fit:{slope:ex.slope,inter:ex.inter},xFmt:v=>v.toFixed(0),yFmt:v=>v.toFixed(1)});
-  out+=`<p class="lab-eq" dir="ltr">ln(T − Ta) = ${ex.inter.toFixed(3)} − ${ex.k.toFixed(4)} · t</p>`;
-  const tSpan=rows[rows.length-1].t-rows[0].t,dLn=ex.slope*tSpan;
-  out+=`<div class="lab-extract">
-   <div class="lab-xrow"><span>${T("تغيّر اللوغاريتم على مدى قراءاتك Δln(T − Ta)","Change of the logarithm across your readings, Δln(T − Ta)")}</span><b dir="ltr">${dLn.toFixed(3)}</b></div>
-   <div class="lab-xrow"><span>${T("المدى الزمني لقراءاتك Δt","Time span of your readings, Δt")}</span><b dir="ltr">${tSpan.toFixed(1)} s</b></div>
-   <div class="lab-xrow"><span>${T("ميل خط أفضل مطابقة = Δln ÷ Δt","Slope of the best fit line = Δln ÷ Δt")}</span><b dir="ltr">slope = ${dLn.toFixed(3)} ÷ ${tSpan.toFixed(1)} = ${ex.slope.toFixed(4)} /s</b></div>
-   <div class="lab-xrow"><span>${T("ثابت التبريد k الذي استخرجته","Your extracted cooling constant k")}</span><b dir="ltr">${ex.k.toFixed(4)} /s</b></div>
-   <p class="small" dir="ltr" style="text-align:center;margin:4px 0 0">k = −slope</p>
-   <div class="lab-xrow"><span>${T("القيمة المقبولة لوعاء ","Accepted value for the ")}${vn}</span><b dir="ltr">${kAcc.toFixed(4)} /s</b></div>
-   <div class="lab-xrow"><span>${T("نسبة خطأ نتيجتك","Percentage error of your result")}</span><b dir="ltr">${pctErr.toFixed(1)}%</b></div>
-  </div>
-  <button class="btn primary block" id="cl2Finish" style="margin-top:12px;min-height:52px" ${session.finished?"disabled":""}>${T("إنهاء التجربة وحفظ النتيجة","Finish the experiment and save my result")}</button>`;
-  pD.innerHTML=out;
-  const fb=pD.querySelector("#cl2Finish");
-  if(fb)fb.onclick=()=>{
-    if(session.finished)return;
-    session.finished=true;fb.disabled=true;
-    try{window.LAB_REPORT={n:2,rows:rows.map(r=>[+r.t.toFixed(1),r.T,+(r.T-b.Tamb).toFixed(1),+r.lnV.toFixed(3)]),meta:{vessel:b.vessel,Tamb:b.Tamb,T0:b.T0,slope:+ex.slope.toFixed(4),kExt:+ex.k.toFixed(4),kAcc:kAcc},result:{sym:"k",value:+ex.k.toFixed(4),unit:"/s",accepted:kAcc,errPct:pctErr}};}catch(e){}
-    const explain=T(
-      "رسمت اللوغاريتم الطبيعي لفرق الحرارة ln(T ناقص Ta) مقابل زمن التجربة t من قراءاتك أنت على الترمومتر المرسوم وساعة الإيقاف المرسومة، فجاء ميل خط أفضل مطابقة "+ex.slope.toFixed(4)+" لكل ثانية. ولأن الميل يساوي سالب ثابت التبريد، استخرجت k لوعاء "+vn+" مساويًا "+ex.k.toFixed(4)+" لكل ثانية، مقابل القيمة المقبولة "+kAcc.toFixed(4)+" لكل ثانية، أي بنسبة خطأ "+pctErr.toFixed(1)+"٪. اللوغاريتم هو ما حوّل منحنى التبريد الأسي إلى خط مستقيم يمكن قياس ميله، وتوزيع قراءاتك على مدى واسع من الحرارة هو ما جعل هذا الميل دقيقًا.",
-      "You plotted the natural logarithm of the temperature difference, ln(T minus Ta), against experiment time t from your own readings on the drawn thermometer and the drawn stopwatch, and the slope of the best fit line came out as "+ex.slope.toFixed(4)+" per second. Because the slope equals minus the cooling constant, you extracted k for the "+vn+" vessel as "+ex.k.toFixed(4)+" per second, against the accepted value of "+kAcc.toFixed(4)+" per second, a percentage error of "+pctErr.toFixed(1)+"%. The logarithm is what turned the exponential cooling curve into a straight line whose slope can be measured, and spreading your readings over a wide temperature range is what made that slope accurate.");
-    completeExp(session.exp,score,explain);
-    if(session._cl2Paint)session._cl2Paint();
-  };
-}
-
-/* ---------- Exp 2 extraction, calc and gate mirrors ----------
-   Pure views over the bench state, mirroring paintCool2Data
-   and the shipped record handler exactly (same rows of the
-   current vessel, same gate arithmetic, same logarithm fit,
-   same accepted value, error and score arithmetic, same gate
-   order in the record handler), for the workspace rail, the
-   Orbi guidance strip, the sound block and tests. They name
-   gates and state only: the cooling constant of a vessel
-   appears only inside extract once that vessel's gates are
-   open, where the bench's own extraction already reveals it,
-   and calc carries only the stated Ta and T0, the vessel
-   names, the learner's own row counts and gate booleans,
-   mirroring the missing list the bench itself prints. */
-function cl2ExtractBench(b){
-  const rows=cl2Rows(b),gate=cl2Gate(b,rows);
-  const base={ok:false,vessel:b.vessel,n:rows.length,gate:gate};
-  if(!gate.ok)return base;
-  const ex=cl2Extract(rows);
-  if(!ex.ok)return base;
-  const kAcc=LAB_COOL_VESSELS[b.vessel].k;
-  const pctErr=Math.abs(ex.k-kAcc)/kAcc*100;
-  const score=orbGradeB(pctErr);
-  return {ok:true,vessel:b.vessel,n:rows.length,gate:gate,
-    slope:ex.slope,inter:ex.inter,k:ex.k,kAcc:kAcc,pctErr:pctErr,score:score};
-}
-function cl2CalcOf(b){
-  const rows=cl2Rows(b),gate=cl2Gate(b,rows);
-  const ex=cl2ExtractBench(b);
-  return {vessel:b.vessel,Tamb:b.Tamb,T0:b.T0,immersed:!!b.immersed,
-    running:!!b.running,tExp:b.tExp||0,n:rows.length,gate:gate,
-    perVessel:Object.keys(LAB_COOL_VESSELS).map(function(k){
-      const r=b.rowsBy[k]||[],g=cl2Gate(b,r);
-      return {key:k,ar:LAB_COOL_VESSELS[k].ar,en:LAB_COOL_VESSELS[k].en,
-        n:r.length,gateOk:g.ok,current:k===b.vessel};
-    }),
-    complete:ex.ok,ok:ex.ok,k:ex.ok?ex.k:null,score:ex.ok?ex.score:null};
-}
-/* The shipped record gate, pure: it mirrors what a press of
-   the record button does at the bench's current state, in the
-   handler's own order, and returns the name of the gate that
-   would refuse it (or null when the press lands). */
-function cl2GateKey(session){
-  const b=session&&session.bench;if(!b)return null;
-  if(session.finished)return null;
-  if(!b.immersed)return "thermoOut";
-  const t=Math.round((b.tExp||0)*10)/10;
-  if(!(t>0.05))return "notStarted";
-  const rows=cl2Rows(b);
-  if(rows.length&&t<=rows[rows.length-1].t+0.05)return "timeOrder";
-  const Tv=Math.round(cl2DispT(b));
-  if(Tv<=b.Tamb+0.5)return "reachedAmbient";
-  if(Tv>b.T0+0.5)return "aboveInitial";
-  return null;
-}
-
-/* ---------- Exp 2 registration glue (was inline in index.html) ---------- */
 LAB_BENCH_BUILDERS[2]=buildCool2Bench;
-window.ORB_LAB_2={meta:{id:2,engine:"1.0"},
+window.ORB_LAB_2={meta:{id:2,engine:"2.0-honest-calorimeter"},
   mount:function(session){return buildCool2Bench(session);},
-  paintData:function(session){return paintCool2Data(session);},
-  extract:cl2ExtractBench,calc:cl2CalcOf,gateKey:cl2GateKey};
+  model:{HC2:HC2,newState:hc2NewState,step:hc2Model,kTrue:hc2KTrue,
+    indicated:hc2Indicated,grade:hc2Grade,deviationMarks:hc2DeviationMarks}};
